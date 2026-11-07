@@ -23,6 +23,14 @@ base64.workspace = true
 time.workspace = true
 uuid.workspace = true
 zeroize.workspace = true
+rand_core.workspace = true
+rusqlite.workspace = true
 
 [dev-dependencies]
+ed25519-dalek.workspace = true
+kw-contract.workspace = true
+hex.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
+time.workspace = true
+uuid.workspace = true

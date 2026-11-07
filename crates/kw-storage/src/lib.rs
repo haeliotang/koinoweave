@@ -1,1 +1,464 @@
-//! Local encrypted persistence: SQLite projections, durable outbox, sealed secrets.
+//! Encrypted local persistence for the Koinoweave edge kernel.
+//!
+//! - SQLite via `rusqlite` (bundled SQLite) for durable projections, a
+//!   hash-chained event log, proposals, receipts, conflicts, outbox and time
+//!   anchors.
+//! - XChaCha20-Poly1305 sealing of secret values under a `0600` key file
+//!   (see [`keystore`]).
+//! - Transaction helper so kernel operations commit event + projection changes
+//!   atomically.
+//!
+//! ## Security boundary (v0.1)
+//!
+//! Selected secret values are authenticated-encrypted. The database as a whole
+//! is **not** SQLCipher-encrypted in v0.1; that is a documented deployment
+//! hardening target. See `docs/security/threat-model.md`.
+
+mod keystore;
+pub mod rows;
+
+pub use keystore::Keystore;
+pub use rows::*;
+
+use rusqlite::Connection;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// Current schema version (`PRAGMA user_version`).
+pub const SCHEMA_VERSION: i64 = 1;
+
+/// Storage-layer failure with a stable `KW-4xxx` code.
+#[derive(Debug, thiserror::Error)]
+pub enum StorageError {
+    #[error("storage I/O error: {0}")]
+    Io(String),
+    #[error("SQLite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("database corrupt: {0}")]
+    Corrupt(String),
+    #[error("keystore unavailable: {0}")]
+    KeyUnavailable(String),
+    #[error("secret handling failed: {0}")]
+    Secret(String),
+    #[error("ledger error: {0}")]
+    Ledger(#[from] kw_ledger::LedgerError),
+    #[error("schema error: {0}")]
+    Schema(String),
+}
+
+impl StorageError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Io(_) | Self::Sqlite(_) => "KW-4001",
+            Self::Corrupt(_) | Self::Schema(_) => "KW-4002",
+            Self::KeyUnavailable(_) => "KW-4003",
+            Self::Secret(_) => "KW-4004",
+            Self::Ledger(_) => "KW-4005",
+        }
+    }
+
+    pub(crate) fn corrupt(detail: impl Into<String>) -> Self {
+        Self::Corrupt(detail.into())
+    }
+
+    pub(crate) fn key_unavailable(detail: impl Into<String>) -> Self {
+        Self::KeyUnavailable(detail.into())
+    }
+
+    pub(crate) fn secret(detail: impl Into<String>) -> Self {
+        Self::Secret(detail.into())
+    }
+}
+
+impl From<std::io::Error> for StorageError {
+    fn from(value: std::io::Error) -> Self {
+        Self::Io(value.to_string())
+    }
+}
+
+/// A local Koinoweave database.
+pub struct Storage {
+    conn: Connection,
+    path: PathBuf,
+}
+
+impl Storage {
+    /// Open (or create) the database at `path`.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, StorageError> {
+        let path = path.as_ref().to_path_buf();
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let conn = Connection::open(&path)?;
+        Self::configure(&conn)?;
+        Self::migrate(&conn)?;
+        let quick: String = conn.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+        if quick != "ok" {
+            return Err(StorageError::corrupt(format!(
+                "SQLite quick_check reported: {quick}"
+            )));
+        }
+        Ok(Self { conn, path })
+    }
+
+    /// Open an ephemeral in-memory database (tests, replay verification).
+    pub fn open_in_memory() -> Result<Self, StorageError> {
+        let conn = Connection::open_in_memory()?;
+        Self::configure(&conn)?;
+        Self::migrate(&conn)?;
+        Ok(Self {
+            conn,
+            path: PathBuf::from(":memory:"),
+        })
+    }
+
+    fn configure(conn: &Connection) -> Result<(), StorageError> {
+        // WAL is unavailable for in-memory databases; ignore the failure.
+        let _ = conn.pragma_update(None, "journal_mode", "WAL");
+        conn.pragma_update(None, "synchronous", "FULL")?;
+        conn.pragma_update(None, "foreign_keys", "ON")?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        Ok(())
+    }
+
+    fn migrate(conn: &Connection) -> Result<(), StorageError> {
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version > SCHEMA_VERSION {
+            return Err(StorageError::Schema(format!(
+                "database schema version {version} is newer than supported {SCHEMA_VERSION}"
+            )));
+        }
+        conn.execute_batch(SCHEMA_SQL)?;
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        Ok(())
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Borrow the connection for reads.
+    pub fn connection(&self) -> &Connection {
+        &self.conn
+    }
+
+    /// Run `f` inside a SQLite transaction. The transaction commits if `f`
+    /// returns `Ok`; any error rolls back both events and projections.
+    pub fn transaction<T, E, F>(&mut self, f: F) -> Result<T, E>
+    where
+        E: From<StorageError>,
+        F: FnOnce(&Connection) -> Result<T, E>,
+    {
+        let tx = self
+            .conn
+            .transaction()
+            .map_err(|e| E::from(StorageError::from(e)))?;
+        let value = f(&tx)?;
+        tx.commit().map_err(|e| E::from(StorageError::from(e)))?;
+        Ok(value)
+    }
+}
+
+const SCHEMA_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS events (
+    seq             INTEGER PRIMARY KEY,
+    event_id        TEXT UNIQUE NOT NULL,
+    prev_hash       TEXT NOT NULL,
+    kind            TEXT NOT NULL,
+    payload_json    TEXT NOT NULL,
+    created_at_unix INTEGER NOT NULL,
+    hash            TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_kind ON events(kind);
+
+CREATE TABLE IF NOT EXISTS secrets (
+    name            TEXT PRIMARY KEY,
+    sealed          BLOB NOT NULL,
+    updated_at_unix INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS trust_issuers (
+    issuer_id               TEXT NOT NULL,
+    key_id                  TEXT PRIMARY KEY,
+    public_key_hex          TEXT NOT NULL,
+    accepted_policy_digests TEXT NOT NULL,
+    valid_from_unix         INTEGER,
+    valid_until_unix        INTEGER,
+    revoked_at_unix         INTEGER,
+    added_at_unix           INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS peer_keys (
+    key_id         TEXT PRIMARY KEY,
+    public_key_hex TEXT NOT NULL,
+    label          TEXT NOT NULL,
+    added_at_unix  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS capabilities (
+    envelope_id               TEXT PRIMARY KEY,
+    canonical_digest          TEXT UNIQUE NOT NULL,
+    issuer_id                 TEXT NOT NULL,
+    key_id                    TEXT NOT NULL,
+    policy_digest             TEXT NOT NULL,
+    protocol_version          TEXT NOT NULL,
+    action                    TEXT NOT NULL,
+    resource_class            TEXT NOT NULL,
+    unit                      TEXT NOT NULL,
+    maximum_quantity          INTEGER NOT NULL,
+    maximum_offline_uses      INTEGER NOT NULL,
+    minimum_witnesses         INTEGER NOT NULL,
+    allow_pending_review      INTEGER NOT NULL,
+    time_policy               TEXT NOT NULL,
+    not_before_unix           INTEGER NOT NULL,
+    expires_at_unix           INTEGER NOT NULL,
+    status                    TEXT NOT NULL,
+    canonical_json            TEXT NOT NULL,
+    imported_at_unix          INTEGER NOT NULL,
+    local_uses                INTEGER NOT NULL DEFAULT 0,
+    local_executed_quantity   INTEGER NOT NULL DEFAULT 0,
+    conflict_flag             INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS stock (
+    item_id            TEXT PRIMARY KEY,
+    resource_class     TEXT NOT NULL,
+    unit               TEXT NOT NULL,
+    total              INTEGER NOT NULL,
+    reserved           INTEGER NOT NULL,
+    delivered          INTEGER NOT NULL,
+    registered_at_unix INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reservations (
+    reservation_id    TEXT PRIMARY KEY,
+    item_id           TEXT NOT NULL,
+    capability_digest TEXT NOT NULL,
+    quantity          INTEGER NOT NULL,
+    purpose           TEXT NOT NULL,
+    status            TEXT NOT NULL,
+    created_at_unix   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS proposals (
+    proposal_id        TEXT PRIMARY KEY,
+    capability_digest  TEXT NOT NULL,
+    item_id            TEXT NOT NULL,
+    quantity           INTEGER NOT NULL,
+    reservation_id     TEXT NOT NULL,
+    receipt_id         TEXT NOT NULL,
+    operation_id       TEXT NOT NULL,
+    receipt_draft_json TEXT NOT NULL,
+    status             TEXT NOT NULL,
+    created_at_unix    INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+    receipt_id              TEXT PRIMARY KEY,
+    receipt_digest          TEXT UNIQUE NOT NULL,
+    capability_digest       TEXT NOT NULL,
+    operation_id            TEXT NOT NULL,
+    quantity                INTEGER NOT NULL,
+    resource_class          TEXT NOT NULL,
+    unit                    TEXT NOT NULL,
+    executor_key_id         TEXT NOT NULL,
+    executed_at_unix        INTEGER NOT NULL,
+    time_confidence         TEXT NOT NULL,
+    execution_status        TEXT NOT NULL,
+    witness_count           INTEGER NOT NULL,
+    verified_witness_count  INTEGER NOT NULL,
+    canonical_json          TEXT NOT NULL,
+    origin                  TEXT NOT NULL,
+    received_at_unix        INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_receipts_capability ON receipts(capability_digest);
+CREATE INDEX IF NOT EXISTS idx_receipts_operation ON receipts(operation_id);
+
+CREATE TABLE IF NOT EXISTS conflicts (
+    conflict_id       TEXT PRIMARY KEY,
+    capability_id     TEXT NOT NULL,
+    capability_digest TEXT NOT NULL,
+    kind              TEXT NOT NULL,
+    severity          TEXT NOT NULL,
+    detail_json       TEXT NOT NULL,
+    detected_at_unix  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reconciliation_runs (
+    run_id           TEXT PRIMARY KEY,
+    digest           TEXT NOT NULL,
+    generated_at_unix INTEGER NOT NULL,
+    report_json      TEXT NOT NULL,
+    created_at_unix  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS outbox (
+    outbox_id        TEXT PRIMARY KEY,
+    kind             TEXT NOT NULL,
+    payload_json     TEXT NOT NULL,
+    created_at_unix  INTEGER NOT NULL,
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    delivered_at_unix INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox(delivered_at_unix);
+
+CREATE TABLE IF NOT EXISTS time_anchors (
+    anchor_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    source              TEXT NOT NULL,
+    anchored_at_unix    INTEGER NOT NULL,
+    uncertainty_seconds INTEGER NOT NULL,
+    recorded_at_unix    INTEGER NOT NULL
+);
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_storage() -> (tempfile::TempDir, Storage) {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Storage::open(dir.path().join("kw.db")).unwrap();
+        (dir, storage)
+    }
+
+    #[test]
+    fn meta_roundtrip_and_persistence() {
+        let (dir, storage) = temp_storage();
+        assert_eq!(meta_get(storage.connection(), "device_id").unwrap(), None);
+        meta_set(storage.connection(), "device_id", "dev-1").unwrap();
+        meta_set(storage.connection(), "device_id", "dev-2").unwrap();
+        assert_eq!(
+            meta_require(storage.connection(), "device_id").unwrap(),
+            "dev-2"
+        );
+        assert_eq!(
+            meta_require(storage.connection(), "missing")
+                .unwrap_err()
+                .code(),
+            "KW-4002"
+        );
+        drop(storage);
+        let storage = Storage::open(dir.path().join("kw.db")).unwrap();
+        assert_eq!(
+            meta_require(storage.connection(), "device_id").unwrap(),
+            "dev-2"
+        );
+    }
+
+    #[test]
+    fn event_chain_persists_and_is_idempotent() {
+        let (_dir, mut storage) = temp_storage();
+        storage
+            .transaction::<_, StorageError, _>(|conn| {
+                append_event(conn, "device_initialized", r#"{"device":"a"}"#, 100)?;
+                append_event(conn, "stock_registered", r#"{"item":"food-1"}"#, 101)?;
+                Ok(())
+            })
+            .unwrap();
+        // Same event content appended again: no new row, the original record is
+        // returned (idempotent append).
+        let dup = append_event(
+            storage.connection(),
+            "device_initialized",
+            r#"{"device":"a"}"#,
+            100,
+        )
+        .unwrap();
+        assert_eq!(dup.seq, 1);
+        assert_eq!(event_count(storage.connection()).unwrap(), 2);
+        verify_event_chain(storage.connection()).unwrap();
+
+        let events = list_events(storage.connection()).unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].seq, 1);
+        assert_eq!(events[1].prev_hash, events[0].hash);
+        // Tamper with a stored row: chain verification must fail.
+        storage
+            .connection()
+            .execute("UPDATE events SET payload_json = '{}' WHERE seq = 1", [])
+            .unwrap();
+        assert_eq!(
+            verify_event_chain(storage.connection()).unwrap_err().code(),
+            "KW-4005"
+        );
+    }
+
+    #[test]
+    fn transaction_rolls_back_on_error() {
+        let (_dir, mut storage) = temp_storage();
+        let result: Result<(), StorageError> = storage.transaction(|conn| {
+            meta_set(conn, "rollback_probe", "yes")?;
+            append_event(conn, "probe", "{}", 1)?;
+            Err(StorageError::Schema("intentional".to_owned()))
+        });
+        assert!(result.is_err());
+        assert_eq!(
+            meta_get(storage.connection(), "rollback_probe").unwrap(),
+            None
+        );
+        assert_eq!(event_count(storage.connection()).unwrap(), 0);
+    }
+
+    #[test]
+    fn secrets_roundtrip() {
+        let (_dir, storage) = temp_storage();
+        put_secret(storage.connection(), "device-key", b"sealed-bytes", 5).unwrap();
+        assert_eq!(
+            get_secret(storage.connection(), "device-key").unwrap(),
+            Some(b"sealed-bytes".to_vec())
+        );
+        assert_eq!(get_secret(storage.connection(), "other").unwrap(), None);
+        assert_eq!(
+            list_secret_names(storage.connection()).unwrap(),
+            vec!["device-key".to_owned()]
+        );
+    }
+
+    #[test]
+    fn trust_and_peer_crud() {
+        let (_dir, storage) = temp_storage();
+        let conn = storage.connection();
+        upsert_trust_issuer(
+            conn,
+            &TrustIssuerRow {
+                issuer_id: "issuer-1".to_owned(),
+                key_id: "key-1".to_owned(),
+                public_key_hex: "00".repeat(32),
+                accepted_policy_digests: vec!["sha256:".to_owned() + &"a".repeat(64)],
+                valid_from_unix: None,
+                valid_until_unix: None,
+                revoked_at_unix: None,
+                added_at_unix: 10,
+            },
+        )
+        .unwrap();
+        let row = get_trust_issuer(conn, "key-1").unwrap().unwrap();
+        assert_eq!(row.accepted_policy_digests.len(), 1);
+        assert_eq!(list_trust_issuers(conn).unwrap().len(), 1);
+
+        upsert_peer_key(
+            conn,
+            &PeerKeyRow {
+                key_id: "peer-1".to_owned(),
+                public_key_hex: "11".repeat(32),
+                label: "station B".to_owned(),
+                added_at_unix: 11,
+            },
+        )
+        .unwrap();
+        assert_eq!(list_peer_keys(conn).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn table_counts_reports_known_tables() {
+        let (_dir, storage) = temp_storage();
+        let counts = table_counts(storage.connection()).unwrap();
+        assert_eq!(counts.get("events"), Some(&0));
+        assert!(counts.contains_key("capabilities"));
+    }
+}

@@ -9,6 +9,7 @@ repository.workspace = true
 [dependencies]
 kw-contract.workspace = true
 kw-ledger.workspace = true
+kw-kernel.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

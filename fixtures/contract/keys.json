@@ -1,0 +1,30 @@
+{
+  "format": "kw-test-keys/1",
+  "note": "TEST ONLY - PUBLIC TEST VECTORS, NOT SECRETS FOR DEPLOYMENT",
+  "keys": [
+    {
+      "key_id": "kw-test-issuer-1",
+      "role": "issuer",
+      "seed_hex": "e185426c2e7a3daca0bbcf4d211bc5098fd8a57bb33462ebd6c7a5778f3ef783",
+      "public_key_hex": "a5c8bf9e60dbfd9ca814abb9488283f8a304600a865fadb6b2fae2d03555592f"
+    },
+    {
+      "key_id": "kw-test-device-1",
+      "role": "device",
+      "seed_hex": "32c88e49800a18d19e352b955220fc9fcdc19ff5508f6a4c10475ebc57bbdde5",
+      "public_key_hex": "2017ba51ec5e1e95040e60c8b9ed96de76eca57574934e530807f9cf5a72fbff"
+    },
+    {
+      "key_id": "kw-test-witness-1",
+      "role": "witness",
+      "seed_hex": "c7ab1eb84666ff15e200b1e1ed77a63a76a1cc8a8619e20d65a11f83d5fd4e02",
+      "public_key_hex": "86247baa1638a968614425ea5c34ccc2013c9945dd16ffa0a3caab529e30f2fe"
+    },
+    {
+      "key_id": "kw-test-witness-2",
+      "role": "witness",
+      "seed_hex": "33b3e05c2c9c5dc6dafde5df87437aa7680a697699f4b294e3d9c581a9d7439d",
+      "public_key_hex": "6e763398c1d914aff2f89dbaee2e4c652b41b726b2bd9b605d4b7981aaaeb705"
+    }
+  ]
+}

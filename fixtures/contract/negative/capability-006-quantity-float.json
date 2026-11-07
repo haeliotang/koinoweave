@@ -1,0 +1,32 @@
+{
+  "protocol": "kw-capability",
+  "version": "0.1.0",
+  "envelope_id": "24a4de5e-73f4-4559-abd9-4c998ae63b65",
+  "source": {
+    "system": "test",
+    "contract_version": "0.1.0",
+    "record_digest": "sha256:afc6f9a7ecc17a75726916ef210656a77601a38e9fdd9a80e7508d00f4416395"
+  },
+  "authority": {
+    "issuer_id": "kw-test-issuer-1",
+    "key_id": "kw-test-issuer-1",
+    "policy_digest": "sha256:fb13d31c1bb74ad687e4ab5e72b3f4f06db082dcbc6dc2bf324f4da002dc6b53",
+    "authorization_digest": "sha256:7b043059b2e40ea01187b70afd130f5a43c002c201da28bcb67b2a6ed00efdd1"
+  },
+  "capability": {
+    "ticket_ref": "KW-TEST-FOOD-0001",
+    "action": "RELEASE_RESOURCE",
+    "resource_class": "FOOD",
+    "unit": "RATION",
+    "maximum_quantity": 10.5
+  },
+  "constraints": {
+    "not_before": "2026-11-07T00:00:00Z",
+    "expires_at": "2026-11-14T00:00:00Z",
+    "maximum_offline_uses": 2
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}

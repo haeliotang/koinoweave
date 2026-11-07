@@ -1,0 +1,30 @@
+{
+  "protocol": "kw-execution-receipt",
+  "version": "0.1.0",
+  "receipt_id": "06f6e19e-4c0b-479d-9a0a-3b261d20b592",
+  "source_capability_digest": "sha256:783f9311b5fd1810ad5e6f4298955b6062930870b9ecf274b7cc55b2b318e176",
+  "operation_id": "62367c12-e51d-437f-b88e-159ab6a0ce29",
+  "resource": {
+    "class": "FOOD",
+    "quantity": 4,
+    "unit": "RATION"
+  },
+  "execution": {
+    "status": "LOCALLY_COMPLETED",
+    "evidence_digest": "sha256:8e81a9b11b5047b0d217aa45cc0d3d9eea1f5913b2c17dbf19f065fbc085a13a",
+    "evidence_kind": "DELIVERY_ATTESTATION",
+    "time_confidence": "TRUSTED_ANCHOR",
+    "executed_at": "2026-11-08T12:00:00Z"
+  },
+  "causality": {
+    "parent_event_digests": [
+      "sha256:824ea9947155456436dc818c9e247c81c113b48c9f7956f0fe69419f3da315a8"
+    ]
+  },
+  "witnesses": [],
+  "signature": {
+    "key_id": "kw-test-device-1",
+    "algorithm": "Ed25519",
+    "value": "Ji1Kd6+Tgmcv/nCijYmBOJTHZy0iCpyUomhFXKtpG6vT3gzHsQ+mNk+09oy+Nw7Mz5iCDiCjRuh/TYJu8V94Bw=="
+  }
+}

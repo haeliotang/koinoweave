@@ -1,0 +1,256 @@
+{
+  "format": "kw-fixture-manifest/1",
+  "generated_by": "tools/pyvalidator/generate_fixtures.py",
+  "fixtures": [
+    {
+      "id": "cap-positive-001",
+      "kind": "capability",
+      "file": "positive/capability-001-minimal.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "cap-positive-002",
+      "kind": "capability",
+      "file": "positive/capability-002-all-constraints.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "cap-positive-003",
+      "kind": "capability",
+      "file": "positive/capability-003-reformatted.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "cap-positive-004",
+      "kind": "capability",
+      "file": "positive/capability-004-patch-version-fractional-time.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "receipt-positive-001",
+      "kind": "receipt",
+      "file": "positive/receipt-001-zero-witnesses.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "receipt-positive-002",
+      "kind": "receipt",
+      "file": "positive/receipt-002-two-witnesses.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "receipt-positive-003",
+      "kind": "receipt",
+      "file": "positive/receipt-003-privacy-minimal.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "receipt-positive-004",
+      "kind": "receipt",
+      "file": "positive/receipt-004-pending-review.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "receipt-positive-005",
+      "kind": "receipt",
+      "file": "positive/receipt-005-patch-version-fractional-time.json",
+      "expected": "VALID"
+    },
+    {
+      "id": "cap-negative-001",
+      "kind": "capability",
+      "file": "negative/capability-001-missing-authority.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-002",
+      "kind": "capability",
+      "file": "negative/capability-002-extra-field.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-003",
+      "kind": "capability",
+      "file": "negative/capability-003-uppercase-envelope-id.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-004",
+      "kind": "capability",
+      "file": "negative/capability-004-invalid-unit-enum.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-005",
+      "kind": "capability",
+      "file": "negative/capability-005-quantity-zero.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-006",
+      "kind": "capability",
+      "file": "negative/capability-006-quantity-float.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-007",
+      "kind": "capability",
+      "file": "negative/capability-007-not-before-calendar-invalid.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-008",
+      "kind": "capability",
+      "file": "negative/capability-008-expires-at-calendar-invalid.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-009",
+      "kind": "capability",
+      "file": "negative/capability-009-unsupported-protocol.json",
+      "expected": "INVALID",
+      "error": "KW-1002"
+    },
+    {
+      "id": "cap-negative-010",
+      "kind": "capability",
+      "file": "negative/capability-010-version-0-2-0.json",
+      "expected": "INVALID",
+      "error": "KW-1003"
+    },
+    {
+      "id": "cap-negative-011",
+      "kind": "capability",
+      "file": "negative/capability-011-version-1-0-0.json",
+      "expected": "INVALID",
+      "error": "KW-1003"
+    },
+    {
+      "id": "cap-negative-012",
+      "kind": "capability",
+      "file": "negative/capability-012-tampered-signature.json",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    },
+    {
+      "id": "cap-negative-013",
+      "kind": "capability",
+      "file": "negative/capability-013-unknown-key-id.json",
+      "expected": "INVALID",
+      "error": "KW-1006"
+    },
+    {
+      "id": "cap-negative-014",
+      "kind": "capability",
+      "file": "negative/capability-014-unsupported-algorithm.json",
+      "expected": "INVALID",
+      "error": "KW-1010"
+    },
+    {
+      "id": "cap-negative-015",
+      "kind": "capability",
+      "file": "negative/capability-015-malformed-json.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "cap-negative-016",
+      "kind": "capability",
+      "file": "negative/capability-016-top-level-array.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "receipt-negative-001",
+      "kind": "receipt",
+      "file": "negative/receipt-001-tampered-executor-signature.json",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    },
+    {
+      "id": "receipt-negative-002",
+      "kind": "receipt",
+      "file": "negative/receipt-002-tampered-witness-signature.json",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    },
+    {
+      "id": "receipt-negative-003",
+      "kind": "receipt",
+      "file": "negative/receipt-003-unsupported-protocol.json",
+      "expected": "INVALID",
+      "error": "KW-1002"
+    },
+    {
+      "id": "receipt-negative-004",
+      "kind": "receipt",
+      "file": "negative/receipt-004-version-0-2-0.json",
+      "expected": "INVALID",
+      "error": "KW-1003"
+    },
+    {
+      "id": "receipt-negative-005",
+      "kind": "receipt",
+      "file": "negative/receipt-005-version-1-0-0.json",
+      "expected": "INVALID",
+      "error": "KW-1003"
+    },
+    {
+      "id": "receipt-negative-006",
+      "kind": "receipt",
+      "file": "negative/receipt-006-unknown-witness-key-id.json",
+      "expected": "INVALID",
+      "error": "KW-1006"
+    },
+    {
+      "id": "receipt-negative-007",
+      "kind": "receipt",
+      "file": "negative/receipt-007-executed-at-calendar-invalid.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "receipt-negative-008",
+      "kind": "receipt",
+      "file": "negative/receipt-008-duplicate-parent-event-digests.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "receipt-negative-009",
+      "kind": "receipt",
+      "file": "negative/receipt-009-invalid-base64-signature.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "receipt-negative-010",
+      "kind": "receipt",
+      "file": "negative/receipt-010-duplicate-witness-key-id.json",
+      "expected": "INVALID",
+      "error": "KW-1011"
+    },
+    {
+      "id": "receipt-negative-011",
+      "kind": "receipt",
+      "file": "negative/receipt-011-unsupported-witness-algorithm.json",
+      "expected": "INVALID",
+      "error": "KW-1010"
+    },
+    {
+      "id": "receipt-negative-012",
+      "kind": "receipt",
+      "file": "negative/receipt-012-unknown-executor-key-id.json",
+      "expected": "INVALID",
+      "error": "KW-1006"
+    }
+  ]
+}

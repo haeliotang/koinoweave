@@ -1,0 +1,41 @@
+{
+  "protocol": "kw-execution-receipt",
+  "version": "0.1.0",
+  "receipt_id": "8a0a26c0-47a9-4c10-a296-9a0a4ffdc48c",
+  "source_capability_digest": "sha256:162504bd8a051ca11a90b89fa66ea1a211e6e9de2ef71d9467822cb060950beb",
+  "operation_id": "64431059-6f0a-4430-b1e4-3826d2e1a108",
+  "resource": {
+    "class": "FOOD",
+    "quantity": 4,
+    "unit": "RATION"
+  },
+  "execution": {
+    "status": "LOCALLY_COMPLETED",
+    "evidence_digest": "sha256:3d9191110c6c18ddd5764f841ba54d20472869e4514fb082fc20125ce56b6594",
+    "evidence_kind": "DELIVERY_ATTESTATION",
+    "time_confidence": "TRUSTED_ANCHOR",
+    "executed_at": "2026-11-08T12:00:00Z"
+  },
+  "causality": {
+    "parent_event_digests": [
+      "sha256:f17e1024a090b0d636c5d7fed1dad4dbc56d5fd5fe4d68d79fb20a9439468a5d"
+    ]
+  },
+  "witnesses": [
+    {
+      "key_id": "kw-test-witness-unknown",
+      "algorithm": "Ed25519",
+      "value": "5+ftS9ml3crG/wI5sBq9HjcolfQR5ccMyZJO6COb1Gx/WuvXvOzT4KUr0w/CL0LxEc5Yxtv6092FlnNf/LZXDw=="
+    },
+    {
+      "key_id": "kw-test-witness-2",
+      "algorithm": "Ed25519",
+      "value": "KFJcV1rl3zdEtWSjMTh4qpi2XwB0hhIY2uVLnSnVG9DxBhJPuLE8kWaJPv3Zb4giAYy/MpiHpGBysCZjM4f5Dw=="
+    }
+  ],
+  "signature": {
+    "key_id": "kw-test-device-1",
+    "algorithm": "Ed25519",
+    "value": "kzwzD8T1IR47sEB76jcaeBvoHMiX0ia/QuP1g4EXgNG4cFmaRVrDC6TsJ3wTAQ3lnsPac4Dwb1nbAq6JO31mAg=="
+  }
+}

@@ -577,6 +577,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kw-ffi"
+version = "0.1.0"
+dependencies = [
+ "kw-contract",
+ "kw-kernel",
+ "kw-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "kw-identity"
 version = "0.1.0"
 dependencies = [

@@ -198,10 +198,21 @@ status_vocabulary: IMPLEMENTED / VALIDATED / GRANTED; GRANTED=false until indepe
 non_claims: no radio, no ZK, no e-cash, no final settlement, no pilot authorization
 ```
 
-## 9. Next actions
+## 9. Progress (2026-11-07)
 
-1. Commit this plan and the G0/G1 evidence package; push the candidate tag.
-2. Request an independent reproduction (G2A-T01); do not mark G0/G1 `GRANTED` locally.
-3. Implement G2A-T02/T03 (FFI read-only + contract tests) before any Android UI work.
-4. Only after the FFI surface is stable, start G2A-T05/T06 (app skeleton + NDK build).
-5. Keep BLE/ZK/Cashu entirely out of the G2A branch.
+| Task | State |
+| --- | --- |
+| G2A-T01 kit | **kit present**, independent review still pending: `docs/acceptance/G2A-T01-reproduction-kit.md` |
+| G2A-T02 read-only FFI | **interface draft + producer self-check**: `crates/kw-ffi`, header, tests; not `VALIDATED`, not reviewed |
+| G2A-T03 CLI/FFI equivalence (read-only) | **producer self-check passed** (see `docs/acceptance/G2A-T02-T03.md`); not a gate record |
+| G2A-T04 state-changing FFI | **blocked** until T02/T03 are reviewed |
+| Android shell / NDK | **not started** |
+
+## 10. Next actions
+
+1. Request independent reproduction (G2A-T01); do not mark G0/G1 `GRANTED` locally.
+2. Review the T02/T03 interface draft (`docs/acceptance/G2A-T02-T03.md`); resolve any ABI,
+   ownership or error-model objections before T04.
+3. After that review, implement G2A-T04 state-changing FFI with persisted-state/error-code
+   equivalence tests; only then start G2A-T05/T06 (app skeleton + NDK build).
+4. Keep BLE/ZK/Cashu entirely out of the G2A branch.

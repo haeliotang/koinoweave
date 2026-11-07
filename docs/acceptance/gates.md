@@ -439,6 +439,9 @@ Snapshot at the time this document was written. Gate records, when they exist, a
 | Integration tests | present (software path) | `tests/integration/tests/offline_handoff.rs`: two-device bundle transfer over KW-003 frames, corruption/missing-frame cases |
 | Fault-injection tests | present (software) | `crates/kw-kernel/tests/faults.rs`: crash before/after commit, durable outbox, idempotent re-commit, duplicate import, import-order-invariant conflicts, replay detection of corrupted projections. Hardware power-loss/truncation remains pending (see G2A plan) |
 | QR/file two-device demo | pending | G2A first stage; plan at `docs/acceptance/G2A-plan.md` |
+| G2A-T01 independent reproduction kit | present (kit only) | `docs/acceptance/G2A-T01-reproduction-kit.md`; reviewer-run record not yet produced |
+| G2A-T02 read-only FFI | interface draft (producer self-check) | `crates/kw-ffi`, include header, ABI tests; `docs/acceptance/G2A-T02-T03.md`; not reviewed/validated |
+| G2A-T03 CLI/FFI read-only equivalence | producer self-check passed | `scripts/check_ffi_readonly_equivalence.py`; 35 checks, 0 failures; not a gate record |
 | Android shell / BLE hardware runs | pending | KW-G2 second stage |
 | Axioweave/Traceweave live integration | pending | KW-G5; adapters exist as mapping/export modules only |
 | Acceptance records | G0/G1 producer evidence present | `docs/acceptance/records/G0-G1-2026-11-07/` (VALIDATED, not GRANTED). No G2+ record. |
@@ -454,11 +457,11 @@ Snapshot at the time this document was written. Gate records, when they exist, a
 |---|---|---|---|
 | KW-G0 | Baseline freeze + cryptographic conformance record | `[VALIDATED — producer evidence; GRANTED: no]` | `docs/acceptance/records/G0-G1-2026-11-07/`: dual validators agree over 37 fixtures + 20 vectors, commands/logs/manifest recorded. Missing: independent reproduction + reviewer sign-off. |
 | KW-G1 | Simulation pass record | `[VALIDATED — producer evidence; GRANTED: no]` | Same record: 4 fault-injection tests + 11 flow tests + 165 workspace tests + demo + replay pass. Missing: independent reproduction, hardware power-loss limitation sign-off. |
-| KW-G2A | Two-device offline QR/file handoff | `[PLANNED G2A]` | Plan/backlog in `docs/acceptance/G2A-plan.md`; no Android shell/FFI yet |
+| KW-G2A | Two-device offline QR/file handoff | `[IN PROGRESS — T02/T03 interface draft]` | Plan in `docs/acceptance/G2A-plan.md`; T01 reproduction kit present; read-only FFI + CLI equivalence producer-self-checked; no Android shell, no state-changing FFI, no independent review |
 | KW-G2B/G2C | Android BLE; multi-node store-and-forward | `[NOT STARTED]` | Blocked on G2A acceptance |
 | KW-G3 | Identity/privacy research record | `[NOT IMPLEMENTED]` | No construction, ADR, Semaphore freeze, or review; no v0.1 ZK capability |
 | KW-G4 | Settlement/reconciliation record | `[PARTIAL FOUNDATION — not granted]` | Receipt reconciliation and conflict preservation exist and are tested; final settlement, e-cash and authority simulation are not implemented; dedicated reconciliation fixtures pending |
 | KW-G5 | Matrix integration record + security review sub-record | `[PLANNED G5]` | Real Axioweave export, Traceweave consumer, cross-repo tests, independent reviewer |
 | — | Deployment authorization (institutional, not a gate) | `[NOT IMPLEMENTED]` | Every gate; security review; safety/legal/community authorization; not planned for v0.1 |
 
-*Version: v0.1.1 — 2026-11-07 (G0/G1 producer evidence recorded; G2A planned; GRANTED: none).*
+*Version: v0.1.2 — 2026-11-07 (G0/G1 producer evidence recorded; G2A-T01 kit + T02/T03 read-only interface draft; GRANTED: none).*

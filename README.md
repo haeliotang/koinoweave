@@ -38,7 +38,7 @@ is no radio code and no network adapter.
 | --- | --- |
 | G0 — contract/crypto conformance | **VALIDATED (producer evidence)** — `docs/acceptance/records/G0-G1-2026-11-07/`; not independently reproduced, **GRANTED: no** |
 | G1 — offline kernel | **VALIDATED (producer evidence)** — same record; **GRANTED: no** |
-| G2A — two-device offline handoff | **PLANNED** — see [`docs/acceptance/G2A-plan.md`](docs/acceptance/G2A-plan.md) |
+| G2A — two-device offline handoff | **PLANNED / interface draft** — T02/T03 read-only FFI producer-checked; independent review pending. See [`docs/acceptance/G2A-plan.md`](docs/acceptance/G2A-plan.md) |
 | G2B/G2C, G3, G4 final settlement, G5 | not started / not implemented |
 | Real pilot authorization | **not granted** — separate institutional record, never inferred from tests |
 

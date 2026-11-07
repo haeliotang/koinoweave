@@ -1,6 +1,11 @@
 # Koinoweave — Acceptance Gates and Measurement Plan
 
-**Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Scope:** gates KW-G0..KW-G5 (as fixed by the reviewed baseline), the separate security-review sub-record, evidence-record format, v0.1 acceptance plan, and performance measurement plan.
+**Document status:** corrected v0.1 baseline · **Version:** v0.1.1 — 2026-11-07 · **Scope:** gates KW-G0..KW-G5, G2A sub-gate, the separate security-review sub-record, evidence-record format, v0.1 acceptance plan, and performance measurement plan.
+
+**Revision note (2026-11-07):** the first dated G0/G1 producer evidence package is now recorded at
+`docs/acceptance/records/G0-G1-2026-11-07/`. It moves G0/G1 from "no record" to **VALIDATED
+(producer evidence)** but **not GRANTED**: independent reproduction and reviewer sign-off are still
+missing. G2 is split into G2A/G2B/G2C; see `docs/acceptance/G2A-plan.md`.
 
 Status tags follow the status-tag legend at the top of `docs/architecture/overview.md`. Gate status here is the status of the gate's **evidence**, not of the feature: code can exist while the gate is still `[NOT IMPLEMENTED]`.
 
@@ -16,6 +21,20 @@ Status tags follow the status-tag legend at the top of `docs/architecture/overvi
 4. Unknown is not pass. An unresolved check is recorded as `unknown`, and a gate whose DoD requires that check does not pass.
 5. No gate can pass on documentation, screenshots, marketing material, or verbal assurance.
 6. A gate pass is technical evidence only. It is not a deployment authorization (§2.7) and not a safety guarantee (`docs/adr/0005-claims-vs-deployment-authorization.md`).
+
+### 1.1a Status vocabulary — IMPLEMENTED / VALIDATED / GRANTED
+
+These three words are not interchangeable and must be used precisely in every record, report and
+release note:
+
+| Term | Meaning | Who may assert it |
+|---|---|---|
+| **IMPLEMENTED** | The code path exists in the named candidate commit. It says nothing about correctness. | Any developer, from the tree |
+| **VALIDATED** | A reproducible producer evidence package exists for the named candidate: commands, raw logs, exit codes, environment and artifact manifest. It is not an independent acceptance. | The producing team, about its own evidence |
+| **GRANTED** | An independent reviewer/authority reproduced the evidence and accepted the gate. A granted gate is still not a deployment authorization. | Only the named independent reviewer/authority in a separate record |
+
+Automation (including `scripts/evidence/freeze_g0_g1.py`) may never write `granted: true`.
+Unknown is not pass; a missing independent reproduction keeps a gate un-granted.
 
 ### 1.2 Separate records that never substitute for each other
 
@@ -139,6 +158,12 @@ v0.1 baseline evidence covers **Linux processes and file/removable-media bundle 
 **Does not count as evidence.** Single-process loopback only; hand-edited fixture files presented as imports; omitted corruption/truncation cases; screenshots without commands; a demo whose success criterion was written after the run; a BLE number without device/environment conditions; Nostr/matrix relay work presented as v0.1 capability (optional experimental integration may only be reported within KW-G5 scope, never as part of the two-device v0.1 sync).
 
 **Status in this repo.** QR/file stage and Android/BLE stage pending. Gate record: none.
+
+**Sub-gate split (2026-11-07).** G2 is executed as **G2A** (two physical devices, no internet, file/QR
+exchange, restart/duplicate/clock-drift/conflict scenarios), then **G2B** (Android-native BLE), then
+**G2C** (multi-node store-and-forward). The G2A plan and acceptance matrix are in
+`docs/acceptance/G2A-plan.md`. New transports may only reuse the same application-level contract
+tests; they may not redefine transaction semantics.
 
 ---
 
@@ -350,7 +375,12 @@ Rules for the template:
 
 **G1 DoD for this repo.** All scenarios reproduce; invariant queries run after each; every outcome either equals the required outcome or is recorded as `unknown` and blocks; the artifact set contains no radio/ZK/token dependency. True power-loss (hardware, filesystem journal behavior) is **not** covered by process-kill tests and must be listed as a limitation of the G1 record; if needed, it becomes a separate hardware test at G2 or later.
 
-**Current state.** Test crates and harness are pending; no record — gate `[PLANNED G1]`.
+**Current state.** The software comparison set for S1–S12 is implemented and passing in
+`crates/kw-kernel/tests/flow.rs` and `crates/kw-kernel/tests/faults.rs` (process-level crash/restart,
+duplicate import, projection tamper, conflict preservation/order-invariance, deterministic replay).
+The first dated producer evidence package is `docs/acceptance/records/G0-G1-2026-11-07/`. True
+hardware power-loss, concurrent multi-process access and database-file truncation remain untested
+and are listed as limitations, not passes. Status: **VALIDATED (producer evidence), GRANTED: no**.
 
 ---
 
@@ -403,15 +433,15 @@ Snapshot at the time this document was written. Gate records, when they exist, a
 | Contract fixture corpus | present | `fixtures/contract/cases.json` (37 cases: 9 positive / 28 negative), `keys.json` (test-only), `canonicalization.json` (20 vectors), README; generated by `tools/pyvalidator/generate_fixtures.py`; not hand-edited |
 | Python validator | present | `tools/pyvalidator/validator.py` (CLI: `--fixtures fixtures/contract`), `kwcj.py`, `canonical_vectors.py`, `generate_fixtures.py`; differential record pending |
 | Rust fixture test | present | `crates/kw-contract/tests/fixtures.rs` reads the same manifest, keys and canonicalization vectors independently; asserts a minimum corpus size rather than a hard-coded case count |
-| Combined differential evidence record | pending | Both sides now exist and the local Rust test passes over the same corpus; a dated/digested G0 evidence record has not been produced |
-| Adversarial fixtures | pending | `fixtures/adversarial/` reserved; current adversarial cases (tamper, replay mismatch, double-spend, corrupted frames) live in `crates/kw-kernel/tests/flow.rs` and `tests/integration/tests/offline_handoff.rs` |
+| Combined differential evidence record | **present (producer evidence)** | `docs/acceptance/records/G0-G1-2026-11-07/` binds candidate `e29502c`, tag `v0.1.0-rc.1`, commands/logs/exit codes and a SHA-256 manifest; independent reproduction pending |
+| Adversarial fixtures | partial | `fixtures/adversarial/` reserved; executable adversarial cases (tamper, replay mismatch, double-spend, corrupted frames, duplicate imports) live in `crates/kw-kernel/tests/flow.rs`, `crates/kw-kernel/tests/faults.rs` and `tests/integration/tests/offline_handoff.rs` |
 | Reconciliation fixtures | pending | `fixtures/reconciliation/` reserved; current reconciliation scenarios are exercised by `crates/kw-kernel/tests/flow.rs`; KW-G4 requires a dedicated fixture set |
 | Integration tests | present (software path) | `tests/integration/tests/offline_handoff.rs`: two-device bundle transfer over KW-003 frames, corruption/missing-frame cases |
-| Fault-injection tests | partial | Restart, duplicate-import, projection-tamper and chain-tamper cases in `crates/kw-kernel/tests/flow.rs`; dedicated power-loss/kill harness under `tests/fault-injection/` still pending |
-| QR/file two-device demo | pending | KW-G2 first stage |
+| Fault-injection tests | present (software) | `crates/kw-kernel/tests/faults.rs`: crash before/after commit, durable outbox, idempotent re-commit, duplicate import, import-order-invariant conflicts, replay detection of corrupted projections. Hardware power-loss/truncation remains pending (see G2A plan) |
+| QR/file two-device demo | pending | G2A first stage; plan at `docs/acceptance/G2A-plan.md` |
 | Android shell / BLE hardware runs | pending | KW-G2 second stage |
 | Axioweave/Traceweave live integration | pending | KW-G5; adapters exist as mapping/export modules only |
-| Acceptance records | none | No gate has been attempted (`docs/acceptance/records/` does not exist yet) |
+| Acceptance records | G0/G1 producer evidence present | `docs/acceptance/records/G0-G1-2026-11-07/` (VALIDATED, not GRANTED). No G2+ record. |
 | Security review record | none | KW-G5 sub-record; prerequisite for deployment authorization |
 | Performance measurements | none | Plan only (§5) |
 | Deployment authorization | none | No pilot authorized; not a gate |
@@ -422,12 +452,13 @@ Snapshot at the time this document was written. Gate records, when they exist, a
 
 | Gate | Required record | Status | Blocking absences |
 |---|---|---|---|
-| KW-G0 | Baseline freeze + cryptographic conformance record | `[PARTIAL — local evidence only]` | Dated/digested baseline record and combined differential evidence record; local validators agree over 37 fixtures + 20 canonical vectors |
-| KW-G1 | Simulation pass record | `[PARTIAL — local evidence only]` | Dedicated fault harness, dated scenario matrix and dependency-exclusion record; local kernel flow/replay tests pass |
-| KW-G2 | Device demo record | `[PLANNED G2]` | QR/file demo, Android shell, BLE hardware measurement runs |
+| KW-G0 | Baseline freeze + cryptographic conformance record | `[VALIDATED — producer evidence; GRANTED: no]` | `docs/acceptance/records/G0-G1-2026-11-07/`: dual validators agree over 37 fixtures + 20 vectors, commands/logs/manifest recorded. Missing: independent reproduction + reviewer sign-off. |
+| KW-G1 | Simulation pass record | `[VALIDATED — producer evidence; GRANTED: no]` | Same record: 4 fault-injection tests + 11 flow tests + 165 workspace tests + demo + replay pass. Missing: independent reproduction, hardware power-loss limitation sign-off. |
+| KW-G2A | Two-device offline QR/file handoff | `[PLANNED G2A]` | Plan/backlog in `docs/acceptance/G2A-plan.md`; no Android shell/FFI yet |
+| KW-G2B/G2C | Android BLE; multi-node store-and-forward | `[NOT STARTED]` | Blocked on G2A acceptance |
 | KW-G3 | Identity/privacy research record | `[NOT IMPLEMENTED]` | No construction, ADR, Semaphore freeze, or review; no v0.1 ZK capability |
-| KW-G4 | Settlement/reconciliation record | `[PLANNED G4]` | Reconciliation fixtures, authority simulation, M6 measurement |
+| KW-G4 | Settlement/reconciliation record | `[PARTIAL FOUNDATION — not granted]` | Receipt reconciliation and conflict preservation exist and are tested; final settlement, e-cash and authority simulation are not implemented; dedicated reconciliation fixtures pending |
 | KW-G5 | Matrix integration record + security review sub-record | `[PLANNED G5]` | Real Axioweave export, Traceweave consumer, cross-repo tests, independent reviewer |
 | — | Deployment authorization (institutional, not a gate) | `[NOT IMPLEMENTED]` | Every gate; security review; safety/legal/community authorization; not planned for v0.1 |
 
-*Version: v0.1 — 2026-11-07.*
+*Version: v0.1.1 — 2026-11-07 (G0/G1 producer evidence recorded; G2A planned; GRANTED: none).*

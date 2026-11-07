@@ -1,0 +1,13 @@
+$ cargo clippy --workspace --all-targets -- -D warnings
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.411
+# timed_out: False
+# started_utc: 2026-11-07T14:57:13Z
+
+--- stdout ---
+
+--- stderr ---
+    Checking kw-kernel v0.1.0 (/Users/hao/Documents/koinoweave/crates/kw-kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.32s
+

@@ -1,0 +1,51 @@
+$ python3 tools/pyvalidator/validator.py --fixtures fixtures/contract
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.174
+# timed_out: False
+# started_utc: 2026-11-07T14:57:12Z
+
+--- stdout ---
+PASS cap-positive-001
+PASS cap-positive-002
+PASS cap-positive-003
+PASS cap-positive-004
+PASS receipt-positive-001
+PASS receipt-positive-002
+PASS receipt-positive-003
+PASS receipt-positive-004
+PASS receipt-positive-005
+PASS cap-negative-001
+PASS cap-negative-002
+PASS cap-negative-003
+PASS cap-negative-004
+PASS cap-negative-005
+PASS cap-negative-006
+PASS cap-negative-007
+PASS cap-negative-008
+PASS cap-negative-009
+PASS cap-negative-010
+PASS cap-negative-011
+PASS cap-negative-012
+PASS cap-negative-013
+PASS cap-negative-014
+PASS cap-negative-015
+PASS cap-negative-016
+PASS receipt-negative-001
+PASS receipt-negative-002
+PASS receipt-negative-003
+PASS receipt-negative-004
+PASS receipt-negative-005
+PASS receipt-negative-006
+PASS receipt-negative-007
+PASS receipt-negative-008
+PASS receipt-negative-009
+PASS receipt-negative-010
+PASS receipt-negative-011
+PASS receipt-negative-012
+
+SUMMARY: 37 cases | 37 passed | 0 failed
+SUMMARY BY KIND: capability 20 (positive 4, negative 16); receipt 17 (positive 5, negative 12)
+
+--- stderr ---
+

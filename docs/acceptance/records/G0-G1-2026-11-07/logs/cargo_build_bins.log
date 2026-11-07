@@ -1,0 +1,12 @@
+$ cargo build -p kw-cli -p koinod
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.094
+# timed_out: False
+# started_utc: 2026-11-07T14:57:06Z
+
+--- stdout ---
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+

@@ -201,17 +201,38 @@ def build_manifest(record_dir: Path, candidate: str) -> dict:
     return manifest
 
 
-def product_diff(candidate: str, head: str) -> list[str]:
+def changed_files(candidate: str, head: str) -> list[str]:
     proc = sh(["git", "diff", "--name-only", f"{candidate}..{head}"])
     if proc.returncode != 0:
         return [f"<git diff failed: {proc.stderr.strip()}>"]
+    return [line for line in proc.stdout.splitlines() if line.strip()]
+
+
+def product_diff(candidate: str, head: str) -> list[str]:
+    # Restrict the comparison to product-code paths; test-only additions,
+    # documentation and evidence tooling are recorded separately.
+    proc = sh([
+        "git",
+        "diff",
+        "--name-only",
+        f"{candidate}..{head}",
+        "--",
+        "crates",
+        "apps",
+        "Cargo.toml",
+        "Cargo.lock",
+        "specs",
+        "fixtures/contract",
+        "tools/pyvalidator",
+    ])
+    if proc.returncode != 0:
+        return [f"<git diff failed: {proc.stderr.strip()}>"]
     changed = [line for line in proc.stdout.splitlines() if line.strip()]
-    product = []
-    for path in changed:
-        if path.startswith(EVIDENCE_ONLY_PREFIXES):
-            continue
-        product.append(path)
-    return product
+    return [
+        path
+        for path in changed
+        if not (path.startswith("crates/") and "/tests/" in path)
+    ]
 
 
 def main() -> int:
@@ -239,6 +260,7 @@ def main() -> int:
     candidate = candidate_proc.stdout.strip()
     candidate_tag = sh(["git", "describe", "--tags", "--exact-match", candidate]).stdout.strip() or None
     product_changes = product_diff(candidate, head)
+    changed = changed_files(candidate, head)
 
     date = utc_now()[:10]
     record_dir = ROOT / "docs" / "acceptance" / "records" / f"G0-G1-{date}"
@@ -264,6 +286,7 @@ def main() -> int:
         "cargo_lock_sha256": sha256_file(ROOT / "Cargo.lock"),
         "cargo_home": os.environ.get("CARGO_HOME"),
         "workspace_dirty_before_run": bool(dirty),
+        "changed_files_since_candidate": changed,
         "product_code_diff_since_candidate": product_changes,
         "product_code_matches_candidate": not product_changes,
         "uname": sh(["uname", "-a"]).stdout.strip(),
@@ -318,6 +341,7 @@ def main() -> int:
         "candidate_product_sha": candidate,
         "candidate_tag": candidate_tag,
         "evidence_revision_sha": head,
+        "changed_files_since_candidate": changed,
         "product_code_diff_since_candidate": product_changes,
         "workspace_dirty_before_run": bool(dirty),
         "generated_at_utc": env_info["generated_at_utc"],
@@ -364,7 +388,8 @@ deployment authorization is granted.**
 | Product candidate commit | `{candidate}` |
 | Candidate tag | `{candidate_tag or 'none'}` (expected `{CANDIDATE_TAG}`) |
 | Evidence revision | `{head}` |
-| Product code diff vs candidate | {product_changes if product_changes else 'none (only tests/evidence tooling/docs were added)'} |
+| Changed files since candidate | {changed if changed else 'none'} |
+| Product-code diff vs candidate | {product_changes if product_changes else 'none (test/tooling/docs changes only)'} |
 | Worktree dirty before run | `{bool(dirty)}` |
 | Rust | `{env_info['rustc']}` |
 | Python | `{env_info['python']}` |
@@ -423,7 +448,9 @@ commit `{candidate}`. Commands and raw output are recorded under `logs/` and sum
 
 ```bash
 git fetch --tags
-git checkout {head}
+# Check out the commit that contains this record directory (tagged
+# evidence-G0-G1-{date} when published). The evidence itself was generated at
+# evidence revision {head}.
 python3 scripts/evidence/freeze_g0_g1.py --verify docs/acceptance/records/G0-G1-{date}
 
 cargo test --workspace

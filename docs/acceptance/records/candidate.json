@@ -1,0 +1,234 @@
+{
+  "record_format": "koinoweave-acceptance-record/1",
+  "record_id": "G0-G1-2026-11-07-r3",
+  "candidate_product_sha": "b493413161f03021eca777b151f663cd572c97df",
+  "candidate_tag": "v0.1.0-rc.2",
+  "evidence_revision_sha": "b493413161f03021eca777b151f663cd572c97df",
+  "changed_files_since_candidate": [],
+  "product_code_diff_since_candidate": [],
+  "workspace_dirty_before_run": false,
+  "generated_at_utc": "2026-11-07T15:59:07Z",
+  "generated_by": "scripts/evidence/freeze_g0_g1.py (producer evidence; not an independent reviewer)",
+  "all_commands_passed": true,
+  "commands": [
+    {
+      "name": "cargo_build_bins",
+      "command": [
+        "cargo",
+        "build",
+        "-p",
+        "kw-cli",
+        "-p",
+        "koinod"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 13.745,
+      "log": "logs/cargo_build_bins.log",
+      "log_sha256": "f005c4f409dd535b545853a4e5e1f99a563bf6ed20dbb8475df08629efd844a3"
+    },
+    {
+      "name": "cargo_test_workspace",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 18.194,
+      "log": "logs/cargo_test_workspace.log",
+      "log_sha256": "c692e614a0b0130a3648ac02af86cf043bc27aaf95377627b1710c76ba7a6b32"
+    },
+    {
+      "name": "cargo_test_faults",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kw-kernel",
+        "--test",
+        "faults",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 6.804,
+      "log": "logs/cargo_test_faults.log",
+      "log_sha256": "56d2a8670b52c0e13ac2b29d4238f7b514ee9a28d0351f637446c1d596cd2524"
+    },
+    {
+      "name": "cargo_test_receipt_collision",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kw-kernel",
+        "--test",
+        "receipt_id_collision",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 0.895,
+      "log": "logs/cargo_test_receipt_collision.log",
+      "log_sha256": "a92b9fbb51deb9e81123285af361c87a298cc823e06ec0db41299acc73e243b9"
+    },
+    {
+      "name": "cargo_test_g0_fixtures",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kw-contract",
+        "--test",
+        "fixtures",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 2.451,
+      "log": "logs/cargo_test_g0_fixtures.log",
+      "log_sha256": "ad07846db41e7fad6345009f5252511511bb12bdc0bd265e32fcc3e7e6234d70"
+    },
+    {
+      "name": "python_validator",
+      "command": [
+        "python3",
+        "tools/pyvalidator/validator.py",
+        "--fixtures",
+        "fixtures/contract"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 0.46,
+      "log": "logs/python_validator.log",
+      "log_sha256": "c7b36180589a3a7cd05f361e5a81892f85809a097f7d38da648ed9a574ccf987"
+    },
+    {
+      "name": "offline_demo",
+      "command": [
+        "./scripts/demo_offline_handoff.sh"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 1.432,
+      "log": "logs/offline_demo.log",
+      "log_sha256": "64710b03d244486343fc5cc36ebc21edf7c99609ee132bf52557e05b7cd7e8a2"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 7.081,
+      "log": "logs/clippy.log",
+      "log_sha256": "ad9147051ea70113e4b06ed5bc6555ba36a9ca768436a1327f9d45fdf306a7a7"
+    },
+    {
+      "name": "fmt_check",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 0.181,
+      "log": "logs/fmt_check.log",
+      "log_sha256": "3fd8adf3ffd34a0b50c694fef84286e35a40676629fde3b9ca1af08748460088"
+    },
+    {
+      "name": "faults_list",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "kw-kernel",
+        "--test",
+        "faults",
+        "--",
+        "--list"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 0.168,
+      "log": "logs/faults_list.log",
+      "log_sha256": "fc6d35244633dbfd564fe8863ea8861dfe389377b0d957afe29bc86dec93b76e"
+    }
+  ],
+  "artifact_manifest_sha256": "7587274db4b8d1627266425966360ca1c8ada7d7c42c11b793ea55ea42c6bd81",
+  "artifact_manifest_file_count": 128,
+  "statuses": {
+    "G0": {
+      "implemented": true,
+      "validated": true,
+      "granted": false,
+      "basis": "Rust and Python validators independently agree on the committed fixture corpus and canonicalization vectors.",
+      "missing_for_granted": "Independent reproduction record and reviewer sign-off."
+    },
+    "G1": {
+      "implemented": true,
+      "validated": true,
+      "granted": false,
+      "basis": "Workspace tests, fault-injection suite, offline demo and deterministic replay all pass against the candidate product commit.",
+      "missing_for_granted": "Independent reproduction, dated scenario matrix sign-off and reviewer sign-off."
+    },
+    "G2A": {
+      "implemented": false,
+      "validated": false,
+      "granted": false
+    },
+    "G2": {
+      "implemented": false,
+      "validated": false,
+      "granted": false
+    },
+    "G3": {
+      "implemented": false,
+      "validated": false,
+      "granted": false
+    },
+    "G4": {
+      "foundation_implemented": true,
+      "implemented": false,
+      "validated": false,
+      "granted": false,
+      "note": "receipt reconciliation and conflict preservation exist; final settlement is not implemented"
+    },
+    "G5": {
+      "implemented": false,
+      "validated": false,
+      "granted": false
+    },
+    "real_pilot_authorization": {
+      "granted": false
+    }
+  },
+  "status_vocabulary": {
+    "IMPLEMENTED": "The code path exists in the candidate product commit.",
+    "VALIDATED": "A reproducible producer evidence package exists for this record. Not an independent acceptance.",
+    "GRANTED": "An independent reviewer/authority accepted the gate after reproduction. Never auto-filled."
+  },
+  "independent_reproduction": {
+    "performed": false,
+    "required_before_granted": true
+  },
+  "deployment_authorization": false,
+  "attachments": [
+    "attachments/2026-11-07-adversarial-a1.md"
+  ]
+}

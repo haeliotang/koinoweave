@@ -1,0 +1,34 @@
+$ cargo test -p kw-kernel --test faults -- --nocapture
+# cwd: /private/tmp/kw-r3-clone
+# exit_code: 0
+# duration_s: 6.804
+# timed_out: False
+# started_utc: 2026-11-07T15:59:46Z
+
+--- stdout ---
+
+running 4 tests
+test replay_detects_corrupted_projection_and_refuses_to_claim_consistency ... ok
+test crash_before_commit_keeps_reservation_and_cancel_recovers_stock ... ok
+test crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent ... ok
+test duplicate_import_and_import_order_do_not_change_preserved_conflicts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+--- stderr ---
+   Compiling syn v3.0.9
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling kw-contract v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-contract)
+   Compiling kw-ledger v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-ledger)
+   Compiling kw-identity v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-identity)
+   Compiling kw-allocation v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-allocation)
+   Compiling kw-settlement v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-settlement)
+   Compiling kw-storage v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-storage)
+   Compiling kw-kernel v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.22s
+     Running tests/faults.rs (target/debug/deps/faults-342e7d80509c0a72)
+

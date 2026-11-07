@@ -1,0 +1,398 @@
+$ cargo test --workspace
+# cwd: /private/tmp/kw-r3-clone
+# exit_code: 0
+# duration_s: 18.194
+# timed_out: False
+# started_utc: 2026-11-07T15:59:39Z
+
+--- stdout ---
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 16 tests
+test tests::error_codes_are_stable ... ok
+test tests::new_ledger_is_empty_and_consistent ... ok
+test tests::register_stock_records_item ... ok
+test tests::commit_detects_missing_item_underflow_and_overflow ... ok
+test tests::register_stock_rejects_duplicate_and_rejected_args ... ok
+test tests::check_invariants_rejects_corrupt_counters ... ok
+test tests::iterators_are_sorted_by_identifier ... ok
+test tests::release_detects_missing_item_and_underflow ... ok
+test tests::release_restores_availability ... ok
+test tests::reserve_commit_flow_preserves_availability_and_invariants ... ok
+test tests::reserve_rejects_insufficient_stock_with_measurements ... ok
+test tests::reserve_rejects_unknown_item_duplicate_id_and_zero_quantity ... ok
+test tests::terminal_reservations_reject_further_transitions ... ok
+test tests::u64_max_quantities_are_accounted_without_wrapping ... ok
+test tests::unknown_reservation_transitions_are_rejected ... ok
+test tests::deterministic_operation_sequence_preserves_invariants ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+
+running 3 tests
+test tests::all_aw_actions_are_mapped_or_explicitly_non_authorizing ... ok
+test tests::connectivity_is_explicitly_absent ... ok
+test tests::template_requires_authorizing_action_and_valid_digests ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test tests::broken_chain_is_refused ... ok
+test tests::export_envelope_is_explicitly_non_canonical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 44 tests
+test canonical::tests::empty_containers ... ok
+test canonical::tests::digest_rejects_non_canonical_forms ... ok
+test canonical::tests::escapes_match_ecmascript ... ok
+test canonical::tests::floats_are_rejected ... ok
+test canonical::tests::digest_roundtrip ... ok
+test canonical::tests::integers_and_booleans_and_null ... ok
+test canonical::tests::array_order_is_preserved ... ok
+test canonical::tests::canonicalize_json_bytes_normalizes_whitespace ... ok
+test canonical::tests::key_ordering_is_utf16_lexicographic ... ok
+test capability::tests::signing_payload_excludes_only_signature_value ... ok
+test capability::tests::tampered_signature_is_reported ... ok
+test capability::tests::extra_fields_are_rejected ... ok
+test capability::tests::optional_fields_serialize_identically_when_absent ... ok
+test capability::tests::sign_validate_and_parse_roundtrip ... ok
+test error::tests::codes_are_unique_and_reversible ... ok
+test error::tests::contract_error_display ... ok
+test capability::tests::canonical_storage_form_reverifies ... ok
+test keys::tests::keyring_hex_insert_and_verify ... ok
+test capability::tests::protocol_version_and_algorithm_codes ... ok
+test receipt::tests::duplicate_parent_digest_is_schema_error ... ok
+test capability::tests::unknown_key_is_reported ... ok
+test receipt::tests::duplicate_witness_key_is_kw1011 ... ok
+test capability::tests::schema_violations_are_kw1001 ... ok
+test receipt::tests::nonexistent_witness_index_is_rejected ... ok
+test receipt::tests::signing_layers_are_stable ... ok
+test receipt::tests::extra_fields_rejected ... ok
+test receipt::tests::receipts_without_witnesses_are_valid ... ok
+test receipt::tests::full_roundtrip_with_witnesses ... ok
+test receipt::tests::privacy_fields_roundtrip ... ok
+test time::tests::accepts_utc_timestamps ... ok
+test time::tests::datetime_ctor_is_wire_valid ... ok
+test time::tests::ordering_uses_instants ... ok
+test time::tests::rejects_bad_shapes_and_calendars ... ok
+test time::tests::serde_roundtrip_preserves_text ... ok
+test receipt::tests::tampered_executor_signature_fails ... ok
+test time::tests::time_confidence_strings_roundtrip ... ok
+test util::tests::charset_and_length ... ok
+test util::tests::signature_codec_is_strict ... ok
+test util::tests::uuid_v4_checks ... ok
+test util::tests::version_generation ... ok
+test receipt::tests::witness_payload_strips_all_values_but_keeps_key_ids ... ok
+test receipt::tests::tampered_witness_is_reported_not_fatal ... ok
+test receipt::tests::unknown_witness_key_is_reported ... ok
+test receipt::tests::protocol_version_algorithm_codes ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test canonicalization_vectors_match_independent_implementation ... ok
+test fixture_corpus_outcomes_match_manifest ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 4 tests
+test tests::scopes_are_validated ... ok
+test tests::duplicate_nullifier_is_detected ... ok
+test tests::dev_nullifier_is_deterministic_and_scope_separated ... ok
+test tests::zk_verification_is_honestly_unimplemented ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test corrupted_frame_is_rejected_and_missing_frame_does_not_assemble ... ok
+test frame_count_metadata_is_stable_for_any_chunking_field ... ok
+test bundle_travels_over_kw003_frames_and_reconciles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 6 tests
+test clock::tests::no_anchor_is_unverified ... ok
+test clock::tests::backwards_wall_clock_is_unverified ... ok
+test clock::tests::fresh_anchor_is_trusted ... ok
+test clock::tests::system_clock_moves_forward ... ok
+test clock::tests::old_anchor_degrades ... ok
+test clock::tests::window_relations ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test replay_detects_corrupted_projection_and_refuses_to_claim_consistency ... ok
+test crash_before_commit_keeps_reservation_and_cancel_recovers_stock ... ok
+test crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent ... ok
+test duplicate_import_and_import_order_do_not_change_preserved_conflicts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 11 tests
+test event_chain_tamper_is_detected_by_replay ... ok
+test insufficient_stock_does_not_leave_reservations ... ok
+test quarantine_until_time_anchor_then_reevaluate ... ok
+test policy_digest_must_be_accepted ... ok
+test expired_and_not_yet_valid_capabilities_are_rejected ... ok
+test duplicate_bundle_import_is_idempotent ... ok
+test admitted_delivery_with_witness_bundle_and_replay ... ok
+test witness_shortfall_produces_pending_review_receipt ... ok
+test restart_preserves_state_and_replay_detects_projection_tamper ... ok
+test tampered_bundle_receipt_is_rejected ... ok
+test offline_double_spend_is_detected_at_reconciliation ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+
+running 1 test
+test same_receipt_id_with_different_content_is_rejected_atomically ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 5 tests
+test tests::ids_are_content_addressed ... ok
+test tests::sequence_must_start_at_one_and_contiguous ... ok
+test tests::hash_parts_is_unambiguous_and_sensitive ... ok
+test tests::genesis_and_chain_verify ... ok
+test tests::tampering_is_detected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 19 tests
+test tests::conflict_codes_and_stable_kind_strings ... ok
+test tests::duplicate_operation_is_critical ... ok
+test tests::empty_input_reports_zero_observations ... ok
+test tests::capability_and_report_digests_use_length_prefixed_fields ... ok
+test tests::duplicate_quota_digests_are_resolved_deterministically ... ok
+test tests::conflict_id_uses_the_documented_pipe_delimited_format ... ok
+test tests::duplicate_receipt_digest_preserves_both_observations ... ok
+test tests::observed_set_status_has_no_settled_variant ... ok
+test tests::generated_at_is_part_of_the_report_digest ... ok
+test tests::over_quantity_is_critical ... ok
+test tests::over_use_is_critical ... ok
+test tests::quota_without_receipts_is_no_conflict_and_not_settlement ... ok
+test tests::consistent_receipts_report_no_conflict ... ok
+test tests::time_anomaly_is_warning_and_unverified_inside_window_is_not_flagged ... ok
+test tests::unknown_capability_receipts_are_preserved_under_synthetic_entry ... ok
+test tests::resource_mismatch_is_critical ... ok
+test tests::witness_shortfall_is_warning_and_zero_minimum_is_enforced ... ok
+test tests::rich_report_digest_is_deterministic ... ok
+test tests::input_order_permutation_does_not_change_the_report ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 10 tests
+test keystore::tests::creates_0600_and_roundtrips ... ok
+test keystore::tests::rejects_wrong_key_size_and_insecure_permissions ... ok
+test keystore::tests::aad_mismatch_and_tamper_fail ... ok
+test keystore::tests::two_keystores_do_not_interoperate ... ok
+test tests::transaction_rolls_back_on_error ... ok
+test tests::table_counts_reports_known_tables ... ok
+test tests::event_chain_persists_and_is_idempotent ... ok
+test tests::secrets_roundtrip ... ok
+test tests::trust_and_peer_crud ... ok
+test tests::meta_roundtrip_and_persistence ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 38 tests
+test tests::control_frame_round_trips ... ok
+test tests::dedupe_cache_lru_order ... ok
+test tests::crc_corruption_is_detected ... ok
+test tests::bad_version_is_unsupported ... ok
+test tests::chunk_index_out_of_range_is_malformed ... ok
+test tests::bad_magic_is_malformed ... ok
+test tests::bad_kind_flags_and_reserved_are_malformed ... ok
+test tests::dedupe_cache_zero_capacity ... ok
+test tests::conflicting_duplicate_chunk_is_metadata_mismatch ... ok
+test tests::empty_message_is_rejected ... ok
+test tests::duplicate_chunks_are_idempotent ... ok
+test tests::exact_boundary_yields_single_chunk ... ok
+test tests::frame_kind_round_trips ... ok
+test tests::error_codes_are_stable ... ok
+test tests::frame_header_layout_and_crc ... ok
+test tests::header_bytes_are_not_integrity_protected ... ok
+test tests::message_id_matches_sha256_prefix ... ok
+test tests::message_id_mismatch_is_detected ... ok
+test tests::metadata_mismatch_leaves_state_unchanged ... ok
+test tests::incoherent_total_len_is_malformed ... ok
+test tests::payload_len_mismatch_is_malformed ... ok
+test tests::reassembler_discard_and_default_are_usable ... ok
+test tests::relay_queue_dedupe_ttl_zero_and_capacity ... ok
+test tests::reassembler_evicts_least_recently_touched_message ... ok
+test tests::interleaved_messages_reassemble ... ok
+test tests::oversize_message_is_rejected ... ok
+test tests::relay_queue_fifo_ttl_and_timestamp ... ok
+test tests::text_bundle_budget_boundaries_and_encoding_errors ... ok
+test tests::text_bundle_corrupt_base64_uppercase_digest_and_wrong_digest ... ok
+test tests::text_bundle_one_line_round_trip ... ok
+test tests::text_bundle_missing_duplicate_and_malformed_lines ... ok
+test tests::truncated_header_is_malformed ... ok
+test tests::unencodable_frame_payload_configuration_is_rejected ... ok
+test tests::three_chunk_message_reassembles_from_all_permutations ... ok
+test tests::text_bundle_three_line_round_trip_and_reordering ... ok
+test tests::deterministic_network_simulation_with_duplicates ... ok
+test tests::seventeen_chunk_message_reassembles_from_fifty_shuffles ... ok
+test tests::fragment_reassembles_for_sizes_and_frame_payloads ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 1 test
+test crates/kw-allocation/src/lib.rs - (line 83) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.63s; merged doctests compilation took 0.25s
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test crates/kw-transport/src/lib.rs - (line 42) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.64s; merged doctests compilation took 0.25s
+
+--- stderr ---
+   Compiling libc v0.2.191
+   Compiling once_cell v1.21.4
+   Compiling bitflags v2.13.2
+   Compiling rustix v1.1.6
+   Compiling fastrand v2.5.0
+   Compiling kw-integration-tests v0.1.0 (/private/tmp/kw-r3-clone/tests/integration)
+   Compiling ahash v0.8.12
+   Compiling hashbrown v0.14.5
+   Compiling hashlink v0.9.1
+   Compiling rusqlite v0.32.1
+   Compiling getrandom v0.2.17
+   Compiling cpufeatures v0.2.17
+   Compiling getrandom v0.4.3
+   Compiling errno v0.3.14
+   Compiling rand_core v0.6.4
+   Compiling uuid v1.29.1
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling universal-hash v0.5.1
+   Compiling cipher v0.4.4
+   Compiling aead v0.5.2
+   Compiling poly1305 v0.8.0
+   Compiling sha2 v0.10.9
+   Compiling curve25519-dalek v4.1.3
+   Compiling chacha20 v0.9.1
+   Compiling chacha20poly1305 v0.10.1
+   Compiling kw-ledger v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-ledger)
+   Compiling kw-transport v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-transport)
+   Compiling tempfile v3.27.0
+   Compiling ed25519-dalek v2.2.0
+   Compiling kw-contract v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-contract)
+   Compiling kw-allocation v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-allocation)
+   Compiling kw-storage v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-storage)
+   Compiling kw-settlement v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-settlement)
+   Compiling kw-identity v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-identity)
+   Compiling kw-bridge-aw v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-bridge-aw)
+   Compiling kw-kernel v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-kernel)
+   Compiling kw-bridge-trace v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-bridge-trace)
+   Compiling kw-cli v0.1.0 (/private/tmp/kw-r3-clone/apps/kw-cli)
+   Compiling koinod v0.1.0 (/private/tmp/kw-r3-clone/apps/koinod)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.78s
+     Running unittests src/main.rs (target/debug/deps/koinod-029bb2e65f759583)
+     Running unittests src/lib.rs (target/debug/deps/kw_allocation-c788a5dbf0e82b7a)
+     Running unittests src/lib.rs (target/debug/deps/kw_bridge_aw-f97cdd3b947b5cb7)
+     Running unittests src/lib.rs (target/debug/deps/kw_bridge_trace-0a579a9594bf53fa)
+     Running unittests src/main.rs (target/debug/deps/kw-9359e5c90ef363b2)
+     Running unittests src/lib.rs (target/debug/deps/kw_contract-18a80d9f9a713af6)
+     Running tests/fixtures.rs (target/debug/deps/fixtures-a564de5ab584cb1b)
+     Running unittests src/lib.rs (target/debug/deps/kw_identity-842a573c1d937954)
+     Running unittests src/lib.rs (target/debug/deps/kw_integration_tests-f6dc979eb642607d)
+     Running tests/offline_handoff.rs (target/debug/deps/offline_handoff-1056cb95e932e881)
+     Running unittests src/lib.rs (target/debug/deps/kw_kernel-36ceee3568cdcb60)
+     Running tests/faults.rs (target/debug/deps/faults-968e0e218c135943)
+     Running tests/flow.rs (target/debug/deps/flow-313bbcbbbd9bca7c)
+     Running tests/receipt_id_collision.rs (target/debug/deps/receipt_id_collision-75b28f19ef7dbc1a)
+     Running unittests src/lib.rs (target/debug/deps/kw_ledger-6422980838165fb3)
+     Running unittests src/lib.rs (target/debug/deps/kw_settlement-a059ab2901ead464)
+     Running unittests src/lib.rs (target/debug/deps/kw_storage-81d711dea00830f2)
+     Running unittests src/lib.rs (target/debug/deps/kw_transport-b57556fec822868f)
+   Doc-tests kw_allocation
+   Doc-tests kw_bridge_aw
+   Doc-tests kw_bridge_trace
+   Doc-tests kw_contract
+   Doc-tests kw_identity
+   Doc-tests kw_integration_tests
+   Doc-tests kw_kernel
+   Doc-tests kw_ledger
+   Doc-tests kw_settlement
+   Doc-tests kw_storage
+   Doc-tests kw_transport
+

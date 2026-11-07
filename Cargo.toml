@@ -1,0 +1,78 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kw-contract",
+    "crates/kw-ledger",
+    "crates/kw-storage",
+    "crates/kw-allocation",
+    "crates/kw-settlement",
+    "crates/kw-identity",
+    "crates/kw-transport",
+    "crates/kw-kernel",
+    "crates/kw-bridge-aw",
+    "crates/kw-bridge-trace",
+    "apps/koinod",
+    "apps/kw-cli",
+    "tests/integration",
+]
+default-members = [
+    "crates/kw-contract",
+    "crates/kw-ledger",
+    "crates/kw-storage",
+    "crates/kw-allocation",
+    "crates/kw-settlement",
+    "crates/kw-identity",
+    "crates/kw-transport",
+    "crates/kw-kernel",
+    "crates/kw-bridge-aw",
+    "crates/kw-bridge-trace",
+    "apps/koinod",
+    "apps/kw-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/haeliotang/koinoweave"
+
+[workspace.dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+chacha20poly1305 = { version = "0.10", features = ["std"] }
+clap = { version = "4.5", features = ["derive"] }
+crc32fast = "1.5"
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+hex = "0.4"
+rand_core = { version = "0.6", features = ["getrandom"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+subtle = "2.6"
+tempfile = "3"
+thiserror = "2.0"
+time = { version = "0.3", features = ["formatting", "parsing", "serde", "macros"] }
+uuid = { version = "1.10", features = ["v4", "serde"] }
+zeroize = { version = "1.8", features = ["derive"] }
+
+# Koinoweave internal crates
+kw-contract = { path = "crates/kw-contract" }
+kw-ledger = { path = "crates/kw-ledger" }
+kw-storage = { path = "crates/kw-storage" }
+kw-allocation = { path = "crates/kw-allocation" }
+kw-settlement = { path = "crates/kw-settlement" }
+kw-identity = { path = "crates/kw-identity" }
+kw-transport = { path = "crates/kw-transport" }
+kw-kernel = { path = "crates/kw-kernel" }
+kw-bridge-aw = { path = "crates/kw-bridge-aw" }
+kw-bridge-trace = { path = "crates/kw-bridge-trace" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.dev]
+debug = 1

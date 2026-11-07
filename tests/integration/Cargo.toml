@@ -1,0 +1,25 @@
+[package]
+name = "kw-integration-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dev-dependencies]
+kw-contract.workspace = true
+kw-kernel.workspace = true
+kw-transport.workspace = true
+kw-allocation.workspace = true
+kw-settlement.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+time.workspace = true
+uuid.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+rand_core.workspace = true

@@ -1,9 +1,9 @@
 $ cargo test -p kw-kernel --test faults -- --list
-# cwd: /private/tmp/kw-r3-clone
+# cwd: /private/tmp/kw-r4-clone
 # exit_code: 0
-# duration_s: 0.168
+# duration_s: 0.219
 # timed_out: False
-# started_utc: 2026-11-07T15:59:59Z
+# started_utc: 2026-11-07T16:01:53Z
 
 --- stdout ---
 crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent: test
@@ -14,6 +14,6 @@ replay_detects_corrupted_projection_and_refuses_to_claim_consistency: test
 4 tests, 0 benchmarks
 
 --- stderr ---
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
      Running tests/faults.rs (target/debug/deps/faults-342e7d80509c0a72)
 

@@ -1,0 +1,93 @@
+{
+  "format": "koinoweave-record-anchor/1",
+  "record_id": "G0-G1-2026-11-07-r4",
+  "anchor_sha256": "2b74080376d46c5740ad9da684e88810e7c858a9ef2a1a9209b35fec18fd7b6a",
+  "file_count": 17,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "44ae83e240c227b621d3e09896c18261202f17686ad2966918777a15a0a57cc8",
+      "bytes": 5204
+    },
+    {
+      "path": "attachments/2026-11-07-adversarial-a1.md",
+      "sha256": "14e4c64cd0ffc14147da6aab72fbea85aef1df5735f2f941af5644a9719f2550",
+      "bytes": 2159
+    },
+    {
+      "path": "candidate.json",
+      "sha256": "0d6a040e7d066d94a7c9c57bc0873c09f82cf7010be7e289b972551ecbd4e8c2",
+      "bytes": 6508
+    },
+    {
+      "path": "commands.json",
+      "sha256": "1872ffd6a526fecf2fdb1455b977a1a4bc47d0afa507ab238cc11a3f79c7e194",
+      "bytes": 3563
+    },
+    {
+      "path": "environment.json",
+      "sha256": "b1ab24ab6401204eaa57b7287975d43bf5286f428d0a717d54349e760bcb2791",
+      "bytes": 1256
+    },
+    {
+      "path": "logs/cargo_build_bins.log",
+      "sha256": "72606158f5a49864a6f4e00db463ba0993ba82937ac4713f4b26701f383ccf35",
+      "bytes": 3748
+    },
+    {
+      "path": "logs/cargo_test_faults.log",
+      "sha256": "48517891aa9085cd6903833b1e2867f4160f23ccf6e4d98fe03621b26d731a7b",
+      "bytes": 1487
+    },
+    {
+      "path": "logs/cargo_test_g0_fixtures.log",
+      "sha256": "129c2bc9546632a55283ecc3bb5da5561974449cea6bdfa7b8f9aac7676955f9",
+      "bytes": 936
+    },
+    {
+      "path": "logs/cargo_test_receipt_collision.log",
+      "sha256": "cc2d4e2ec17ed1bc807c29e3c452e1b65d3e9add2809e09cac4260b5d0bc5b0e",
+      "bytes": 657
+    },
+    {
+      "path": "logs/cargo_test_workspace.log",
+      "sha256": "215e60870440a8624f9bd34c8bbb7770a6f426a5392499e3de3cda520296dfe4",
+      "bytes": 17321
+    },
+    {
+      "path": "logs/clippy.log",
+      "sha256": "f487c6a350f0d270847dfd4b571e013007e2a1583ff1c5741874dd2ac8e11eae",
+      "bytes": 3416
+    },
+    {
+      "path": "logs/faults_list.log",
+      "sha256": "1a0ff4e858d85cf332fbc323cc0f7944290e5f74918a1443cdfcd0becb891686",
+      "bytes": 670
+    },
+    {
+      "path": "logs/fmt_check.log",
+      "sha256": "350b48c8e8ea6b72a2768fa7a935068a1cc38f4b24e0446c7192f910533e8c50",
+      "bytes": 184
+    },
+    {
+      "path": "logs/offline_demo.log",
+      "sha256": "57d3ce1fac781d625399286326010a9ee3b272e1c6cd0eae0c87737e2eb7325d",
+      "bytes": 4424
+    },
+    {
+      "path": "logs/python_validator.log",
+      "sha256": "143fad77497d41eb71dcc7391d40a1021074baf9c907f1058304b61f694c34d9",
+      "bytes": 1244
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "33ad239015da3fedf7e3d7fdb3f82e3ac77ab37b9db6714d65463291399c52dc",
+      "bytes": 23234
+    },
+    {
+      "path": "reproduction.md",
+      "sha256": "aea02d31624f8627fee5b8b45619ff9d369d2f0ecc2c0f082082ae3cdc44b83a",
+      "bytes": 1613
+    }
+  ]
+}

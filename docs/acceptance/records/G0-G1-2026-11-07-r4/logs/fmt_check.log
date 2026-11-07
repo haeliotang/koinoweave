@@ -1,9 +1,9 @@
 $ cargo fmt --all -- --check
-# cwd: /private/tmp/kw-r3-clone
+# cwd: /private/tmp/kw-r4-clone
 # exit_code: 0
-# duration_s: 0.181
+# duration_s: 0.208
 # timed_out: False
-# started_utc: 2026-11-07T15:59:58Z
+# started_utc: 2026-11-07T16:01:53Z
 
 --- stdout ---
 

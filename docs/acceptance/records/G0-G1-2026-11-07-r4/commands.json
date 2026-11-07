@@ -11,9 +11,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 13.745,
+    "duration_s": 13.144,
     "log": "logs/cargo_build_bins.log",
-    "log_sha256": "f005c4f409dd535b545853a4e5e1f99a563bf6ed20dbb8475df08629efd844a3"
+    "log_sha256": "72606158f5a49864a6f4e00db463ba0993ba82937ac4713f4b26701f383ccf35"
   },
   {
     "name": "cargo_test_workspace",
@@ -24,9 +24,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 18.194,
+    "duration_s": 17.217,
     "log": "logs/cargo_test_workspace.log",
-    "log_sha256": "c692e614a0b0130a3648ac02af86cf043bc27aaf95377627b1710c76ba7a6b32"
+    "log_sha256": "215e60870440a8624f9bd34c8bbb7770a6f426a5392499e3de3cda520296dfe4"
   },
   {
     "name": "cargo_test_faults",
@@ -42,9 +42,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 6.804,
+    "duration_s": 8.605,
     "log": "logs/cargo_test_faults.log",
-    "log_sha256": "56d2a8670b52c0e13ac2b29d4238f7b514ee9a28d0351f637446c1d596cd2524"
+    "log_sha256": "48517891aa9085cd6903833b1e2867f4160f23ccf6e4d98fe03621b26d731a7b"
   },
   {
     "name": "cargo_test_receipt_collision",
@@ -60,9 +60,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 0.895,
+    "duration_s": 0.97,
     "log": "logs/cargo_test_receipt_collision.log",
-    "log_sha256": "a92b9fbb51deb9e81123285af361c87a298cc823e06ec0db41299acc73e243b9"
+    "log_sha256": "cc2d4e2ec17ed1bc807c29e3c452e1b65d3e9add2809e09cac4260b5d0bc5b0e"
   },
   {
     "name": "cargo_test_g0_fixtures",
@@ -78,9 +78,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 2.451,
+    "duration_s": 3.007,
     "log": "logs/cargo_test_g0_fixtures.log",
-    "log_sha256": "ad07846db41e7fad6345009f5252511511bb12bdc0bd265e32fcc3e7e6234d70"
+    "log_sha256": "129c2bc9546632a55283ecc3bb5da5561974449cea6bdfa7b8f9aac7676955f9"
   },
   {
     "name": "python_validator",
@@ -92,9 +92,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 0.46,
+    "duration_s": 0.235,
     "log": "logs/python_validator.log",
-    "log_sha256": "c7b36180589a3a7cd05f361e5a81892f85809a097f7d38da648ed9a574ccf987"
+    "log_sha256": "143fad77497d41eb71dcc7391d40a1021074baf9c907f1058304b61f694c34d9"
   },
   {
     "name": "offline_demo",
@@ -103,9 +103,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 1.432,
+    "duration_s": 1.255,
     "log": "logs/offline_demo.log",
-    "log_sha256": "64710b03d244486343fc5cc36ebc21edf7c99609ee132bf52557e05b7cd7e8a2"
+    "log_sha256": "57d3ce1fac781d625399286326010a9ee3b272e1c6cd0eae0c87737e2eb7325d"
   },
   {
     "name": "clippy",
@@ -120,9 +120,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 7.081,
+    "duration_s": 8.314,
     "log": "logs/clippy.log",
-    "log_sha256": "ad9147051ea70113e4b06ed5bc6555ba36a9ca768436a1327f9d45fdf306a7a7"
+    "log_sha256": "f487c6a350f0d270847dfd4b571e013007e2a1583ff1c5741874dd2ac8e11eae"
   },
   {
     "name": "fmt_check",
@@ -135,9 +135,9 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 0.181,
+    "duration_s": 0.208,
     "log": "logs/fmt_check.log",
-    "log_sha256": "3fd8adf3ffd34a0b50c694fef84286e35a40676629fde3b9ca1af08748460088"
+    "log_sha256": "350b48c8e8ea6b72a2768fa7a935068a1cc38f4b24e0446c7192f910533e8c50"
   },
   {
     "name": "faults_list",
@@ -153,8 +153,8 @@
     ],
     "exit_code": 0,
     "timed_out": false,
-    "duration_s": 0.168,
+    "duration_s": 0.219,
     "log": "logs/faults_list.log",
-    "log_sha256": "fc6d35244633dbfd564fe8863ea8861dfe389377b0d957afe29bc86dec93b76e"
+    "log_sha256": "1a0ff4e858d85cf332fbc323cc0f7944290e5f74918a1443cdfcd0becb891686"
   }
 ]

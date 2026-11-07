@@ -1,9 +1,9 @@
 $ cargo test -p kw-contract --test fixtures -- --nocapture
-# cwd: /private/tmp/kw-r3-clone
+# cwd: /private/tmp/kw-r4-clone
 # exit_code: 0
-# duration_s: 2.451
+# duration_s: 3.007
 # timed_out: False
-# started_utc: 2026-11-07T15:59:49Z
+# started_utc: 2026-11-07T16:01:43Z
 
 --- stdout ---
 
@@ -21,10 +21,10 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling crypto-common v0.1.7
    Compiling rand_core v0.6.4
    Compiling digest v0.10.7
-   Compiling sha2 v0.10.9
    Compiling curve25519-dalek v4.1.3
+   Compiling sha2 v0.10.9
    Compiling ed25519-dalek v2.2.0
-   Compiling kw-contract v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-contract)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
+   Compiling kw-contract v0.1.0 (/private/tmp/kw-r4-clone/crates/kw-contract)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.49s
      Running tests/fixtures.rs (target/debug/deps/fixtures-916abbb389dc8914)
 

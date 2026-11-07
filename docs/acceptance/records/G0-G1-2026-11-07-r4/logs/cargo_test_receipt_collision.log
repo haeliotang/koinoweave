@@ -1,20 +1,20 @@
 $ cargo test -p kw-kernel --test receipt_id_collision -- --nocapture
-# cwd: /private/tmp/kw-r3-clone
+# cwd: /private/tmp/kw-r4-clone
 # exit_code: 0
-# duration_s: 0.895
+# duration_s: 0.97
 # timed_out: False
-# started_utc: 2026-11-07T15:59:47Z
+# started_utc: 2026-11-07T16:01:40Z
 
 --- stdout ---
 
 running 1 test
 test same_receipt_id_with_different_content_is_rejected_atomically ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
 
 --- stderr ---
-   Compiling kw-kernel v0.1.0 (/private/tmp/kw-r3-clone/crates/kw-kernel)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Compiling kw-kernel v0.1.0 (/private/tmp/kw-r4-clone/crates/kw-kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
      Running tests/receipt_id_collision.rs (target/debug/deps/receipt_id_collision-792bc656f061c44b)
 

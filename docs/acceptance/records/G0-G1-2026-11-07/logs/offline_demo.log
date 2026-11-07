@@ -1,0 +1,80 @@
+$ ./scripts/demo_offline_handoff.sh
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.904
+# timed_out: False
+# started_utc: 2026-11-07T15:00:08Z
+
+--- stdout ---
+
+== 0. Generate TEST-ONLY issuer and witness keys ==
+issuer pubkey:  060e0c81e4e3517235670d33e54b2fa269ee6bff7e2c2e866aef4277c90cc0f9
+witness pubkey: 247ccf96778f9adb06ae8ac524ae09c43d111c6efb3366a400f5ac7851fb021c
+
+== 1. Issue a single-use, 4-ration capability (TEST-ONLY issuer) ==
+capability digest: sha256:565e5c92126ef82278dbf24d5a786d9693157a2cbffaa4003b086925e81fa08a
+
+== 2. Station: trust issuer, anchor time, register stock, admit capability ==
+stock `food-1` FOOD RATION total=10 available=10
+capability sha256:565e5c92126ef82278dbf24d5a786d9693157a2cbffaa4003b086925e81fa08a -> ADMITTED (validity window established from the local time anchor)
+
+== 3. Station: prepare delivery, collect witness signature, commit ==
+proposal:  421def0b-78de-4803-90a9-e7c40e50936e
+receipt:   4d9c0710-27a9-40a4-8e47-3c4216308b9c
+quantity:  2 (reserved)
+draft:     /var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T//koinoweave-demo.ykIB3A/proposal.json
+next: hand the draft to witnesses, then `kw delivery commit`
+TEST-ONLY witness signature written to /var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T//koinoweave-demo.ykIB3A/witness-sig.json (key_id=witness-1)
+receipt:   4d9c0710-27a9-40a4-8e47-3c4216308b9c
+digest:    sha256:93cd24f4353146bb6741576288af92be10fa87f34c63d7d6b444683dae64b24e
+status:    LOCALLY_COMPLETED
+quantity:  2
+witnesses: 1/1 verified
+food-1 FOOD RATION total=10 reserved=0 delivered=2 available=8
+chain_ok:          true
+events:            8
+artifacts_verified:2
+digest_live:       sha256:14afe545eaa2f3c823228e722b5ef836b55715e00106a864675ea45021675e4f
+digest_replayed:   sha256:14afe545eaa2f3c823228e722b5ef836b55715e00106a864675ea45021675e4f
+projections_match: true
+
+== 4. Station: export receipt bundle and carry it over KW-003 frames ==
+bundle written to /var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T//koinoweave-demo.ykIB3A/bundle.json
+15 frames written to /var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T//koinoweave-demo.ykIB3A/frames.json (message_id=72d23b571e96ce72564e270973650003)
+reassembled 3164 bytes into /var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T//koinoweave-demo.ykIB3A/bundle-after-frames.json
+bundle survived fragmentation/reassembly byte-identically
+
+== 5. Coordinator: trust issuer, know the station key, import and reconcile ==
+bundle a2ccfcb2-462e-4037-9e09-498987314889: receipts imported=1 duplicate=0 rejected=0; capabilities admitted=1 quarantined=0
+receipts observed: 1
+conflicts total:   0
+report digest:     sha256:814f0aa61171227b536876c8542001f6a855ba358d43b904a987b520a38591f9
+capability sha256:565e5c92126ef82278dbf24d5a786d9693157a2cbffaa4003b086925e81fa08a observed=1 quantity=2 status=NO_CONFLICT_DETECTED
+note: no conflict detected in the observed set; this is NOT final settlement
+chain_ok:          true
+events:            7
+artifacts_verified:2
+digest_live:       sha256:664c82c83bf2aaad44336b7e492c9479a383b281df3d578fcef2f58a475b05bd
+digest_replayed:   sha256:664c82c83bf2aaad44336b7e492c9479a383b281df3d578fcef2f58a475b05bd
+projections_match: true
+
+== 6. Offline double-spend: one single-use capability copied to two stations ==
+receipts observed: 2
+conflicts total:   2
+report digest:     sha256:11693b79a90420b110433437ec07831a81df1df716e257901d32ae8b5af4c09a
+capability sha256:5df06113b965891d79ef6af6393b1066cb3f663048b48bcb94eab099e951b4ef observed=2 quantity=6 status=CONFLICTS_PENDING_REVIEW
+  [sha256:ca2cc7057aaef6772172f36872efa1e824db2674d79b26ba2abc3426123c735a] OVER_QUANTITY observed=6 limit=4 severity=CRITICAL receipts=["2668a140-7e15-4008-82fc-b968372b5612", "c5c0098d-5068-44b1-85b4-3c521eb21a70"]
+  [sha256:0a11a17462c66f4b6ba60ae4bcd2d2febf2c9d40da5b7e56dd1a8f44477f781c] OVER_USE observed=2 limit=1 severity=CRITICAL receipts=["2668a140-7e15-4008-82fc-b968372b5612", "c5c0098d-5068-44b1-85b4-3c521eb21a70"]
+chain_ok:          true
+events:            9
+artifacts_verified:3
+digest_live:       sha256:dd87b12984b20b49b72063da4c87cd0a5e63048ac57ed19ac66f87241709d6c0
+digest_replayed:   sha256:dd87b12984b20b49b72063da4c87cd0a5e63048ac57ed19ac66f87241709d6c0
+projections_match: true
+
+== DEMO PASSED ==
+Offline admission, witnessed delivery, framed bundle transport, provisional
+reconciliation and deterministic replay all behaved as documented.
+
+--- stderr ---
+

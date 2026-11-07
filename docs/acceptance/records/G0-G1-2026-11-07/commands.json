@@ -1,0 +1,142 @@
+[
+  {
+    "name": "cargo_build_bins",
+    "command": [
+      "cargo",
+      "build",
+      "-p",
+      "kw-cli",
+      "-p",
+      "koinod"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.113,
+    "log": "logs/cargo_build_bins.log",
+    "log_sha256": "dad1d274280ce07f6d6ba4bc1107eee2125ab0f25e87f9a97b3ed0e08745d583"
+  },
+  {
+    "name": "cargo_test_workspace",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 3.988,
+    "log": "logs/cargo_test_workspace.log",
+    "log_sha256": "8e1f3a00a5fc0d8a37b608875eeed087a84cf878c3e99c549cbfffa19b5c1f81"
+  },
+  {
+    "name": "cargo_test_faults",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kw-kernel",
+      "--test",
+      "faults",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.203,
+    "log": "logs/cargo_test_faults.log",
+    "log_sha256": "3e15f7c240cac4904282e572927debcd1084362a753bacd9f261af2ba22da207"
+  },
+  {
+    "name": "cargo_test_g0_fixtures",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kw-contract",
+      "--test",
+      "fixtures",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.108,
+    "log": "logs/cargo_test_g0_fixtures.log",
+    "log_sha256": "c3059feb180d8a2f7826da11a22f2df0fe87b1300ef224ce5755dd8784cf3b82"
+  },
+  {
+    "name": "python_validator",
+    "command": [
+      "python3",
+      "tools/pyvalidator/validator.py",
+      "--fixtures",
+      "fixtures/contract"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.249,
+    "log": "logs/python_validator.log",
+    "log_sha256": "6d1c3819daeb865235adb844e80c6f75e865988f0f80f88d30e22af7fe3b4d6b"
+  },
+  {
+    "name": "offline_demo",
+    "command": [
+      "./scripts/demo_offline_handoff.sh"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.904,
+    "log": "logs/offline_demo.log",
+    "log_sha256": "db061d7b775493d7a5f87bc5853a41713de068baf43b5a7fa14f01f8ffad7e68"
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.29,
+    "log": "logs/clippy.log",
+    "log_sha256": "5458a7272c65c15285f6737c3343fe268df4a7a0bc7f2be69c7538f41a317444"
+  },
+  {
+    "name": "fmt_check",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.211,
+    "log": "logs/fmt_check.log",
+    "log_sha256": "257d02e65045237cae497e557f53ffefe0f8169310fdc9717d0670e727ba5d74"
+  },
+  {
+    "name": "faults_list",
+    "command": [
+      "cargo",
+      "test",
+      "-p",
+      "kw-kernel",
+      "--test",
+      "faults",
+      "--",
+      "--list"
+    ],
+    "exit_code": 0,
+    "timed_out": false,
+    "duration_s": 0.203,
+    "log": "logs/faults_list.log",
+    "log_sha256": "19686664b17047275127204ee214487d19c2da433752b45dd667bad1356f384d"
+  }
+]

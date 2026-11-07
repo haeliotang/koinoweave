@@ -1,0 +1,12 @@
+$ cargo clippy --workspace --all-targets -- -D warnings
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.29
+# timed_out: False
+# started_utc: 2026-11-07T15:00:09Z
+
+--- stdout ---
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s
+

@@ -1,0 +1,32 @@
+{
+  "generated_at_utc": "2026-11-07T15:00:03Z",
+  "hostname": "Haos-MacBook-M1Pro.local",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.0",
+  "python_packages": {
+    "jsonschema": "4.23.0",
+    "cryptography": "46.0.5"
+  },
+  "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02) (Homebrew)",
+  "cargo": "cargo 1.94.0 (Homebrew)",
+  "git_head": "beb1174a1c230cf3c7a11d861eb98bdc130f42ab",
+  "candidate_product_sha": "e29502cf39b9581807a73386364d5dae770a4431",
+  "candidate_tag": "v0.1.0-rc.1",
+  "candidate_tag_expected": "v0.1.0-rc.1",
+  "cargo_lock_sha256": "1cb6d82cfa82dba3d2cd92a9d8280b8b901efba1af8a8ae94a3759f60ef9cede",
+  "cargo_home": "/tmp/koinoweave-cargo-home",
+  "workspace_dirty_before_run": false,
+  "changed_files_since_candidate": [
+    "README.md",
+    "crates/kw-kernel/tests/faults.rs",
+    "docs/acceptance/G2A-plan.md",
+    "docs/acceptance/gates.md",
+    "docs/acceptance/records/README.md",
+    "scripts/evidence/freeze_g0_g1.py",
+    "tests/fault-injection/README.md"
+  ],
+  "product_code_diff_since_candidate": [],
+  "product_code_matches_candidate": true,
+  "uname": "Darwin Haos-MacBook-M1Pro.local 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:22:49 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6000 arm64"
+}

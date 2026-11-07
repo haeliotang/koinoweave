@@ -6,9 +6,9 @@
 
 Koinoweave is the edge layer of the Inceptless matrix: **Axioweave** decides what is
 authorized, **Koinoweave** verifies authorization and coordinates delivery offline, and
-**Traceweave** records audit evidence. Koinoweave is an independent protocol and repository; it
-does not modify Axioweave's frozen contracts and does not treat Traceweave internals as a stable
-API.
+**Traceweave** records audit evidence. Koinoweave is an independent protocol and repository
+developed and maintained by **Inceptless**; it does not modify Axioweave's frozen contracts and
+does not treat Traceweave internals as a stable API.
 
 **This v0.1 is an offline kernel and protocol baseline, not a field-ready safety product.** Read
 [`docs/security/threat-model.md`](docs/security/threat-model.md) before making any deployment
@@ -151,6 +151,16 @@ The workspace is a candidate protocol baseline: `KW-G0` (contract/crypto conform
 `KW-G1` (offline kernel, fault/idempotency/replay) have local evidence; G2–G5 are not claimed.
 Any real-world pilot requires a separate institutional authorization record — never inferred
 from a test pass.
+
+## About Inceptless
+
+Koinoweave is developed and maintained by **Inceptless**, the parent organization behind the
+Inceptless governance matrix (Axioweave + Traceweave). It is an independent protocol project:
+local test passes and demos do not constitute a deployment authorization or a field-safety
+guarantee.
+
+- Parent organization: **Inceptless**
+- Support and general enquiries: **support@inceptless.com**
 
 ## License
 

@@ -92,6 +92,7 @@ define_error_codes! {
     ReceiptOverQuantity => "KW-3008", "RECEIPT_OVER_QUANTITY";
     ReceiptDuplicateOperation => "KW-3009", "RECEIPT_DUPLICATE_OPERATION";
     ReceiptDuplicateDigest => "KW-3010", "RECEIPT_DUPLICATE_DIGEST";
+    ReceiptIdCollision => "KW-3013", "RECEIPT_ID_COLLISION";
     SettlementNotFinal => "KW-3011", "SETTLEMENT_NOT_FINAL";
     ReceiptResourceMismatch => "KW-3012", "RECEIPT_RESOURCE_MISMATCH";
 
@@ -214,7 +215,7 @@ mod tests {
             assert!(!code.name().is_empty());
         }
         assert_eq!(seen.len(), ErrorCode::ALL.len());
-        assert_eq!(seen.len(), 69);
+        assert_eq!(seen.len(), 70);
         assert_eq!(ErrorCode::from_code("KW-9999"), None);
     }
 

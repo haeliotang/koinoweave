@@ -1,13 +1,15 @@
-# Fault-injection harness (reserved)
+# Fault-injection evidence (G1)
 
-Dedicated Gate G1 fault-injection harness location. Current restart/crash/idempotency evidence is
-carried by:
+The G1 fault-injection suite lives in `crates/kw-kernel/tests/faults.rs` and is exercised by the
+candidate evidence package under `docs/acceptance/records/G0-G1-*/`.
 
-- `crates/kw-kernel/tests/flow.rs` — process restart with replay verification, duplicate bundle
-  import, projection tamper, event-chain tamper, insufficient-stock rollback.
-- `tests/integration/tests/offline_handoff.rs` — corrupted/missing transport frames and
-  fragment-boundary independence.
+Current cases:
 
-A production fault harness (power loss at write boundaries, killed processes at each state
-transition, corrupted database files, hardware coexistence) is still pending and is required for a
-KW-G1 acceptance record.
+- crash before delivery commit (reservation durable, no receipt);
+- crash after commit (receipt and durable outbox survive; re-commit idempotent);
+- duplicate bundle import and import-order-invariant preserved conflicts;
+- replay detection of a corrupted projection snapshot (no silent repair).
+
+Additional hardware-grade fault injection (power loss at write boundaries, Android process kill,
+corrupted database files) is still required for G2A and is tracked in
+`docs/acceptance/G2A-plan.md`.

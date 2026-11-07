@@ -1,0 +1,23 @@
+$ cargo test -p kw-contract --test fixtures -- --nocapture
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.104
+# timed_out: False
+# started_utc: 2026-11-07T14:59:03Z
+
+--- stdout ---
+
+running 2 tests
+test canonicalization_vectors_match_independent_implementation ... ok
+G0 fixture conformance: 37 cases passed
+  capability: 20
+  receipt: 17
+test fixture_corpus_outcomes_match_manifest ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+--- stderr ---
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/fixtures.rs (target/debug/deps/fixtures-916abbb389dc8914)
+

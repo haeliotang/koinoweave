@@ -1,0 +1,22 @@
+$ cargo test -p kw-kernel --test faults -- --nocapture
+# cwd: /Users/hao/Documents/koinoweave
+# exit_code: 0
+# duration_s: 0.198
+# timed_out: False
+# started_utc: 2026-11-07T14:59:03Z
+
+--- stdout ---
+
+running 4 tests
+test crash_before_commit_keeps_reservation_and_cancel_recovers_stock ... ok
+test replay_detects_corrupted_projection_and_refuses_to_claim_consistency ... ok
+test crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent ... ok
+test duplicate_import_and_import_order_do_not_change_preserved_conflicts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+--- stderr ---
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/faults.rs (target/debug/deps/faults-342e7d80509c0a72)
+

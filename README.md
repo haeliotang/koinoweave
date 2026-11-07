@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/koinoweave-mono-inverse.svg">
+    <img src="assets/brand/koinoweave-mono.svg" alt="Koinoweave — Commons" width="128">
+  </picture>
+</p>
+
 # Koinoweave
 
 **Offline-first, privacy-preserving, auditable edge protocol for communities to coordinate essential resources without continuous connectivity or centralized coordination.**

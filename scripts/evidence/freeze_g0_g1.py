@@ -86,8 +86,9 @@ def python_package_versions() -> dict[str, str]:
     versions: dict[str, str] = {}
     for name in ("jsonschema", "cryptography"):
         try:
-            module = __import__(name)
-            versions[name] = getattr(module, "__version__", "unknown")
+            from importlib.metadata import version
+
+            versions[name] = version(name)
         except Exception:  # noqa: BLE001 - diagnostic only
             versions[name] = "missing"
     return versions

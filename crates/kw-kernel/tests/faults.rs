@@ -116,7 +116,9 @@ fn request(capability_digest: &str, item_id: &str, quantity: u64) -> DeliveryReq
 fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
     let clock = FixedClock::new(NOW);
     let (dir, mut device) = new_device(&clock);
-    device.register_stock("food-1", "FOOD", "RATION", 10).unwrap();
+    device
+        .register_stock("food-1", "FOOD", "RATION", 10)
+        .unwrap();
     let envelope = capability(10, 1);
     let admitted = device
         .import_capability(&serde_json::to_vec(&envelope).unwrap())
@@ -129,7 +131,10 @@ fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
     drop(device);
     let mut device = Device::open_with_clock(dir.path(), Arc::new(clock.clone())).unwrap();
     let stock = device.list_stock().unwrap();
-    assert_eq!(stock[0].reserved, 2, "reservation must be durable across a crash");
+    assert_eq!(
+        stock[0].reserved, 2,
+        "reservation must be durable across a crash"
+    );
     assert!(device.list_receipts().unwrap().is_empty());
     assert_eq!(device.list_proposals().unwrap()[0].status, "PREPARED");
     assert!(device.verify_replay().unwrap().projections_match);
@@ -137,7 +142,10 @@ fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
     device.cancel_delivery(&proposal.proposal_id).unwrap();
     let stock = device.list_stock().unwrap();
     assert_eq!(stock[0].reserved, 0);
-    assert_eq!(stock[0].available, 10, "cancelled reservation returns stock");
+    assert_eq!(
+        stock[0].available, 10,
+        "cancelled reservation returns stock"
+    );
     assert!(device.verify_replay().unwrap().projections_match);
 }
 
@@ -145,7 +153,9 @@ fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
 fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     let clock = FixedClock::new(NOW);
     let (dir, mut device) = new_device(&clock);
-    device.register_stock("food-1", "FOOD", "RATION", 10).unwrap();
+    device
+        .register_stock("food-1", "FOOD", "RATION", 10)
+        .unwrap();
     let envelope = capability(10, 2);
     let admitted = device
         .import_capability(&serde_json::to_vec(&envelope).unwrap())
@@ -153,7 +163,9 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     let proposal = device
         .prepare_delivery(request(&admitted.capability.canonical_digest, "food-1", 2))
         .unwrap();
-    let receipt = device.commit_delivery(&proposal.proposal_id, vec![]).unwrap();
+    let receipt = device
+        .commit_delivery(&proposal.proposal_id, vec![])
+        .unwrap();
     let receipt_digest = receipt.receipt_digest.clone();
     assert_eq!(device.pending_outbox().unwrap().len(), 1);
     drop(device);
@@ -171,7 +183,9 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
 
     // Repeating commit after restart returns the stored receipt, not a second
     // delivery and not a second outbox entry.
-    let again = device.commit_delivery(&proposal.proposal_id, vec![]).unwrap();
+    let again = device
+        .commit_delivery(&proposal.proposal_id, vec![])
+        .unwrap();
     assert_eq!(again.receipt_digest, receipt_digest);
     assert_eq!(device.list_receipts().unwrap().len(), 1);
     assert_eq!(device.pending_outbox().unwrap().len(), 1);
@@ -181,10 +195,7 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     assert!(device.verify_replay().unwrap().projections_match);
 }
 
-fn conflict_coordinator(
-    clock: &FixedClock,
-    stations: &[&Device],
-) -> (TempDir, Device) {
+fn conflict_coordinator(clock: &FixedClock, stations: &[&Device]) -> (TempDir, Device) {
     let (dir, mut coordinator) = new_device(clock);
     for station in stations {
         coordinator
@@ -200,7 +211,10 @@ fn conflict_coordinator(
 
 fn conflict_ids(device: &mut Device) -> BTreeSet<String> {
     let summary = device.reconcile().unwrap();
-    assert_eq!(summary.report.conflicts_total, 2, "expected over-quantity and over-use");
+    assert_eq!(
+        summary.report.conflicts_total, 2,
+        "expected over-quantity and over-use"
+    );
     summary
         .report
         .capabilities
@@ -230,14 +244,15 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
                 3,
             ))
             .unwrap();
-        station.commit_delivery(&proposal.proposal_id, vec![]).unwrap();
+        station
+            .commit_delivery(&proposal.proposal_id, vec![])
+            .unwrap();
         let bundle = station.export_receipt_bundle_json().unwrap();
         stations.push((dir, station, bundle));
     }
 
     // Coordinator one imports A then B, then re-imports both (idempotency).
-    let (_, mut coordinator_one) =
-        conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
+    let (_, mut coordinator_one) = conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
     coordinator_one
         .import_receipt_bundle(stations[0].2.as_bytes())
         .unwrap();
@@ -265,8 +280,7 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
     assert!(coordinator_one.verify_replay().unwrap().projections_match);
 
     // Coordinator two receives the same bundles in the opposite order.
-    let (_, mut coordinator_two) =
-        conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
+    let (_, mut coordinator_two) = conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
     coordinator_two
         .import_receipt_bundle(stations[1].2.as_bytes())
         .unwrap();
@@ -285,7 +299,9 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
 fn replay_detects_corrupted_projection_and_refuses_to_claim_consistency() {
     let clock = FixedClock::new(NOW);
     let (_dir, mut device) = new_device(&clock);
-    device.register_stock("food-1", "FOOD", "RATION", 10).unwrap();
+    device
+        .register_stock("food-1", "FOOD", "RATION", 10)
+        .unwrap();
     let envelope = capability(10, 1);
     let admitted = device
         .import_capability(&serde_json::to_vec(&envelope).unwrap())
@@ -293,7 +309,9 @@ fn replay_detects_corrupted_projection_and_refuses_to_claim_consistency() {
     let proposal = device
         .prepare_delivery(request(&admitted.capability.canonical_digest, "food-1", 1))
         .unwrap();
-    device.commit_delivery(&proposal.proposal_id, vec![]).unwrap();
+    device
+        .commit_delivery(&proposal.proposal_id, vec![])
+        .unwrap();
     assert!(device.verify_replay().unwrap().projections_match);
 
     // Corrupt the inventory projection, simulating a damaged snapshot. Replay
@@ -307,7 +325,10 @@ fn replay_detects_corrupted_projection_and_refuses_to_claim_consistency() {
     assert!(!report.projections_match);
     assert!(report.chain_ok, "the event log itself is still intact");
     assert!(
-        report.mismatches.iter().any(|mismatch| mismatch.contains("stock")),
+        report
+            .mismatches
+            .iter()
+            .any(|mismatch| mismatch.contains("stock")),
         "replay must report the stock projection divergence: {:?}",
         report.mismatches
     );

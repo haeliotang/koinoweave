@@ -5,4 +5,4 @@ contracts, gate status, evidence records, or deployment authorization.
 
 | Document | Status |
 | --- | --- |
-| [independent-social-life.md](independent-social-life.md) | `FORMAL_DRAFT` / strategy baseline candidate; not adopted, no implementation authorization |
+| [independent-social-life.md](independent-social-life.md) | `FORMAL_DRAFT` v0.2 / corrected after Architecture Review 001; adoption record pending docs-only merge; no implementation authorization |

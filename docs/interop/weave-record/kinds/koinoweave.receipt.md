@@ -17,12 +17,14 @@ It is not a final settlement and does not prove physical delivery.
 ## Envelope
 
 - `kind`: exactly `koinoweave.receipt`
-- `stage`: `proposed` in this adapter. KW-002 has no settled state; a future adapter
-  must justify any stronger stage.
+- `stage`: `proposed` in this adapter. `recorded_at` = stored `created_at_unix`. Here it means the exporter does not claim the
+  receipt was accepted; KW-002 has no settled state.
+- `recorded_at` = stored `received_at_unix`; `occurred_at` = stored
+  `executed_at_unix`.
 - `actor`: the exporting device key, `actor.type = device`.
 - `sigs`: not required for `proposed`; the container manifest signature covers the
   record.
-- `labels.sensitivity`: `internal` in this adapter; no personal identifier is mapped.
+- `labels.sensitivity`: `personal` in this adapter, with a persistent 16-byte base64url salt (see ADR 0006).
 
 ## Body
 
@@ -51,3 +53,23 @@ Unresolved references are omitted; the receipt remains valid as an opaque record
 
 No body-specific errors are emitted by H0 because the kind is unknown. Envelope,
 signature, authorisation and reference errors follow the parent specification.
+
+## Security considerations
+
+The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed
+by their own KW keys; the exporter also labels them `personal` with a persistent salt.
+Do not treat the `weave-record/1` container signature as a replacement for the KW
+signature: both are checked by different layers. `payload_json` may contain free text
+and must never be interpreted as trusted instructions by a receiver.
+
+## JSON Schema
+
+Draft schema: [schemas/koinoweave.receipt.schema.json](schemas/koinoweave.receipt.schema.json)
+(or the corresponding capability/ledger-event schema). The schema is non-normative
+until the kind is registered by Hyphaweave.
+
+## Test vectors
+
+The J1a sample containers under `fixtures/weave-record/j1/container-1` and
+`container-2` contain this kind; the expected verifier results are in
+`fixtures/weave-record/j1/expected.md`.

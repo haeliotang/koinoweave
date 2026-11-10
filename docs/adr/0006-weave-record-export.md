@@ -41,15 +41,21 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
 
 - `origin`: `{"project":"koinoweave","instance":"<derived device key id>"}`.
 - `actor`: the device key, `type: "device"`, for all project records.
-- `stage`: `proposed` for receipts, capabilities and ledger events. KW-002 is
-  provisional and has no `SETTLED` state; calling it `accepted` would overstate the
-  evidence. Key declarations use the registered `accepted` requirement.
-- `recorded_at`: the stored Koinoweave timestamp, formatted as a TS literal
-  (`<seconds>.000Z`). It is a claimed time, not a trusted time.
-- `labels`: `{"sensitivity":"internal"}` on project records. The rows contain
-  resource/operation identifiers and evidence digests, not person identifiers; no
-  `personal` or `local-only` label is inferred. The export refuses any record whose
-  mapped labels are `local-only` (test hook covers the refusal path).
+- `stage`: `proposed` for receipts, capabilities and ledger events. Here `proposed`
+  means **the exporter does not claim the event was accepted**, not "awaiting approval".
+  KW-002 is provisional and has no `SETTLED` state. Key declarations use the
+  registered `accepted` requirement.
+- `recorded_at`: the time the source system wrote the record into its own storage.
+  For receipts this is the stored `received_at_unix`; capabilities use
+  `imported_at_unix`; ledger events use `created_at_unix`.
+- `occurred_at`: for receipts only, the stored `executed_at_unix` (when execution was
+  claimed to occur).
+- `labels`: `{"sensitivity":"personal"}` on receipts, capabilities and ledger events,
+  because capabilities carry `issuer_id`, events may carry free text and receipts
+  carry witness key ids. Every personal record carries a 16-byte base64url `salt`;
+  salts are persisted in `weave_record_salts` and reused for the same
+  (origin, kind, id), so repeated exports preserve the record digest. The export
+  refuses any record mapped to `local-only` (test hook covers the refusal path).
 - `refs` on receipts:
   - `receipt_of` → the exported capability record referenced by
     `source_capability_digest`;
@@ -64,30 +70,50 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
 ### Keys and trust
 
 - The device key is the existing sealed Koinoweave key; its public bytes are
-  exposed only through `Device::device_public_key_bytes`, and signing goes through
-  `Device::sign_device_message`.
+  exposed through `Device::local_public_key_bytes`. The kernel has no arbitrary-byte
+  signing API: it exposes only `sign_weave_record_digest` and
+  `sign_weave_manifest_digest`, which validate a `sha256:` digest and add the
+  domain prefix themselves.
 - The owner key is an organization-class Ed25519 key created outside the database by
-  `kw weave owner init`; private bytes live in `owner.key` (mode `0600`). It never
-  enters the Koinoweave database, `secrets` table or export.
+  `kw weave owner init`; `owner.key` is opened with `create_new` and mode `0600` from
+  the first byte. It lives in a private directory; the public keyset is a separate
+  `--keyset-out` directory (default `<out>.keyset`). It never enters the Koinoweave
+  database, `secrets` table or export.
 - `kw weave owner cosign` writes `data_dir/weave/device-declaration.json` (device
   self-signature + owner co-signature) and a public copy of the owner declaration at
-  `data_dir/weave/owner-declaration.json`.
+  `data_dir/weave/owner-declaration.json`. The declaration id contains the device key
+  id and a fresh UUID; an existing declaration is refused unless `--replace` is
+  passed, which creates a new id.
 - Export uses only the sealed device key. The verifier's local keyset contains the
   owner declaration; the container also carries it so that an unkeyed run resolves
   the owner and reports `E_KEY_UNTRUSTED`, not merely `E_KEY_UNKNOWN`.
-- Sample fixtures contain only published public declarations; no seeds, device
-  private key or owner private key is committed.
+- Sample fixtures contain only published public declarations; no device private key
+  or owner private key is committed. The declared fixture owner key is a
+  test-only public declaration, not a secret.
 
 ### Container and chain
 
-- L0 only. L1 is not claimed: Koinoweave's internal chain is over ledger events, and
-  receipts/capabilities do not have a natural unique position on that chain. A
-  claimed L1 would be unverifiable and would overstate the evidence.
+- L0 only. L1 is not claimed: §11.2.1 requires a unique `chain_index` for every
+  manifest entry; Koinoweave's internal chain covers events, while receipts and
+  capabilities are embedded in event payloads and have no unambiguous position.
 - `manifest.json`, `records/<digest>.json` and `signatures/manifest.sig.json` use
   canonical JSON plus one LF; digests are over bytes without the LF.
-- The previous manifest is persisted in `data_dir/weave/export-state.json`; the next
-  export writes `previous/manifest.json` and `previous_manifest.digest` to continue
-  the chain for one publisher. `--out` may be a directory or a stored zip.
+- `--scope ledger` (default) exports all receipts, all ledger events and every
+  capability (full-chain audit; ADR records that all capabilities are exposed).
+  `--scope receipts` exports receipts and only referenced capabilities, no events
+  (minimal disclosure).
+- Export state and history are in the additive SQLite tables `weave_export_state`
+  and `weave_export_history` (schema v2). The new manifest is stored as pending in the
+  state table before the temp container is renamed into place; a pending record is
+  promoted only when the final manifest file exists with the matching digest.
+  A per-device lock file prevents concurrent exports. If history exists but the
+  state row is missing, export refuses unless `--new-chain` is passed.
+- Container output is written to a temp path, fsynced, then renamed; `--out` may be
+  a directory or a stored zip.
+- Records are split into chained containers before any §13 limit is reached; the
+  default split is 5000 records. Each split container carries the owner/device
+  declarations so it remains independently verifiable. Zip width conversions are
+  checked; entries stay below 65535 by splitting, so ZIP64 is not emitted.
 - The container writer is a small stored-zip implementation; no new compression or
   cryptography dependency is introduced.
 
@@ -106,3 +132,28 @@ See `docs/interop/weave-record/README.md` and the J1a report for the detailed li
 The main conservative choices are: treating unregistered project kinds as opaque,
 using `proposed` rather than `accepted` for provisional receipts, including the
 owner declaration so trust failures are `E_KEY_UNTRUSTED`, and not claiming L1.
+
+## Time and id details (J3/J12)
+
+| Kind | `id` | `recorded_at` | `occurred_at` |
+| --- | --- | --- | --- |
+| `koinoweave.receipt` | `receipt_id` | stored `received_at_unix` | stored `executed_at_unix` |
+| `koinoweave.capability` | `envelope_id` | stored `imported_at_unix` | absent |
+| `koinoweave.ledger-event` | stored `event_id` | stored `created_at_unix` | absent |
+| device `weave.key.declared` | `koinoweave-device-key-declared-<device-key-id>-<uuid>` | co-sign time | absent |
+| owner `weave.key.declared` | `koinoweave-owner-key-declared` | owner init time | absent |
+
+`stage = proposed` for project records means "the exporter does not claim acceptance",
+not "awaiting an approval workflow". Imported receipts may have been executed by a
+different device; the envelope actor is always the exporting device, not the receipt's
+executor key. The KW receipt body retains the executor signature.
+
+## J4/J5/J8/J9/J10 status in this revision
+
+- J4 scopes and default ledger are implemented and tested.
+- J5 state is in schema-v2 tables; pending state, lock, missing-state refusal, best-effort
+  kill recovery and checked zip widths are implemented.
+- J8 record-count split and declared limits are implemented; the default split is 5000.
+- J9 silent body fallback is removed; draft kind schemas and vectors sections are added.
+- J10 remains **not fully met**: the committed samples are valid and fixed, but there is
+  no deterministic seed-to-container generator yet; the report records this gap.

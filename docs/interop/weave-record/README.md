@@ -30,12 +30,11 @@ for these kinds.
 
 ## Findings to feed back to Hyphaweave
 
-1. **Owner resolution vs. trust-root error code.** Without a keyset, a device
-   declaration whose owner is absent from the context is `E_KEY_UNKNOWN`; the J1a
-   gate expects `E_KEY_UNTRUSTED`. Koinoweave includes the public owner declaration
-   in the container so the owner resolves but is untrusted. Hyphaweave should state
-   whether an exporter is expected to carry its root declaration or whether the
-   gate should accept `E_KEY_UNKNOWN` as the no-keyset outcome.
+1. **Owner resolution vs. trust-root error code (withdrawn finding).** The spec is
+   unambiguous: an owner that cannot be resolved is `E_KEY_UNKNOWN`; `E_KEY_UNTRUSTED`
+   is for a resolvable but untrusted owner. The old task gate was imprecise. J1a now
+   reports whatever code the spec produces and the report gate accepts
+   `unverifiable` with the spec's trust error code.
 2. **Unregistered project kinds and body schemas.** §7.3 forbids body validation for
    unknown kinds, so Koinoweave's body pages are documentation, not verifier input.
    A future registration process should confirm that adding the schema later does

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.invalid/weave-record/kinds/koinoweave.capability.schema.json",
+  "title": "koinoweave.capability body draft",
+  "type": "object",
+  "required": ["protocol", "version", "envelope_id", "source", "authority", "capability", "constraints", "signature"],
+  "properties": {
+    "protocol": {"const": "kw-capability"},
+    "version": {"type": "string"},
+    "envelope_id": {"type": "string"},
+    "source": {"type": "object"},
+    "authority": {"type": "object"},
+    "capability": {"type": "object"},
+    "constraints": {"type": "object"},
+    "signature": {"type": "object"}
+  },
+  "additionalProperties": true
+}

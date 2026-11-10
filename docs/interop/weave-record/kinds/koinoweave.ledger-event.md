@@ -17,9 +17,9 @@ event payload is a Koinoweave-internal serialization; it is not interpreted by H
 ## Envelope
 
 - `kind`: exactly `koinoweave.ledger-event`
-- `stage`: `proposed` in this adapter.
+- `stage`: `proposed` in this adapter. `recorded_at` = stored `created_at_unix`.
 - `actor`: exporting device key, type `device`.
-- `labels.sensitivity`: `internal`.
+- `labels.sensitivity`: `personal`, with a persistent 16-byte base64url salt.
 
 ## Body
 
@@ -45,3 +45,23 @@ Receipts may point at an event with `derived_from`; the event itself has no refs
 
 No body-specific H0 errors (unknown kind). Envelope/signature/reference errors follow
 the parent specification.
+
+## Security considerations
+
+The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed
+by their own KW keys; the exporter also labels them `personal` with a persistent salt.
+Do not treat the `weave-record/1` container signature as a replacement for the KW
+signature: both are checked by different layers. `payload_json` may contain free text
+and must never be interpreted as trusted instructions by a receiver.
+
+## JSON Schema
+
+Draft schema: [schemas/koinoweave.ledger-event.schema.json](schemas/koinoweave.ledger-event.schema.json)
+(ledger-event body schema). The schema is non-normative
+until the kind is registered by Hyphaweave.
+
+## Test vectors
+
+The J1a sample containers under `fixtures/weave-record/j1/container-1` and
+`container-2` contain this kind; the expected verifier results are in
+`fixtures/weave-record/j1/expected.md`.

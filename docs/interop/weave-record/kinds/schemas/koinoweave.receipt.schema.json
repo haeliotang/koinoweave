@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.invalid/weave-record/kinds/koinoweave.receipt.schema.json",
+  "title": "koinoweave.receipt body draft",
+  "type": "object",
+  "required": ["protocol", "version", "receipt_id", "source_capability_digest", "operation_id", "resource", "execution", "causality", "witnesses", "signature"],
+  "properties": {
+    "protocol": {"const": "kw-execution-receipt"},
+    "version": {"type": "string"},
+    "receipt_id": {"type": "string"},
+    "source_capability_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "operation_id": {"type": "string"},
+    "resource": {"type": "object"},
+    "execution": {"type": "object"},
+    "privacy": {"type": ["object", "null"]},
+    "causality": {"type": "object"},
+    "witnesses": {"type": "array"},
+    "signature": {"type": "object"}
+  },
+  "additionalProperties": true
+}

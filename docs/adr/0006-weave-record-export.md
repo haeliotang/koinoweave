@@ -110,10 +110,13 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
   state row is missing, export refuses unless `--new-chain` is passed.
 - Container output is written to a temp path, fsynced, then renamed; `--out` may be
   a directory or a stored zip.
-- Records are split into chained containers before any §13 limit is reached; the
-  default split is 5000 records. Each split container carries the owner/device
-  declarations so it remains independently verifiable. Zip width conversions are
-  checked; entries stay below 65535 by splitting, so ZIP64 is not emitted.
+- Records are split by both the configured count (default 5000) and the
+  per-record 1 MiB / per-manifest 4 MiB checks. The count split is the implemented
+  path; an over-large single record fails before writing, because splitting cannot
+  make that record fit. Each split container carries the owner/device declarations
+  so it remains independently verifiable. Zip width conversions are checked;
+  entries stay below 65535 by splitting, so ZIP64 is not emitted. A v2 database
+  cannot be opened by a v1 binary (expected downgrade refusal).
 - The container writer is a small stored-zip implementation; no new compression or
   cryptography dependency is introduced.
 
@@ -156,4 +159,4 @@ executor key. The KW receipt body retains the executor signature.
 - J8 record-count split and declared limits are implemented; the default split is 5000.
 - J9 silent body fallback is removed; draft kind schemas and vectors sections are added.
 - J10 remains **not fully met**: the committed samples are valid and fixed, but there is
-  no deterministic seed-to-container generator yet; the report records this gap.
+  no deterministic seed-to-container generator; the report records this gap.

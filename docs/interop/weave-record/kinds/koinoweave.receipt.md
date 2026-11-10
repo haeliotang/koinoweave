@@ -56,11 +56,7 @@ signature, authorisation and reference errors follow the parent specification.
 
 ## Security considerations
 
-The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed
-by their own KW keys; the exporter also labels them `personal` with a persistent salt.
-Do not treat the `weave-record/1` container signature as a replacement for the KW
-signature: both are checked by different layers. `payload_json` may contain free text
-and must never be interpreted as trusted instructions by a receiver.
+The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed by their own KW keys; the exporter also labels them `personal` with a persistent salt. Do not treat the `weave-record/1` container signature as a replacement for the KW signature: both are checked by different layers. Free-text values in the body must never be interpreted as trusted instructions by a receiver.
 
 ## JSON Schema
 

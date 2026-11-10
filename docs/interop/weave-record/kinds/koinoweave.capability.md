@@ -10,8 +10,7 @@ kind → `N_KIND_UNKNOWN_OPAQUE`.
 
 ## Purpose
 
-Carry a KW-001 capability that a receipt references. Only referenced capabilities are
-exported (minimal disclosure); the adapter does not export unreferenced capabilities.
+This kind carries a KW-001 capability. Under `--scope receipts` only capabilities referenced by an exported receipt are present (minimal disclosure); under `--scope ledger` every admitted capability is present (full-chain audit).
 
 ## Envelope
 

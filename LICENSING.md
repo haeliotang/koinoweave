@@ -67,7 +67,7 @@ change.
 | `v0.1.0-rc.1` (`e29502c`) | Root `LICENSE`: MIT; `Cargo.toml`: `MIT OR Apache-2.0` | Never publicly distributed. The two statements were inconsistent and are recorded here rather than rewritten. |
 | `v0.1.0-rc.2` (`b493413`) | Root `LICENSE`: MIT; `Cargo.toml`: `MIT OR Apache-2.0` | Never publicly distributed; A1 candidate. |
 | `evidence-G0-G1-2026-11-07*` tags | Same MIT/`MIT OR Apache-2.0` state as their candidate | Evidence tags are immutable and are not retroactively relicensed. |
-| `license/agpl-split` and later | Layered licensing as above | From this branch onward. Tags and commits before it keep their original licence. |
+| `license/agpl-split` and later | Layered licensing as above | From merge commit `1a56eccb4f2c57d55311d28befd393ec87c074f6` onward. Tags and commits before it keep their original licence. |
 
 Because no version was publicly distributed, no previously released artefact is being
 relicensed; this table preserves the historical facts for auditability.

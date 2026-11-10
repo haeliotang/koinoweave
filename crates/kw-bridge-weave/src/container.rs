@@ -105,10 +105,16 @@ pub fn write_container(
             .digest
             .strip_prefix("sha256:")
             .ok_or_else(|| WeaveError::Container("record digest is not sha256".to_owned()))?;
-        files.push((
-            format!("records/{hex}.json"),
-            canonical_file(&record.value)?,
-        ));
+        let bytes = canonical_file(&record.value)?;
+        if bytes.len() > MAX_RECORD_BYTES {
+            return Err(WeaveError::Limit(format!(
+                "record {hex} (kind {}, id {}) is {} bytes, exceeds {MAX_RECORD_BYTES}",
+                record.value["kind"],
+                record.value["id"],
+                bytes.len()
+            )));
+        }
+        files.push((format!("records/{hex}.json"), bytes));
     }
     if let Some(previous) = &previous_manifest {
         let mut bytes = previous.clone();
@@ -132,8 +138,15 @@ pub fn write_container(
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)?;
             }
-            fs::write(path, bytes)?;
+            write_file_sync(&path, bytes)?;
         }
+        for relative in ["records", "signatures", "previous"] {
+            let dir = out.join(relative);
+            if dir.exists() {
+                fsync_path(&dir)?;
+            }
+        }
+        fsync_path(out)?;
     }
     Ok(ContainerInfo {
         path: out.to_path_buf(),
@@ -150,6 +163,23 @@ fn with_lf(mut bytes: Vec<u8>) -> Vec<u8> {
 
 fn canonical_file(value: &Value) -> Result<Vec<u8>, WeaveError> {
     Ok(with_lf(wr::canonical(value)?.into_bytes()))
+}
+
+fn write_file_sync(path: &Path, bytes: &[u8]) -> Result<(), WeaveError> {
+    use std::io::Write as _;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+fn fsync_path(path: &Path) -> Result<(), WeaveError> {
+    let file = fs::File::open(path)?;
+    file.sync_all()?;
+    Ok(())
 }
 
 fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError> {
@@ -226,4 +256,52 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
     let mut file = fs::File::create(path)?;
     file.write_all(&body)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn oversized_record_is_rejected_before_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out");
+        let value = json!({
+            "kind": "koinoweave.ledger-event",
+            "id": "big",
+            "body": {"payload_json": "x".repeat(1_100_000)}
+        });
+        let digest = crate::wr::record_digest(&value).unwrap();
+        let error = write_container(
+            &out,
+            "ed25519:test",
+            "2026-11-11T00:00:00.000Z",
+            vec![ContainerRecord { digest, value }],
+            None,
+            "ed25519:test",
+            &|_| Ok([0u8; 64]),
+        )
+        .unwrap_err();
+        assert!(matches!(error, WeaveError::Limit(_)));
+        assert!(!out.exists());
+    }
+
+    #[test]
+    fn existing_output_is_not_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out");
+        std::fs::create_dir(&out).unwrap();
+        let error = write_container(
+            &out,
+            "ed25519:test",
+            "2026-11-11T00:00:00.000Z",
+            vec![],
+            None,
+            "ed25519:test",
+            &|_| Ok([0u8; 64]),
+        )
+        .unwrap_err();
+        assert!(matches!(error, WeaveError::OutputExists(_)));
+    }
 }

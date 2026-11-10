@@ -19,6 +19,7 @@ kw-contract.workspace = true
 kw-kernel.workspace = true
 kw-ledger.workspace = true
 kw-storage.workspace = true
+libc.workspace = true
 rand_core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -29,4 +30,5 @@ uuid.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+rusqlite.workspace = true
 tempfile.workspace = true

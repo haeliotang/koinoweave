@@ -36,6 +36,12 @@ pub enum WeaveError {
     MissingExportState,
     #[error("export exceeds weave-record/1 limits: {0}")]
     Limit(String),
+    #[error(
+        "published container at {0} does not match its pending manifest; refusing to continue the chain"
+    )]
+    PendingMismatch(String),
+    #[error("export chain state is inconsistent with its history; refusing to continue")]
+    StateMismatch,
     #[error("container write failed: {0}")]
     Container(String),
 }

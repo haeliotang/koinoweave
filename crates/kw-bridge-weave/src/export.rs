@@ -7,14 +7,17 @@ use crate::container::{ContainerInfo, ContainerRecord, write_container};
 use crate::error::WeaveError;
 use crate::record::{self, RecordSpec};
 use crate::wr;
+use base64::Engine as _;
 use kw_kernel::{Device, KernelError};
 use kw_storage::rows::{
-    self, WeaveExportState, list_capabilities, list_events, list_receipts, weave_export_state_get,
-    weave_export_state_put, weave_salt_get, weave_salt_put,
+    self, WeaveExportState, list_capabilities, list_events, list_receipts,
+    weave_export_history_count, weave_export_history_last_digest, weave_export_new_epoch,
+    weave_export_state_get, weave_export_state_put, weave_salt_get, weave_salt_put,
 };
 use rand_core::{OsRng, RngCore};
 use serde_json::{Value, json};
 use std::fs;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 
 /// Which records are included in a container set.
@@ -71,6 +74,8 @@ pub struct ExportSummary {
     pub capabilities: usize,
     pub events: usize,
     pub records: usize,
+    pub new_chain: bool,
+    pub previous_chain_tip: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -186,6 +191,41 @@ fn read_device_declaration(device: &Device) -> Result<(Value, String), WeaveErro
     Ok((value, expected))
 }
 
+fn verify_declaration_pair(
+    declaration: &Value,
+    owner_declaration: &Value,
+    device: &Device,
+) -> Result<(), WeaveError> {
+    let owner_key_id = owner_declaration
+        .get("body")
+        .and_then(|body| body.get("key"))
+        .and_then(Value::as_str)
+        .ok_or(WeaveError::DeviceDeclarationMismatch)?;
+    let owner_public = owner_declaration
+        .get("body")
+        .and_then(|body| body.get("public_key"))
+        .and_then(Value::as_str)
+        .ok_or(WeaveError::DeviceDeclarationMismatch)?;
+    let owner_public: [u8; 32] = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(owner_public)
+        .map_err(|_| WeaveError::DeviceDeclarationMismatch)?
+        .try_into()
+        .map_err(|_| WeaveError::DeviceDeclarationMismatch)?;
+    let owner_verifying = ed25519_dalek::VerifyingKey::from_bytes(&owner_public)
+        .map_err(|_| WeaveError::DeviceDeclarationMismatch)?;
+    let device_public = device.local_public_key_bytes();
+    let device_verifying = ed25519_dalek::VerifyingKey::from_bytes(&device_public)
+        .map_err(|_| WeaveError::DeviceDeclarationMismatch)?;
+    let device_key_id = wr::key_id(&device_public);
+    let owner_ok = record::verify_signature(owner_declaration, owner_key_id, &owner_verifying)?;
+    let device_ok = record::verify_signature(declaration, &device_key_id, &device_verifying)?;
+    let cosigned = record::verify_signature(declaration, owner_key_id, &owner_verifying)?;
+    if !owner_ok || !device_ok || !cosigned {
+        return Err(WeaveError::DeviceDeclarationMismatch);
+    }
+    Ok(())
+}
+
 fn read_owner_declaration(data_dir: &Path) -> Result<Value, WeaveError> {
     let path = data_dir.join(crate::OWNER_DECLARATION_COPY_PATH);
     if !path.exists() {
@@ -196,70 +236,143 @@ fn read_owner_declaration(data_dir: &Path) -> Result<Value, WeaveError> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
-fn manifest_digest_from_file(path: &Path) -> Result<String, WeaveError> {
-    let bytes = fs::read(path)?;
+fn manifest_digest_at_path(path: &Path) -> Result<Option<String>, WeaveError> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = if path.is_dir() {
+        fs::read(path.join("manifest.json"))?
+    } else if path.extension().and_then(|v| v.to_str()) == Some("zip") {
+        match read_zip_entry(path, "manifest.json")? {
+            Some(bytes) => bytes,
+            None => return Ok(None),
+        }
+    } else {
+        fs::read(path)?
+    };
     let body = bytes.strip_suffix(b"\n").unwrap_or(&bytes);
-    Ok(wr::manifest_digest(body))
+    Ok(Some(wr::manifest_digest(body)))
+}
+
+fn read_zip_entry(path: &Path, wanted: &str) -> Result<Option<Vec<u8>>, WeaveError> {
+    let bytes = fs::read(path)?;
+    let mut cursor = 0usize;
+    while cursor + 30 <= bytes.len() {
+        if bytes[cursor..cursor + 4] != [0x50, 0x4b, 0x03, 0x04] {
+            return Err(WeaveError::Container(format!(
+                "zip local header missing in {}",
+                path.display()
+            )));
+        }
+        let method = u16::from_le_bytes([bytes[cursor + 8], bytes[cursor + 9]]);
+        let compressed = u32::from_le_bytes([
+            bytes[cursor + 18],
+            bytes[cursor + 19],
+            bytes[cursor + 20],
+            bytes[cursor + 21],
+        ]) as usize;
+        let name_len = u16::from_le_bytes([bytes[cursor + 26], bytes[cursor + 27]]) as usize;
+        let extra_len = u16::from_le_bytes([bytes[cursor + 28], bytes[cursor + 29]]) as usize;
+        let name_start = cursor + 30;
+        let data_start = name_start + name_len + extra_len;
+        if data_start + compressed > bytes.len() {
+            return Err(WeaveError::Container("truncated zip entry".to_owned()));
+        }
+        let name = std::str::from_utf8(&bytes[name_start..name_start + name_len])
+            .map_err(|_| WeaveError::Container("zip entry name is not UTF-8".to_owned()))?;
+        if name == wanted {
+            if method != 0 {
+                return Err(WeaveError::Container(
+                    "compressed zip entries are unsupported".to_owned(),
+                ));
+            }
+            return Ok(Some(bytes[data_start..data_start + compressed].to_vec()));
+        }
+        cursor = data_start + compressed;
+    }
+    Ok(None)
 }
 
 fn lock_export(data_dir: &Path) -> Result<ExportLock, WeaveError> {
     let dir = data_dir.join("weave");
     fs::create_dir_all(&dir)?;
     let path = dir.join("export.lock");
-    match fs::OpenOptions::new()
+    let file = fs::OpenOptions::new()
+        .read(true)
         .write(true)
-        .create_new(true)
-        .open(&path)
-    {
-        Ok(mut file) => {
-            use std::io::Write as _;
-            let _ = write!(file, "{}", std::process::id());
-            Ok(ExportLock { path })
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-            Err(WeaveError::ExportBusy)
-        }
-        Err(error) => Err(WeaveError::Io(error)),
+        .create(true)
+        .truncate(false)
+        .open(&path)?;
+    let rc = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+    if rc != 0 {
+        return Err(WeaveError::ExportBusy);
     }
+    Ok(ExportLock { file })
 }
 
 struct ExportLock {
-    path: PathBuf,
+    file: fs::File,
 }
 
 impl Drop for ExportLock {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
+        let _ = unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) };
     }
 }
 
-fn recover_pending(
-    device: &mut Device,
-    origin: &str,
-    state: &mut WeaveExportState,
-) -> Result<(), WeaveError> {
+fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<(), WeaveError> {
     let Some(pending_path) = state.pending_path.clone() else {
         return Ok(());
     };
     let pending_digest = state.pending_manifest_digest.clone().unwrap_or_default();
-    let matches = manifest_digest_from_file(Path::new(&pending_path))
-        .map(|digest| digest == pending_digest)
-        .unwrap_or(false);
-    if matches {
-        state.last_manifest_digest = pending_digest;
-        state.last_manifest_canonical =
-            state.pending_manifest_canonical.clone().unwrap_or_default();
-        state.pending_manifest_digest = None;
-        state.pending_manifest_canonical = None;
-        state.pending_path = None;
-        put_state(device, state)?;
-    } else {
-        state.pending_manifest_digest = None;
-        state.pending_manifest_canonical = None;
-        state.pending_path = None;
-        put_state(device, state)?;
+    match manifest_digest_at_path(Path::new(&pending_path))? {
+        Some(digest) if digest == pending_digest => {
+            state.last_manifest_digest = pending_digest;
+            state.last_manifest_canonical =
+                state.pending_manifest_canonical.clone().unwrap_or_default();
+            state.pending_manifest_digest = None;
+            state.pending_manifest_canonical = None;
+            state.pending_path = None;
+            state.pending_temp_path = None;
+            state.history_count += 1;
+            let state_clone = state.clone();
+            let origin = state.origin_instance.clone();
+            let scope = state.scope.clone();
+            let epoch = state.epoch;
+            let seq = state.history_count;
+            let digest = state.last_manifest_digest.clone();
+            let canonical = state.last_manifest_canonical.clone();
+            device
+                .with_storage_tx(|conn| {
+                    rows::weave_export_history_append(
+                        conn,
+                        &origin,
+                        &scope,
+                        epoch,
+                        seq,
+                        &digest,
+                        &canonical,
+                        info_created_unix(),
+                    )
+                    .map_err(|e| KernelError::internal(e.to_string()))?;
+                    weave_export_state_put(conn, &state_clone)
+                        .map_err(|e| KernelError::internal(e.to_string()))
+                })
+                .map_err(|e| WeaveError::Kernel(e.to_string()))?;
+        }
+        Some(_) => return Err(WeaveError::PendingMismatch(pending_path)),
+        None => {
+            if let Some(temp) = state.pending_temp_path.clone() {
+                let _ = fs::remove_file(&temp);
+                let _ = fs::remove_dir_all(&temp);
+            }
+            state.pending_manifest_digest = None;
+            state.pending_manifest_canonical = None;
+            state.pending_path = None;
+            state.pending_temp_path = None;
+            put_state(device, state)?;
+        }
     }
-    let _ = origin;
     Ok(())
 }
 
@@ -333,6 +446,7 @@ fn write_one(
     total: usize,
     values: Vec<Value>,
     origin: &str,
+    scope: &str,
     recorded_at: &str,
 ) -> Result<ContainerInfo, WeaveError> {
     let mut records = Vec::new();
@@ -374,7 +488,11 @@ fn write_one(
             .map_err(|e| WeaveError::Container(format!("manifest not UTF-8: {e}")))?,
     );
     pending.pending_path = Some(final_path.to_string_lossy().into_owned());
+    pending.pending_temp_path = Some(temp.to_string_lossy().into_owned());
     put_state(device, &pending)?;
+    if final_path.exists() {
+        return Err(WeaveError::OutputExists(final_path));
+    }
     fs::rename(&temp, &final_path)?;
     fsync_dir(&final_path);
     // Promote the pending state and append history in one transaction.
@@ -386,17 +504,22 @@ fn write_one(
     state.pending_manifest_digest = None;
     state.pending_manifest_canonical = None;
     state.pending_path = None;
+    state.pending_temp_path = None;
     state.history_count += 1;
     let origin = origin.to_owned();
     let digest = info.manifest_digest.clone();
     let canonical = state.last_manifest_canonical.clone();
     let seq = state.history_count;
+    let epoch = state.epoch;
+    let scope = scope.to_owned();
     let state_clone = state.clone();
     device
         .with_storage_tx(|conn| {
             rows::weave_export_history_append(
                 conn,
                 &origin,
+                &scope,
+                epoch,
                 seq,
                 &digest,
                 &canonical,
@@ -412,6 +535,42 @@ fn write_one(
 
 fn info_created_unix() -> i64 {
     time::OffsetDateTime::now_utc().unix_timestamp()
+}
+
+fn validate_state(device: &Device, state: &WeaveExportState) -> Result<(), WeaveError> {
+    if state.last_manifest_digest.is_empty() {
+        return Ok(());
+    }
+    let canonical = state.last_manifest_canonical.as_bytes();
+    let digest = wr::manifest_digest(canonical);
+    if digest != state.last_manifest_digest {
+        return Err(WeaveError::StateMismatch);
+    }
+    let conn = device.storage().connection();
+    let history_count =
+        weave_export_history_count(conn, &state.origin_instance, &state.scope, state.epoch)
+            .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let last =
+        weave_export_history_last_digest(conn, &state.origin_instance, &state.scope, state.epoch)
+            .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    if history_count != state.history_count
+        || last.as_deref() != Some(state.last_manifest_digest.as_str())
+    {
+        return Err(WeaveError::StateMismatch);
+    }
+    Ok(())
+}
+
+fn history_any(device: &Device, origin: &str, scope: &str) -> Result<i64, WeaveError> {
+    let conn = device.storage().connection();
+    Ok(conn
+        .query_row(
+            "SELECT COUNT(*) FROM weave_export_chain_history
+             WHERE origin_instance = ?1 AND scope = ?2",
+            [origin, scope],
+            |row| row.get(0),
+        )
+        .unwrap_or(0))
 }
 
 /// Export the current Koinoweave state.
@@ -434,6 +593,7 @@ pub fn export_container(
     let _lock = lock_export(device.data_dir())?;
     let (declaration, device_key_id) = read_device_declaration(device)?;
     let owner_declaration = read_owner_declaration(device.data_dir())?;
+    verify_declaration_pair(&declaration, &owner_declaration, device)?;
     let instance = device_key_id.clone();
     let conn = device.storage().connection();
     let receipts = list_receipts(conn).map_err(|e| WeaveError::Storage(e.to_string()))?;
@@ -472,7 +632,7 @@ pub fn export_container(
     let mut event_records = Vec::new();
     let mut event_targets: std::collections::BTreeMap<String, Target> =
         std::collections::BTreeMap::new();
-    if options.scope == ExportScope::Ledger {
+    {
         for event in &events {
             let salt = salt_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
             let value = build_project(
@@ -522,11 +682,10 @@ pub fn export_container(
         if let Some(target) = capability_targets.get(source) {
             refs.push(json!({"rel": "receipt_of", "ref": target.reference()}));
         }
-        if options.scope == ExportScope::Ledger
-            && let Some(parents) = body
-                .get("causality")
-                .and_then(|causality| causality.get("parent_event_digests"))
-                .and_then(Value::as_array)
+        if let Some(parents) = body
+            .get("causality")
+            .and_then(|causality| causality.get("parent_event_digests"))
+            .and_then(Value::as_array)
         {
             for parent in parents {
                 let Some(parent) = parent.as_str() else {
@@ -567,7 +726,9 @@ pub fn export_container(
             .map(|(_, value)| value),
     );
     values.extend(receipt_records);
-    values.extend(event_records);
+    if options.scope == ExportScope::Ledger {
+        values.extend(event_records);
+    }
     let declarations = vec![owner_declaration, declaration];
 
     if options.test_local_only
@@ -589,10 +750,9 @@ pub fn export_container(
         }
     }
 
-    let max = options.max_records_per_container.max(1);
-    if values.len() + declarations.len() > 100_000 || max > 100_000 {
-        return Err(WeaveError::Limit("record count exceeds 100000".to_owned()));
-    }
+    let max = options
+        .max_records_per_container
+        .clamp(1, crate::container::MAX_RECORDS_PER_MANIFEST);
     let chunk_size = max.saturating_sub(declarations.len()).max(1);
     let mut chunks: Vec<Vec<Value>> = values
         .chunks(chunk_size)
@@ -606,44 +766,65 @@ pub fn export_container(
         chunks.push(declarations.clone());
     }
     let total = chunks.len();
+    // Preflight every final and temp path before writing anything (K6).
+    for index in 1..=total {
+        let final_path = final_path(out, index, total);
+        if final_path.exists() {
+            return Err(WeaveError::OutputExists(final_path));
+        }
+        let temp = temp_path(&final_path, index, total);
+        let _ = fs::remove_file(&temp);
+        let _ = fs::remove_dir_all(&temp);
+    }
 
-    // Chain state is read after salts are materialised; --new-chain resets it.
+    // Each scope has its own chain. --new-chain starts a new epoch and keeps history.
+    let scope = options.scope.as_str();
     let mut state = {
         let conn = device.storage().connection();
-        weave_export_state_get(conn, &instance).map_err(|e| WeaveError::Storage(e.to_string()))?
+        weave_export_state_get(conn, &instance, scope)
+            .map_err(|e| WeaveError::Storage(e.to_string()))?
     };
+    let had_history = history_any(device, &instance, scope)?;
+    let existing_tip = state
+        .as_ref()
+        .map(|state| state.last_manifest_digest.clone())
+        .filter(|d| !d.is_empty());
     if options.new_chain {
-        device
+        let epoch = device
             .with_storage_tx(|conn| {
-                rows::weave_export_reset(conn, &instance)
+                weave_export_new_epoch(conn, &instance, scope)
                     .map_err(|e| KernelError::internal(e.to_string()))
             })
             .map_err(|e| WeaveError::Kernel(e.to_string()))?;
-        state = None;
-    } else if state.is_none() {
-        let history = device
-            .storage()
-            .connection()
-            .query_row(
-                "SELECT COUNT(*) FROM weave_export_history WHERE origin_instance = ?1",
-                [&instance],
-                |row| row.get::<_, i64>(0),
-            )
-            .unwrap_or(0);
-        if history > 0 {
-            return Err(WeaveError::MissingExportState);
-        }
+        state = Some(WeaveExportState {
+            origin_instance: instance.clone(),
+            scope: scope.to_owned(),
+            epoch,
+            last_manifest_digest: String::new(),
+            last_manifest_canonical: String::new(),
+            pending_manifest_digest: None,
+            pending_manifest_canonical: None,
+            pending_path: None,
+            pending_temp_path: None,
+            history_count: 0,
+        });
+    } else if state.is_none() && had_history > 0 {
+        return Err(WeaveError::MissingExportState);
     }
     let mut state = state.unwrap_or_else(|| WeaveExportState {
         origin_instance: instance.clone(),
+        scope: scope.to_owned(),
+        epoch: 1,
         last_manifest_digest: String::new(),
         last_manifest_canonical: String::new(),
         pending_manifest_digest: None,
         pending_manifest_canonical: None,
         pending_path: None,
+        pending_temp_path: None,
         history_count: 0,
     });
-    recover_pending(device, &instance, &mut state)?;
+    recover_pending(device, &mut state)?;
+    validate_state(device, &state)?;
 
     let recorded_at = wr::ts_from_unix(device.clock().now_unix())?;
     let previous_digest = if state.last_manifest_digest.is_empty() {
@@ -663,6 +844,7 @@ pub fn export_container(
             total,
             chunk,
             &instance,
+            scope,
             &recorded_at,
         )?;
         paths.push(final_path(out, index + 1, total));
@@ -685,6 +867,12 @@ pub fn export_container(
             0
         },
         records: record_count,
+        new_chain: options.new_chain,
+        previous_chain_tip: if options.new_chain {
+            existing_tip
+        } else {
+            None
+        },
     })
 }
 

@@ -165,11 +165,11 @@ fn export_preserves_signed_bytes_and_event_chain() {
         .map(|row| row.canonical_json)
         .collect();
     let stored_caps: Vec<String> = {
-        let snapshot = device.audit_snapshot().unwrap();
-        snapshot
-            .capabilities
-            .iter()
-            .map(|value| kw_contract::canonicalize(value).unwrap())
+        let conn = device.storage().connection();
+        kw_storage::rows::list_capabilities(conn)
+            .unwrap()
+            .into_iter()
+            .map(|row| row.canonical_json)
             .collect()
     };
     let records = record_values(&out);
@@ -334,6 +334,20 @@ fn scope_receipts_omits_ledger_events_and_scope_ledger_keeps_them() {
         .collect();
     assert!(!kinds.iter().any(|kind| kind == KIND_LEDGER_EVENT));
     assert!(kinds.iter().any(|kind| kind == KIND_RECEIPT));
+    let ledger_receipt = record_values(&ledger)
+        .into_iter()
+        .find(|(kind, _)| kind == KIND_RECEIPT)
+        .unwrap()
+        .1;
+    let receipts_receipt = record_values(&receipts)
+        .into_iter()
+        .find(|(kind, _)| kind == KIND_RECEIPT)
+        .unwrap()
+        .1;
+    assert_eq!(
+        ledger_receipt, receipts_receipt,
+        "same receipt bytes in both scopes"
+    );
 }
 
 #[test]
@@ -405,7 +419,7 @@ fn missing_state_refuses_and_new_chain_recovers() {
     kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
     device
         .with_storage_tx(|conn| {
-            conn.execute_batch("DELETE FROM weave_export_state")
+            conn.execute_batch("DELETE FROM weave_export_chain")
                 .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
             Ok(())
         })
@@ -430,9 +444,20 @@ fn missing_state_refuses_and_new_chain_recovers() {
     .unwrap();
     assert!(summary.previous_manifest_digest.is_none());
 
-    // A live lock must make a concurrent export fail.
+    // A live advisory lock must make a concurrent export fail.
     let lock = device.data_dir().join("weave/export.lock");
-    fs::write(&lock, b"held").unwrap();
+    let lock_file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&lock)
+        .unwrap();
+    use std::os::fd::AsRawFd as _;
+    assert_eq!(
+        unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) },
+        0
+    );
     let error = kw_bridge_weave::export_container(
         &mut device,
         &root.path().join("busy"),
@@ -440,7 +465,89 @@ fn missing_state_refuses_and_new_chain_recovers() {
     )
     .unwrap_err();
     assert!(matches!(error, kw_bridge_weave::WeaveError::ExportBusy));
-    fs::remove_file(lock).unwrap();
+    drop(lock_file);
+}
+
+#[test]
+fn pending_after_rename_is_recovered_for_dir_and_zip() {
+    for (name, suffix) in [("dir", ""), ("zip", ".zip")] {
+        let root = tempfile::tempdir().unwrap();
+        let mut device = setup_device(&root.path().join("device"));
+        setup_owner(&device, root.path());
+        let first = root.path().join(format!("first{name}{suffix}"));
+        let second = root.path().join(format!("second{name}{suffix}"));
+        let first_summary =
+            kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default())
+                .unwrap();
+        let second_summary =
+            kw_bridge_weave::export_container(&mut device, &second, &ExportOptions::default())
+                .unwrap();
+        let second_digest = second_summary.manifest_digest.clone();
+        // Simulate: second container is published, but its state is still pending.
+        let second_canonical: String = {
+            let conn = device.storage().connection();
+            conn.query_row(
+                "SELECT last_manifest_canonical FROM weave_export_chain ORDER BY epoch DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        device
+            .with_storage_tx(|conn| {
+                conn.execute(
+                    "UPDATE weave_export_chain SET last_manifest_digest=?1, last_manifest_canonical=?2,
+                     pending_manifest_digest=?3, pending_manifest_canonical=?4, pending_path=?5,
+                     pending_temp_path=NULL, history_count=1",
+                    rusqlite::params![
+                        first_summary.manifest_digest,
+                        String::new(),
+                        second_digest,
+                        second_canonical,
+                        second.to_string_lossy().into_owned()
+                    ],
+                )
+                .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
+                conn.execute("DELETE FROM weave_export_chain_history WHERE seq >= 2", [])
+                    .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
+                Ok(())
+            })
+            .unwrap();
+        let third = root.path().join(format!("third{name}{suffix}"));
+        let summary =
+            kw_bridge_weave::export_container(&mut device, &third, &ExportOptions::default())
+                .unwrap();
+        assert_eq!(
+            summary.previous_manifest_digest.as_deref(),
+            Some(second_digest.as_str())
+        );
+    }
+}
+
+#[test]
+fn inconsistent_state_is_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let first = root.path().join("first");
+    kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
+    device
+        .with_storage_tx(|conn| {
+            conn.execute(
+                "UPDATE weave_export_chain SET last_manifest_digest='sha256:00'",
+                [],
+            )
+            .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
+            Ok(())
+        })
+        .unwrap();
+    let error = kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("next"),
+        &ExportOptions::default(),
+    )
+    .unwrap_err();
+    assert!(matches!(error, kw_bridge_weave::WeaveError::StateMismatch));
 }
 
 #[test]

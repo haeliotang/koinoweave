@@ -22,6 +22,7 @@ kw-settlement.workspace = true
 kw-transport.workspace = true
 kw-bridge-aw.workspace = true
 kw-bridge-trace.workspace = true
+kw-bridge-weave.workspace = true
 clap.workspace = true
 anyhow.workspace = true
 serde.workspace = true

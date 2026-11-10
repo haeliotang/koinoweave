@@ -108,10 +108,46 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// `weave-record/1` export and owner/device key declarations (J1a).
+    Weave {
+        #[command(subcommand)]
+        cmd: WeaveCmd,
+    },
     /// Test/demo tooling; not part of the deployed protocol.
     Dev {
         #[command(subcommand)]
         cmd: DevCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum WeaveCmd {
+    /// Export the current device state as an L0 weave-record/1 container.
+    Export {
+        /// Directory or .zip path to create.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Operator owner-key operations. Owner keys stay outside the database.
+    Owner {
+        #[command(subcommand)]
+        cmd: OwnerCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum OwnerCmd {
+    /// Create an organization owner key and its self-signed declaration.
+    Init {
+        /// Directory to create: owner.key (0600), owner.declaration.json and keyset/owner-declaration.json.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Add the owner co-signature to the device key declaration.
+    Cosign {
+        /// Directory created by `weave owner init`.
+        #[arg(long)]
+        owner_dir: PathBuf,
     },
 }
 
@@ -895,6 +931,55 @@ fn run() -> Result<()> {
                 None => println!("{json}"),
             }
         }
+        Command::Weave { cmd } => match cmd {
+            WeaveCmd::Export { out } => {
+                let device = open(&cli.data_dir)?;
+                let summary = kw_bridge_weave::export_container(
+                    &device,
+                    out,
+                    &kw_bridge_weave::ExportOptions::default(),
+                )
+                .map_err(|e| anyhow::anyhow!("weave export: {e}"))?;
+                println!(
+                    "exported {} records to {}",
+                    summary.records,
+                    summary.path.display()
+                );
+                println!("manifest: {}", summary.manifest_digest);
+                if let Some(previous) = summary.previous_manifest_digest {
+                    println!("previous manifest: {previous}");
+                }
+            }
+            WeaveCmd::Owner { cmd } => match cmd {
+                OwnerCmd::Init { out } => {
+                    let now = kw_bridge_weave::wr::now_ts()
+                        .map_err(|e| anyhow::anyhow!("timestamp: {e}"))?;
+                    let init = kw_bridge_weave::owner::init_owner(out, &now)
+                        .map_err(|e| anyhow::anyhow!("weave owner init: {e}"))?;
+                    println!("owner key id: {}", init.owner_key_id);
+                    println!("owner key: {}", init.owner_key_path.display());
+                    println!("owner declaration: {}", init.declaration_path.display());
+                    println!(
+                        "Move the owner key off this machine; give the receiver the keyset/ declaration via a trusted channel."
+                    );
+                }
+                OwnerCmd::Cosign { owner_dir } => {
+                    let device = open(&cli.data_dir)?;
+                    let now = kw_bridge_weave::wr::now_ts()
+                        .map_err(|e| anyhow::anyhow!("timestamp: {e}"))?;
+                    let result = kw_bridge_weave::owner::cosign_device(
+                        owner_dir,
+                        device.data_dir(),
+                        &device,
+                        &now,
+                    )
+                    .map_err(|e| anyhow::anyhow!("weave owner cosign: {e}"))?;
+                    println!("owner key id: {}", result.owner_key_id);
+                    println!("device key id: {}", result.device_key_id);
+                    println!("device declaration: {}", result.declaration_path.display());
+                }
+            },
+        },
         Command::Dev { cmd } => match cmd {
             DevCmd::Keygen { out } => {
                 let signing_key = SigningKey::generate(&mut OsRng);

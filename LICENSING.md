@@ -36,7 +36,6 @@ The name and marks may be used to refer to this project, but may not imply offic
 status, certification, endorsement or authorship by Inceptless without written permission.
 Questions: support@inceptless.com.
 
-No trademark registration is claimed.
 
 ## Contributions
 

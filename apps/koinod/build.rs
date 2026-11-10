@@ -7,6 +7,8 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=../../.git/HEAD");
+    println!("cargo:rerun-if-changed=../../.git/refs/heads");
+    println!("cargo:rerun-if-changed=../../.git/packed-refs");
     println!("cargo:rerun-if-env-changed=KOINOWEAVE_SOURCE_URL");
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])

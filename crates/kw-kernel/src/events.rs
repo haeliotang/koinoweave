@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Durable event payloads.
 //!
 //! Every state-changing kernel operation appends one or more events. Payloads

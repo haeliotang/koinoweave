@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-Error Codes v0.1.0
 
 Status: `[IMPLEMENTED v0.1]` as `kw_contract::ErrorCode`; the fixture-validator subset is also

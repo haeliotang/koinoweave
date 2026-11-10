@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-002 Execution Receipt v0.1
 
 Status: `[IMPLEMENTED v0.1]` types, canonical form, layered Ed25519 signatures and

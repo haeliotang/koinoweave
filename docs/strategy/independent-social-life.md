@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — Infrastructure for Independent Social Life
 
 ## 战略基线正式草案（非规范性）

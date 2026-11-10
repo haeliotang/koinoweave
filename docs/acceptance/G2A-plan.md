@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-G2A — Real Two-Device Offline Handoff (Implementation Plan)
 
 **Status:** `[PLANNED]` — planning only. No Android shell, no FFI crate and no hardware evidence

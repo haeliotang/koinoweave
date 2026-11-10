@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! Small validation primitives shared by the capability and receipt validators.
 //! These mirror the JSON Schema constraints exactly; the fixture suite is the
 //! cross-implementation check that they do.

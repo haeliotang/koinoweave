@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: Apache-2.0
+
 """KW-CJ v1 canonical JSON for signing.
 
 This module is the independent Python implementation of ``docs/protocols/

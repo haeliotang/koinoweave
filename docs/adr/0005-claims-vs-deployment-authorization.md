@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0005: Technical evidence and deployment authorization are separate
 
 **Status:** Accepted · **Date:** v0.1 — 2026-11-07 · **Scope:** evidence governance, pilot authorization, claims publication.

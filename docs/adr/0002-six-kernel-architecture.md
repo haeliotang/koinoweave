@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0002: Six isolated kernels instead of four modules
 
 **Status:** Accepted · **Date:** v0.1 — 2026-11-07 · **Scope:** crate decomposition and invariants.

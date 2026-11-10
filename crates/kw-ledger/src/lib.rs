@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Hash-chained append-only event log primitives.
 //!
 //! The ledger is deliberately generic: it knows event *bytes*, sequence numbers

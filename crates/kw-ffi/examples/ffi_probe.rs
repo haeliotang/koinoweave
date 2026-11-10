@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Minimal probe for the C ABI used by the CLI/FFI equivalence test.
 //!
 //! Usage: ffi_probe <device-dir> '<json request>'

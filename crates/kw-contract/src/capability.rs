@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! KW-001 capability envelope: typed model, structural validation, Ed25519
 //! signing and offline verification.
 //!

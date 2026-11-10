@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! Public key lookup boundaries and Ed25519 verification.
 //!
 //! Trust is deliberately *not* decided here. A [`KeyLookup`] answers "what

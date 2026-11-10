@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # Fault-injection evidence (G1)
 
 The G1 fault-injection suite lives in `crates/kw-kernel/tests/faults.rs` and is exercised by the

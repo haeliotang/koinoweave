@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Deterministic replay and projection verification.
 //!
 //! `verify_replay` performs three checks without any network access:

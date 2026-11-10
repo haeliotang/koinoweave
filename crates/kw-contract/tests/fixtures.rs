@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! Gate G0 conformance test: the Rust validator MUST agree with the independent
 //! Python validator on every fixture produced by `tools/pyvalidator/`.
 //!

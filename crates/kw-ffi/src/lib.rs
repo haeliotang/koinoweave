@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! # kw-ffi — read-only C ABI boundary for the Koinoweave kernel
 //!
 //! Gate G2A-T02: a minimal, **read-only** FFI surface over the existing

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """CLI/FFI read-only contract equivalence check (G2A-T03, producer self-check).
 
 Compares the read-only JSON surface exposed by `kw-ffi` with the existing CLI

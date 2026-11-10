@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! Protocol timestamps and time-confidence vocabulary.
 //!
 //! Offline devices cannot rely on their wall clock. The protocol therefore

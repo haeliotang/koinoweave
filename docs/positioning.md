@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — Positioning
 
 **Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Scope:** mission, philosophical corrections, application-domain framing, and claim-language rules. This document overrides the original proposal's positioning language.

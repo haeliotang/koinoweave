@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! Stable error codes and the shared contract error type.
 //!
 //! Code strings are part of the protocol surface (CLI output, audit exports,

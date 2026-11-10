@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0001: Koinoweave is an independent repository and protocol
 
 **Status:** Accepted · **Date:** v0.1 — 2026-11-07 · **Scope:** repository, protocol namespace, release and integration boundaries.

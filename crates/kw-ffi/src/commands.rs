@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Frozen read-only JSON command protocol for the T02 FFI surface.
 //!
 //! Request: exactly one field, `{"cmd": "<name>"}`. Unknown fields, missing or

@@ -17,5 +17,4 @@ SPDX-License-Identifier: CC-BY-4.0
 
 - [ ] I have signed, or will sign, the Inceptless Contributor License Agreement (CLA.md) before this contribution is merged.
 
-> External contributions are not merged until CLA version 1.0 is in force. The signing tool
-> link will be added by the maintainer.
+> Pull requests are merged only after the `license/cla` check passes.

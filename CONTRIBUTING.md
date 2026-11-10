@@ -11,11 +11,10 @@ are gated on the Inceptless Contributor License Agreement (CLA).
 ## Contributor License Agreement
 
 Every contributor must sign the Inceptless CLA in [`CLA.md`](CLA.md) before a contribution
-can be merged. The CLA is a draft for legal review; its signing tool link will be added by
-the maintainer.
+can be merged. Signing is handled at
+<https://cla-assistant.io/haeliotang/koinoweave>.
 
-**Until CLA version 1.0 is in force, external contributions are not merged.**
-`TODO(maintainer)`: install the CLA signing tool and link it here.
+Pull requests are merged only after the `license/cla` check passes.
 
 The project no longer uses a Developer Certificate of Origin (DCO) and does not require
 `git commit -s`. Do not add sign-off lines as a substitute for the CLA.

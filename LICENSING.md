@@ -40,8 +40,8 @@ Questions: support@inceptless.com.
 ## Contributions
 
 Contributions require the Inceptless Contributor License Agreement in [`CLA.md`](CLA.md).
-The CLA is currently a draft for legal review; until version 1.0 is in force, external
-contributions are not merged. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Pull requests are merged only after the `license/cla` check passes. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Evidence records and licence headers
 

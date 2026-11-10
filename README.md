@@ -189,4 +189,4 @@ guarantee.
 
 ## License
 
-Koinoweave uses layered licensing: **AGPL-3.0-or-later** for applications, daemon, CLI, kernel, engine and operational scripts; **Apache-2.0** for the KW contract crate, JSON Schemas, fixtures and the independent validator; **CC-BY-4.0** for documentation. Brand assets are excluded under `LicenseRef-Inceptless-Brand`. See [`LICENSING.md`](LICENSING.md) and [`LICENSE`](LICENSE). Contributions require the Inceptless CLA; external contributions are not merged until CLA 1.0 is in force.
+Koinoweave uses layered licensing: **AGPL-3.0-or-later** for applications, daemon, CLI, kernel, engine and operational scripts; **Apache-2.0** for the KW contract crate, JSON Schemas, fixtures and the independent validator; **CC-BY-4.0** for documentation. Brand assets are excluded under `LicenseRef-Inceptless-Brand`. See [`LICENSING.md`](LICENSING.md) and [`LICENSE`](LICENSE). Contributions require the Inceptless CLA; pull requests are merged only after the `license/cla` check passes.

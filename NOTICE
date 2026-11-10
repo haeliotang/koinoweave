@@ -10,5 +10,5 @@ This project is licensed under the layered terms in LICENSING.md:
 The full licence texts are in LICENSES/. Third-party dependencies retain their own
 licences; see Cargo.lock and the dependency licence report.
 
-Contributions require the Inceptless Contributor License Agreement (CLA.md), currently
-a draft for legal review. Until it is in force, external contributions are not merged.
+Contributions require the Inceptless Contributor License Agreement (CLA.md). Pull requests
+are merged only after the `license/cla` check passes.

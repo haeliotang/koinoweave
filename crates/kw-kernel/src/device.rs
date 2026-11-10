@@ -132,23 +132,36 @@ impl Device {
         self.clock.as_ref()
     }
 
-    /// Raw Ed25519 public key bytes of this device (used for receipt verification
-    /// key rings and replay checks).
-    pub(crate) fn local_public_key_bytes(&self) -> [u8; 32] {
+    /// Raw Ed25519 public key bytes of this device (public material only).
+    pub fn local_public_key_bytes(&self) -> [u8; 32] {
         self.signing_key.verifying_key().to_bytes()
     }
 
-    /// Public Ed25519 key bytes for external adapters (for example the
-    /// `weave-record/1` exporter). This is public material only.
-    pub fn device_public_key_bytes(&self) -> [u8; 32] {
-        self.signing_key.verifying_key().to_bytes()
+    /// Sign exactly a `weave-record/1` record digest. The kernel builds the
+    /// domain-separated message itself; callers cannot sign arbitrary bytes.
+    pub fn sign_weave_record_digest(&self, digest: &str) -> Result<[u8; 64], KernelError> {
+        validate_weave_digest(digest)?;
+        let mut message = b"weave-record/1/sig\n".to_vec();
+        message.extend_from_slice(digest.as_bytes());
+        Ok(self.signing_key.sign(&message).to_bytes())
     }
 
-    /// Sign an exchange-layer message with the sealed device key. The adapter
-    /// constructs the domain-separated message; the kernel only performs the
-    /// signature operation and never exposes the seed.
-    pub fn sign_device_message(&self, message: &[u8]) -> [u8; 64] {
-        self.signing_key.sign(message).to_bytes()
+    /// Sign exactly a `weave-record/1` manifest digest. The kernel builds the
+    /// domain-separated message itself; callers cannot sign arbitrary bytes.
+    pub fn sign_weave_manifest_digest(&self, digest: &str) -> Result<[u8; 64], KernelError> {
+        validate_weave_digest(digest)?;
+        let mut message = b"weave-record/1/manifest\n".to_vec();
+        message.extend_from_slice(digest.as_bytes());
+        Ok(self.signing_key.sign(&message).to_bytes())
+    }
+
+    /// Run a storage transaction exposed to additive export adapters. The
+    /// closure receives the SQLite connection; no signing key is exposed.
+    pub fn with_storage_tx<T>(
+        &mut self,
+        f: impl FnOnce(&rusqlite::Connection) -> Result<T, KernelError>,
+    ) -> Result<T, KernelError> {
+        self.storage.transaction(f)
     }
 
     /// Run a closure in one database transaction with the device signing key and
@@ -964,6 +977,21 @@ pub(crate) fn persist_allocation(
         });
     }
     replace_allocation(conn, &stock_rows, &reservation_rows)?;
+    Ok(())
+}
+
+fn validate_weave_digest(digest: &str) -> Result<(), KernelError> {
+    let valid = digest.len() == 71
+        && digest.starts_with("sha256:")
+        && digest[7..]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    if !valid {
+        return Err(KernelError::new(
+            ErrorCode::SchemaInvalid,
+            "weave-record digest must be sha256:<64 lowercase hex>",
+        ));
+    }
     Ok(())
 }
 

@@ -1,0 +1,195 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `weave-record/1` L0 container writer (directory or stored zip).
+
+use crate::error::WeaveError;
+use crate::wr;
+
+use serde_json::{Value, json};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+/// One record to place in a container.
+#[derive(Clone, Debug)]
+pub struct ContainerRecord {
+    pub digest: String,
+    pub value: Value,
+}
+
+/// Result of writing one container.
+#[derive(Clone, Debug)]
+pub struct ContainerInfo {
+    pub path: PathBuf,
+    pub manifest_digest: String,
+    pub manifest_canonical: Vec<u8>,
+    pub record_count: usize,
+}
+
+/// Write an L0 container. `previous_manifest` is the exact canonical manifest
+/// bytes of the previous export (without trailing LF), or `None`.
+pub fn write_container(
+    out: &Path,
+    origin_instance: &str,
+    created_at: &str,
+    mut records: Vec<ContainerRecord>,
+    previous_manifest: Option<Vec<u8>>,
+    signing_key_id: &str,
+    sign: &dyn Fn(&[u8]) -> [u8; 64],
+) -> Result<ContainerInfo, WeaveError> {
+    if out.exists() {
+        return Err(WeaveError::OutputExists(out.to_path_buf()));
+    }
+    records.sort_by(|a, b| a.digest.cmp(&b.digest));
+    records.dedup_by(|a, b| a.digest == b.digest);
+
+    let mut previous_digest = None;
+    if let Some(previous) = &previous_manifest {
+        previous_digest = Some(Value::String(wr::manifest_digest(previous)));
+    }
+    let entries: Vec<Value> = records
+        .iter()
+        .map(|record| {
+            json!({
+                "digest": record.digest,
+                "id": record.value["id"],
+                "kind": record.value["kind"],
+            })
+        })
+        .collect();
+    let manifest = json!({
+        "format": "weave-record/1",
+        "manifest_version": 1,
+        "origin": {"project": crate::PROJECT, "instance": origin_instance},
+        "created_at": created_at,
+        "level": "L0",
+        "records": entries,
+        "previous_manifest": previous_digest.map(|digest| json!({"digest": digest})),
+    });
+    let manifest_canonical = wr::canonical(&manifest)?.into_bytes();
+    let manifest_digest = wr::manifest_digest(&manifest_canonical);
+    let signature = sign(&wr::manifest_sig_message(&manifest_digest));
+    let attestation = json!({
+        "digest": manifest_digest,
+        "format": "weave-record/1",
+        "signatures": [{
+            "alg": "ed25519",
+            "key": signing_key_id,
+            "value": wr::b64_encode(&signature),
+        }],
+        "timestamps": [],
+    });
+
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    for record in &records {
+        let hex = record
+            .digest
+            .strip_prefix("sha256:")
+            .ok_or_else(|| WeaveError::Container("record digest is not sha256".to_owned()))?;
+        files.push((
+            format!("records/{hex}.json"),
+            canonical_file(&record.value)?,
+        ));
+    }
+    if let Some(previous) = &previous_manifest {
+        let mut bytes = previous.clone();
+        bytes.push(b'\n');
+        files.push(("previous/manifest.json".to_owned(), bytes));
+    }
+    files.push((
+        "manifest.json".to_owned(),
+        with_lf(manifest_canonical.clone()),
+    ));
+    files.push((
+        "signatures/manifest.sig.json".to_owned(),
+        canonical_file(&attestation)?,
+    ));
+
+    if out.extension().and_then(|value| value.to_str()) == Some("zip") {
+        write_zip(out, &files)?;
+    } else {
+        for (relative, bytes) in &files {
+            let path = out.join(relative);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(path, bytes)?;
+        }
+    }
+    Ok(ContainerInfo {
+        path: out.to_path_buf(),
+        manifest_digest,
+        manifest_canonical,
+        record_count: records.len(),
+    })
+}
+
+fn with_lf(mut bytes: Vec<u8>) -> Vec<u8> {
+    bytes.push(b'\n');
+    bytes
+}
+
+fn canonical_file(value: &Value) -> Result<Vec<u8>, WeaveError> {
+    Ok(with_lf(wr::canonical(value)?.into_bytes()))
+}
+
+fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError> {
+    let mut body = Vec::new();
+    let mut central = Vec::new();
+    for (name, data) in files {
+        let name = name.as_bytes();
+        let crc = crc32fast::hash(data);
+        let offset = body.len() as u32;
+        // Local file header.
+        body.extend_from_slice(&0x04034b50u32.to_le_bytes());
+        body.extend_from_slice(&20u16.to_le_bytes());
+        body.extend_from_slice(&0u16.to_le_bytes());
+        body.extend_from_slice(&0u16.to_le_bytes()); // stored
+        body.extend_from_slice(&0u16.to_le_bytes()); // time
+        body.extend_from_slice(&0u16.to_le_bytes()); // date
+        body.extend_from_slice(&crc.to_le_bytes());
+        body.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        body.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        body.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        body.extend_from_slice(&0u16.to_le_bytes());
+        body.extend_from_slice(name);
+        body.extend_from_slice(data);
+        // Central directory entry.
+        central.extend_from_slice(&0x02014b50u32.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&crc.to_le_bytes());
+        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        central.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u32.to_le_bytes());
+        central.extend_from_slice(&offset.to_le_bytes());
+        central.extend_from_slice(name);
+    }
+    let cd_offset = body.len() as u32;
+    body.extend_from_slice(&central);
+    let cd_size = central.len() as u32;
+    body.extend_from_slice(&0x06054b50u32.to_le_bytes());
+    body.extend_from_slice(&0u16.to_le_bytes());
+    body.extend_from_slice(&0u16.to_le_bytes());
+    body.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    body.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    body.extend_from_slice(&cd_size.to_le_bytes());
+    body.extend_from_slice(&cd_offset.to_le_bytes());
+    body.extend_from_slice(&0u16.to_le_bytes());
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut file = fs::File::create(path)?;
+    file.write_all(&body)?;
+    Ok(())
+}

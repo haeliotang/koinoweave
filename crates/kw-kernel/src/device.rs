@@ -16,7 +16,7 @@ use crate::model::{
     AdmissionOutcome, CapabilityReport, CapabilityStatus, CapabilityView, DeviceStatus, StockView,
     parse_resource_class, parse_unit,
 };
-use ed25519_dalek::SigningKey;
+use ed25519_dalek::{Signer as _, SigningKey};
 use kw_allocation::{AllocationLedger, ReservationStatus};
 use kw_contract::{
     CAPABILITY_PROTOCOL, ContractError, Digest, ErrorCode, KeyRing, parse_capability,
@@ -136,6 +136,19 @@ impl Device {
     /// key rings and replay checks).
     pub(crate) fn local_public_key_bytes(&self) -> [u8; 32] {
         self.signing_key.verifying_key().to_bytes()
+    }
+
+    /// Public Ed25519 key bytes for external adapters (for example the
+    /// `weave-record/1` exporter). This is public material only.
+    pub fn device_public_key_bytes(&self) -> [u8; 32] {
+        self.signing_key.verifying_key().to_bytes()
+    }
+
+    /// Sign an exchange-layer message with the sealed device key. The adapter
+    /// constructs the domain-separated message; the kernel only performs the
+    /// signature operation and never exposes the seed.
+    pub fn sign_device_message(&self, message: &[u8]) -> [u8; 64] {
+        self.signing_key.sign(message).to_bytes()
     }
 
     /// Run a closure in one database transaction with the device signing key and

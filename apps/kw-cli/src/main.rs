@@ -981,6 +981,14 @@ fn run() -> Result<()> {
                 if let Some(previous) = summary.previous_manifest_digest {
                     println!("previous manifest: {previous}");
                 }
+                if summary.new_chain {
+                    match summary.previous_chain_tip {
+                        Some(tip) => {
+                            println!("new manifest chain started; previous chain tip: {tip}")
+                        }
+                        None => println!("new manifest chain started (no previous chain)"),
+                    }
+                }
             }
             WeaveCmd::Owner { cmd } => match cmd {
                 OwnerCmd::Init { out, keyset_out } => {

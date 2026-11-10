@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! `koinod` — minimal headless Koinoweave daemon.
 //!
 //! v0.1 is intentionally a single-process control loop, not an async network
@@ -20,6 +23,17 @@ use kw_kernel::{Device, KernelError};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 
+/// AGPL-3.0-or-later §13 source notice. Default points at the repository and
+/// the commit this binary was built from; `KOINOWEAVE_SOURCE_URL` overrides it.
+const SOURCE_URL: &str = match option_env!("KOINOWEAVE_SOURCE_URL") {
+    Some(url) => url,
+    None => concat!(
+        env!("CARGO_PKG_REPOSITORY"),
+        "/tree/",
+        env!("KOINOWEAVE_SOURCE_REV")
+    ),
+};
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("koinod error [{}]: {}", error.code(), error.detail());
@@ -40,8 +54,18 @@ fn run() -> Result<(), KernelError> {
                 );
             }
             "--once" => once = true,
+            "--version" | "-V" => {
+                println!(
+                    "koinod {} (AGPL-3.0-or-later)\nSource: {}",
+                    env!("CARGO_PKG_VERSION"),
+                    SOURCE_URL
+                );
+                return Ok(());
+            }
             "--help" | "-h" => {
                 println!("usage: koinod --data-dir <dir> [--once]");
+                println!("License: AGPL-3.0-or-later");
+                println!("Source: {SOURCE_URL}");
                 return Ok(());
             }
             other if data_dir.is_none() && !other.starts_with('-') => {

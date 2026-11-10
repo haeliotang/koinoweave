@@ -11,6 +11,12 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// Specification limits used by the exporter.
+pub const MAX_MANIFEST_BYTES: usize = 4 * 1024 * 1024;
+pub const MAX_RECORDS_PER_MANIFEST: usize = 100_000;
+pub const MAX_RECORD_BYTES: usize = 1024 * 1024;
+pub const MAX_CONTAINER_ENTRIES: usize = 200_000;
+
 /// One record to place in a container.
 #[derive(Clone, Debug)]
 pub struct ContainerRecord {
@@ -36,13 +42,19 @@ pub fn write_container(
     mut records: Vec<ContainerRecord>,
     previous_manifest: Option<Vec<u8>>,
     signing_key_id: &str,
-    sign: &dyn Fn(&[u8]) -> [u8; 64],
+    sign: &dyn Fn(&str) -> Result<[u8; 64], WeaveError>,
 ) -> Result<ContainerInfo, WeaveError> {
     if out.exists() {
         return Err(WeaveError::OutputExists(out.to_path_buf()));
     }
     records.sort_by(|a, b| a.digest.cmp(&b.digest));
     records.dedup_by(|a, b| a.digest == b.digest);
+    if records.len() > MAX_RECORDS_PER_MANIFEST {
+        return Err(WeaveError::Limit(format!(
+            "manifest record count {} exceeds {MAX_RECORDS_PER_MANIFEST}",
+            records.len()
+        )));
+    }
 
     let mut previous_digest = None;
     if let Some(previous) = &previous_manifest {
@@ -68,8 +80,14 @@ pub fn write_container(
         "previous_manifest": previous_digest.map(|digest| json!({"digest": digest})),
     });
     let manifest_canonical = wr::canonical(&manifest)?.into_bytes();
+    if manifest_canonical.len() > MAX_MANIFEST_BYTES {
+        return Err(WeaveError::Limit(format!(
+            "manifest is {} bytes, exceeds {MAX_MANIFEST_BYTES}",
+            manifest_canonical.len()
+        )));
+    }
     let manifest_digest = wr::manifest_digest(&manifest_canonical);
-    let signature = sign(&wr::manifest_sig_message(&manifest_digest));
+    let signature = sign(&manifest_digest)?;
     let attestation = json!({
         "digest": manifest_digest,
         "format": "weave-record/1",
@@ -135,12 +153,19 @@ fn canonical_file(value: &Value) -> Result<Vec<u8>, WeaveError> {
 }
 
 fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError> {
+    if files.len() > MAX_CONTAINER_ENTRIES {
+        return Err(WeaveError::Limit(format!(
+            "container has {} entries, exceeds {MAX_CONTAINER_ENTRIES}",
+            files.len()
+        )));
+    }
     let mut body = Vec::new();
     let mut central = Vec::new();
     for (name, data) in files {
         let name = name.as_bytes();
         let crc = crc32fast::hash(data);
-        let offset = body.len() as u32;
+        let offset = u32::try_from(body.len())
+            .map_err(|_| WeaveError::Limit("zip offset exceeds u32".to_owned()))?;
         // Local file header.
         body.extend_from_slice(&0x04034b50u32.to_le_bytes());
         body.extend_from_slice(&20u16.to_le_bytes());
@@ -149,9 +174,13 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
         body.extend_from_slice(&0u16.to_le_bytes()); // time
         body.extend_from_slice(&0u16.to_le_bytes()); // date
         body.extend_from_slice(&crc.to_le_bytes());
-        body.extend_from_slice(&(data.len() as u32).to_le_bytes());
-        body.extend_from_slice(&(data.len() as u32).to_le_bytes());
-        body.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        let data_len = u32::try_from(data.len())
+            .map_err(|_| WeaveError::Limit("zip entry exceeds u32".to_owned()))?;
+        let name_len = u16::try_from(name.len())
+            .map_err(|_| WeaveError::Limit("zip name exceeds u16".to_owned()))?;
+        body.extend_from_slice(&data_len.to_le_bytes());
+        body.extend_from_slice(&data_len.to_le_bytes());
+        body.extend_from_slice(&name_len.to_le_bytes());
         body.extend_from_slice(&0u16.to_le_bytes());
         body.extend_from_slice(name);
         body.extend_from_slice(data);
@@ -164,9 +193,9 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
         central.extend_from_slice(&0u16.to_le_bytes());
         central.extend_from_slice(&0u16.to_le_bytes());
         central.extend_from_slice(&crc.to_le_bytes());
-        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
-        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
-        central.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        central.extend_from_slice(&data_len.to_le_bytes());
+        central.extend_from_slice(&data_len.to_le_bytes());
+        central.extend_from_slice(&name_len.to_le_bytes());
         central.extend_from_slice(&0u16.to_le_bytes());
         central.extend_from_slice(&0u16.to_le_bytes());
         central.extend_from_slice(&0u16.to_le_bytes());
@@ -175,14 +204,19 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
         central.extend_from_slice(&offset.to_le_bytes());
         central.extend_from_slice(name);
     }
-    let cd_offset = body.len() as u32;
+    let cd_offset = u32::try_from(body.len())
+        .map_err(|_| WeaveError::Limit("zip central-directory offset exceeds u32".to_owned()))?;
     body.extend_from_slice(&central);
-    let cd_size = central.len() as u32;
+    let cd_size = u32::try_from(central.len())
+        .map_err(|_| WeaveError::Limit("zip central directory exceeds u32".to_owned()))?;
+    let entry_count = u16::try_from(files.len()).map_err(|_| {
+        WeaveError::Limit("zip entry count exceeds u16; ZIP64 is not enabled".to_owned())
+    })?;
     body.extend_from_slice(&0x06054b50u32.to_le_bytes());
     body.extend_from_slice(&0u16.to_le_bytes());
     body.extend_from_slice(&0u16.to_le_bytes());
-    body.extend_from_slice(&(files.len() as u16).to_le_bytes());
-    body.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    body.extend_from_slice(&entry_count.to_le_bytes());
+    body.extend_from_slice(&entry_count.to_le_bytes());
     body.extend_from_slice(&cd_size.to_le_bytes());
     body.extend_from_slice(&cd_offset.to_le_bytes());
     body.extend_from_slice(&0u16.to_le_bytes());

@@ -20,12 +20,22 @@ pub enum WeaveError {
     OwnerKey(String),
     #[error("device key declaration is missing at {0}; run `kw weave owner cosign` first")]
     MissingDeviceDeclaration(PathBuf),
+    #[error("device key declaration already exists; pass --replace to co-sign a new declaration")]
+    AlreadyCosigned,
     #[error("device declaration does not match the opened device key")]
     DeviceDeclarationMismatch,
     #[error("export refused: a local-only record may not leave the device")]
     LocalOnlyExported,
     #[error("export target already exists: {0}")]
     OutputExists(PathBuf),
+    #[error("export is already running for this device")]
+    ExportBusy,
+    #[error(
+        "export history exists but its chain state is missing; use --new-chain to start a new chain"
+    )]
+    MissingExportState,
+    #[error("export exceeds weave-record/1 limits: {0}")]
+    Limit(String),
     #[error("container write failed: {0}")]
     Container(String),
 }

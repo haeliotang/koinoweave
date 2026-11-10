@@ -100,8 +100,13 @@ fn setup_device(path: &Path) -> Device {
 
 fn setup_owner(device: &Device, root: &Path) -> std::path::PathBuf {
     let owner = root.join("owner");
-    let init = kw_bridge_weave::owner::init_owner(&owner, &kw_bridge_weave::wr::now_ts().unwrap())
-        .unwrap();
+    let keyset = root.join("owner.keyset");
+    let init = kw_bridge_weave::owner::init_owner(
+        &owner,
+        &keyset,
+        &kw_bridge_weave::wr::now_ts().unwrap(),
+    )
+    .unwrap();
     assert_eq!(init.owner_key_id, {
         let bytes = fs::read(&init.owner_key_path).unwrap();
         let mut seed = [0u8; 32];
@@ -114,6 +119,7 @@ fn setup_owner(device: &Device, root: &Path) -> std::path::PathBuf {
         device.data_dir(),
         device,
         &kw_bridge_weave::wr::now_ts().unwrap(),
+        false,
     )
     .unwrap();
     owner
@@ -144,11 +150,11 @@ fn record_values(container: &Path) -> Vec<(String, Value)> {
 #[test]
 fn export_preserves_signed_bytes_and_event_chain() {
     let root = tempfile::tempdir().unwrap();
-    let device = setup_device(&root.path().join("device"));
+    let mut device = setup_device(&root.path().join("device"));
     setup_owner(&device, root.path());
     let out = root.path().join("container-1");
     let summary =
-        kw_bridge_weave::export_container(&device, &out, &ExportOptions::default()).unwrap();
+        kw_bridge_weave::export_container(&mut device, &out, &ExportOptions::default()).unwrap();
     assert!(summary.records >= 4);
 
     // Signed KW bodies must canonicalise to the exact stored KW-CJ bytes.
@@ -200,6 +206,28 @@ fn export_preserves_signed_bytes_and_event_chain() {
     }
     assert_eq!(receipt_bodies, stored_receipts);
     assert_eq!(capability_bodies, stored_caps);
+
+    // Personal labels and stable salts; receipt time mapping (J2/J3).
+    let receipt_record = records
+        .iter()
+        .find(|(kind, _)| kind == KIND_RECEIPT)
+        .map(|(_, value)| value)
+        .unwrap();
+    assert_eq!(receipt_record["labels"]["sensitivity"], "personal");
+    assert_eq!(
+        receipt_record["salt"].as_str().unwrap().len(),
+        22,
+        "personal records need a 16-byte base64url salt"
+    );
+    let receipt_view = device.list_receipts().unwrap().into_iter().next().unwrap();
+    assert_eq!(
+        receipt_record["recorded_at"],
+        kw_bridge_weave::wr::ts_from_unix(receipt_view.received_at_unix).unwrap()
+    );
+    assert_eq!(
+        receipt_record["occurred_at"],
+        kw_bridge_weave::wr::ts_from_unix(receipt_view.executed_at_unix).unwrap()
+    );
     events.sort_by_key(|event| event.seq);
     kw_ledger::verify_chain(&events).expect("exported events must recompute the KW ledger chain");
 
@@ -220,7 +248,7 @@ fn export_preserves_signed_bytes_and_event_chain() {
         .decode(att["signatures"][0]["value"].as_str().unwrap())
         .unwrap();
     let sig = ed25519_dalek::Signature::from_slice(&sig).unwrap();
-    let device_key = VerifyingKey::from_bytes(&device.device_public_key_bytes()).unwrap();
+    let device_key = VerifyingKey::from_bytes(&device.local_public_key_bytes()).unwrap();
     device_key
         .verify(&kw_bridge_weave::wr::manifest_sig_message(&digest), &sig)
         .unwrap();
@@ -229,14 +257,14 @@ fn export_preserves_signed_bytes_and_event_chain() {
 #[test]
 fn chained_exports_zip_and_local_only_refusal() {
     let root = tempfile::tempdir().unwrap();
-    let device = setup_device(&root.path().join("device"));
+    let mut device = setup_device(&root.path().join("device"));
     setup_owner(&device, root.path());
     let first = root.path().join("container-1");
     let second = root.path().join("container-2");
     let first_summary =
-        kw_bridge_weave::export_container(&device, &first, &ExportOptions::default()).unwrap();
+        kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
     let second_summary =
-        kw_bridge_weave::export_container(&device, &second, &ExportOptions::default()).unwrap();
+        kw_bridge_weave::export_container(&mut device, &second, &ExportOptions::default()).unwrap();
     assert_eq!(
         second_summary.previous_manifest_digest.as_deref(),
         Some(first_summary.manifest_digest.as_str())
@@ -251,16 +279,17 @@ fn chained_exports_zip_and_local_only_refusal() {
 
     let zip = root.path().join("container.zip");
     let zip_summary =
-        kw_bridge_weave::export_container(&device, &zip, &ExportOptions::default()).unwrap();
+        kw_bridge_weave::export_container(&mut device, &zip, &ExportOptions::default()).unwrap();
     assert!(zip_summary.path.extension().and_then(|v| v.to_str()) == Some("zip"));
     assert_eq!(&fs::read(&zip).unwrap()[..4], b"PK\x03\x04");
 
     let local = root.path().join("local-only");
     let error = kw_bridge_weave::export_container(
-        &device,
+        &mut device,
         &local,
         &ExportOptions {
             test_local_only: true,
+            ..ExportOptions::default()
         },
     )
     .unwrap_err();
@@ -269,6 +298,149 @@ fn chained_exports_zip_and_local_only_refusal() {
         kw_bridge_weave::WeaveError::LocalOnlyExported
     ));
     assert!(!local.exists(), "refusal must happen before writing output");
+}
+
+#[test]
+fn scope_receipts_omits_ledger_events_and_scope_ledger_keeps_them() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let ledger = root.path().join("ledger");
+    kw_bridge_weave::export_container(
+        &mut device,
+        &ledger,
+        &kw_bridge_weave::ExportOptions::default(),
+    )
+    .unwrap();
+    assert!(
+        record_values(&ledger)
+            .iter()
+            .any(|(kind, _)| kind == KIND_LEDGER_EVENT)
+    );
+    let receipts = root.path().join("receipts");
+    kw_bridge_weave::export_container(
+        &mut device,
+        &receipts,
+        &kw_bridge_weave::ExportOptions {
+            scope: kw_bridge_weave::export::ExportScope::Receipts,
+            new_chain: true,
+            ..kw_bridge_weave::ExportOptions::default()
+        },
+    )
+    .unwrap();
+    let kinds: Vec<String> = record_values(&receipts)
+        .into_iter()
+        .map(|(kind, _)| kind)
+        .collect();
+    assert!(!kinds.iter().any(|kind| kind == KIND_LEDGER_EVENT));
+    assert!(kinds.iter().any(|kind| kind == KIND_RECEIPT));
+}
+
+#[test]
+fn salts_and_record_digests_are_stable_across_exports() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let first = root.path().join("first");
+    let second = root.path().join("second");
+    kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
+    kw_bridge_weave::export_container(&mut device, &second, &ExportOptions::default()).unwrap();
+    let first_records = record_values(&first);
+    let second_records = record_values(&second);
+    let first_receipt = first_records
+        .iter()
+        .find(|(kind, _)| kind == KIND_RECEIPT)
+        .unwrap();
+    let second_receipt = second_records
+        .iter()
+        .find(|(kind, _)| kind == KIND_RECEIPT)
+        .unwrap();
+    assert_eq!(first_receipt.1["salt"], second_receipt.1["salt"]);
+    assert_eq!(
+        kw_bridge_weave::wr::record_digest(&first_receipt.1).unwrap(),
+        kw_bridge_weave::wr::record_digest(&second_receipt.1).unwrap()
+    );
+}
+
+#[test]
+fn split_containers_chain_and_keep_declarations() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let out = root.path().join("split");
+    let summary = kw_bridge_weave::export_container(
+        &mut device,
+        &out,
+        &ExportOptions {
+            max_records_per_container: 3,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(summary.containers.len() > 1);
+    let mut previous = None;
+    for path in &summary.containers {
+        let manifest: Value =
+            serde_json::from_slice(&fs::read(path.join("manifest.json")).unwrap()).unwrap();
+        assert_eq!(
+            manifest["previous_manifest"]["digest"].clone(),
+            previous.map(Value::String).unwrap_or(Value::Null)
+        );
+        let records = record_values(path);
+        assert!(records.iter().any(|(kind, _)| kind == "weave.key.declared"));
+        // use each container's own manifest digest for the next chain link
+        let att: Value =
+            serde_json::from_slice(&fs::read(path.join("signatures/manifest.sig.json")).unwrap())
+                .unwrap();
+        previous = Some(att["digest"].as_str().unwrap().to_owned());
+    }
+}
+
+#[test]
+fn missing_state_refuses_and_new_chain_recovers() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let first = root.path().join("first");
+    kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
+    device
+        .with_storage_tx(|conn| {
+            conn.execute_batch("DELETE FROM weave_export_state")
+                .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
+            Ok(())
+        })
+        .unwrap();
+    let blocked = root.path().join("blocked");
+    let error = kw_bridge_weave::export_container(&mut device, &blocked, &ExportOptions::default())
+        .unwrap_err();
+    assert!(matches!(
+        error,
+        kw_bridge_weave::WeaveError::MissingExportState
+    ));
+    assert!(!blocked.exists());
+    let new_chain = root.path().join("new-chain");
+    let summary = kw_bridge_weave::export_container(
+        &mut device,
+        &new_chain,
+        &ExportOptions {
+            new_chain: true,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(summary.previous_manifest_digest.is_none());
+
+    // A live lock must make a concurrent export fail.
+    let lock = device.data_dir().join("weave/export.lock");
+    fs::write(&lock, b"held").unwrap();
+    let error = kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("busy"),
+        &ExportOptions::default(),
+    )
+    .unwrap_err();
+    assert!(matches!(error, kw_bridge_weave::WeaveError::ExportBusy));
+    fs::remove_file(lock).unwrap();
 }
 
 #[test]
@@ -295,12 +467,68 @@ fn owner_and_device_declarations_verify() {
     )
     .unwrap();
     let device_id = device_decl["body"]["key"].as_str().unwrap();
-    let device_key = VerifyingKey::from_bytes(&device.device_public_key_bytes()).unwrap();
+    let device_key = VerifyingKey::from_bytes(&device.local_public_key_bytes()).unwrap();
     assert!(
         kw_bridge_weave::record::verify_signature(&device_decl, device_id, &device_key).unwrap()
     );
     assert!(
         kw_bridge_weave::record::verify_signature(&device_decl, owner_id, &owner_key).unwrap(),
         "device declaration must carry the owner co-signature"
+    );
+
+    // J6: owner key is 0600 and lives outside the public keyset directory.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = fs::metadata(device.data_dir().parent().unwrap().join("owner/owner.key"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        // owner directory is a sibling created by the test helper
+        let key_mode = fs::metadata(root.path().join("owner/owner.key"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+        assert_eq!(key_mode, 0o600);
+    }
+    assert_ne!(root.path().join("owner"), root.path().join("owner.keyset"));
+
+    // J7: a second cosign without --replace is refused; --replace changes the id.
+    let original_id = device_decl["id"].as_str().unwrap().to_owned();
+    let err = kw_bridge_weave::owner::cosign_device(
+        &owner,
+        device.data_dir(),
+        &device,
+        &kw_bridge_weave::wr::now_ts().unwrap(),
+        false,
+    )
+    .unwrap_err();
+    assert!(matches!(err, kw_bridge_weave::WeaveError::AlreadyCosigned));
+    kw_bridge_weave::owner::cosign_device(
+        &owner,
+        device.data_dir(),
+        &device,
+        &kw_bridge_weave::wr::now_ts().unwrap(),
+        true,
+    )
+    .unwrap();
+    let replaced: Value = serde_json::from_slice(
+        &fs::read(
+            device
+                .data_dir()
+                .join(kw_bridge_weave::DEVICE_DECLARATION_PATH),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_ne!(replaced["id"].as_str().unwrap(), original_id);
+    assert!(
+        replaced["id"]
+            .as_str()
+            .unwrap()
+            .contains("koinoweave-device-key-declared")
     );
 }

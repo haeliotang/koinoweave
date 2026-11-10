@@ -15,7 +15,9 @@ use kw_kernel::Device;
 use rand_core::OsRng;
 use serde_json::json;
 use std::fs;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use uuid::Uuid;
 use zeroize::Zeroize;
 
 /// Result of `weave owner init`.
@@ -24,6 +26,7 @@ pub struct OwnerInit {
     pub owner_key_id: String,
     pub owner_key_path: PathBuf,
     pub declaration_path: PathBuf,
+    pub keyset_path: PathBuf,
 }
 
 /// Result of `weave owner cosign`.
@@ -35,14 +38,22 @@ pub struct DeviceCosign {
 }
 
 fn write_secure(path: &Path, bytes: &[u8]) -> Result<(), WeaveError> {
-    fs::write(path, bytes)?;
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        let mut permissions = fs::metadata(path)?.permissions();
-        permissions.set_mode(0o600);
-        fs::set_permissions(path, permissions)?;
-    }
+    let mut file = {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)?
+    };
+    #[cfg(not(unix))]
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
     Ok(())
 }
 
@@ -66,6 +77,7 @@ fn owner_spec(key_id: &str, public_key: &[u8; 32], recorded_at: &str) -> RecordS
         actor_key: key_id.to_owned(),
         stage: "accepted".to_owned(),
         recorded_at: recorded_at.to_owned(),
+        occurred_at: None,
         body: json!({
             "algorithm": "ed25519",
             "key": key_id,
@@ -79,14 +91,25 @@ fn owner_spec(key_id: &str, public_key: &[u8; 32], recorded_at: &str) -> RecordS
 }
 
 /// Generate an organization owner key and its self-signed declaration.
-pub fn init_owner(out: &Path, recorded_at: &str) -> Result<OwnerInit, WeaveError> {
+pub fn init_owner(
+    out: &Path,
+    keyset_out: &Path,
+    recorded_at: &str,
+) -> Result<OwnerInit, WeaveError> {
     if out.exists() {
         let mut entries = fs::read_dir(out)?;
         if entries.next().is_some() {
             return Err(WeaveError::OutputExists(out.to_path_buf()));
         }
     }
+    if keyset_out.exists() {
+        let mut entries = fs::read_dir(keyset_out)?;
+        if entries.next().is_some() {
+            return Err(WeaveError::OutputExists(keyset_out.to_path_buf()));
+        }
+    }
     fs::create_dir_all(out)?;
+    fs::create_dir_all(keyset_out)?;
     let key = SigningKey::generate(&mut OsRng);
     let public = key.verifying_key().to_bytes();
     let owner_key_id = wr::key_id(&public);
@@ -99,16 +122,15 @@ pub fn init_owner(out: &Path, recorded_at: &str) -> Result<OwnerInit, WeaveError
     record::sign(&mut declaration, &owner_key_id, &key)?;
     let declaration_path = out.join("owner.declaration.json");
     atomic_write(&declaration_path, &record::file_bytes(&declaration)?)?;
-    let keyset = out.join("keyset");
-    fs::create_dir_all(&keyset)?;
     fs::write(
-        keyset.join("owner-declaration.json"),
+        keyset_out.join("owner-declaration.json"),
         record::file_bytes(&declaration)?,
     )?;
     Ok(OwnerInit {
         owner_key_id,
         owner_key_path: key_path,
         declaration_path,
+        keyset_path: keyset_out.to_path_buf(),
     })
 }
 
@@ -150,18 +172,28 @@ pub fn cosign_device(
     data_dir: &Path,
     device: &Device,
     recorded_at: &str,
+    replace: bool,
 ) -> Result<DeviceCosign, WeaveError> {
     let (owner_key, owner_key_id, owner_declaration) = load_owner(owner_dir)?;
-    let device_public_key = device.device_public_key_bytes();
+    let device_public_key = device.local_public_key_bytes();
     let device_key_id = wr::key_id(&device_public_key);
+    let declaration_path = data_dir.join(crate::DEVICE_DECLARATION_PATH);
+    if declaration_path.exists() && !replace {
+        return Err(WeaveError::AlreadyCosigned);
+    }
+    let suffix = device_key_id
+        .strip_prefix("ed25519:")
+        .unwrap_or(&device_key_id);
+    let declaration_id = format!("koinoweave-device-key-declared-{suffix}-{}", Uuid::new_v4());
     let spec = RecordSpec {
         kind: crate::KIND_KEY_DECLARED.to_owned(),
-        id: crate::DEVICE_DECLARATION_ID.to_owned(),
+        id: declaration_id,
         origin_instance: device_key_id.clone(),
         actor_type: "device".to_owned(),
         actor_key: device_key_id.clone(),
         stage: "accepted".to_owned(),
         recorded_at: recorded_at.to_owned(),
+        occurred_at: None,
         body: json!({
             "algorithm": "ed25519",
             "key": device_key_id,
@@ -175,10 +207,11 @@ pub fn cosign_device(
     };
     let mut declaration = record::build(&spec)?;
     let digest = wr::record_digest(&declaration)?;
-    let device_signature = device.sign_device_message(&wr::record_sig_message(&digest));
+    let device_signature = device
+        .sign_weave_record_digest(&digest)
+        .map_err(|error| WeaveError::Kernel(error.to_string()))?;
     record::append_signature(&mut declaration, &device_key_id, &device_signature)?;
     record::sign(&mut declaration, &owner_key_id, &owner_key)?;
-    let declaration_path = data_dir.join(crate::DEVICE_DECLARATION_PATH);
     atomic_write(&declaration_path, &record::file_bytes(&declaration)?)?;
     // The owner declaration is public trust material; keep a copy inside the
     // data directory so the exporter can include it as a resolvable owner.

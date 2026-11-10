@@ -18,6 +18,7 @@ pub struct RecordSpec {
     pub actor_key: String,
     pub stage: String,
     pub recorded_at: String,
+    pub occurred_at: Option<String>,
     pub body: Value,
     pub refs: Vec<Value>,
     pub labels: Option<Value>,
@@ -42,6 +43,7 @@ impl RecordSpec {
             actor_key: actor_key.into(),
             stage: stage.into(),
             recorded_at: recorded_at.into(),
+            occurred_at: None,
             body,
             refs: Vec::new(),
             labels: None,
@@ -69,6 +71,9 @@ pub fn build(spec: &RecordSpec) -> Result<Value, WeaveError> {
         "body": spec.body,
     });
     let object = value.as_object_mut().expect("record envelope is an object");
+    if let Some(occurred_at) = &spec.occurred_at {
+        object.insert("occurred_at".to_owned(), Value::String(occurred_at.clone()));
+    }
     if !spec.refs.is_empty() {
         object.insert("refs".to_owned(), Value::Array(spec.refs.clone()));
     }

@@ -37,3 +37,27 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Owner declaration: `E_KEY_UNTRUSTED` + `N_SELF_ATTESTED_ROOT_KEY`
 - Device declaration: `E_KEY_UNTRUSTED`
 - This proves the container does not self-authenticate; the local keyset is the trust root.
+
+## S1 specification (2026-11-11 revision)
+
+The same containers were checked with the S1 Python verifier
+(`~/.claude/plans/tools/hyphaweave-verify-s1/`, non-editable from
+`hyphaweave-s1` `s1/spec-revision`). Results match the Rust verifier: both samples
+are `valid` at L0; without `--keys` they are `unverifiable` with two
+`E_KEY_UNTRUSTED`; container-2 still has `N_PREVIOUS_SIG_UNVERIFIED`.
+
+In S1, `limitations` entries are `L_*` identifiers rather than sentences; the old
+`6726dfb` Python reports sentences, so compare verdicts/codes first and treat
+`limitations` text as version-specific.
+
+S6 behavior: giving a chain-head container a `--previous` value is
+`E_MANIFEST_CHAIN` under S1 and Rust. The old `6726dfb` Python accepts it, which is
+the known S6 difference, not a J1a regression.
+
+## Scope and split samples
+
+- `receipts` scope: 2 receipts, 2 referenced capabilities, no ledger events, no
+  `previous/` manifest from the ledger chain; the unreferenced `AW/R/3` id, digest
+  and ticket_ref scan to zero hits.
+- Split chain (`--max-records 6`): four chained containers, each independently
+  `valid` with `--previous` to its predecessor; the last has 4 records.

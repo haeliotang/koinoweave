@@ -1,0 +1,50 @@
+version = 1
+
+# Frozen evidence records and archived review/adoption records are never edited;
+# their licence is declared here rather than by adding headers to frozen bytes.
+[[annotations]]
+path = ["docs/acceptance/records/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["docs/strategy/reviews/**", "docs/strategy/adoption/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Frozen protocol schemas, fixtures and test vectors.
+[[annotations]]
+path = ["specs/**", "fixtures/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Evidence tooling is not edited by the licensing change (it is itself covered by
+# evidence manifests); its layer is still AGPL as an operational script.
+[[annotations]]
+path = ["scripts/evidence/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Brand assets are excluded from the open-source grant.
+[[annotations]]
+path = ["assets/brand/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "LicenseRef-Inceptless-Brand"
+
+# Generated lockfile and verbatim legal texts that cannot carry language headers.
+[[annotations]]
+path = ["Cargo.lock", "LICENSE"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["CLA.md", "NOTICE"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The strategy document's Markdown header is present but reuse 6.3.0's
+# extractor does not pick it up; declare the same information explicitly.
+[[annotations]]
+path = ["docs/strategy/independent-social-life.md"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

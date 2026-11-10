@@ -1,0 +1,11 @@
+LicenseRef-Inceptless-Brand
+
+Copyright (c) 2026 Inceptless. Contact: support@inceptless.com
+
+The Koinoweave name, word mark and project logo/icon assets are not licensed
+under the open-source licence that applies to the rest of this repository.
+They may be used to refer to this project, but must not be used to imply
+official status, certification, endorsement or authorship by Inceptless
+without written permission.
+
+Questions about brand use: support@inceptless.com.

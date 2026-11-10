@@ -80,6 +80,14 @@ is currently the sole copyright holder, so any future relicensing would be a sep
 
 ## Third-party dependencies
 
-Third-party Rust crates keep their own licences. The dependency licence check and its accepted
-licence set are recorded in the licensing report for this branch; see `Cargo.lock` for the exact
-dependency graph. No dependency is vendored or relicensed by this repository.
+Third-party Rust crates keep their own licences. Run the in-repository checks:
+
+```bash
+cargo deny check licenses
+python3 scripts/check_apache_component_licenses.py
+```
+
+`deny.toml` is the application-level allowlist. The second command checks the dependency closure
+of the Apache-2.0 `kw-contract` component against a stricter permissive-only allowlist, so a
+closed-source product can still implement the contract. No dependency is vendored or relicensed
+by this repository.

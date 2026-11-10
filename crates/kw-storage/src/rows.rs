@@ -1089,3 +1089,152 @@ pub fn table_counts(conn: &Connection) -> Result<BTreeMap<String, u64>, StorageE
     }
     Ok(counts)
 }
+
+// ---------------------------------------------------------------------------
+// weave-record/1 export state and persistent salts
+// ---------------------------------------------------------------------------
+
+/// Persisted per-origin export-chain state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WeaveExportState {
+    pub origin_instance: String,
+    pub last_manifest_digest: String,
+    pub last_manifest_canonical: String,
+    pub pending_manifest_digest: Option<String>,
+    pub pending_manifest_canonical: Option<String>,
+    pub pending_path: Option<String>,
+    pub history_count: i64,
+}
+
+pub fn weave_salt_get(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+) -> Result<Option<String>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT salt FROM weave_record_salts
+             WHERE origin_instance = ?1 AND record_kind = ?2 AND record_id = ?3",
+            params![origin_instance, record_kind, record_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn weave_salt_put(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+    salt: &str,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_record_salts(origin_instance, record_kind, record_id, salt)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(origin_instance, record_kind, record_id) DO NOTHING",
+        params![origin_instance, record_kind, record_id, salt],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_state_get(
+    conn: &Connection,
+    origin_instance: &str,
+) -> Result<Option<WeaveExportState>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT origin_instance, last_manifest_digest, last_manifest_canonical,
+                    pending_manifest_digest, pending_manifest_canonical, pending_path,
+                    history_count
+             FROM weave_export_state WHERE origin_instance = ?1",
+            params![origin_instance],
+            |row| {
+                Ok(WeaveExportState {
+                    origin_instance: row.get(0)?,
+                    last_manifest_digest: row.get(1)?,
+                    last_manifest_canonical: row.get(2)?,
+                    pending_manifest_digest: row.get(3)?,
+                    pending_manifest_canonical: row.get(4)?,
+                    pending_path: row.get(5)?,
+                    history_count: row.get(6)?,
+                })
+            },
+        )
+        .optional()?)
+}
+
+pub fn weave_export_state_put(
+    conn: &Connection,
+    state: &WeaveExportState,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_export_state(
+             origin_instance, last_manifest_digest, last_manifest_canonical,
+             pending_manifest_digest, pending_manifest_canonical, pending_path, history_count)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(origin_instance) DO UPDATE SET
+             last_manifest_digest = excluded.last_manifest_digest,
+             last_manifest_canonical = excluded.last_manifest_canonical,
+             pending_manifest_digest = excluded.pending_manifest_digest,
+             pending_manifest_canonical = excluded.pending_manifest_canonical,
+             pending_path = excluded.pending_path,
+             history_count = excluded.history_count",
+        params![
+            state.origin_instance,
+            state.last_manifest_digest,
+            state.last_manifest_canonical,
+            state.pending_manifest_digest,
+            state.pending_manifest_canonical,
+            state.pending_path,
+            state.history_count
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_history_append(
+    conn: &Connection,
+    origin_instance: &str,
+    seq: i64,
+    manifest_digest: &str,
+    manifest_canonical: &str,
+    created_at_unix: i64,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_export_history(
+             origin_instance, seq, manifest_digest, manifest_canonical, created_at_unix)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![
+            origin_instance,
+            seq,
+            manifest_digest,
+            manifest_canonical,
+            created_at_unix
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_history_count(
+    conn: &Connection,
+    origin_instance: &str,
+) -> Result<i64, StorageError> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM weave_export_history WHERE origin_instance = ?1",
+        params![origin_instance],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn weave_export_reset(conn: &Connection, origin_instance: &str) -> Result<(), StorageError> {
+    conn.execute(
+        "DELETE FROM weave_export_state WHERE origin_instance = ?1",
+        params![origin_instance],
+    )?;
+    conn.execute(
+        "DELETE FROM weave_export_history WHERE origin_instance = ?1",
+        params![origin_instance],
+    )?;
+    Ok(())
+}

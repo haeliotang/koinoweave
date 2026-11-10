@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — Acceptance Gates and Measurement Plan
 
 **Document status:** corrected v0.1 baseline · **Version:** v0.1.1 — 2026-11-07 · **Scope:** gates KW-G0..KW-G5, G2A sub-gate, the separate security-review sub-record, evidence-record format, v0.1 acceptance plan, and performance measurement plan.

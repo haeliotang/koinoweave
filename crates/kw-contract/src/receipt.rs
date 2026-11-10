@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! KW-002 execution receipt: typed model, structural validation, layered
 //! Ed25519 signatures and offline verification.
 //!

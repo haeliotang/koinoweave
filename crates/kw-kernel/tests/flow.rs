@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! End-to-end kernel flow tests for Gate G1:
 //! admission, delivery with witnesses, offline bundle exchange, double-spend
 //! reconciliation, quarantine recovery, restart/replay and tamper detection.

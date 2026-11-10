@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — Protocol Documents Index
 
 **Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Scope:** index of protocol documents only. This file does not define any schema field, wire layout, or validation rule; the linked documents are normative for those.

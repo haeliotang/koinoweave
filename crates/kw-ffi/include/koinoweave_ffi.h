@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
  * Koinoweave read-only FFI (G2A-T02)
  *
  * Ownership:

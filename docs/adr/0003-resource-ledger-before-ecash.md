@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0003: Physical resource ledger first; e-cash is an optional settlement backend
 
 **Status:** Accepted · **Date:** v0.1 — 2026-11-07 · **Scope:** v0.1 scope ordering, research tracks, settlement backend.

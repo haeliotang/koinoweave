@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-CJ v1 — Canonical JSON for Signing
 
 Status: `[IMPLEMENTED v0.1]` in `kw-contract`; cross-checked against an independent

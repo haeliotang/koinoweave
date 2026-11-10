@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-001 Capability Envelope v0.1
 
 Status: `[IMPLEMENTED v0.1]` types, canonical form, Ed25519 signature verification and

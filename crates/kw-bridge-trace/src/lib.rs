@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Optional minimal audit export for Traceweave-style consumers.
 //!
 //! # Status: optional adapter, not a Traceweave integration

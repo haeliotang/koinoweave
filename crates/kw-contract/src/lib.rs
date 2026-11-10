@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! # kw-contract
 //!
 //! Frozen v0.1 protocol surface for Koinoweave:

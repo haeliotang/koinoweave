@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # G2A-T01 — Independent Reproduction Kit (G0/G1)
 
 **Status:** `[PENDING INDEPENDENT REPRODUCTION]`. The producer cannot perform the independent

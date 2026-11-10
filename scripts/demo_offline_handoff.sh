@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # End-to-end offline Koinoweave demo (Gate G1 software path + KW-003 framing).
 #
 # Scenario A (happy path): an issuer issues a KW-001 capability; a resource

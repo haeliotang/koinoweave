@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — Threat Model and Corrected Limitations
 
 **Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Companion docs:** `docs/architecture/overview.md`, `docs/acceptance/gates.md`, `docs/positioning.md`, `docs/adr/0005-claims-vs-deployment-authorization.md`.

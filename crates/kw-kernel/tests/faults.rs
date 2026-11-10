@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Gate G1 fault-injection evidence.
 //!
 //! These tests exercise the failure boundaries called out in the G0/G1 evidence

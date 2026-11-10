@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: Apache-2.0
+
 """Deterministic generator for ``fixtures/contract/`` (Gate G0 fixtures).
 
 The generator is the single source of truth for the contract fixture set:

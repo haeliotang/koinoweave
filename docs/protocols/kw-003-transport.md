@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-003 Offline Transport Framing v0.1
 
 Status: `[IMPLEMENTED v0.1]` for framing, fragmentation, reassembly, integrity, dedupe and

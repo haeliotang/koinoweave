@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0004: Provisional settlement — LOCALLY_VALID, ACCEPTED_AT_RISK, SETTLED
 
 **Status:** Accepted · **Date:** v0.1 — 2026-11-07 · **Scope:** settlement states, transitions, conflict preservation, finality authority.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Gate G1/G2 software-path integration: a full offline handoff where the bundle
 //! is carried over KW-003 frames (as a BLE/QR link would), reassembled on the
 //! receiving device, verified, imported and reconciled. No network is used.

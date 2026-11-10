@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Koinoweave — System Architecture Overview
 
 **Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Scope:** this document wins over earlier marketing-flavoured proposal language wherever the two conflict.

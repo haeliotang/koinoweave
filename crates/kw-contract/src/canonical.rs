@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: Apache-2.0
+
 //! KW-CJ v1 canonical JSON, SHA-256 helpers and the `sha256:` digest type.
 //!
 //! The canonicalizer is intentionally restricted: no floating point, UTF-16

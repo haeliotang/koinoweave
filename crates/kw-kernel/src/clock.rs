@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Local time confidence and validity-window decisions.
 //!
 //! Offline devices cannot assume their wall clock is correct. The kernel records

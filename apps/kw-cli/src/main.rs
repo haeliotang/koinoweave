@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! `kw` — Koinoweave offline edge CLI.
 //!
 //! A thin operator surface over [`kw_kernel::Device`]. Every command is offline

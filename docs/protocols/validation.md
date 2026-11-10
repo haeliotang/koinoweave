@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # KW-VALIDATION v1 — Deterministic validation pipeline and fixture contract
 
 Status: `[IMPLEMENTED v0.1]` in `kw-contract` and in the independent Python validator at

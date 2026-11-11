@@ -43,41 +43,7 @@ fn setup_device(path: &Path) -> Device {
     device
         .register_stock("food-1", "FOOD", "RATION", 10)
         .unwrap();
-    let mut capability = CapabilityEnvelope {
-        protocol: "kw-capability".into(),
-        version: "0.1.0".into(),
-        envelope_id: Uuid::new_v4().to_string(),
-        source: CapabilitySource {
-            system: SourceSystem::Test,
-            contract_version: "test".into(),
-            record_digest: Digest::of_bytes(b"r"),
-        },
-        authority: CapabilityAuthority {
-            issuer_id: "j1-issuer".into(),
-            key_id: "j1-issuer-key".into(),
-            policy_digest: policy,
-            authorization_digest: Digest::of_bytes(b"a"),
-        },
-        capability: CapabilityGrant {
-            ticket_ref: "AW/TEST/j1".into(),
-            action: Action::ReleaseResource,
-            resource_class: ResourceClass::Food,
-            unit: Unit::Ration,
-            maximum_quantity: 10,
-        },
-        constraints: CapabilityConstraints {
-            not_before: ts(NOW - 3600),
-            expires_at: ts(NOW + 86_400),
-            maximum_offline_uses: 2,
-            minimum_witnesses: None,
-            allow_pending_review: Some(true),
-            time_policy: Some(TimePolicy::Strict),
-        },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
-    };
+    let mut capability = make_capability(&issuer, "AW/TEST/j1", 10);
     sign_capability(&mut capability, &issuer).unwrap();
     let bytes = serde_json::to_vec(&capability).unwrap();
     device.import_capability(&bytes).unwrap();
@@ -95,7 +61,57 @@ fn setup_device(path: &Path) -> Device {
     device
         .commit_delivery(&proposal.proposal_id, vec![])
         .unwrap();
+    // J4/L9 fixture: a capability that no receipt references.
+    let extra = make_capability(&issuer, "AW/TEST/j1-unreferenced", 5);
     device
+        .import_capability(&serde_json::to_vec(&extra).unwrap())
+        .unwrap();
+    device
+}
+
+fn make_capability(
+    issuer: &ed25519_dalek::SigningKey,
+    ticket: &str,
+    maximum: u64,
+) -> CapabilityEnvelope {
+    let policy = Digest::of_bytes(b"j1-policy");
+    let mut capability = CapabilityEnvelope {
+        protocol: "kw-capability".into(),
+        version: "0.1.0".into(),
+        envelope_id: Uuid::new_v4().to_string(),
+        source: CapabilitySource {
+            system: SourceSystem::Test,
+            contract_version: "test".into(),
+            record_digest: Digest::of_bytes(b"r"),
+        },
+        authority: CapabilityAuthority {
+            issuer_id: "j1-issuer".into(),
+            key_id: "j1-issuer-key".into(),
+            policy_digest: policy,
+            authorization_digest: Digest::of_bytes(b"a"),
+        },
+        capability: CapabilityGrant {
+            ticket_ref: ticket.into(),
+            action: Action::ReleaseResource,
+            resource_class: ResourceClass::Food,
+            unit: Unit::Ration,
+            maximum_quantity: maximum,
+        },
+        constraints: CapabilityConstraints {
+            not_before: ts(NOW - 3600),
+            expires_at: ts(NOW + 86_400),
+            maximum_offline_uses: 2,
+            minimum_witnesses: None,
+            allow_pending_review: Some(true),
+            time_policy: Some(TimePolicy::Strict),
+        },
+        signature: CapabilitySignature {
+            algorithm: String::new(),
+            value: String::new(),
+        },
+    };
+    sign_capability(&mut capability, issuer).unwrap();
+    capability
 }
 
 fn setup_owner(device: &Device, root: &Path) -> std::path::PathBuf {
@@ -205,7 +221,11 @@ fn export_preserves_signed_bytes_and_event_chain() {
         }
     }
     assert_eq!(receipt_bodies, stored_receipts);
-    assert_eq!(capability_bodies, stored_caps);
+    let mut sorted_bodies = capability_bodies;
+    let mut sorted_stored = stored_caps;
+    sorted_bodies.sort();
+    sorted_stored.sort();
+    assert_eq!(sorted_bodies, sorted_stored);
 
     // Personal labels and stable salts; receipt time mapping (J2/J3).
     let receipt_record = records
@@ -282,22 +302,6 @@ fn chained_exports_zip_and_local_only_refusal() {
         kw_bridge_weave::export_container(&mut device, &zip, &ExportOptions::default()).unwrap();
     assert!(zip_summary.path.extension().and_then(|v| v.to_str()) == Some("zip"));
     assert_eq!(&fs::read(&zip).unwrap()[..4], b"PK\x03\x04");
-
-    let local = root.path().join("local-only");
-    let error = kw_bridge_weave::export_container(
-        &mut device,
-        &local,
-        &ExportOptions {
-            test_local_only: true,
-            ..ExportOptions::default()
-        },
-    )
-    .unwrap_err();
-    assert!(matches!(
-        error,
-        kw_bridge_weave::WeaveError::LocalOnlyExported
-    ));
-    assert!(!local.exists(), "refusal must happen before writing output");
 }
 
 #[test]
@@ -418,11 +422,9 @@ fn missing_state_refuses_and_new_chain_recovers() {
     let first = root.path().join("first");
     kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
     device
-        .with_storage_tx(|conn| {
-            conn.execute_batch("DELETE FROM weave_export_chain")
-                .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
-            Ok(())
-        })
+        .storage()
+        .connection()
+        .execute_batch("DELETE FROM weave_export_chain")
         .unwrap();
     let blocked = root.path().join("blocked");
     let error = kw_bridge_weave::export_container(&mut device, &blocked, &ExportOptions::default())
@@ -443,6 +445,10 @@ fn missing_state_refuses_and_new_chain_recovers() {
     )
     .unwrap();
     assert!(summary.previous_manifest_digest.is_none());
+    assert!(
+        summary.previous_chain_tip.is_some(),
+        "new chain must report the preserved history tip"
+    );
 
     // A live advisory lock must make a concurrent export fail.
     let lock = device.data_dir().join("weave/export.lock");
@@ -493,25 +499,21 @@ fn pending_after_rename_is_recovered_for_dir_and_zip() {
             )
             .unwrap()
         };
-        device
-            .with_storage_tx(|conn| {
-                conn.execute(
-                    "UPDATE weave_export_chain SET last_manifest_digest=?1, last_manifest_canonical=?2,
-                     pending_manifest_digest=?3, pending_manifest_canonical=?4, pending_path=?5,
-                     pending_temp_path=NULL, history_count=1",
-                    rusqlite::params![
-                        first_summary.manifest_digest,
-                        String::new(),
-                        second_digest,
-                        second_canonical,
-                        second.to_string_lossy().into_owned()
-                    ],
-                )
-                .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
-                conn.execute("DELETE FROM weave_export_chain_history WHERE seq >= 2", [])
-                    .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
-                Ok(())
-            })
+        let conn = device.storage().connection();
+        conn.execute(
+            "UPDATE weave_export_chain SET last_manifest_digest=?1, last_manifest_canonical=?2,
+             pending_manifest_digest=?3, pending_manifest_canonical=?4, pending_path=?5,
+             pending_temp_path=NULL, history_count=1",
+            rusqlite::params![
+                first_summary.manifest_digest,
+                String::new(),
+                second_digest,
+                second_canonical,
+                second.to_string_lossy().into_owned()
+            ],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM weave_export_chain_history WHERE seq >= 2", [])
             .unwrap();
         let third = root.path().join(format!("third{name}{suffix}"));
         let summary =
@@ -525,6 +527,42 @@ fn pending_after_rename_is_recovered_for_dir_and_zip() {
 }
 
 #[test]
+fn pending_temp_before_rename_is_cleaned_and_chained() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let first = root.path().join("first");
+    let first_summary =
+        kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
+    let temp = root.path().join(".fake.partial");
+    fs::write(&temp, b"partial").unwrap();
+    let stale = root.path().join(".stale.partial");
+    fs::write(&stale, b"stale").unwrap();
+    device
+        .storage()
+        .connection()
+        .execute(
+            "UPDATE weave_export_chain SET pending_manifest_digest='sha256:dead',
+             pending_manifest_canonical='{}', pending_path=?1, pending_temp_path=?2",
+            rusqlite::params![
+                root.path().join("missing").to_string_lossy(),
+                temp.to_string_lossy()
+            ],
+        )
+        .unwrap();
+    let second = root.path().join("second");
+    let summary =
+        kw_bridge_weave::export_container(&mut device, &second, &ExportOptions::default()).unwrap();
+    assert_eq!(
+        summary.previous_manifest_digest,
+        Some(first_summary.manifest_digest)
+    );
+    assert!(!temp.exists(), "pending temp must be deleted");
+    assert!(!stale.exists(), "same-directory stale temp must be cleaned");
+    assert!(second.join("previous/manifest.json").exists());
+}
+
+#[test]
 fn inconsistent_state_is_refused() {
     let root = tempfile::tempdir().unwrap();
     let mut device = setup_device(&root.path().join("device"));
@@ -532,14 +570,12 @@ fn inconsistent_state_is_refused() {
     let first = root.path().join("first");
     kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
     device
-        .with_storage_tx(|conn| {
-            conn.execute(
-                "UPDATE weave_export_chain SET last_manifest_digest='sha256:00'",
-                [],
-            )
-            .map_err(|e| kw_kernel::KernelError::internal(e.to_string()))?;
-            Ok(())
-        })
+        .storage()
+        .connection()
+        .execute(
+            "UPDATE weave_export_chain SET last_manifest_digest='sha256:00'",
+            [],
+        )
         .unwrap();
     let error = kw_bridge_weave::export_container(
         &mut device,
@@ -548,6 +584,136 @@ fn inconsistent_state_is_refused() {
     )
     .unwrap_err();
     assert!(matches!(error, kw_bridge_weave::WeaveError::StateMismatch));
+}
+
+#[cfg(feature = "test-hooks")]
+#[test]
+fn local_only_export_is_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let local = root.path().join("local-only");
+    let error = kw_bridge_weave::export_container(
+        &mut device,
+        &local,
+        &ExportOptions {
+            test_local_only: true,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap_err();
+    assert!(matches!(
+        error,
+        kw_bridge_weave::WeaveError::LocalOnlyExported
+    ));
+    assert!(!local.exists(), "refusal must happen before writing output");
+}
+
+fn all_bytes(dir: &Path) -> Vec<u8> {
+    let mut out = Vec::new();
+    if dir.is_dir() {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            out.extend(all_bytes(&entry.path()));
+        }
+    } else if let Ok(bytes) = fs::read(dir) {
+        out.extend(bytes);
+    }
+    out
+}
+
+#[test]
+fn receipts_scope_leaks_no_unreferenced_capability_or_kw_event_id() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let ledger = root.path().join("ledger");
+    kw_bridge_weave::export_container(&mut device, &ledger, &ExportOptions::default()).unwrap();
+    let ledger_records = record_values(&ledger);
+    let mut referenced = std::collections::BTreeSet::new();
+    let mut caps = Vec::new();
+    let mut event_ids = Vec::new();
+    for (kind, value) in &ledger_records {
+        match kind.as_str() {
+            KIND_RECEIPT => {
+                for reference in value["refs"].as_array().into_iter().flatten() {
+                    if reference["rel"] == "receipt_of" {
+                        referenced.insert(reference["ref"]["id"].as_str().unwrap().to_owned());
+                    }
+                }
+            }
+            KIND_CAPABILITY => caps.push(value),
+            KIND_LEDGER_EVENT => {
+                event_ids.push(value["body"]["event_id"].as_str().unwrap().to_owned())
+            }
+            _ => {}
+        }
+    }
+    let unreferenced: Vec<&Value> = caps
+        .iter()
+        .copied()
+        .filter(|cap| !referenced.contains(cap["id"].as_str().unwrap()))
+        .collect();
+    assert!(
+        !unreferenced.is_empty(),
+        "fixture needs an unreferenced capability"
+    );
+    let first = root.path().join("receipts-1");
+    let second = root.path().join("receipts-2");
+    kw_bridge_weave::export_container(
+        &mut device,
+        &first,
+        &ExportOptions {
+            scope: kw_bridge_weave::export::ExportScope::Receipts,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    kw_bridge_weave::export_container(
+        &mut device,
+        &second,
+        &ExportOptions {
+            scope: kw_bridge_weave::export::ExportScope::Receipts,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    let receipt_bytes = [all_bytes(&first), all_bytes(&second)].concat();
+    let ledger_bytes = all_bytes(&ledger);
+    for cap in &unreferenced {
+        let id = cap["id"].as_str().unwrap().as_bytes();
+        let digest = kw_bridge_weave::wr::record_digest(cap).unwrap();
+        let digest = digest.as_bytes();
+        let ticket = cap["body"]["capability"]["ticket_ref"]
+            .as_str()
+            .unwrap()
+            .as_bytes();
+        assert_eq!(
+            receipt_bytes.windows(id.len()).filter(|w| *w == id).count(),
+            0
+        );
+        assert_eq!(
+            receipt_bytes
+                .windows(digest.len())
+                .filter(|w| *w == digest)
+                .count(),
+            0
+        );
+        assert!(receipt_bytes.windows(ticket.len()).all(|w| w != ticket));
+        assert!(ledger_bytes.windows(digest.len()).any(|w| w == digest));
+    }
+    for event_id in &event_ids {
+        assert!(
+            receipt_bytes
+                .windows(event_id.len())
+                .all(|w| w != event_id.as_bytes()),
+            "KW event_id leaked into receipts scope"
+        );
+        assert!(
+            ledger_bytes
+                .windows(event_id.len())
+                .any(|w| w == event_id.as_bytes())
+        );
+    }
 }
 
 #[test]

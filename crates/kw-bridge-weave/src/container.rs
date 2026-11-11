@@ -33,9 +33,16 @@ pub struct ContainerInfo {
     pub record_count: usize,
 }
 
+/// A container built in memory, with its manifest already signed.
+pub struct PreparedContainer {
+    pub files: Vec<(String, Vec<u8>)>,
+    pub info: ContainerInfo,
+}
+
 /// Write an L0 container. `previous_manifest` is the exact canonical manifest
 /// bytes of the previous export (without trailing LF), or `None`.
-pub fn write_container(
+#[allow(clippy::too_many_arguments)]
+pub fn prepare_container(
     out: &Path,
     origin_instance: &str,
     created_at: &str,
@@ -43,10 +50,9 @@ pub fn write_container(
     previous_manifest: Option<Vec<u8>>,
     signing_key_id: &str,
     sign: &dyn Fn(&str) -> Result<[u8; 64], WeaveError>,
-) -> Result<ContainerInfo, WeaveError> {
-    if out.exists() {
-        return Err(WeaveError::OutputExists(out.to_path_buf()));
-    }
+    zip: bool,
+) -> Result<PreparedContainer, WeaveError> {
+    let _ = zip;
     records.sort_by(|a, b| a.digest.cmp(&b.digest));
     records.dedup_by(|a, b| a.digest == b.digest);
     if records.len() > MAX_RECORDS_PER_MANIFEST {
@@ -105,7 +111,7 @@ pub fn write_container(
             .digest
             .strip_prefix("sha256:")
             .ok_or_else(|| WeaveError::Container("record digest is not sha256".to_owned()))?;
-        let bytes = canonical_file(&record.value)?;
+        let bytes = canonical_record_file(&record.value)?;
         if bytes.len() > MAX_RECORD_BYTES {
             return Err(WeaveError::Limit(format!(
                 "record {hex} (kind {}, id {}) is {} bytes, exceeds {MAX_RECORD_BYTES}",
@@ -127,13 +133,33 @@ pub fn write_container(
     ));
     files.push((
         "signatures/manifest.sig.json".to_owned(),
-        canonical_file(&attestation)?,
+        canonical_record_file(&attestation)?,
     ));
 
-    if out.extension().and_then(|value| value.to_str()) == Some("zip") {
-        write_zip(out, &files)?;
+    Ok(PreparedContainer {
+        files,
+        info: ContainerInfo {
+            path: out.to_path_buf(),
+            manifest_digest,
+            manifest_canonical,
+            record_count: records.len(),
+        },
+    })
+}
+
+/// Write a prepared container; callers choose the actual (temporary) path.
+pub fn write_prepared(
+    out: &Path,
+    prepared: &PreparedContainer,
+    zip: bool,
+) -> Result<(), WeaveError> {
+    if out.exists() {
+        return Err(WeaveError::OutputExists(out.to_path_buf()));
+    }
+    if zip {
+        write_zip(out, &prepared.files)?;
     } else {
-        for (relative, bytes) in &files {
+        for (relative, bytes) in &prepared.files {
             let path = out.join(relative);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)?;
@@ -148,12 +174,34 @@ pub fn write_container(
         }
         fsync_path(out)?;
     }
-    Ok(ContainerInfo {
-        path: out.to_path_buf(),
-        manifest_digest,
-        manifest_canonical,
-        record_count: records.len(),
-    })
+    Ok(())
+}
+
+pub fn write_container(
+    out: &Path,
+    origin_instance: &str,
+    created_at: &str,
+    records: Vec<ContainerRecord>,
+    previous_manifest: Option<Vec<u8>>,
+    signing_key_id: &str,
+    sign: &dyn Fn(&str) -> Result<[u8; 64], WeaveError>,
+) -> Result<ContainerInfo, WeaveError> {
+    if out.exists() {
+        return Err(WeaveError::OutputExists(out.to_path_buf()));
+    }
+    let zip = out.extension().and_then(|value| value.to_str()) == Some("zip");
+    let prepared = prepare_container(
+        out,
+        origin_instance,
+        created_at,
+        records,
+        previous_manifest,
+        signing_key_id,
+        sign,
+        zip,
+    )?;
+    write_prepared(out, &prepared, zip)?;
+    Ok(prepared.info)
 }
 
 fn with_lf(mut bytes: Vec<u8>) -> Vec<u8> {
@@ -161,7 +209,7 @@ fn with_lf(mut bytes: Vec<u8>) -> Vec<u8> {
     bytes
 }
 
-fn canonical_file(value: &Value) -> Result<Vec<u8>, WeaveError> {
+pub fn canonical_record_file(value: &Value) -> Result<Vec<u8>, WeaveError> {
     Ok(with_lf(wr::canonical(value)?.into_bytes()))
 }
 
@@ -255,6 +303,7 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
     }
     let mut file = fs::File::create(path)?;
     file.write_all(&body)?;
+    file.sync_all()?;
     Ok(())
 }
 

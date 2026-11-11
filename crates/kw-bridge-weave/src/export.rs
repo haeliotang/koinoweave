@@ -3,16 +3,15 @@
 
 //! Build and write L0 `weave-record/1` containers from a live Koinoweave device.
 
-use crate::container::{ContainerInfo, ContainerRecord, write_container};
+use crate::container::{ContainerInfo, ContainerRecord, prepare_container, write_prepared};
 use crate::error::WeaveError;
 use crate::record::{self, RecordSpec};
 use crate::wr;
 use base64::Engine as _;
-use kw_kernel::{Device, KernelError};
+use kw_kernel::Device;
 use kw_storage::rows::{
-    self, WeaveExportState, list_capabilities, list_events, list_receipts,
-    weave_export_history_count, weave_export_history_last_digest, weave_export_new_epoch,
-    weave_export_state_get, weave_export_state_put, weave_salt_get, weave_salt_put,
+    WeaveExportState, list_capabilities, list_events, list_receipts, weave_export_history_count,
+    weave_export_history_last_digest, weave_export_state_get, weave_salt_get,
 };
 use rand_core::{OsRng, RngCore};
 use serde_json::{Value, json};
@@ -47,8 +46,8 @@ pub struct ExportOptions {
     pub max_records_per_container: usize,
     /// Explicitly start a new chain even when the database has export history.
     pub new_chain: bool,
-    /// Test-only hook used by the J1a gate to prove `local-only` export refusal.
-    #[doc(hidden)]
+    /// Test-only hook for the `local-only` refusal path.
+    #[cfg(feature = "test-hooks")]
     pub test_local_only: bool,
 }
 
@@ -58,6 +57,7 @@ impl Default for ExportOptions {
             scope: ExportScope::Ledger,
             max_records_per_container: 5000,
             new_chain: false,
+            #[cfg(feature = "test-hooks")]
             test_local_only: false,
         }
     }
@@ -134,12 +134,30 @@ fn salt_for(
     OsRng.fill_bytes(&mut raw);
     let salt = wr::b64_encode(&raw);
     device
-        .with_storage_tx(|conn| {
-            weave_salt_put(conn, origin_instance, kind, id, &salt)
-                .map_err(|e| KernelError::internal(e.to_string()))
-        })
+        .weave_salt_put(origin_instance, kind, id, &salt)
         .map_err(|e| WeaveError::Kernel(e.to_string()))?;
     Ok(salt)
+}
+
+fn opaque_id_for(
+    device: &mut Device,
+    origin_instance: &str,
+    kind: &str,
+    id: &str,
+) -> Result<String, WeaveError> {
+    if let Some(opaque) = device
+        .weave_opaque_id(origin_instance, kind, id)
+        .map_err(|e| WeaveError::Kernel(e.to_string()))?
+    {
+        return Ok(opaque);
+    }
+    let mut raw = [0u8; 16];
+    OsRng.fill_bytes(&mut raw);
+    let opaque = hex::encode(raw);
+    device
+        .weave_opaque_id_put(origin_instance, kind, id, &opaque)
+        .map_err(|e| WeaveError::Kernel(e.to_string()))?;
+    Ok(opaque)
 }
 
 fn body_from_canonical(canonical_json: &str) -> Result<Value, WeaveError> {
@@ -324,6 +342,19 @@ fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<
     let Some(pending_path) = state.pending_path.clone() else {
         return Ok(());
     };
+    if let Some(temp) = state.pending_temp_path.clone() {
+        let temp_path = Path::new(&temp);
+        if temp_path.exists() {
+            let _ = fs::remove_file(temp_path);
+            let _ = fs::remove_dir_all(temp_path);
+            state.pending_manifest_digest = None;
+            state.pending_manifest_canonical = None;
+            state.pending_path = None;
+            state.pending_temp_path = None;
+            put_state(device, state)?;
+            return Ok(());
+        }
+    }
     let pending_digest = state.pending_manifest_digest.clone().unwrap_or_default();
     match manifest_digest_at_path(Path::new(&pending_path))? {
         Some(digest) if digest == pending_digest => {
@@ -336,28 +367,17 @@ fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<
             state.pending_temp_path = None;
             state.history_count += 1;
             let state_clone = state.clone();
-            let origin = state.origin_instance.clone();
-            let scope = state.scope.clone();
-            let epoch = state.epoch;
-            let seq = state.history_count;
-            let digest = state.last_manifest_digest.clone();
-            let canonical = state.last_manifest_canonical.clone();
             device
-                .with_storage_tx(|conn| {
-                    rows::weave_export_history_append(
-                        conn,
-                        &origin,
-                        &scope,
-                        epoch,
-                        seq,
-                        &digest,
-                        &canonical,
-                        info_created_unix(),
-                    )
-                    .map_err(|e| KernelError::internal(e.to_string()))?;
-                    weave_export_state_put(conn, &state_clone)
-                        .map_err(|e| KernelError::internal(e.to_string()))
-                })
+                .weave_chain_append(
+                    &state_clone.origin_instance,
+                    &state_clone.scope,
+                    state_clone.epoch,
+                    state_clone.history_count,
+                    &state_clone.last_manifest_digest,
+                    &state_clone.last_manifest_canonical,
+                    info_created_unix(),
+                    &state_clone,
+                )
                 .map_err(|e| WeaveError::Kernel(e.to_string()))?;
         }
         Some(_) => return Err(WeaveError::PendingMismatch(pending_path)),
@@ -379,9 +399,7 @@ fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<
 fn put_state(device: &mut Device, state: &WeaveExportState) -> Result<(), WeaveError> {
     let state = state.clone();
     device
-        .with_storage_tx(|conn| {
-            weave_export_state_put(conn, &state).map_err(|e| KernelError::internal(e.to_string()))
-        })
+        .weave_chain_put(&state)
         .map_err(|e| WeaveError::Kernel(e.to_string()))
 }
 
@@ -401,31 +419,27 @@ fn final_path(out: &Path, index: usize, total: usize) -> PathBuf {
     out.with_file_name(name)
 }
 
-fn temp_path(final_path: &Path, index: usize, total: usize) -> PathBuf {
-    if final_path.extension().and_then(|v| v.to_str()) == Some("zip") {
-        final_path.with_file_name(format!(
-            "{}.tmp-{index}.zip",
-            final_path
-                .file_stem()
-                .and_then(|v| v.to_str())
-                .unwrap_or("container")
-        ))
-    } else if total == 1 {
-        final_path.with_file_name(format!(
-            ".{}.tmp-{index}",
-            final_path
-                .file_name()
-                .and_then(|v| v.to_str())
-                .unwrap_or("container")
-        ))
-    } else {
-        final_path.with_file_name(format!(
-            ".{}.tmp-{index}",
-            final_path
-                .file_name()
-                .and_then(|v| v.to_str())
-                .unwrap_or("container")
-        ))
+fn temp_path(final_path: &Path, _index: usize, _total: usize) -> PathBuf {
+    let name = final_path
+        .file_name()
+        .and_then(|v| v.to_str())
+        .unwrap_or("container");
+    final_path.with_file_name(format!(".{name}.partial"))
+}
+
+fn clean_stale_temps(out: &Path) {
+    let Some(parent) = out.parent() else { return };
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') && name.ends_with(".partial") {
+            let path = entry.path();
+            let _ = fs::remove_file(&path);
+            let _ = fs::remove_dir_all(&path);
+        }
     }
 }
 
@@ -467,7 +481,8 @@ fn write_one(
     } else {
         Some(state.last_manifest_canonical.as_bytes().to_vec())
     };
-    let info = write_container(
+    let zip = final_path.extension().and_then(|v| v.to_str()) == Some("zip");
+    let prepared = prepare_container(
         &temp,
         origin,
         recorded_at,
@@ -479,8 +494,10 @@ fn write_one(
                 .sign_weave_manifest_digest(digest)
                 .map_err(|e| WeaveError::Kernel(e.to_string()))
         },
+        zip,
     )?;
-    // Persist the pending state before exposing the final path.
+    let info = prepared.info.clone();
+    // L1: record pending (including the temp path) before writing the container.
     let mut pending = state.clone();
     pending.pending_manifest_digest = Some(info.manifest_digest.clone());
     pending.pending_manifest_canonical = Some(
@@ -490,6 +507,7 @@ fn write_one(
     pending.pending_path = Some(final_path.to_string_lossy().into_owned());
     pending.pending_temp_path = Some(temp.to_string_lossy().into_owned());
     put_state(device, &pending)?;
+    write_prepared(&temp, &prepared, zip)?;
     if final_path.exists() {
         return Err(WeaveError::OutputExists(final_path));
     }
@@ -514,21 +532,16 @@ fn write_one(
     let scope = scope.to_owned();
     let state_clone = state.clone();
     device
-        .with_storage_tx(|conn| {
-            rows::weave_export_history_append(
-                conn,
-                &origin,
-                &scope,
-                epoch,
-                seq,
-                &digest,
-                &canonical,
-                info_created_unix(),
-            )
-            .map_err(|e| KernelError::internal(e.to_string()))?;
-            weave_export_state_put(conn, &state_clone)
-                .map_err(|e| KernelError::internal(e.to_string()))
-        })
+        .weave_chain_append(
+            &origin,
+            &scope,
+            epoch,
+            seq,
+            &digest,
+            &canonical,
+            info_created_unix(),
+            &state_clone,
+        )
         .map_err(|e| WeaveError::Kernel(e.to_string()))?;
     Ok(info)
 }
@@ -573,6 +586,18 @@ fn history_any(device: &Device, origin: &str, scope: &str) -> Result<i64, WeaveE
         .unwrap_or(0))
 }
 
+fn last_history_digest(device: &Device, origin: &str, scope: &str) -> Option<String> {
+    let conn = device.storage().connection();
+    conn.query_row(
+        "SELECT manifest_digest FROM weave_export_chain_history
+         WHERE origin_instance = ?1 AND scope = ?2
+         ORDER BY epoch DESC, seq DESC LIMIT 1",
+        [origin, scope],
+        |row| row.get(0),
+    )
+    .ok()
+}
+
 /// Export the current Koinoweave state.
 pub fn export_container(
     device: &mut Device,
@@ -591,6 +616,7 @@ pub fn export_container(
         ));
     }
     let _lock = lock_export(device.data_dir())?;
+    clean_stale_temps(out);
     let (declaration, device_key_id) = read_device_declaration(device)?;
     let owner_declaration = read_owner_declaration(device.data_dir())?;
     verify_declaration_pair(&declaration, &owner_declaration, device)?;
@@ -635,9 +661,11 @@ pub fn export_container(
     {
         for event in &events {
             let salt = salt_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
+            let opaque =
+                opaque_id_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
             let value = build_project(
                 crate::KIND_LEDGER_EVENT,
-                &event.event_id,
+                &opaque,
                 &instance,
                 &wr::ts_from_unix(event.created_at_unix)?,
                 None,
@@ -650,7 +678,7 @@ pub fn export_container(
                 event.hash.clone(),
                 Target {
                     instance: instance.clone(),
-                    id: event.event_id.clone(),
+                    id: opaque.clone(),
                     digest,
                     kind: crate::KIND_LEDGER_EVENT.to_owned(),
                 },
@@ -731,6 +759,7 @@ pub fn export_container(
     }
     let declarations = vec![owner_declaration, declaration];
 
+    #[cfg(feature = "test-hooks")]
     if options.test_local_only
         && let Some(first) = values
             .iter_mut()
@@ -747,6 +776,21 @@ pub fn export_container(
             == Some("local-only")
         {
             return Err(WeaveError::LocalOnlyExported);
+        }
+    }
+
+    // L4: precheck every record before publishing any container.
+    for value in &values {
+        let bytes = crate::container::canonical_record_file(value)?;
+        if bytes.len() > crate::container::MAX_RECORD_BYTES {
+            return Err(WeaveError::Limit(format!(
+                "record {} (kind {}, id {}) is {} bytes, exceeds {}",
+                value["id"],
+                value["kind"],
+                value["id"],
+                bytes.len(),
+                crate::container::MAX_RECORD_BYTES
+            )));
         }
     }
 
@@ -788,13 +832,11 @@ pub fn export_container(
     let existing_tip = state
         .as_ref()
         .map(|state| state.last_manifest_digest.clone())
-        .filter(|d| !d.is_empty());
+        .filter(|d| !d.is_empty())
+        .or_else(|| last_history_digest(device, &instance, scope));
     if options.new_chain {
         let epoch = device
-            .with_storage_tx(|conn| {
-                weave_export_new_epoch(conn, &instance, scope)
-                    .map_err(|e| KernelError::internal(e.to_string()))
-            })
+            .weave_chain_new_epoch(&instance, scope)
             .map_err(|e| WeaveError::Kernel(e.to_string()))?;
         state = Some(WeaveExportState {
             origin_instance: instance.clone(),

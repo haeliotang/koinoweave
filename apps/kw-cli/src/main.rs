@@ -968,15 +968,20 @@ fn run() -> Result<()> {
                         scope,
                         new_chain: *new_chain,
                         max_records_per_container: max_records.unwrap_or(5000),
-                        ..kw_bridge_weave::ExportOptions::default()
                     },
                 )
                 .map_err(|e| anyhow::anyhow!("weave export: {e}"))?;
                 println!(
-                    "exported {} records to {}",
+                    "exported {} records to {} ({} container(s))",
                     summary.records,
-                    summary.path.display()
+                    summary.path.display(),
+                    summary.containers.len()
                 );
+                if let Some(last) = summary.containers.last()
+                    && summary.containers.len() > 1
+                {
+                    println!("split chain last container: {}", last.display());
+                }
                 println!("manifest: {}", summary.manifest_digest);
                 if let Some(previous) = summary.previous_manifest_digest {
                     println!("previous manifest: {previous}");

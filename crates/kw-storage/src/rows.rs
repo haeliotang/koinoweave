@@ -1315,3 +1315,34 @@ pub fn weave_opaque_id_put(
     )?;
     Ok(())
 }
+
+pub fn weave_export_state_list(
+    conn: &Connection,
+    origin_instance: &str,
+) -> Result<Vec<WeaveExportState>, StorageError> {
+    let mut stmt = conn.prepare(
+        "SELECT origin_instance, scope, epoch, last_manifest_digest,
+                last_manifest_canonical, pending_manifest_digest,
+                pending_manifest_canonical, pending_path, pending_temp_path, history_count
+         FROM weave_export_chain WHERE origin_instance = ?1",
+    )?;
+    let rows = stmt.query_map(params![origin_instance], |row| {
+        Ok(WeaveExportState {
+            origin_instance: row.get(0)?,
+            scope: row.get(1)?,
+            epoch: row.get(2)?,
+            last_manifest_digest: row.get(3)?,
+            last_manifest_canonical: row.get(4)?,
+            pending_manifest_digest: row.get(5)?,
+            pending_manifest_canonical: row.get(6)?,
+            pending_path: row.get(7)?,
+            pending_temp_path: row.get(8)?,
+            history_count: row.get(9)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}

@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "kw-bridge-weave"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[features]
+default = []
+test-hooks = []
+
+[dependencies]
+base64.workspace = true
+crc32fast.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+kw-contract.workspace = true
+kw-kernel.workspace = true
+kw-ledger.workspace = true
+kw-storage.workspace = true
+libc.workspace = true
+rand_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+rusqlite.workspace = true
+tempfile.workspace = true

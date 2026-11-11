@@ -15,6 +15,7 @@ members = [
     "crates/kw-ffi",
     "crates/kw-bridge-aw",
     "crates/kw-bridge-trace",
+    "crates/kw-bridge-weave",
     "apps/koinod",
     "apps/kw-cli",
     "tests/integration",
@@ -31,6 +32,7 @@ default-members = [
     "crates/kw-ffi",
     "crates/kw-bridge-aw",
     "crates/kw-bridge-trace",
+    "crates/kw-bridge-weave",
     "apps/koinod",
     "apps/kw-cli",
 ]
@@ -51,6 +53,7 @@ clap = { version = "4.5", features = ["derive", "env"] }
 crc32fast = "1.5"
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 hex = "0.4"
+libc = "0.2"
 rand_core = { version = "0.6", features = ["getrandom"] }
 rusqlite = { version = "0.41", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -74,6 +77,7 @@ kw-transport = { path = "crates/kw-transport" }
 kw-kernel = { path = "crates/kw-kernel" }
 kw-bridge-aw = { path = "crates/kw-bridge-aw" }
 kw-bridge-trace = { path = "crates/kw-bridge-trace" }
+kw-bridge-weave = { path = "crates/kw-bridge-weave" }
 
 [profile.release]
 lto = "thin"

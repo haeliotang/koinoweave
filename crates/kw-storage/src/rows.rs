@@ -1089,3 +1089,260 @@ pub fn table_counts(conn: &Connection) -> Result<BTreeMap<String, u64>, StorageE
     }
     Ok(counts)
 }
+
+// ---------------------------------------------------------------------------
+// weave-record/1 export state and persistent salts
+// ---------------------------------------------------------------------------
+
+/// Persisted per-origin, per-scope export-chain state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WeaveExportState {
+    pub origin_instance: String,
+    pub scope: String,
+    pub epoch: i64,
+    pub last_manifest_digest: String,
+    pub last_manifest_canonical: String,
+    pub pending_manifest_digest: Option<String>,
+    pub pending_manifest_canonical: Option<String>,
+    pub pending_path: Option<String>,
+    pub pending_temp_path: Option<String>,
+    pub history_count: i64,
+}
+
+pub fn weave_salt_get(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+) -> Result<Option<String>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT salt FROM weave_record_salts
+             WHERE origin_instance = ?1 AND record_kind = ?2 AND record_id = ?3",
+            params![origin_instance, record_kind, record_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn weave_salt_put(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+    salt: &str,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_record_salts(origin_instance, record_kind, record_id, salt)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(origin_instance, record_kind, record_id) DO NOTHING",
+        params![origin_instance, record_kind, record_id, salt],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_state_get(
+    conn: &Connection,
+    origin_instance: &str,
+    scope: &str,
+) -> Result<Option<WeaveExportState>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT origin_instance, scope, epoch, last_manifest_digest,
+                    last_manifest_canonical, pending_manifest_digest,
+                    pending_manifest_canonical, pending_path, pending_temp_path,
+                    history_count
+             FROM weave_export_chain
+             WHERE origin_instance = ?1 AND scope = ?2
+             ORDER BY epoch DESC LIMIT 1",
+            params![origin_instance, scope],
+            |row| {
+                Ok(WeaveExportState {
+                    origin_instance: row.get(0)?,
+                    scope: row.get(1)?,
+                    epoch: row.get(2)?,
+                    last_manifest_digest: row.get(3)?,
+                    last_manifest_canonical: row.get(4)?,
+                    pending_manifest_digest: row.get(5)?,
+                    pending_manifest_canonical: row.get(6)?,
+                    pending_path: row.get(7)?,
+                    pending_temp_path: row.get(8)?,
+                    history_count: row.get(9)?,
+                })
+            },
+        )
+        .optional()?)
+}
+
+pub fn weave_export_state_put(
+    conn: &Connection,
+    state: &WeaveExportState,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_export_chain(
+             origin_instance, scope, epoch, last_manifest_digest,
+             last_manifest_canonical, pending_manifest_digest,
+             pending_manifest_canonical, pending_path, pending_temp_path, history_count)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+         ON CONFLICT(origin_instance, scope, epoch) DO UPDATE SET
+             last_manifest_digest = excluded.last_manifest_digest,
+             last_manifest_canonical = excluded.last_manifest_canonical,
+             pending_manifest_digest = excluded.pending_manifest_digest,
+             pending_manifest_canonical = excluded.pending_manifest_canonical,
+             pending_path = excluded.pending_path,
+             pending_temp_path = excluded.pending_temp_path,
+             history_count = excluded.history_count",
+        params![
+            state.origin_instance,
+            state.scope,
+            state.epoch,
+            state.last_manifest_digest,
+            state.last_manifest_canonical,
+            state.pending_manifest_digest,
+            state.pending_manifest_canonical,
+            state.pending_path,
+            state.pending_temp_path,
+            state.history_count
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_new_epoch(
+    conn: &Connection,
+    origin_instance: &str,
+    scope: &str,
+) -> Result<i64, StorageError> {
+    Ok(conn.query_row(
+        "SELECT COALESCE(MAX(epoch), 0) + 1 FROM (
+             SELECT epoch FROM weave_export_chain WHERE origin_instance = ?1 AND scope = ?2
+             UNION ALL
+             SELECT epoch FROM weave_export_chain_history WHERE origin_instance = ?1 AND scope = ?2
+         )",
+        params![origin_instance, scope],
+        |row| row.get(0),
+    )?)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn weave_export_history_append(
+    conn: &Connection,
+    origin_instance: &str,
+    scope: &str,
+    epoch: i64,
+    seq: i64,
+    manifest_digest: &str,
+    manifest_canonical: &str,
+    created_at_unix: i64,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_export_chain_history(
+             origin_instance, scope, epoch, seq, manifest_digest,
+             manifest_canonical, created_at_unix)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            origin_instance,
+            scope,
+            epoch,
+            seq,
+            manifest_digest,
+            manifest_canonical,
+            created_at_unix
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_history_count(
+    conn: &Connection,
+    origin_instance: &str,
+    scope: &str,
+    epoch: i64,
+) -> Result<i64, StorageError> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM weave_export_chain_history
+         WHERE origin_instance = ?1 AND scope = ?2 AND epoch = ?3",
+        params![origin_instance, scope, epoch],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn weave_export_history_last_digest(
+    conn: &Connection,
+    origin_instance: &str,
+    scope: &str,
+    epoch: i64,
+) -> Result<Option<String>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT manifest_digest FROM weave_export_chain_history
+             WHERE origin_instance = ?1 AND scope = ?2 AND epoch = ?3
+             ORDER BY seq DESC LIMIT 1",
+            params![origin_instance, scope, epoch],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn weave_opaque_id_get(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+) -> Result<Option<String>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT opaque_id FROM weave_record_opaque_ids
+             WHERE origin_instance = ?1 AND record_kind = ?2 AND record_id = ?3",
+            params![origin_instance, record_kind, record_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn weave_opaque_id_put(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+    opaque_id: &str,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_record_opaque_ids(origin_instance, record_kind, record_id, opaque_id)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(origin_instance, record_kind, record_id) DO NOTHING",
+        params![origin_instance, record_kind, record_id, opaque_id],
+    )?;
+    Ok(())
+}
+
+pub fn weave_export_state_list(
+    conn: &Connection,
+    origin_instance: &str,
+) -> Result<Vec<WeaveExportState>, StorageError> {
+    let mut stmt = conn.prepare(
+        "SELECT origin_instance, scope, epoch, last_manifest_digest,
+                last_manifest_canonical, pending_manifest_digest,
+                pending_manifest_canonical, pending_path, pending_temp_path, history_count
+         FROM weave_export_chain WHERE origin_instance = ?1",
+    )?;
+    let rows = stmt.query_map(params![origin_instance], |row| {
+        Ok(WeaveExportState {
+            origin_instance: row.get(0)?,
+            scope: row.get(1)?,
+            epoch: row.get(2)?,
+            last_manifest_digest: row.get(3)?,
+            last_manifest_canonical: row.get(4)?,
+            pending_manifest_digest: row.get(5)?,
+            pending_manifest_canonical: row.get(6)?,
+            pending_path: row.get(7)?,
+            pending_temp_path: row.get(8)?,
+            history_count: row.get(9)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}

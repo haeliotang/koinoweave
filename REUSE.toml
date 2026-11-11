@@ -48,3 +48,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/strategy/independent-social-life.md"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Draft kind schemas are documentation (CC-BY-4.0), not executable specs.
+[[annotations]]
+path = ["docs/interop/weave-record/kinds/schemas/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "Apache-2.0"

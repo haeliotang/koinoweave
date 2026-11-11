@@ -28,7 +28,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Current schema version (`PRAGMA user_version`).
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Storage-layer failure with a stable `KW-4xxx` code.
 #[derive(Debug, thiserror::Error)]
@@ -131,7 +131,18 @@ impl Storage {
                 "database schema version {version} is newer than supported {SCHEMA_VERSION}"
             )));
         }
-        conn.execute_batch(SCHEMA_SQL)?;
+        if version < 1 {
+            conn.execute_batch(SCHEMA_SQL)?;
+        }
+        if version < 2 {
+            conn.execute_batch(SCHEMA_V2_SQL)?;
+        }
+        if version < 3 {
+            conn.execute_batch(SCHEMA_V3_SQL)?;
+        }
+        if version < 4 {
+            conn.execute_batch(SCHEMA_V4_SQL)?;
+        }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
     }
@@ -161,6 +172,86 @@ impl Storage {
         Ok(value)
     }
 }
+
+const SCHEMA_V2_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS weave_record_salts (
+    origin_instance TEXT NOT NULL,
+    record_kind     TEXT NOT NULL,
+    record_id       TEXT NOT NULL,
+    salt            TEXT NOT NULL,
+    PRIMARY KEY (origin_instance, record_kind, record_id)
+);
+
+CREATE TABLE IF NOT EXISTS weave_export_state (
+    origin_instance            TEXT PRIMARY KEY,
+    last_manifest_digest       TEXT NOT NULL,
+    last_manifest_canonical    TEXT NOT NULL,
+    pending_manifest_digest    TEXT,
+    pending_manifest_canonical TEXT,
+    pending_path               TEXT,
+    history_count              INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS weave_export_history (
+    origin_instance         TEXT NOT NULL,
+    seq                     INTEGER NOT NULL,
+    manifest_digest         TEXT NOT NULL,
+    manifest_canonical      TEXT NOT NULL,
+    created_at_unix         INTEGER NOT NULL,
+    PRIMARY KEY (origin_instance, seq)
+);
+"#;
+
+const SCHEMA_V3_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS weave_export_chain (
+    origin_instance            TEXT NOT NULL,
+    scope                      TEXT NOT NULL,
+    epoch                      INTEGER NOT NULL,
+    last_manifest_digest       TEXT NOT NULL,
+    last_manifest_canonical    TEXT NOT NULL,
+    pending_manifest_digest    TEXT,
+    pending_manifest_canonical TEXT,
+    pending_path               TEXT,
+    pending_temp_path          TEXT,
+    history_count              INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (origin_instance, scope, epoch)
+);
+
+CREATE TABLE IF NOT EXISTS weave_export_chain_history (
+    origin_instance         TEXT NOT NULL,
+    scope                   TEXT NOT NULL,
+    epoch                   INTEGER NOT NULL,
+    seq                     INTEGER NOT NULL,
+    manifest_digest         TEXT NOT NULL,
+    manifest_canonical      TEXT NOT NULL,
+    created_at_unix         INTEGER NOT NULL,
+    PRIMARY KEY (origin_instance, scope, epoch, seq)
+);
+
+INSERT OR IGNORE INTO weave_export_chain(
+    origin_instance, scope, epoch, last_manifest_digest, last_manifest_canonical,
+    pending_manifest_digest, pending_manifest_canonical, pending_path,
+    pending_temp_path, history_count)
+SELECT origin_instance, 'ledger', 1, last_manifest_digest, last_manifest_canonical,
+       pending_manifest_digest, pending_manifest_canonical, pending_path,
+       NULL, history_count
+FROM weave_export_state;
+
+INSERT OR IGNORE INTO weave_export_chain_history(
+    origin_instance, scope, epoch, seq, manifest_digest, manifest_canonical, created_at_unix)
+SELECT origin_instance, 'ledger', 1, seq, manifest_digest, manifest_canonical, created_at_unix
+FROM weave_export_history;
+"#;
+
+const SCHEMA_V4_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS weave_record_opaque_ids (
+    origin_instance TEXT NOT NULL,
+    record_kind     TEXT NOT NULL,
+    record_id       TEXT NOT NULL,
+    opaque_id       TEXT NOT NULL,
+    PRIMARY KEY (origin_instance, record_kind, record_id)
+);
+"#;
 
 const SCHEMA_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
@@ -463,5 +554,119 @@ mod tests {
         let counts = table_counts(storage.connection()).unwrap();
         assert_eq!(counts.get("events"), Some(&0));
         assert!(counts.contains_key("capabilities"));
+    }
+}
+
+#[cfg(test)]
+mod weave_migration_tests {
+    use super::*;
+
+    #[test]
+    fn schema_v3_migrates_from_v1_and_v2_and_adds_weave_tables() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("kw.db");
+        let storage = Storage::open(&path).unwrap();
+        let version: i64 = storage
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        for table in [
+            "weave_record_salts",
+            "weave_export_state",
+            "weave_export_history",
+            "weave_export_chain",
+            "weave_export_chain_history",
+            "weave_record_opaque_ids",
+        ] {
+            let exists: i64 = storage
+                .connection()
+                .query_row(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
+                    [table],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(exists, 1, "{table} missing after fresh migration");
+        }
+        // v3 path: drop only the v4 opaque table and reopen.
+        storage
+            .connection()
+            .execute_batch(
+                "DROP TABLE weave_record_opaque_ids;
+                 PRAGMA user_version = 3;",
+            )
+            .unwrap();
+        drop(storage);
+        let storage = Storage::open(&path).unwrap();
+        let version: i64 = storage
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        let exists: i64 = storage
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='weave_record_opaque_ids'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(exists, 1);
+        // v2 path: drop the v3 and v4 tables and reopen.
+        storage
+            .connection()
+            .execute_batch(
+                "DROP TABLE weave_export_chain;
+                 DROP TABLE weave_export_chain_history;
+                 DROP TABLE weave_record_opaque_ids;
+                 PRAGMA user_version = 2;",
+            )
+            .unwrap();
+        drop(storage);
+        let storage = Storage::open(&path).unwrap();
+        let version: i64 = storage
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        let exists: i64 = storage
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='weave_export_chain'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(exists, 1);
+        // v1 path: drop all weave tables and reopen.
+        storage
+            .connection()
+            .execute_batch(
+                "DROP TABLE weave_record_salts;
+                 DROP TABLE weave_export_state;
+                 DROP TABLE weave_export_history;
+                 DROP TABLE weave_export_chain;
+                 DROP TABLE weave_export_chain_history;
+                 DROP TABLE weave_record_opaque_ids;
+                 PRAGMA user_version = 1;",
+            )
+            .unwrap();
+        drop(storage);
+        let storage = Storage::open(&path).unwrap();
+        let version: i64 = storage
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        let exists: i64 = storage
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='weave_export_chain'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(exists, 1);
     }
 }

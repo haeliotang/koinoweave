@@ -57,3 +57,6 @@ in `REUSE.toml` instead. See [`LICENSING.md`](LICENSING.md) for the path-to-lice
 Open a pull request against `main` with a clear description of the change and the checks you
 ran. The PR template includes the CLA acknowledgement. Do not include secrets, private keys or
 unredacted personal data in a contribution.
+
+- `./scripts/check_no_test_hooks.sh` — prove `kw-cli` does not enable the
+  `test-hooks` feature in its production dependency tree, with a positive control.

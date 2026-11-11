@@ -530,6 +530,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "kw-bridge-weave"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "crc32fast",
+ "ed25519-dalek",
+ "hex",
+ "kw-contract",
+ "kw-kernel",
+ "kw-ledger",
+ "kw-storage",
+ "libc",
+ "rand_core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "time",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "kw-cli"
 version = "0.1.0"
 dependencies = [
@@ -541,6 +566,7 @@ dependencies = [
  "kw-allocation",
  "kw-bridge-aw",
  "kw-bridge-trace",
+ "kw-bridge-weave",
  "kw-contract",
  "kw-kernel",
  "kw-ledger",

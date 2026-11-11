@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.invalid/weave-record/kinds/koinoweave.ledger-event.schema.json",
+  "title": "koinoweave.ledger-event body draft",
+  "type": "object",
+  "required": ["seq", "event_id", "prev_hash", "event_hash", "ledger_kind", "payload_json", "created_at_unix"],
+  "properties": {
+    "seq": {"type": "integer", "minimum": 1},
+    "event_id": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "prev_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "event_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "ledger_kind": {"type": "string"},
+    "payload_json": {"type": "string"},
+    "created_at_unix": {"type": "integer"}
+  },
+  "additionalProperties": false
+}

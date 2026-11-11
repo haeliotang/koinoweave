@@ -1,0 +1,65 @@
+# Expected J1a verification results (revision 3)
+
+Verifiers:
+- S1 Python: `~/.claude/plans/tools/hyphaweave-verify-s1/` (non-editable, `s1/spec-revision`);
+- Rust: `h1/rust-verifier` `7ba8886`;
+- old Python: `~/.claude/plans/tools/hyphaweave-verify-6726dfb/`.
+
+```bash
+hyphaweave-verify container fixtures/weave-record/j1/container-1 \
+  --keys fixtures/weave-record/j1/keyset
+hyphaweave-verify container fixtures/weave-record/j1/container-2 \
+  --keys fixtures/weave-record/j1/keyset --previous fixtures/weave-record/j1/container-1
+```
+
+## container-1
+
+- Verdict: `valid`; `level_claimed`/`level_verified`: `L0`
+- Records: 19 valid, 0 invalid, 0 unverifiable
+- `manifest_digest`: `sha256:bd6785fe58b486e0c93e9cd883c50f4d9cccd440ac0d9a4ad000be201326bd4b`
+- `previous_manifest_digest`: `null`
+- Container notices: none
+- Record notices: `N_KIND_UNKNOWN_OPAQUE` on project records; `N_NO_HUMAN_SIGNATURE`
+  on the two key declarations.
+
+## container-2
+
+- Verdict: `valid`; L0
+- Records: 22 valid, 0 invalid, 0 unverifiable
+- `manifest_digest`: `sha256:d514554910cf3be1a0224079af2c35eacf9ff467acb437efc96da6c7df5c3611`
+- `previous_manifest_digest`: container-1 manifest digest
+- Container notices: `N_PREVIOUS_SIG_UNVERIFIED`
+- Record notices: as container-1.
+
+## Without `--keys`
+
+- Verdict: `unverifiable`; 2 unverifiable records (owner + device declarations),
+  `E_KEY_UNTRUSTED` on both; owner also `N_SELF_ATTESTED_ROOT_KEY`.
+
+## Specification status (2026-11-11)
+
+The results above were checked against S1 at `bd32c74` (S1-FIX2). At S1-FIX3
+(`a721357`) the reference verifier reports `container-2 --previous container-1` as
+`invalid E_MANIFEST_CHAIN` with `N_PREVIOUS_SIG_UNVERIFIED`: that revision of §11.5
+requires the supplied previous manifest's signature key to be declared in `--keys`,
+and the device key that signs every Koinoweave manifest is trusted through the
+owner-cosigned device declaration, never through the keyset. This is tracked as a
+Hyphaweave specification defect to be resolved before S1 is merged; the exporter is
+not changed for it. Re-check this file once S1 is final.
+
+## S1 / chain-head differences
+
+- S1 and Rust agree on all sample verdicts and codes. S1 `limitations` are `L_*`
+  identifiers; old `6726dfb` prints sentences.
+- Giving a chain-head container a `--previous` value:
+  - old `6726dfb`: `valid`;
+  - S1 and Rust: `invalid E_MANIFEST_CHAIN` (S6).
+
+## Scope and split expectations
+
+- `receipts` scope: two receipts, only referenced capabilities, no ledger events,
+  and its own chain head (no ledger `previous/`). Unreferenced capability ids,
+  digests and ticket refs scan to zero; KW `event_id` values scan to zero. Event
+  records use opaque ids and salted digests; receipts keep `derived_from` refs.
+- `--max-records 6`: chained split containers; each validates with `--previous` to
+  its predecessor.

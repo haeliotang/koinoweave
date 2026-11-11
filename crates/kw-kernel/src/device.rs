@@ -16,7 +16,7 @@ use crate::model::{
     AdmissionOutcome, CapabilityReport, CapabilityStatus, CapabilityView, DeviceStatus, StockView,
     parse_resource_class, parse_unit,
 };
-use ed25519_dalek::SigningKey;
+use ed25519_dalek::{Signer as _, SigningKey};
 use kw_allocation::{AllocationLedger, ReservationStatus};
 use kw_contract::{
     CAPABILITY_PROTOCOL, ContractError, Digest, ErrorCode, KeyRing, parse_capability,
@@ -132,10 +132,126 @@ impl Device {
         self.clock.as_ref()
     }
 
-    /// Raw Ed25519 public key bytes of this device (used for receipt verification
-    /// key rings and replay checks).
-    pub(crate) fn local_public_key_bytes(&self) -> [u8; 32] {
+    /// Raw Ed25519 public key bytes of this device (public material only).
+    pub fn local_public_key_bytes(&self) -> [u8; 32] {
         self.signing_key.verifying_key().to_bytes()
+    }
+
+    /// Sign exactly a `weave-record/1` record digest. The kernel builds the
+    /// domain-separated message itself; callers cannot sign arbitrary bytes.
+    pub fn sign_weave_record_digest(&self, digest: &str) -> Result<[u8; 64], KernelError> {
+        validate_weave_digest(digest)?;
+        let mut message = b"weave-record/1/sig\n".to_vec();
+        message.extend_from_slice(digest.as_bytes());
+        Ok(self.signing_key.sign(&message).to_bytes())
+    }
+
+    /// Sign exactly a `weave-record/1` manifest digest. The kernel builds the
+    /// domain-separated message itself; callers cannot sign arbitrary bytes.
+    pub fn sign_weave_manifest_digest(&self, digest: &str) -> Result<[u8; 64], KernelError> {
+        validate_weave_digest(digest)?;
+        let mut message = b"weave-record/1/manifest\n".to_vec();
+        message.extend_from_slice(digest.as_bytes());
+        Ok(self.signing_key.sign(&message).to_bytes())
+    }
+
+    /// Read one persistent weave salt.
+    pub fn weave_salt(
+        &self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+    ) -> Result<Option<String>, KernelError> {
+        kw_storage::rows::weave_salt_get(self.storage.connection(), origin, kind, id)
+            .map_err(|e| KernelError::internal(e.to_string()))
+    }
+
+    /// Persist one weave salt (additive write; no arbitrary SQL).
+    pub fn weave_salt_put(
+        &mut self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+        salt: &str,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_salt_put(conn, origin, kind, id, salt)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Read one persistent opaque record id.
+    pub fn weave_opaque_id(
+        &self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+    ) -> Result<Option<String>, KernelError> {
+        kw_storage::rows::weave_opaque_id_get(self.storage.connection(), origin, kind, id)
+            .map_err(|e| KernelError::internal(e.to_string()))
+    }
+
+    /// Persist one opaque record id.
+    pub fn weave_opaque_id_put(
+        &mut self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+        opaque_id: &str,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_opaque_id_put(conn, origin, kind, id, opaque_id)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Persist the current scoped chain state.
+    pub fn weave_chain_put(
+        &mut self,
+        state: &kw_storage::rows::WeaveExportState,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_state_put(conn, state)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Allocate the next chain epoch for a scope; history is preserved.
+    pub fn weave_chain_new_epoch(&mut self, origin: &str, scope: &str) -> Result<i64, KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_new_epoch(conn, origin, scope)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Append one chain-history row and optionally update state atomically.
+    #[allow(clippy::too_many_arguments)]
+    pub fn weave_chain_append(
+        &mut self,
+        origin: &str,
+        scope: &str,
+        epoch: i64,
+        seq: i64,
+        digest: &str,
+        canonical: &str,
+        created_at_unix: i64,
+        state: &kw_storage::rows::WeaveExportState,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_history_append(
+                conn,
+                origin,
+                scope,
+                epoch,
+                seq,
+                digest,
+                canonical,
+                created_at_unix,
+            )
+            .map_err(|e| KernelError::internal(e.to_string()))?;
+            kw_storage::rows::weave_export_state_put(conn, state)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
     }
 
     /// Run a closure in one database transaction with the device signing key and
@@ -951,6 +1067,21 @@ pub(crate) fn persist_allocation(
         });
     }
     replace_allocation(conn, &stock_rows, &reservation_rows)?;
+    Ok(())
+}
+
+fn validate_weave_digest(digest: &str) -> Result<(), KernelError> {
+    let valid = digest.len() == 71
+        && digest.starts_with("sha256:")
+        && digest[7..]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    if !valid {
+        return Err(KernelError::new(
+            ErrorCode::SchemaInvalid,
+            "weave-record digest must be sha256:<64 lowercase hex>",
+        ));
+    }
     Ok(())
 }
 

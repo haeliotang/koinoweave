@@ -36,6 +36,17 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Verdict: `unverifiable`; 2 unverifiable records (owner + device declarations),
   `E_KEY_UNTRUSTED` on both; owner also `N_SELF_ATTESTED_ROOT_KEY`.
 
+## Specification status (2026-11-11)
+
+The results above were checked against S1 at `bd32c74` (S1-FIX2). At S1-FIX3
+(`a721357`) the reference verifier reports `container-2 --previous container-1` as
+`invalid E_MANIFEST_CHAIN` with `N_PREVIOUS_SIG_UNVERIFIED`: that revision of §11.5
+requires the supplied previous manifest's signature key to be declared in `--keys`,
+and the device key that signs every Koinoweave manifest is trusted through the
+owner-cosigned device declaration, never through the keyset. This is tracked as a
+Hyphaweave specification defect to be resolved before S1 is merged; the exporter is
+not changed for it. Re-check this file once S1 is final.
+
 ## S1 / chain-head differences
 
 - S1 and Rust agree on all sample verdicts and codes. S1 `limitations` are `L_*`

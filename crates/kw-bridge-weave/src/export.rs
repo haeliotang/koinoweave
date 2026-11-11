@@ -11,7 +11,8 @@ use base64::Engine as _;
 use kw_kernel::Device;
 use kw_storage::rows::{
     WeaveExportState, list_capabilities, list_events, list_receipts, weave_export_history_count,
-    weave_export_history_last_digest, weave_export_state_get, weave_salt_get,
+    weave_export_history_last_digest, weave_export_state_get, weave_export_state_list,
+    weave_salt_get,
 };
 use rand_core::{OsRng, RngCore};
 use serde_json::{Value, json};
@@ -393,7 +394,13 @@ fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<
                 )
                 .map_err(|e| WeaveError::Kernel(e.to_string()))?;
         }
-        Some(_) => return Err(WeaveError::PendingMismatch(pending_path)),
+        Some(actual) => {
+            return Err(WeaveError::PendingMismatch {
+                path: pending_path,
+                expected: pending_digest,
+                actual,
+            });
+        }
         None => {
             if let Some(temp) = state.pending_temp_path.clone() {
                 let _ = fs::remove_file(&temp);
@@ -440,6 +447,26 @@ fn temp_path(final_path: &Path, _index: usize, _total: usize) -> PathBuf {
     final_path.with_file_name(format!(".{name}.partial"))
 }
 
+fn recover_all_pending(device: &mut Device, origin: &str) -> Result<(), WeaveError> {
+    let states = weave_export_state_list(device.storage().connection(), origin)
+        .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    for mut state in states {
+        if let Some(temp) = state.pending_temp_path.clone() {
+            let path = Path::new(&temp);
+            if path.exists() {
+                let _ = fs::remove_file(path);
+                let _ = fs::remove_dir_all(path);
+                state.pending_manifest_digest = None;
+                state.pending_manifest_canonical = None;
+                state.pending_path = None;
+                state.pending_temp_path = None;
+                put_state(device, &state)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn clean_stale_temps(out: &Path) {
     let Some(parent) = out.parent() else { return };
     let Ok(entries) = fs::read_dir(parent) else {
@@ -448,7 +475,7 @@ fn clean_stale_temps(out: &Path) {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with('.') && name.ends_with(".partial") {
+        if name.starts_with(".kw-weave-") && name.ends_with(".partial") {
             let path = entry.path();
             let _ = fs::remove_file(&path);
             let _ = fs::remove_dir_all(&path);
@@ -583,6 +610,17 @@ fn validate_state(device: &Device, state: &WeaveExportState) -> Result<(), Weave
     let last =
         weave_export_history_last_digest(conn, &state.origin_instance, &state.scope, state.epoch)
             .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let max_epoch: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(epoch), 0) FROM weave_export_chain_history
+             WHERE origin_instance = ?1 AND scope = ?2",
+            [&state.origin_instance, &state.scope],
+            |row| row.get(0),
+        )
+        .unwrap_or(0);
+    if max_epoch > state.epoch {
+        return Err(WeaveError::MissingExportState);
+    }
     if history_count != state.history_count
         || last.as_deref() != Some(state.last_manifest_digest.as_str())
     {
@@ -616,6 +654,42 @@ fn last_history_digest(device: &Device, origin: &str, scope: &str) -> Option<Str
 }
 
 /// Export the current Koinoweave state.
+fn largest_field(value: &Value, path: &str) -> (String, usize) {
+    match value {
+        Value::String(text) => (path.to_owned(), text.len()),
+        Value::Array(items) => {
+            let mut best = (path.to_owned(), 0usize);
+            for (index, item) in items.iter().enumerate() {
+                let candidate = largest_field(item, &format!("{path}[{index}]"));
+                if candidate.1 > best.1 {
+                    best = candidate;
+                }
+            }
+            best
+        }
+        Value::Object(map) => {
+            let mut best = (path.to_owned(), 0usize);
+            for (key, item) in map {
+                let candidate = largest_field(item, &format!("{path}.{key}"));
+                if candidate.1 > best.1 {
+                    best = candidate;
+                }
+            }
+            best
+        }
+        _ => (path.to_owned(), 0),
+    }
+}
+
+fn local_record_id(value: &Value) -> &str {
+    for key in ["event_id", "envelope_id", "receipt_id"] {
+        if let Some(id) = value["body"].get(key).and_then(Value::as_str) {
+            return id;
+        }
+    }
+    value["id"].as_str().unwrap_or("<unknown>")
+}
+
 pub fn export_container(
     device: &mut Device,
     out: &Path,
@@ -634,8 +708,9 @@ pub fn export_container(
     }
     let _lock = lock_export(device.data_dir())?;
     hook("HL");
-    clean_stale_temps(out);
     let (declaration, device_key_id) = read_device_declaration(device)?;
+    recover_all_pending(device, &device_key_id)?;
+    clean_stale_temps(out);
     let owner_declaration = read_owner_declaration(device.data_dir())?;
     verify_declaration_pair(&declaration, &owner_declaration, device)?;
     let instance = device_key_id.clone();
@@ -801,11 +876,14 @@ pub fn export_container(
     for value in &values {
         let bytes = crate::container::canonical_record_file(value)?;
         if bytes.len() > crate::container::MAX_RECORD_BYTES {
+            let (field, field_len) = largest_field(&value["body"], "body");
             return Err(WeaveError::Limit(format!(
-                "record {} (kind {}, id {}) is {} bytes, exceeds {}",
-                value["id"],
+                "record kind {} id {} (local id {}): field `{}` is {} bytes (record {} bytes), exceeds {}",
                 value["kind"],
                 value["id"],
+                local_record_id(value),
+                field,
+                field_len,
                 bytes.len(),
                 crate::container::MAX_RECORD_BYTES
             )));

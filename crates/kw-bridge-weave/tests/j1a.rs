@@ -563,6 +563,121 @@ fn pending_temp_before_rename_is_cleaned_and_chained() {
 }
 
 #[test]
+fn pending_ledger_then_receipts_same_path_then_ledger_recovers() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let ledger_first = root.path().join("ledger-first");
+    let first_summary =
+        kw_bridge_weave::export_container(&mut device, &ledger_first, &ExportOptions::default())
+            .unwrap();
+    let shared = root.path().join("shared");
+    let temp = root.path().join(".kw-weave-shared.1.partial");
+    fs::write(&temp, b"partial").unwrap();
+    device
+        .storage()
+        .connection()
+        .execute(
+            "UPDATE weave_export_chain SET pending_manifest_digest='sha256:dead',
+             pending_manifest_canonical='{}', pending_path=?1, pending_temp_path=?2
+             WHERE scope='ledger'",
+            rusqlite::params![shared.to_string_lossy(), temp.to_string_lossy()],
+        )
+        .unwrap();
+    // A receipts export to the same path must recover the ledger pending first.
+    let receipts = shared.clone();
+    kw_bridge_weave::export_container(
+        &mut device,
+        &receipts,
+        &ExportOptions {
+            scope: kw_bridge_weave::export::ExportScope::Receipts,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    // The ledger export after the receipts export must not be stuck.
+    let ledger_again = root.path().join("ledger-again");
+    let summary =
+        kw_bridge_weave::export_container(&mut device, &ledger_again, &ExportOptions::default())
+            .unwrap();
+    assert_eq!(
+        summary.previous_manifest_digest,
+        Some(first_summary.manifest_digest)
+    );
+    assert!(!temp.exists());
+    assert!(receipts.exists());
+    let _ = shared;
+}
+
+#[test]
+fn pending_mismatch_reports_path_digests_and_action() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let first = root.path().join("first");
+    kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
+    let target = root.path().join("other");
+    fs::create_dir(&target).unwrap();
+    fs::write(target.join("manifest.json"), b"{}\n").unwrap();
+    device
+        .storage()
+        .connection()
+        .execute(
+            "UPDATE weave_export_chain SET pending_manifest_digest='sha256:dead',
+             pending_manifest_canonical='{}', pending_path=?1, pending_temp_path=NULL
+             WHERE scope='ledger'",
+            rusqlite::params![target.to_string_lossy()],
+        )
+        .unwrap();
+    let error = kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("next"),
+        &ExportOptions::default(),
+    )
+    .unwrap_err();
+    let text = error.to_string();
+    assert!(matches!(error, kw_bridge_weave::WeaveError::PendingMismatch { .. }));
+    assert!(text.contains("sha256:dead"));
+    assert!(text.contains("Move that path aside"));
+    assert!(text.contains("--new-chain"));
+}
+
+#[test]
+fn missing_latest_epoch_state_is_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("first"),
+        &ExportOptions::default(),
+    )
+    .unwrap();
+    kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("second"),
+        &ExportOptions {
+            new_chain: true,
+            ..ExportOptions::default()
+        },
+    )
+    .unwrap();
+    device
+        .storage()
+        .connection()
+        .execute("DELETE FROM weave_export_chain WHERE scope='ledger' AND epoch=2", [])
+        .unwrap();
+    let error = kw_bridge_weave::export_container(
+        &mut device,
+        &root.path().join("third"),
+        &ExportOptions::default(),
+    )
+    .unwrap_err();
+    assert!(matches!(error, kw_bridge_weave::WeaveError::MissingExportState));
+    assert!(error.to_string().contains("--new-chain"));
+}
+
+#[test]
 fn inconsistent_state_is_refused() {
     let root = tempfile::tempdir().unwrap();
     let mut device = setup_device(&root.path().join("device"));

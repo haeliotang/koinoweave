@@ -55,13 +55,32 @@ fn weave_manifest_signing_uses_manifest_domain() {
 }
 
 #[test]
-fn no_generic_public_sql_transaction_hook() {
+fn public_device_api_has_no_sql_handle_or_transaction() {
     let source = include_str!("../src/device.rs");
-    assert!(
-        !source.contains("pub fn with_storage_tx"),
-        "generic public SQL write hook must not return"
-    );
-    // `storage().connection()` is a pre-existing main-branch risk; J1a only
-    // promises not to add another generic write hook.
+    for signature in source.split("pub fn ").skip(1) {
+        let head = signature.split('{').next().unwrap_or(signature);
+        let name = head
+            .split(['(', '<', ' '])
+            .next()
+            .unwrap_or("<unknown>")
+            .trim();
+        // `storage()` returns &Storage; its `connection()` is the documented
+        // pre-existing read/write risk and is intentionally whitelisted here.
+        if name == "storage" {
+            continue;
+        }
+        assert!(
+            !head.contains("Connection"),
+            "public method {name} exposes a SQL connection"
+        );
+        assert!(
+            !head.contains("Transaction"),
+            "public method {name} exposes a SQL transaction"
+        );
+        assert!(
+            !head.contains("FnOnce") && !head.contains("FnMut") && !head.contains("Fn("),
+            "public method {name} accepts a SQL closure"
+        );
+    }
     assert!(source.contains("pub fn storage("));
 }

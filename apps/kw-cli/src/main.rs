@@ -968,6 +968,8 @@ fn run() -> Result<()> {
                         scope,
                         new_chain: *new_chain,
                         max_records_per_container: max_records.unwrap_or(5000),
+                        #[cfg(feature = "test-hooks")]
+                        test_local_only: false,
                     },
                 )
                 .map_err(|e| anyhow::anyhow!("weave export: {e}"))?;

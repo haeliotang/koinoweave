@@ -311,6 +311,19 @@ fn read_zip_entry(path: &Path, wanted: &str) -> Result<Option<Vec<u8>>, WeaveErr
     Ok(None)
 }
 
+#[cfg(feature = "test-hooks")]
+fn hook(point: &str) {
+    if std::env::var("KWHOOK").ok().as_deref() == Some(point) {
+        use std::io::Write as _;
+        eprintln!("HOOK {point}");
+        let _ = std::io::stderr().flush();
+        std::thread::sleep(std::time::Duration::from_secs(30));
+    }
+}
+
+#[cfg(not(feature = "test-hooks"))]
+fn hook(_point: &str) {}
+
 fn lock_export(data_dir: &Path) -> Result<ExportLock, WeaveError> {
     let dir = data_dir.join("weave");
     fs::create_dir_all(&dir)?;
@@ -507,12 +520,15 @@ fn write_one(
     pending.pending_path = Some(final_path.to_string_lossy().into_owned());
     pending.pending_temp_path = Some(temp.to_string_lossy().into_owned());
     put_state(device, &pending)?;
+    hook("H0");
     write_prepared(&temp, &prepared, zip)?;
+    hook("HT");
     if final_path.exists() {
         return Err(WeaveError::OutputExists(final_path));
     }
     fs::rename(&temp, &final_path)?;
     fsync_dir(&final_path);
+    hook("HF");
     // Promote the pending state and append history in one transaction.
     state.last_manifest_digest = info.manifest_digest.clone();
     state.last_manifest_canonical = pending
@@ -543,6 +559,7 @@ fn write_one(
             &state_clone,
         )
         .map_err(|e| WeaveError::Kernel(e.to_string()))?;
+    hook("HC");
     Ok(info)
 }
 
@@ -616,6 +633,7 @@ pub fn export_container(
         ));
     }
     let _lock = lock_export(device.data_dir())?;
+    hook("HL");
     clean_stale_temps(out);
     let (declaration, device_key_id) = read_device_declaration(device)?;
     let owner_declaration = read_owner_declaration(device.data_dir())?;

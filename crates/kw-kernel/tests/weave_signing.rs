@@ -53,3 +53,15 @@ fn weave_manifest_signing_uses_manifest_domain() {
             .is_err()
     );
 }
+
+#[test]
+fn no_generic_public_sql_transaction_hook() {
+    let source = include_str!("../src/device.rs");
+    assert!(
+        !source.contains("pub fn with_storage_tx"),
+        "generic public SQL write hook must not return"
+    );
+    // `storage().connection()` is a pre-existing main-branch risk; J1a only
+    // promises not to add another generic write hook.
+    assert!(source.contains("pub fn storage("));
+}

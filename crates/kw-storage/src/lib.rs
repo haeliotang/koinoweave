@@ -28,7 +28,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Current schema version (`PRAGMA user_version`).
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Storage-layer failure with a stable `KW-4xxx` code.
 #[derive(Debug, thiserror::Error)]
@@ -140,6 +140,9 @@ impl Storage {
         if version < 3 {
             conn.execute_batch(SCHEMA_V3_SQL)?;
         }
+        if version < 4 {
+            conn.execute_batch(SCHEMA_V4_SQL)?;
+        }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
     }
@@ -238,6 +241,16 @@ INSERT OR IGNORE INTO weave_export_chain_history(
     origin_instance, scope, epoch, seq, manifest_digest, manifest_canonical, created_at_unix)
 SELECT origin_instance, 'ledger', 1, seq, manifest_digest, manifest_canonical, created_at_unix
 FROM weave_export_history;
+"#;
+
+const SCHEMA_V4_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS weave_record_opaque_ids (
+    origin_instance TEXT NOT NULL,
+    record_kind     TEXT NOT NULL,
+    record_id       TEXT NOT NULL,
+    opaque_id       TEXT NOT NULL,
+    PRIMARY KEY (origin_instance, record_kind, record_id)
+);
 "#;
 
 const SCHEMA_SQL: &str = r#"
@@ -564,6 +577,7 @@ mod weave_migration_tests {
             "weave_export_history",
             "weave_export_chain",
             "weave_export_chain_history",
+            "weave_record_opaque_ids",
         ] {
             let exists: i64 = storage
                 .connection()
@@ -575,12 +589,37 @@ mod weave_migration_tests {
                 .unwrap();
             assert_eq!(exists, 1, "{table} missing after fresh migration");
         }
-        // v2 path: drop only the new v3 tables and reopen.
+        // v3 path: drop only the v4 opaque table and reopen.
+        storage
+            .connection()
+            .execute_batch(
+                "DROP TABLE weave_record_opaque_ids;
+                 PRAGMA user_version = 3;",
+            )
+            .unwrap();
+        drop(storage);
+        let storage = Storage::open(&path).unwrap();
+        let version: i64 = storage
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        let exists: i64 = storage
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='weave_record_opaque_ids'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(exists, 1);
+        // v2 path: drop the v3 and v4 tables and reopen.
         storage
             .connection()
             .execute_batch(
                 "DROP TABLE weave_export_chain;
                  DROP TABLE weave_export_chain_history;
+                 DROP TABLE weave_record_opaque_ids;
                  PRAGMA user_version = 2;",
             )
             .unwrap();
@@ -609,6 +648,7 @@ mod weave_migration_tests {
                  DROP TABLE weave_export_history;
                  DROP TABLE weave_export_chain;
                  DROP TABLE weave_export_chain_history;
+                 DROP TABLE weave_record_opaque_ids;
                  PRAGMA user_version = 1;",
             )
             .unwrap();

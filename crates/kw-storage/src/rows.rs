@@ -1283,3 +1283,35 @@ pub fn weave_export_history_last_digest(
         )
         .optional()?)
 }
+
+pub fn weave_opaque_id_get(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+) -> Result<Option<String>, StorageError> {
+    Ok(conn
+        .query_row(
+            "SELECT opaque_id FROM weave_record_opaque_ids
+             WHERE origin_instance = ?1 AND record_kind = ?2 AND record_id = ?3",
+            params![origin_instance, record_kind, record_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn weave_opaque_id_put(
+    conn: &Connection,
+    origin_instance: &str,
+    record_kind: &str,
+    record_id: &str,
+    opaque_id: &str,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO weave_record_opaque_ids(origin_instance, record_kind, record_id, opaque_id)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(origin_instance, record_kind, record_id) DO NOTHING",
+        params![origin_instance, record_kind, record_id, opaque_id],
+    )?;
+    Ok(())
+}

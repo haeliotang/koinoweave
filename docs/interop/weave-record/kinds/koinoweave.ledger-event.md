@@ -17,6 +17,8 @@ event payload is a Koinoweave-internal serialization; it is not interpreted by H
 ## Envelope
 
 - `kind`: exactly `koinoweave.ledger-event`
+- `id`: a random 128-bit opaque hex id, persisted per event; it is not derived from
+  the event content and is the only event identity exposed by receipts-scope refs.
 - `stage`: `proposed` in this adapter. `recorded_at` = stored `created_at_unix`.
 - `actor`: exporting device key, type `device`.
 - `labels.sensitivity`: `personal`, with a persistent 16-byte base64url salt.
@@ -26,7 +28,7 @@ event payload is a Koinoweave-internal serialization; it is not interpreted by H
 | Member | Type | Rule |
 | --- | --- | --- |
 | `seq` | integer ≥ 1 | 1-based local chain position |
-| `event_id` | string | exact Koinoweave `sha256:` event id |
+| `event_id` | string | exact Koinoweave `sha256:` event id; ledger scope body only |
 | `prev_hash` | string | exact predecessor hash |
 | `event_hash` | string | exact stored event hash |
 | `ledger_kind` | string | exact Koinoweave event kind tag |

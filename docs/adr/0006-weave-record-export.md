@@ -102,12 +102,16 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
   capability (full-chain audit; ADR records that all capabilities are exposed).
   `--scope receipts` exports receipts and only referenced capabilities, no events
   (minimal disclosure).
-- Export state and history are in the additive SQLite tables `weave_export_state`
-  and `weave_export_history` (schema v2). The new manifest is stored as pending in the
-  state table before the temp container is renamed into place; a pending record is
-  promoted only when the final manifest file exists with the matching digest.
-  A per-device lock file prevents concurrent exports. If history exists but the
-  state row is missing, export refuses unless `--new-chain` is passed.
+- Export state and history are in the additive SQLite tables `weave_export_chain`
+  and `weave_export_chain_history` (schema v4), keyed by `(origin, scope, epoch)`.
+  Ledger and receipts exports have independent chains; `--new-chain` starts a new
+  epoch and preserves history. The new manifest is recorded as pending, including
+  the temp path, **before** the temp container is written. Recovery reads
+  `manifest.json` from a directory or zip: a matching digest is promoted; a surviving
+  temp file means rename never happened and is deleted with the pending row; a
+  mismatched target is an error. An advisory `flock` prevents concurrent exports and
+  is released by the kernel on process death. If history exists but its scoped state
+  row is missing, export refuses unless `--new-chain` is passed.
 - Container output is written to a temp path, fsynced, then renamed; `--out` may be
   a directory or a stored zip.
 - Records are split by both the configured count (default 5000) and the
@@ -118,7 +122,27 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
   entries stay below 65535 by splitting, so ZIP64 is not emitted. A v2 database
   cannot be opened by a v1 binary (expected downgrade refusal).
 - The container writer is a small stored-zip implementation; no new compression or
-  cryptography dependency is introduced.
+  cryptography dependency is introduced. Zip and directory contents are fsynced
+  before rename; the parent directory is fsynced after rename.
+- `koinoweave.ledger-event` envelope ids are random 128-bit opaque ids persisted in
+  `weave_record_opaque_ids`. The KW `event_id` remains only in the ledger body and
+  is not exposed by receipts-scope `derived_from` references.
+
+## Known risks
+
+- `Device::storage()` still exposes the SQLite connection for reads and lets an
+  in-process caller write SQL (including a crafted ledger event) through the existing
+  public API. J1a did not change this main-branch surface; it is recorded here for a
+  separate kernel-hardening task. The new J1a writes use typed `weave_*` methods,
+  not a generic transaction hook.
+- The sample fixtures are fixed but not yet reproducible from a deterministic seed
+  (K8 gap).
+
+## v2/v3 migration notes
+
+- Schema v4 adds the opaque-id table. Existing v1/v2/v3 databases migrate forward;
+  a v4 database cannot be opened by a v1/v2/v3 binary and will report the schema
+  version error by design.
 
 ## Consequences
 

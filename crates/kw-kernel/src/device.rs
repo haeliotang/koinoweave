@@ -155,13 +155,103 @@ impl Device {
         Ok(self.signing_key.sign(&message).to_bytes())
     }
 
-    /// Run a storage transaction exposed to additive export adapters. The
-    /// closure receives the SQLite connection; no signing key is exposed.
-    pub fn with_storage_tx<T>(
+    /// Read one persistent weave salt.
+    pub fn weave_salt(
+        &self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+    ) -> Result<Option<String>, KernelError> {
+        kw_storage::rows::weave_salt_get(self.storage.connection(), origin, kind, id)
+            .map_err(|e| KernelError::internal(e.to_string()))
+    }
+
+    /// Persist one weave salt (additive write; no arbitrary SQL).
+    pub fn weave_salt_put(
         &mut self,
-        f: impl FnOnce(&rusqlite::Connection) -> Result<T, KernelError>,
-    ) -> Result<T, KernelError> {
-        self.storage.transaction(f)
+        origin: &str,
+        kind: &str,
+        id: &str,
+        salt: &str,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_salt_put(conn, origin, kind, id, salt)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Read one persistent opaque record id.
+    pub fn weave_opaque_id(
+        &self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+    ) -> Result<Option<String>, KernelError> {
+        kw_storage::rows::weave_opaque_id_get(self.storage.connection(), origin, kind, id)
+            .map_err(|e| KernelError::internal(e.to_string()))
+    }
+
+    /// Persist one opaque record id.
+    pub fn weave_opaque_id_put(
+        &mut self,
+        origin: &str,
+        kind: &str,
+        id: &str,
+        opaque_id: &str,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_opaque_id_put(conn, origin, kind, id, opaque_id)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Persist the current scoped chain state.
+    pub fn weave_chain_put(
+        &mut self,
+        state: &kw_storage::rows::WeaveExportState,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_state_put(conn, state)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Allocate the next chain epoch for a scope; history is preserved.
+    pub fn weave_chain_new_epoch(&mut self, origin: &str, scope: &str) -> Result<i64, KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_new_epoch(conn, origin, scope)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
+    }
+
+    /// Append one chain-history row and optionally update state atomically.
+    #[allow(clippy::too_many_arguments)]
+    pub fn weave_chain_append(
+        &mut self,
+        origin: &str,
+        scope: &str,
+        epoch: i64,
+        seq: i64,
+        digest: &str,
+        canonical: &str,
+        created_at_unix: i64,
+        state: &kw_storage::rows::WeaveExportState,
+    ) -> Result<(), KernelError> {
+        self.storage.transaction(|conn| {
+            kw_storage::rows::weave_export_history_append(
+                conn,
+                origin,
+                scope,
+                epoch,
+                seq,
+                digest,
+                canonical,
+                created_at_unix,
+            )
+            .map_err(|e| KernelError::internal(e.to_string()))?;
+            kw_storage::rows::weave_export_state_put(conn, state)
+                .map_err(|e| KernelError::internal(e.to_string()))
+        })
     }
 
     /// Run a closure in one database transaction with the device signing key and

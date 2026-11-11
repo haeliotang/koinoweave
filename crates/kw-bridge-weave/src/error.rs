@@ -36,7 +36,9 @@ pub enum WeaveError {
     MissingExportState,
     #[error("export exceeds weave-record/1 limits: {0}")]
     Limit(String),
-    #[error("target {path} contains a manifest with digest {actual}, but this chain recorded pending digest {expected}; this path was not written by this export. Move that path aside and retry, or use --new-chain to abandon the old chain")]
+    #[error(
+        "target {path} contains a manifest with digest {actual}, but this chain recorded pending digest {expected}; this path was not written by this export. Move that path aside and retry, or use --new-chain to abandon the old chain"
+    )]
     PendingMismatch {
         path: String,
         expected: String,

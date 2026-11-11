@@ -534,9 +534,9 @@ fn pending_temp_before_rename_is_cleaned_and_chained() {
     let first = root.path().join("first");
     let first_summary =
         kw_bridge_weave::export_container(&mut device, &first, &ExportOptions::default()).unwrap();
-    let temp = root.path().join(".fake.partial");
+    let temp = root.path().join(".kw-weave-fake.partial");
     fs::write(&temp, b"partial").unwrap();
-    let stale = root.path().join(".stale.partial");
+    let stale = root.path().join(".kw-weave-stale.partial");
     fs::write(&stale, b"stale").unwrap();
     device
         .storage()
@@ -636,7 +636,10 @@ fn pending_mismatch_reports_path_digests_and_action() {
     )
     .unwrap_err();
     let text = error.to_string();
-    assert!(matches!(error, kw_bridge_weave::WeaveError::PendingMismatch { .. }));
+    assert!(matches!(
+        error,
+        kw_bridge_weave::WeaveError::PendingMismatch { .. }
+    ));
     assert!(text.contains("sha256:dead"));
     assert!(text.contains("Move that path aside"));
     assert!(text.contains("--new-chain"));
@@ -665,7 +668,10 @@ fn missing_latest_epoch_state_is_refused() {
     device
         .storage()
         .connection()
-        .execute("DELETE FROM weave_export_chain WHERE scope='ledger' AND epoch=2", [])
+        .execute(
+            "DELETE FROM weave_export_chain WHERE scope='ledger' AND epoch=2",
+            [],
+        )
         .unwrap();
     let error = kw_bridge_weave::export_container(
         &mut device,
@@ -673,7 +679,10 @@ fn missing_latest_epoch_state_is_refused() {
         &ExportOptions::default(),
     )
     .unwrap_err();
-    assert!(matches!(error, kw_bridge_weave::WeaveError::MissingExportState));
+    assert!(matches!(
+        error,
+        kw_bridge_weave::WeaveError::MissingExportState
+    ));
     assert!(error.to_string().contains("--new-chain"));
 }
 

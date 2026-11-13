@@ -13,6 +13,13 @@ constraint and checks `Inv_NoUnauthorizedTransfer`,
 `WF_vars(ExitAction)` fairness. Result: 10,192 states generated, 427 distinct, no
 error; temporal properties checked for the complete bounded state space.
 
+`collective.tla` adds a small TLA+ transition model (Propose, Approve, Activate,
+stutter) with invariants `Inv_ActiveThreshold`, `Inv_AuthorityMatchesActive` and
+`Inv_NoAuthorityBeforeProposal`; TLC checked 31 states / 13 distinct with no error.
+A temporary mutation removing the threshold precondition produces a violation.
+Logs: `../evidence/tlc-collective.log` and
+`../evidence/tlc-collective-counterexample.log`.
+
 `collective.als` adds a static collective/threshold model checked with Alloy 6.2.0:
 `NoActiveWithoutThreshold`, `NoApprovalOutsideHolders` and
 `NoAuthorityForOtherBeneficiary` are UNSAT within bounds; a temporary mutation removing

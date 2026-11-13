@@ -64,7 +64,13 @@ support, not a real voting implementation.
 `models/collective.als` checks the relational structure with Alloy 6.2.0: no active
 grant below threshold, no approval outside holders, and no authority for a different
 beneficiary. A temporary mutation removing the threshold fact produces a SAT
-counterexample. This is a bounded static check, not a transition proof.
+counterexample.
+
+`models/collective.tla` checks the transition model with TLC: 31 states generated,
+13 distinct, no error for `Inv_ActiveThreshold`, `Inv_AuthorityMatchesActive` and
+`Inv_NoAuthorityBeforeProposal`. A temporary mutation removing the threshold
+precondition produces an invariant violation. Both checks are bounded; neither is a
+history proof or a real-world voting proof.
 
 ## Invariant
 

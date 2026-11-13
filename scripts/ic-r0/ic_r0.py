@@ -2137,6 +2137,7 @@ def evidence(seed: int) -> dict[str, Any]:
         "scenarios": scenario_results,
         "formal_models": {
             "tla_workshop": "models/workshop.tla",
+            "tla_collective": "models/collective.tla",
             "alloy_workshop": "models/workshop.als",
             "alloy_collective": "models/collective.als",
             "bounded_checks": True,

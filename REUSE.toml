@@ -140,3 +140,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/exported-workshop.ir.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 TLA+ collective model and logs (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/models/collective.tla", "docs/research/ic-r0/models/collective.cfg", "docs/research/ic-r0/evidence/tlc-collective.log", "docs/research/ic-r0/evidence/tlc-collective-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

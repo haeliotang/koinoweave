@@ -1,0 +1,26 @@
+IC-R0 TLA+ collective threshold check
+=====================================
+
+Tool:
+  TLC2 Version 2026.11.06.222357, Java 17.
+
+Command:
+  java -cp tla2tools.jar tlc2.TLC \
+    -config docs/research/ic-r0/models/collective.cfg \
+    docs/research/ic-r0/models/collective.tla
+
+Model:
+  docs/research/ic-r0/models/collective.tla
+  Members = {alice, bob, carla}; Threshold = 2
+  actions: Propose, Approve(m), Activate, stutter
+  INVARIANTS Inv_ActiveThreshold, Inv_AuthorityMatchesActive,
+             Inv_NoAuthorityBeforeProposal
+
+Result (sanitized):
+  Finished computing initial states: 1 distinct state generated.
+  Model checking completed. No error has been found.
+  31 states generated, 13 distinct states found, 0 states left on queue.
+
+Interpretation:
+  Within this tiny bounded model, activation cannot create an authority below the
+  recorded threshold. This is not a real-world voting or signature proof.

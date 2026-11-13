@@ -572,6 +572,7 @@
     "alloy_workshop": "models/workshop.als",
     "bounded_checks": true,
     "not_a_real_world_proof": true,
+    "tla_collective": "models/collective.tla",
     "tla_workshop": "models/workshop.tla"
   },
   "format": "ic-r0-evidence/0",

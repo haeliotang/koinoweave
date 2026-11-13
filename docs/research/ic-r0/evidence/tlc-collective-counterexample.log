@@ -1,0 +1,23 @@
+IC-R0 TLA+ collective threshold counterexample
+==============================================
+
+Purpose:
+  Show that TLC can find a threshold violation in the collective model.
+
+Tool:
+  TLC2 Version 2026.11.06.222357, Java 17.
+
+Mutation:
+  In a temporary copy only, the `Cardinality(approvals) >= Threshold` precondition
+  was removed from Activate. The checked-in model is unchanged.
+
+Command (temporary directory):
+  java -cp tla2tools.jar tlc2.TLC -config collective.cfg collective.tla
+
+Result:
+  Error: Invariant Inv_ActiveThreshold is violated.
+  7 states generated, 6 distinct states found, 0 states left on queue.
+
+Interpretation:
+  The bounded checker detects activation below threshold. This is a model-checking
+  capability demonstration, not a claim about a deployed institution.

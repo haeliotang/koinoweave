@@ -955,9 +955,43 @@ def merge_institutions(
     merged = Institution(seed + 2)
     merged.members = {**copy.deepcopy(left.members), **copy.deepcopy(right.members)}
     merged.resources = {**copy.deepcopy(left.resources), **copy.deepcopy(right.resources)}
-    merged.authorities = {**copy.deepcopy(left.authorities), **copy.deepcopy(right.authorities)}
+
+    # Local ids such as commitment-1 collide across independent histories.
+    # Namespace them by source so the merge preserves both records without
+    # pretending the local ids were globally unique.
+    def namespaced(source: str, identifier: str) -> str:
+        return f"{source}:{identifier}"
+
+    authority_maps: dict[str, dict[str, str]] = {}
+    merged.authorities = {}
+    for source, institution in (("left", left), ("right", right)):
+        mapping = {}
+        for old_id, authority in institution.authorities.items():
+            new_id = namespaced(source, old_id)
+            mapping[old_id] = new_id
+            copied = copy.deepcopy(authority)
+            copied.id = new_id
+            merged.authorities[new_id] = copied
+        authority_maps[source] = mapping
     for authority in merged.authorities.values():
         authority.active = False
+    merged.commitments = []
+    for source, institution in (("left", left), ("right", right)):
+        for commitment in institution.commitments:
+            copied = copy.deepcopy(commitment)
+            copied.id = namespaced(source, copied.id)
+            if copied.authorization_id is not None:
+                copied.authorization_id = authority_maps[source].get(copied.authorization_id, copied.authorization_id)
+            merged.commitments.append(copied)
+    merged.disputes = []
+    for source, institution in (("left", left), ("right", right)):
+        for dispute in institution.disputes:
+            copied = copy.deepcopy(dispute)
+            copied.id = namespaced(source, copied.id)
+            merged.disputes.append(copied)
+    merged.retained_commitments = [
+        namespaced("left", item) for item in left.retained_commitments
+    ] + [namespaced("right", item) for item in right.retained_commitments]
     bootstrap = bootstrap_grants or []
     bootstrap_ids = []
     for item in bootstrap:
@@ -980,10 +1014,12 @@ def merge_institutions(
             revocable_by=item.get("revocable_by"),
         )
         bootstrap_ids.append(authority_id)
-    merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
-    merged.disputes = copy.deepcopy(left.disputes) + copy.deepcopy(right.disputes)
-    merged.retained_commitments = list(left.retained_commitments) + list(right.retained_commitments)
-    merged.collective_grants = {**copy.deepcopy(left.collective_grants), **copy.deepcopy(right.collective_grants)}
+    merged.collective_grants = {}
+    for source, institution in (("left", left), ("right", right)):
+        for old_id, grant in institution.collective_grants.items():
+            copied = copy.deepcopy(grant)
+            copied.id = namespaced(source, old_id)
+            merged.collective_grants[copied.id] = copied
     merged.lifecycle = "active"
     merged.emit(
         "genesis",
@@ -1317,6 +1353,13 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         )
         assert merged.authorities["merge-auth-bob-saw"].active
         assert merged.resources["loom"].owner_member == "judy"
+        merged_ids = (
+            list(merged.authorities)
+            + [item.id for item in merged.commitments]
+            + [item.id for item in merged.disputes]
+            + list(merged.collective_grants)
+        )
+        assert len(merged_ids) == len(set(merged_ids)), "merged local ids must be namespaced"
         institution = merged
         expect_reject("REJECTED_UNAUTHORIZED", "merged borrow without explicit grant", "bob", lambda: institution.borrow("bob", "press"))
         merged.borrow("bob", "saw")

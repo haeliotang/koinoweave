@@ -5325,122 +5325,100 @@
         {
           "actor": "system",
           "authorities": {
-            "auth-borrow-bob": {
+            "left:auth-borrow-bob": {
               "action": "borrow",
               "active": false,
               "expires_at": null,
               "holder": "bob",
-              "id": "auth-borrow-bob",
+              "id": "left:auth-borrow-bob",
               "remaining_uses": null,
               "resource": "drill",
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-borrow-carla": {
+            "left:auth-borrow-carla": {
               "action": "borrow",
               "active": false,
               "expires_at": null,
               "holder": "carla",
-              "id": "auth-borrow-carla",
+              "id": "left:auth-borrow-carla",
               "remaining_uses": null,
               "resource": "saw",
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-borrow-carla-drill": {
+            "left:auth-borrow-carla-drill": {
               "action": "borrow",
               "active": false,
               "expires_at": null,
               "holder": "carla",
-              "id": "auth-borrow-carla-drill",
+              "id": "left:auth-borrow-carla-drill",
               "remaining_uses": null,
               "resource": "drill",
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-borrow-dan": {
+            "left:auth-borrow-dan": {
               "action": "borrow",
               "active": false,
               "expires_at": null,
               "holder": "dan",
-              "id": "auth-borrow-dan",
+              "id": "left:auth-borrow-dan",
               "remaining_uses": null,
               "resource": "ladder",
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-founder-dissolve": {
+            "left:auth-founder-dissolve": {
               "action": "dissolve",
               "active": false,
               "expires_at": null,
               "holder": "alice",
-              "id": "auth-founder-dissolve",
+              "id": "left:auth-founder-dissolve",
               "remaining_uses": null,
               "resource": null,
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-founder-fission": {
+            "left:auth-founder-fission": {
               "action": "fission",
               "active": false,
               "expires_at": null,
               "holder": "alice",
-              "id": "auth-founder-fission",
+              "id": "left:auth-founder-fission",
               "remaining_uses": null,
               "resource": null,
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-founder-grant": {
+            "left:auth-founder-grant": {
               "action": "grant",
               "active": false,
               "expires_at": null,
               "holder": "alice",
-              "id": "auth-founder-grant",
+              "id": "left:auth-founder-grant",
               "remaining_uses": null,
               "resource": null,
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-founder-merge": {
-              "action": "grant",
-              "active": false,
-              "expires_at": null,
-              "holder": "frank",
-              "id": "auth-founder-merge",
-              "remaining_uses": null,
-              "resource": null,
-              "revocable_by": null,
-              "source": "consent"
-            },
-            "auth-founder-resolve": {
+            "left:auth-founder-resolve": {
               "action": "resolve",
               "active": false,
               "expires_at": null,
               "holder": "alice",
-              "id": "auth-founder-resolve",
+              "id": "left:auth-founder-resolve",
               "remaining_uses": null,
               "resource": null,
               "revocable_by": null,
               "source": "consent"
             },
-            "auth-frank-kiln": {
-              "action": "borrow",
-              "active": false,
-              "expires_at": null,
-              "holder": "frank",
-              "id": "auth-frank-kiln",
-              "remaining_uses": null,
-              "resource": "kiln",
-              "revocable_by": null,
-              "source": "consent"
-            },
-            "auth-revoke-alice": {
+            "left:auth-revoke-alice": {
               "action": "revoke",
               "active": false,
               "expires_at": null,
               "holder": "alice",
-              "id": "auth-revoke-alice",
+              "id": "left:auth-revoke-alice",
               "remaining_uses": null,
               "resource": null,
               "revocable_by": null,
@@ -5456,22 +5434,44 @@
               "resource": "saw",
               "revocable_by": null,
               "source": "merge-compact"
+            },
+            "right:auth-founder-merge": {
+              "action": "grant",
+              "active": false,
+              "expires_at": null,
+              "holder": "frank",
+              "id": "right:auth-founder-merge",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "right:auth-frank-kiln": {
+              "action": "borrow",
+              "active": false,
+              "expires_at": null,
+              "holder": "frank",
+              "id": "right:auth-frank-kiln",
+              "remaining_uses": null,
+              "resource": "kiln",
+              "revocable_by": null,
+              "source": "consent"
             }
           },
           "collective_grants": {},
           "commitments": [
             {
-              "authorization_id": "auth-borrow-bob",
+              "authorization_id": "left:auth-borrow-bob",
               "authorization_valid_at_creation": true,
-              "id": "commitment-1",
+              "id": "left:commitment-1",
               "member": "bob",
               "resource": "drill",
               "status": "open"
             },
             {
-              "authorization_id": "auth-frank-kiln",
+              "authorization_id": "right:auth-frank-kiln",
               "authorization_valid_at_creation": true,
-              "id": "commitment-1",
+              "id": "right:commitment-1",
               "member": "frank",
               "resource": "kiln",
               "status": "open"
@@ -5481,14 +5481,14 @@
           "disputes": [
             {
               "complainant": "carla",
-              "id": "dispute-1",
+              "id": "left:dispute-1",
               "resolution": null,
               "status": "open",
               "subject": "drill schedule"
             },
             {
               "complainant": "judy",
-              "id": "dispute-1",
+              "id": "right:dispute-1",
               "resolution": null,
               "status": "open",
               "subject": "kiln schedule"
@@ -5710,122 +5710,100 @@
       ],
       "state": {
         "authorities": {
-          "auth-borrow-bob": {
+          "left:auth-borrow-bob": {
             "action": "borrow",
             "active": false,
             "expires_at": null,
             "holder": "bob",
-            "id": "auth-borrow-bob",
+            "id": "left:auth-borrow-bob",
             "remaining_uses": null,
             "resource": "drill",
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-borrow-carla": {
+          "left:auth-borrow-carla": {
             "action": "borrow",
             "active": false,
             "expires_at": null,
             "holder": "carla",
-            "id": "auth-borrow-carla",
+            "id": "left:auth-borrow-carla",
             "remaining_uses": null,
             "resource": "saw",
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-borrow-carla-drill": {
+          "left:auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
             "expires_at": null,
             "holder": "carla",
-            "id": "auth-borrow-carla-drill",
+            "id": "left:auth-borrow-carla-drill",
             "remaining_uses": null,
             "resource": "drill",
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-borrow-dan": {
+          "left:auth-borrow-dan": {
             "action": "borrow",
             "active": false,
             "expires_at": null,
             "holder": "dan",
-            "id": "auth-borrow-dan",
+            "id": "left:auth-borrow-dan",
             "remaining_uses": null,
             "resource": "ladder",
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-founder-dissolve": {
+          "left:auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
             "expires_at": null,
             "holder": "alice",
-            "id": "auth-founder-dissolve",
+            "id": "left:auth-founder-dissolve",
             "remaining_uses": null,
             "resource": null,
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-founder-fission": {
+          "left:auth-founder-fission": {
             "action": "fission",
             "active": false,
             "expires_at": null,
             "holder": "alice",
-            "id": "auth-founder-fission",
+            "id": "left:auth-founder-fission",
             "remaining_uses": null,
             "resource": null,
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-founder-grant": {
+          "left:auth-founder-grant": {
             "action": "grant",
             "active": false,
             "expires_at": null,
             "holder": "alice",
-            "id": "auth-founder-grant",
+            "id": "left:auth-founder-grant",
             "remaining_uses": null,
             "resource": null,
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-founder-merge": {
-            "action": "grant",
-            "active": false,
-            "expires_at": null,
-            "holder": "frank",
-            "id": "auth-founder-merge",
-            "remaining_uses": null,
-            "resource": null,
-            "revocable_by": null,
-            "source": "consent"
-          },
-          "auth-founder-resolve": {
+          "left:auth-founder-resolve": {
             "action": "resolve",
             "active": false,
             "expires_at": null,
             "holder": "alice",
-            "id": "auth-founder-resolve",
+            "id": "left:auth-founder-resolve",
             "remaining_uses": null,
             "resource": null,
             "revocable_by": null,
             "source": "consent"
           },
-          "auth-frank-kiln": {
-            "action": "borrow",
-            "active": false,
-            "expires_at": null,
-            "holder": "frank",
-            "id": "auth-frank-kiln",
-            "remaining_uses": null,
-            "resource": "kiln",
-            "revocable_by": null,
-            "source": "consent"
-          },
-          "auth-revoke-alice": {
+          "left:auth-revoke-alice": {
             "action": "revoke",
             "active": false,
             "expires_at": null,
             "holder": "alice",
-            "id": "auth-revoke-alice",
+            "id": "left:auth-revoke-alice",
             "remaining_uses": null,
             "resource": null,
             "revocable_by": null,
@@ -5841,21 +5819,43 @@
             "resource": "saw",
             "revocable_by": null,
             "source": "merge-compact"
+          },
+          "right:auth-founder-merge": {
+            "action": "grant",
+            "active": false,
+            "expires_at": null,
+            "holder": "frank",
+            "id": "right:auth-founder-merge",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "right:auth-frank-kiln": {
+            "action": "borrow",
+            "active": false,
+            "expires_at": null,
+            "holder": "frank",
+            "id": "right:auth-frank-kiln",
+            "remaining_uses": null,
+            "resource": "kiln",
+            "revocable_by": null,
+            "source": "consent"
           }
         },
         "commitments": [
           {
-            "authorization_id": "auth-borrow-bob",
+            "authorization_id": "left:auth-borrow-bob",
             "authorization_valid_at_creation": true,
-            "id": "commitment-1",
+            "id": "left:commitment-1",
             "member": "bob",
             "resource": "drill",
             "status": "open"
           },
           {
-            "authorization_id": "auth-frank-kiln",
+            "authorization_id": "right:auth-frank-kiln",
             "authorization_valid_at_creation": true,
-            "id": "commitment-1",
+            "id": "right:commitment-1",
             "member": "frank",
             "resource": "kiln",
             "status": "open"
@@ -5873,14 +5873,14 @@
         "disputes": [
           {
             "complainant": "carla",
-            "id": "dispute-1",
+            "id": "left:dispute-1",
             "resolution": null,
             "status": "open",
             "subject": "drill schedule"
           },
           {
             "complainant": "judy",
-            "id": "dispute-1",
+            "id": "right:dispute-1",
             "resolution": null,
             "status": "open",
             "subject": "kiln schedule"
@@ -6006,9 +6006,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:9798e8279d8537a950514dbd1e5e3ac06b9666d9a8b8e37828a7fa8bd663cb0f",
+      "state_hash": "sha256:b7a31d666be09d42197a56efad1160a6e44c4f42dcee284a233abe9f88bab4df",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:8e38bbf44205b63c86b92aaf513380018cfa3349930b2c43d3917b72dc004d5f"
+      "trace_hash": "sha256:00d899ed707538eede391076fddc7c141e56ea441c8ebcf29c13b8bf386b27f7"
     },
     {
       "events": [

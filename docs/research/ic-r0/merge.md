@@ -21,6 +21,12 @@ model-level exercise, not a legal merger, identity federation or authority trans
 
 ## Result
 
+Local identifiers are not globally unique. Merge namespaces them by source
+(`left:commitment-1`, `right:commitment-1`) and remaps commitment authorization
+references accordingly. The scenario asserts that authority, commitment, dispute and
+collective-grant ids remain unique after the merge. This avoids silently overwriting
+one side's history.
+
 The merged institution:
 
 - contains the union of members and resources;
@@ -46,6 +52,8 @@ inactive for a second `saw` borrow.
 - No transfer of legal property, debts or governance legitimacy.
 - Replay is from a merged genesis event, not a cryptographic proof of both source
   histories.
+- Namespacing preserves local identifiers but does **not** decide whether two
+  differently named records describe the same real-world obligation or person.
 - The merged authority question is deliberately conservative: no automatic
   inheritance. Bootstrap grants are a research stand-in for an explicit compact;
   they are not signatures and they are not rooted in a verified member vote.

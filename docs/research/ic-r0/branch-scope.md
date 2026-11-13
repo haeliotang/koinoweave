@@ -21,11 +21,12 @@ rather than claiming a clean audit.
 Result on the research branch:
 
 ```text
-IC-R0 branch scope OK: 253 changed files inside research paths
+IC-R0 branch scope OK: all changed files inside research paths
 ```
 
 The artifact stores the verdict and the allowed prefixes, not a changed-file count:
 committing this artifact would itself change that count and make the check
-non-reproducible.
+non-reproducible. The exact count is printed by the check but deliberately not
+recorded in the artifact or this document.
 
 Artifact: [evidence/branch-scope.json](evidence/branch-scope.json).

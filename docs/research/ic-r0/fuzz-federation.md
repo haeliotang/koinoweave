@@ -12,7 +12,7 @@ SPDX-License-Identifier: CC-BY-4.0
 1. join a parent federation with four delegated authorities, including a grant authority with no local counterpart;
 2. fail the parent federation;
 4. require delegated authority inactive, no active `federation:` authority, and the
-   delegated grant unusable and the local conflict retained;
+   delegated grant unusable, and the local conflict and active local collective retained;
 4. export/import and require failed status/delegated set preserved;
 5. require semantic audit clean and compiler still plan-only.
 

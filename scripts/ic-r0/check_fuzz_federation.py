@@ -21,6 +21,9 @@ def main() -> int:
     runs = []
     for seed in seeds:
         institution = ic_r0.base_workshop(seed)
+        institution.propose_collective("alice", "cg-fed", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
+        institution.approve_collective("alice", "cg-fed")
+        institution.approve_collective("bob", "cg-fed")
         delegated = [
             {"id": f"fed-borrow-{seed}", "holder": "bob", "action": "borrow", "resource": "drill"},
             {"id": f"fed-return-{seed}", "holder": "bob", "action": "return", "resource": "drill"},
@@ -41,6 +44,8 @@ def main() -> int:
         assert institution.authorities["auth-borrow-bob"].active is True
         assert institution.authority_for("bob", "grant") is None
         assert institution.conflicts == [offline_conflict]
+        assert institution.collective_grants["cg-fed"].status == "active"
+        assert institution.authorities["cg-fed"].active is True
         assert not [
             authority for authority in institution.authorities.values()
             if authority.source.startswith("federation:") and authority.active
@@ -54,6 +59,8 @@ def main() -> int:
         assert restored.federation["delegated_authorities"] == [item["id"] for item in delegated]
         assert all(restored.authorities[item["id"]].active is False for item in delegated)
         assert restored.conflicts == [offline_conflict]
+        assert restored.collective_grants["cg-fed"].status == "active"
+        assert restored.authorities["cg-fed"].active is True
         assert restored.state_hash() == institution.state_hash()
         plan = ic_r0.compile_institution(document)
         assert plan["status"] in {"SIMULATION_PLAN_ONLY", "REQUIRES_HUMAN_DECISION"}

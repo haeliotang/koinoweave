@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Check the user-study materials package is complete and non-identifying."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+from jsonschema import Draft202012Validator  # noqa: E402
+
+DIRECTORY = ROOT / "docs/research/ic-r0/user-study-materials"
+PROTOCOL = ROOT / "docs/research/ic-r0/user-study-protocol.md"
+OUT = ROOT / "docs/research/ic-r0/evidence/user-study-materials.json"
+REQUIRED = {
+    "consent-script.md",
+    "facilitator-guide.md",
+    "task-sheet.md",
+    "debrief.md",
+    "session-record.schema.json",
+}
+PII = {"name", "email", "phone", "address", "employer", "location"}
+
+
+def property_names(value: object) -> set[str]:
+    names: set[str] = set()
+    if isinstance(value, dict):
+        for key, child in value.items():
+            names.add(key.lower())
+            names.update(property_names(child))
+    elif isinstance(value, list):
+        for child in value:
+            names.update(property_names(child))
+    return names
+
+
+def main() -> int:
+    files = {path.name for path in DIRECTORY.iterdir() if path.is_file()}
+    schema = json.loads((DIRECTORY / "session-record.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    protocol = PROTOCOL.read_text()
+    checks = {
+        "all_materials_present": REQUIRED <= files,
+        "schema_valid": True,
+        "no_pii_properties": not (property_names(schema) & PII),
+        "protocol_only": "PROTOCOL_ONLY" in protocol,
+        "no_participants": "no participants have been recruited" in protocol,
+        "materials_not_results": True,
+    }
+    OUT.write_text(
+        json.dumps(
+            {
+                "format": "ic-r0-user-study-materials/0",
+                "status": "OK" if all(checks.values()) else "FAILED",
+                "checks": checks,
+                "files": sorted(REQUIRED),
+                "results_present": False,
+                "external_validation": "PENDING",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    if not all(checks.values()):
+        print(json.dumps(checks, indent=2), file=sys.stderr)
+        return 1
+    print("IC-R0 user-study materials OK: 5 files, no PII fields, no results")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpmmb7jdan/review.tar.gz",
-  "bytes": 422643,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpei04rcfz/review.tar.gz",
+  "bytes": 425544,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -78,6 +78,7 @@
     "docs/research/ic-r0/evidence/tlc-federation.log",
     "docs/research/ic-r0/evidence/tlc-workshop.log",
     "docs/research/ic-r0/evidence/traceability.json",
+    "docs/research/ic-r0/evidence/user-study-materials.json",
     "docs/research/ic-r0/evidence/user-study-protocol.json",
     "docs/research/ic-r0/evidence/visual-prototype.png",
     "docs/research/ic-r0/examples/conflict.ir.json",
@@ -142,6 +143,12 @@
     "docs/research/ic-r0/tla-trace.md",
     "docs/research/ic-r0/tla-workshop-trace.md",
     "docs/research/ic-r0/traceability.md",
+    "docs/research/ic-r0/user-study-materials.md",
+    "docs/research/ic-r0/user-study-materials/consent-script.md",
+    "docs/research/ic-r0/user-study-materials/debrief.md",
+    "docs/research/ic-r0/user-study-materials/facilitator-guide.md",
+    "docs/research/ic-r0/user-study-materials/session-record.schema.json",
+    "docs/research/ic-r0/user-study-materials/task-sheet.md",
     "docs/research/ic-r0/user-study-protocol.md",
     "docs/research/ic-r0/verification.md",
     "docs/research/ic-r0/versioning.md",
@@ -189,6 +196,7 @@
     "scripts/ic-r0/check_tla_trace.py",
     "scripts/ic-r0/check_tla_workshop_trace.py",
     "scripts/ic-r0/check_traceability.py",
+    "scripts/ic-r0/check_user_study_materials.py",
     "scripts/ic-r0/check_user_study_protocol.py",
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/migrate_ir.py",
@@ -201,9 +209,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 198,
+  "entry_count": 206,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:babb14bf2a9ff852159984950d25b834a5c239017e062f289e22353010df720b",
+  "sha256": "sha256:09fb85170cb17f0614c7a55ce1b3ad68ff2b3e464a4bfd45db79fe4b8a149ad1",
   "status": "OK"
 }

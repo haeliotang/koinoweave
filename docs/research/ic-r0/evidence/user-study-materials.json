@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "all_materials_present": true,
+    "materials_not_results": true,
+    "no_participants": true,
+    "no_pii_properties": true,
+    "protocol_only": true,
+    "schema_valid": true
+  },
+  "external_validation": "PENDING",
+  "files": [
+    "consent-script.md",
+    "debrief.md",
+    "facilitator-guide.md",
+    "session-record.schema.json",
+    "task-sheet.md"
+  ],
+  "format": "ic-r0-user-study-materials/0",
+  "results_present": false,
+  "status": "OK"
+}

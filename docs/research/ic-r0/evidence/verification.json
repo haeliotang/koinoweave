@@ -268,35 +268,35 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 197 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 205 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 197 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 205 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 198 entries, sha256=sha256:babb14bf2a9ff...",
+      "last_line": "IC-R0 review bundle OK: 206 entries, sha256=sha256:09fb85170cb17...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 198 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 206 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 113 local links resolve",
+      "last_line": "IC-R0 docs links OK: 115 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0
@@ -331,7 +331,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ci_consistency.py",
-      "last_line": "IC-R0 CI consistency OK: docs and workflow match 50 checks",
+      "last_line": "IC-R0 CI consistency OK: docs and workflow match 51 checks",
       "name": "ci-consistency",
       "ok": true,
       "returncode": 0
@@ -340,6 +340,13 @@
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_doc_claims.py",
       "last_line": "IC-R0 doc claims OK: numeric claims match evidence",
       "name": "doc-claims",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_user_study_materials.py",
+      "last_line": "IC-R0 user-study materials OK: 5 files, no PII fields, no results",
+      "name": "user-study-materials",
       "ok": true,
       "returncode": 0
     },

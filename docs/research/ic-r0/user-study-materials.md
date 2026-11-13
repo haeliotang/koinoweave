@@ -1,0 +1,33 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 user-study materials
+
+**Status:** `PROTOCOL_ONLY`; no participants or results.
+
+The protocol now has an executable material set under
+[user-study-materials/](user-study-materials/):
+
+- consent script;
+- facilitator guide;
+- task sheet;
+- debrief;
+- anonymous session-record JSON Schema.
+
+`check_user_study_materials.py` requires all five files, validates the schema, rejects
+PII property names, and confirms the protocol still says no participants were recruited.
+
+Result:
+
+```text
+IC-R0 user-study materials OK: 5 files, no PII fields, no results
+```
+
+Artifact: [evidence/user-study-materials.json](evidence/user-study-materials.json).
+
+## Boundary
+
+Materials make a study executable; they are not a study. Results remain
+`EXTERNAL_VALIDATION_PENDING`.

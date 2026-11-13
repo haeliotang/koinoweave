@@ -1,13 +1,13 @@
 {
   "checks": {
-    "check_count": 50,
+    "check_count": 51,
     "documented_count_matches": true,
     "readme_count_matches": true,
     "workflow_is_research_only": true,
     "workflow_runs_verify_all": true
   },
   "documented_counts": [
-    "50"
+    "51"
   ],
   "format": "ic-r0-ci-consistency/0",
   "status": "OK"

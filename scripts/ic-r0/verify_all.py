@@ -61,6 +61,7 @@ CHECKS = [
     ("fuzz-federation", [sys.executable, "scripts/ic-r0/check_fuzz_federation.py"]),
     ("ci-consistency", [sys.executable, "scripts/ic-r0/check_ci_consistency.py"]),
     ("doc-claims", [sys.executable, "scripts/ic-r0/check_doc_claims.py"]),
+    ("user-study-materials", [sys.executable, "scripts/ic-r0/check_user_study_materials.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

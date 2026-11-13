@@ -12,6 +12,9 @@ checks:
 
 - snapshot export/import preserves the state hash;
 - v1 IR export/import/re-export is canonical-equal;
+- dissolution/fission does not drop open obligations;
+- the exported IR passes the independent semantic audit and compiles to
+  `SIMULATION_PLAN_ONLY`;
 - a corrupted snapshot event is rejected with `BLOCKED_CORRUPT_IMPORT`.
 
 Current result:

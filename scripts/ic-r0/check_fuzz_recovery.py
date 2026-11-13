@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import check_ir_semantics  # noqa: E402
 import ic_r0  # noqa: E402
 
 OUT = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
@@ -36,6 +37,7 @@ def random_state(seed: int) -> ic_r0.Institution:
             options.append("resolve")
         if active:
             options.append("exit")
+        options.extend(["dissolve", "fission"])
         action = rng.choice(options)
         try:
             if action == "borrow":
@@ -51,6 +53,20 @@ def random_state(seed: int) -> ic_r0.Institution:
                 member = rng.choice(active)
                 if member != "alice":
                     institution.exit_member(member, member)
+            elif action == "dissolve":
+                before = {c.id for c in institution.commitments if c.status == "open"}
+                institution.dissolve("alice")
+                if not before <= {c.id for c in institution.commitments if c.status == "open"}:
+                    raise AssertionError(f"seed={seed} dissolve dropped obligations")
+                break
+            elif action == "fission":
+                commons = [r.id for r in institution.resources.values() if r.ownership == "commons" and r.status == "available"]
+                if commons:
+                    before = {c.id for c in institution.commitments if c.status == "open"}
+                    institution.fission("alice", {resource: f"successor-{index + 1}" for index, resource in enumerate(commons)})
+                    if not before <= {c.id for c in institution.commitments if c.status == "open"}:
+                        raise AssertionError(f"seed={seed} fission dropped obligations")
+                    break
             elif action == "grant":
                 institution.grant(
                     "alice", f"recovery-auth-{seed}-{step}", rng.choice(active or ["bob"]), "borrow", "saw"
@@ -78,6 +94,12 @@ def run_seed(seed: int) -> dict:
     if imported.state_hash() != institution.state_hash():
         raise AssertionError(f"seed={seed} snapshot import mismatch")
     document = ic_r0.export_ir(institution)
+    semantic_errors = check_ir_semantics.check(document)
+    if semantic_errors:
+        raise AssertionError(f"seed={seed} IR semantic errors: {semantic_errors}")
+    plan = ic_r0.compile_institution(document)
+    if plan["status"] != "SIMULATION_PLAN_ONLY":
+        raise AssertionError(f"seed={seed} recovery state not compilable: {plan['status']}")
     back = ic_r0.import_ir(document, seed)
     if ic_r0.canonical(ic_r0.export_ir(back)) != ic_r0.canonical(document):
         raise AssertionError(f"seed={seed} IR roundtrip mismatch")
@@ -96,6 +118,8 @@ def run_seed(seed: int) -> dict:
         "snapshot_import": True,
         "ir_roundtrip": True,
         "corrupt_import_rejected": True,
+        "semantic_audit_ok": True,
+        "compiler_plan_only": True,
     }
 
 

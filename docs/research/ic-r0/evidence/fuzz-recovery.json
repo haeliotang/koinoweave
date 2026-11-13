@@ -3,74 +3,94 @@
   "not_real_world_validation": true,
   "runs": [
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 1,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:bb92aed40f036d74288fe571b6f39ae390768b1fef9a8c51223ed7242412a036"
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 2,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:87ac0ab8ba15c2522eace623cd8d421525b5841d318fd406130899e516843612"
+      "state_hash": "sha256:36645557920127c18424072fe4678913ecc6b901f37f574cfb60757156819e05"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 3,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:8d09afc39cc58329e05ff92c40fea3d01e498fc9c56dfaa612bf371c50354ea6"
+      "state_hash": "sha256:9ff5b1a8e39c76505201e049cf2474cd5be7fae7b28f4ccaa5f4498faeb68997"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 4,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:7fdd5c9d3621337e156ee62cba109021646066a79093c03fa00a71afaccbb997"
+      "state_hash": "sha256:f85c54b851a3dc1469c3c357f56c882923270a8628e8e75fdd362beccf7d275d"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 5,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:fc401d1c5f1a13525e2bf0a9cd161f4d89f5c959e2b632f475be9d4170d87943"
+      "state_hash": "sha256:19c1d7ab4d1487a2509dfb27d4c0a719015e325767b6c29fc6e70ef5d01f5a26"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 6,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:aadd993f88d5228b2642f064698b248ec512d415341f07578cd08252eed0b330"
+      "state_hash": "sha256:f85c54b851a3dc1469c3c357f56c882923270a8628e8e75fdd362beccf7d275d"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 7,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:3239406692436c91d397b9407ced5cbcf4ec790a8cb81182c2c5eaf8745258a9"
+      "state_hash": "sha256:ae4ae56f1028ccec9a7b27c08ea907d75e8c852db1c39bf2b305acc3f05fae48"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 8,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:dc693af9e67983e10fd59a126d0f8c74fbefcf0c8a945499fa222cc2af61c9e2"
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 9,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:492f7f2fb3c8c5a8053d085ad4b625f0bfc820e625c9853e5c0708c4765fecce"
+      "state_hash": "sha256:f85c54b851a3dc1469c3c357f56c882923270a8628e8e75fdd362beccf7d275d"
     },
     {
+      "compiler_plan_only": true,
       "corrupt_import_rejected": true,
       "ir_roundtrip": true,
       "seed": 10,
+      "semantic_audit_ok": true,
       "snapshot_import": true,
-      "state_hash": "sha256:0344547c0563d656c38132aa9efa1fef8e9130ee045bdb525fe7e94cde4edcd8"
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     }
   ],
   "scope": "SIMULATION_ONLY; random portability/recovery checks",

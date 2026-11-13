@@ -403,10 +403,10 @@
       "sha256": "sha256:d27933c6f4be2642575da907417fd678cc6c1bc7d1ad77a994d64105979f9cb7"
     },
     {
-      "bytes": 2160,
+      "bytes": 4848,
       "path": "docs/research/ic-r0/evidence/formal-evidence.json",
       "role": "formal model/log consistency",
-      "sha256": "sha256:59a9ef200704d053ba9b6bb4a8b90c2f9a6ef54f8dd0d10c3a79296039f970dd"
+      "sha256": "sha256:3a04d4e52889c67a548a70b2e1745c58fd0379308c321b7244e27c473ba12155"
     },
     {
       "bytes": 181,
@@ -643,10 +643,10 @@
       "sha256": "sha256:89ccea0968ca7b4a64da2d46112ab015085cbfa10e2e3e209ef87329e5f7fa44"
     },
     {
-      "bytes": 3144,
+      "bytes": 3424,
       "path": "scripts/ic-r0/check_formal_evidence.py",
       "role": "formal evidence audit",
-      "sha256": "sha256:1c65803dda68f3fe8e9e3d89c69cdd20f3a5a689ac7f9a405eeace68d8ffb13a"
+      "sha256": "sha256:c0e12736440164e48e61b72109f89d8a4c68c7cbf0a13db31f053c39773c7c33"
     },
     {
       "bytes": 7178,
@@ -823,10 +823,10 @@
       "sha256": "sha256:d3a2de3b418a0dd35a48929dcd0cd0b0fab67015c802112e4c807ee9414aeb0f"
     },
     {
-      "bytes": 3037,
+      "bytes": 3290,
       "path": "docs/research/ic-r0/models/README.md",
       "role": "research document",
-      "sha256": "sha256:73166bbec4e94d34e2fa78a006ae577788ec7e21db121b2830bd77e34875ab40"
+      "sha256": "sha256:a0420053f74773590bc6ae37cd1a0cadd4caec55e64e44e30767511defdac73b"
     },
     {
       "bytes": 1326,

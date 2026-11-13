@@ -4,6 +4,7 @@
 """Check that formal model files, logs and recorded metadata agree."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -47,7 +48,15 @@ def main() -> int:
         missing = [marker for marker in markers if marker not in text]
         if missing:
             errors.append(f"{log_name}: missing markers {missing}")
-        results.append({"log": log_name, "model": model_name, "markers_ok": not missing})
+        results.append(
+            {
+                "log": log_name,
+                "model": model_name,
+                "markers_ok": not missing,
+                "log_sha256": "sha256:" + hashlib.sha256(log.read_bytes()).hexdigest(),
+                "model_sha256": "sha256:" + hashlib.sha256(model.read_bytes()).hexdigest(),
+            }
+        )
     metadata = json.loads((EVIDENCE / "ic-r0-evidence.json").read_text())["formal_models"]
     for key in ["tla_workshop", "tla_collective", "tla_federation", "alloy_workshop", "alloy_collective", "alloy_conflict"]:
         if not metadata.get(key):

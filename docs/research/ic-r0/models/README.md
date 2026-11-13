@@ -55,3 +55,9 @@ one-commitment counterexample, recorded in
 
 Both the TLA+ and Alloy checks are bounded and cover their models only. They are not
 proofs of real-world fairness, legality or institutional correctness.
+
+## Recorded log/model hashes
+
+`../evidence/formal-evidence.json` records a SHA-256 for every model file and its
+corresponding TLC/Alloy log. `check_formal_evidence.py` verifies the expected markers
+and metadata pairing; it does not rerun TLC or Alloy.

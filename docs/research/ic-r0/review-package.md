@@ -68,6 +68,12 @@ checks, traceability, acceptance, domain conformance, UI tests and the review ma
 6. **Evidence limits.** Which claims are only `SIMULATED`, and what would count as
    external validation?
 
+## Exit criteria
+
+What would count as leaving `EXTERNAL_VALIDATION_PENDING` is defined in
+[external-validation-plan.md](external-validation-plan.md). A local green run or a
+self-clone does not satisfy it.
+
 ## Non-claims
 
 - Not a formal Koinoweave gate.

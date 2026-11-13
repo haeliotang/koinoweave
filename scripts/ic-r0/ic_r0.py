@@ -846,6 +846,32 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+VECTOR_FILE = ROOT / "docs/research/ic-r0/domain-pack-vectors.json"
+
+
+def run_domain_vectors(seed: int = 20261114) -> list[dict[str, Any]]:
+    document = json.loads(VECTOR_FILE.read_text())
+    results = []
+    for vector in document["vectors"]:
+        institution = base_workshop(seed)
+        adapter = DomainPackAdapter(institution)
+        for setup in vector.get("setup", []):
+            adapter.dispatch(setup)
+        result = adapter.dispatch(vector["command"])
+        actual = {
+            "status": result.get("status"),
+            "code": result.get("code"),
+            "packs": result.get("packs"),
+        }
+        expected = {
+            "status": vector["expected"]["status"],
+            "code": vector["expected"].get("code"),
+            "packs": vector["expected"].get("packs"),
+        }
+        results.append({"id": vector["id"], "actual": actual, "expected": expected})
+    return results
+
+
 def domain_contract_checks(seed: int) -> dict[str, Any]:
     """C1-style conformance vectors for the simulation adapter."""
     institution = base_workshop(seed)
@@ -993,6 +1019,8 @@ def self_test() -> None:
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
     assert any(pack["name"] == "DP-COMMONS" for pack in first["domain_packs"]["registry"])
+    vectors = run_domain_vectors(20261114)
+    assert all(vector["actual"] == vector["expected"] for vector in vectors), vectors
     assert any(pack["name"] == "DP-DIGNITY" for pack in first["domain_packs"]["registry"])
     contract = first["domain_packs"]["contract"]
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
@@ -1029,9 +1057,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--seed", type=int, default=20261114)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--interactive", action="store_true")
+    parser.add_argument("--vectors", action="store_true")
     args = parser.parse_args(argv)
-    if not args.self_test and not args.run and not args.interactive:
-        parser.error("choose --self-test, --run or --interactive")
+    if not args.self_test and not args.run and not args.interactive and not args.vectors:
+        parser.error("choose --self-test, --run, --interactive or --vectors")
+    if args.vectors:
+        print(json.dumps({"implementation": "python", "results": run_domain_vectors(args.seed)}, indent=2, sort_keys=True))
+        return 0
     if args.interactive:
         print("IC-R0 SIMULATION_ONLY — no production authorization is created")
         lines = sys.stdin.read().splitlines()

@@ -51,6 +51,25 @@ It exercises DP-DIGNITY for invitation/consent/exit/dispute and DP-COMMONS for
 authority/borrow/return/fission. The resulting lifecycle is `fissioned`; successors
 have no inherited authority.
 
+## Cross-language conformance
+
+The shared vector file [domain-pack-vectors.json](domain-pack-vectors.json) is executed
+against two local implementations:
+
+- Python reference adapter (`scripts/ic-r0/ic_r0.py`);
+- JavaScript visual-model implementation (`docs/research/ic-r0/prototype/model.js`).
+
+```bash
+python3 scripts/ic-r0/check_domain_conformance.py
+```
+
+Result at the checked revision: **8/8 vectors match**, recorded in
+[evidence/domain-pack-conformance.json](evidence/domain-pack-conformance.json).
+
+This is a second local implementation, not an external implementer. It reduces the
+risk that the contract is only expressible in Python; it does not constitute C1
+external interoperability validation.
+
 ## Boundary
 
 - No real capability, signature, identity or database is touched.

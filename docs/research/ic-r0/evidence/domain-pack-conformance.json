@@ -1,0 +1,276 @@
+{
+  "format": "ic-r0-domain-conformance/0",
+  "javascript": [
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "authorized-borrow"
+    },
+    {
+      "actual": {
+        "code": "REJECTED_UNAUTHORIZED",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      "expected": {
+        "code": "REJECTED_UNAUTHORIZED",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      "id": "unauthorized-borrow"
+    },
+    {
+      "actual": {
+        "code": "UNSUPPORTED_DOMAIN_PACK",
+        "packs": null,
+        "status": "REJECTED_DOMAIN_PACK"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_DOMAIN_PACK",
+        "packs": null,
+        "status": "REJECTED_DOMAIN_PACK"
+      },
+      "id": "unknown-operation"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "dispute"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "resolve-dispute"
+    },
+    {
+      "actual": {
+        "code": "REJECTED_HISTORY_REWRITE",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "REJECTED"
+      },
+      "expected": {
+        "code": "REJECTED_HISTORY_REWRITE",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "REJECTED"
+      },
+      "id": "history-rewrite-rejected"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "fission-no-inherited-authority"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "exit-with-open-obligation"
+    }
+  ],
+  "match": true,
+  "not_external_validation": true,
+  "note": "JavaScript is a second local implementation; this is not an external implementer validation.",
+  "python": [
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "authorized-borrow"
+    },
+    {
+      "actual": {
+        "code": "REJECTED_UNAUTHORIZED",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      "expected": {
+        "code": "REJECTED_UNAUTHORIZED",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      "id": "unauthorized-borrow"
+    },
+    {
+      "actual": {
+        "code": "UNSUPPORTED_DOMAIN_PACK",
+        "packs": null,
+        "status": "REJECTED_DOMAIN_PACK"
+      },
+      "expected": {
+        "code": "UNSUPPORTED_DOMAIN_PACK",
+        "packs": null,
+        "status": "REJECTED_DOMAIN_PACK"
+      },
+      "id": "unknown-operation"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "dispute"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "resolve-dispute"
+    },
+    {
+      "actual": {
+        "code": "REJECTED_HISTORY_REWRITE",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "REJECTED"
+      },
+      "expected": {
+        "code": "REJECTED_HISTORY_REWRITE",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "REJECTED"
+      },
+      "id": "history-rewrite-rejected"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "fission-no-inherited-authority"
+    },
+    {
+      "actual": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "expected": {
+        "code": null,
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      "id": "exit-with-open-obligation"
+    }
+  ],
+  "scope": "SIMULATION_ONLY",
+  "vector_count": 8
+}

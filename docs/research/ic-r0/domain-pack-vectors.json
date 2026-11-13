@@ -1,0 +1,54 @@
+{
+  "format": "ic-r0-domain-vectors/0",
+  "scope": "SIMULATION_ONLY",
+  "vectors": [
+    {
+      "id": "authorized-borrow",
+      "setup": [],
+      "command": {"op": "borrow", "actor": "bob", "resource": "drill"},
+      "expected": {"status": "SIMULATED", "packs": ["DP-COMMONS"]}
+    },
+    {
+      "id": "unauthorized-borrow",
+      "setup": [],
+      "command": {"op": "borrow", "actor": "bob", "resource": "saw"},
+      "expected": {"status": "REJECTED", "code": "REJECTED_UNAUTHORIZED", "packs": ["DP-COMMONS"]}
+    },
+    {
+      "id": "unknown-operation",
+      "setup": [],
+      "command": {"op": "not-a-domain-operation", "actor": "bob"},
+      "expected": {"status": "REJECTED_DOMAIN_PACK", "code": "UNSUPPORTED_DOMAIN_PACK"}
+    },
+    {
+      "id": "dispute",
+      "setup": [],
+      "command": {"op": "dispute", "actor": "carla", "subject": "drill"},
+      "expected": {"status": "SIMULATED", "packs": ["DP-DIGNITY"]}
+    },
+    {
+      "id": "resolve-dispute",
+      "setup": [{"op": "dispute", "actor": "carla", "subject": "drill"}],
+      "command": {"op": "resolve_dispute", "actor": "alice", "dispute": "dispute-1"},
+      "expected": {"status": "SIMULATED", "packs": ["DP-DIGNITY"]}
+    },
+    {
+      "id": "history-rewrite-rejected",
+      "setup": [{"op": "dispute", "actor": "carla", "subject": "drill"}],
+      "command": {"op": "rewrite_dispute", "actor": "alice", "dispute": "dispute-1"},
+      "expected": {"status": "REJECTED", "code": "REJECTED_HISTORY_REWRITE", "packs": ["DP-DIGNITY"]}
+    },
+    {
+      "id": "fission-no-inherited-authority",
+      "setup": [],
+      "command": {"op": "fission", "actor": "alice"},
+      "expected": {"status": "SIMULATED", "packs": ["DP-COMMONS"]}
+    },
+    {
+      "id": "exit-with-open-obligation",
+      "setup": [{"op": "borrow", "actor": "bob", "resource": "drill"}],
+      "command": {"op": "exit_member", "actor": "bob"},
+      "expected": {"status": "SIMULATED", "packs": ["DP-DIGNITY"]}
+    }
+  ]
+}

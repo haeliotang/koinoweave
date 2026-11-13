@@ -23,6 +23,7 @@ real-world validation. It contains:
 - `interactive-session.jsonl`, a deterministic terminal-prototype transcript;
 - 14 deterministic scenarios, including a 24-step seeded lab run;
 - `visual-prototype.png`, a headless-browser screenshot of the local visual prototype;
+- `domain-pack-conformance.json`, shared vectors executed against Python and JavaScript;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

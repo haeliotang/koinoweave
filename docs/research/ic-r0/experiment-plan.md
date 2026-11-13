@@ -75,8 +75,9 @@ member request / consent
 - The terminal prototype is documented in `interactive-prototype.md`; the visual
   browser prototype is documented in `visual-prototype.md`. Neither is a production UI.
 - No real Koinoweave capability, identity or database is used.
-- C1 conformance vectors and the full B2 loop are recorded in
-  `domain_packs.contract` in the evidence package.
+- C1 conformance vectors are shared between Python and JavaScript and recorded in
+  `domain-pack-conformance.json`; the full B2 loop is in `domain_packs.contract`.
+  Both are local implementations, not external interoperators.
 
 ## Seeded multi-step lab run
 

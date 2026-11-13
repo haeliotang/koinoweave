@@ -92,3 +92,15 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/visual-prototype.png"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 cross-language domain-pack conformance evidence (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/domain-pack-conformance.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 shared domain-pack vector document (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/domain-pack-vectors.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

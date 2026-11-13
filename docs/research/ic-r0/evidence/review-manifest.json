@@ -1279,10 +1279,10 @@
       "sha256": "sha256:3a6800c1bd6482841dda5906854274cee6409830783a84e4d0deecdd6d5c30a3"
     },
     {
-      "bytes": 2702,
+      "bytes": 2690,
       "path": "scripts/ic-r0/check_branch_scope.py",
       "role": "audit or test script",
-      "sha256": "sha256:0bdb2cffb27e0a6a6096e6981dd7abdcb30cade1985fb17daa8383eda5683831"
+      "sha256": "sha256:8ea96d173f07537fea784b7cecc0553ae7ad79fc26fe4411f3c9430415809bc2"
     },
     {
       "bytes": 1868,

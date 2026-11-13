@@ -74,7 +74,7 @@ def main() -> int:
     if outside:
         print("\n".join(outside))
         return 1
-    print(f"IC-R0 branch scope OK: {len(changed)} changed files inside research paths")
+    print("IC-R0 branch scope OK: all changed files inside research paths")
     return 0
 
 

@@ -64,6 +64,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Conflict trace | TLA+ conflict decision ordering and trace replay | [conflict-trace.md](conflict-trace.md) |
 | Federation trace | Delegated authority shutdown replay | [federation-trace.md](federation-trace.md) |
 | Federation export | Failed status and delegated set survive v1 IR | [federation-export.md](federation-export.md) |
+| Fission export | Successors and obligations survive v1 IR | [fission-export.md](fission-export.md) |
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, integrity check, deterministic bundle and reviewer questions | [review-package.md](review-package.md) |

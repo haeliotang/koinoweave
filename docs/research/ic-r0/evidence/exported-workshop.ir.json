@@ -240,5 +240,6 @@
     "amendment_procedure": "member_consent",
     "dissolution_procedure": "steward_decision_with_record",
     "exit_procedure": "self_exit"
-  }
+  },
+  "successors": []
 }

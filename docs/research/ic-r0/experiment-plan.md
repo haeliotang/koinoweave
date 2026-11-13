@@ -240,6 +240,11 @@ delegated authority set and leaves no `federation:` authority active.
 authority set survive v1 IR export/import, and that the delegated authority stays
 inactive.
 
+## Fission export
+
+`check_fission_roundtrip.py` verifies successors, no inherited authority and retained
+obligations survive v1 IR export/import, and that the semantic audit and compiler agree.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

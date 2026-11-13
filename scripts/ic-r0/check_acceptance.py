@@ -29,6 +29,7 @@ TERMINATION = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
 USER_STUDY = ROOT / "docs/research/ic-r0/evidence/user-study-protocol.json"
 FEDERATION_TRACE = ROOT / "docs/research/ic-r0/evidence/federation-trace.json"
 FEDERATION_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/federation-roundtrip.json"
+FISSION_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/fission-roundtrip.json"
 FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
@@ -113,6 +114,9 @@ def main() -> int:
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
     assert len(formal_evidence["results"]) == 14
+    fission_roundtrip = json.loads(FISSION_ROUNDTRIP.read_text())
+    assert fission_roundtrip["status"] == "OK"
+    assert fission_roundtrip["checks"]["successors_have_no_authorities"] is True
     federation_roundtrip = json.loads(FEDERATION_ROUNDTRIP.read_text())
     assert federation_roundtrip["status"] == "OK"
     assert federation_roundtrip["checks"]["import_status_failed"] is True

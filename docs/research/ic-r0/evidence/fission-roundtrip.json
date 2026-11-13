@@ -1,0 +1,17 @@
+{
+  "checks": {
+    "authorities_inactive": true,
+    "compiler_plan_only": true,
+    "lifecycle_fissioned": true,
+    "obligation_retained": true,
+    "production_usable_false": true,
+    "semantic_audit_ok": true,
+    "successors_exported": true,
+    "successors_have_no_authorities": true,
+    "successors_imported": true
+  },
+  "errors": [],
+  "format": "ic-r0-fission-roundtrip/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

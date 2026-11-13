@@ -98,6 +98,15 @@ def check(document: dict) -> list[str]:
     if document.get("institution", {}).get("lifecycle") in {"dissolved", "fissioned"}:
         if any(authority["active"] for authority in authorities.values()):
             errors.append("terminated institution has active authorities")
+    successor_ids = set()
+    for successor in document.get("successors", []):
+        if successor["id"] in successor_ids:
+            errors.append(f"duplicate successor id: {successor['id']}")
+        successor_ids.add(successor["id"])
+        if any(resource not in resources for resource in successor["resources"]):
+            errors.append(f"successor references missing resource: {successor['id']}")
+        if successor["authorities"]:
+            errors.append(f"successor inherited authorities: {successor['id']}")
     federation = document.get("federation", {})
     delegated = federation.get("delegated_authorities", [])
     for authority_id in delegated:

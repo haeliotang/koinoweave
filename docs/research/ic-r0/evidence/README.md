@@ -53,6 +53,7 @@ real-world validation. It contains:
 - `digest-links.json`, derived digest freshness;
 - `fuzz-federation.json`, 10-seed federation failure fuzz;
 - `ci-consistency.json`, CI/document check-count agreement;
+- `doc-claims.json`, numeric documentation claims vs evidence;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

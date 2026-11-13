@@ -46,6 +46,7 @@ EVIDENCE_REPLAY = ROOT / "docs/research/ic-r0/evidence/evidence-replay.json"
 DIGEST_LINKS = ROOT / "docs/research/ic-r0/evidence/digest-links.json"
 FUZZ_FEDERATION = ROOT / "docs/research/ic-r0/evidence/fuzz-federation.json"
 CI_CONSISTENCY = ROOT / "docs/research/ic-r0/evidence/ci-consistency.json"
+DOC_CLAIMS = ROOT / "docs/research/ic-r0/evidence/doc-claims.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -123,6 +124,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    doc_claims = json.loads(DOC_CLAIMS.read_text())
+    assert doc_claims["status"] == "OK"
     ci_consistency = json.loads(CI_CONSISTENCY.read_text())
     assert ci_consistency["status"] == "OK"
     fuzz_federation = json.loads(FUZZ_FEDERATION.read_text())

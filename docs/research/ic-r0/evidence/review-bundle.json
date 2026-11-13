@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpfyqf2qq1/review.tar.gz",
-  "bytes": 421517,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpmmb7jdan/review.tar.gz",
+  "bytes": 422643,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -14,6 +14,7 @@
     "docs/research/ic-r0/conflict-trace.md",
     "docs/research/ic-r0/continuity.md",
     "docs/research/ic-r0/digest-links.md",
+    "docs/research/ic-r0/doc-claims.md",
     "docs/research/ic-r0/docs-links.md",
     "docs/research/ic-r0/domain-pack-contract.md",
     "docs/research/ic-r0/domain-pack-vectors.json",
@@ -36,6 +37,7 @@
     "docs/research/ic-r0/evidence/conflict-roundtrip.json",
     "docs/research/ic-r0/evidence/conflict-trace.json",
     "docs/research/ic-r0/evidence/digest-links.json",
+    "docs/research/ic-r0/evidence/doc-claims.json",
     "docs/research/ic-r0/evidence/docs-links.json",
     "docs/research/ic-r0/evidence/domain-pack-conformance.json",
     "docs/research/ic-r0/evidence/event-schema.json",
@@ -155,6 +157,7 @@
     "scripts/ic-r0/check_conflict_roundtrip.py",
     "scripts/ic-r0/check_conflict_trace.py",
     "scripts/ic-r0/check_digest_links.py",
+    "scripts/ic-r0/check_doc_claims.py",
     "scripts/ic-r0/check_docs_links.py",
     "scripts/ic-r0/check_domain_conformance.py",
     "scripts/ic-r0/check_event_schema.py",
@@ -198,9 +201,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 195,
+  "entry_count": 198,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:2acacabf167790f35842c4178f719be02e2df12186c0ec0756e6936b738304cd",
+  "sha256": "sha256:babb14bf2a9ff852159984950d25b834a5c239017e062f289e22353010df720b",
   "status": "OK"
 }

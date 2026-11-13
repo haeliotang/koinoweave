@@ -1,5 +1,6 @@
 {
   "checks": {
+    "decided_conflict_needs_no_new_decision": true,
     "decision_import_preserved": true,
     "decision_rationale_preserved": true,
     "decision_recorded": true,
@@ -7,6 +8,7 @@
     "export_contains_conflict": true,
     "import_preserves_conflict": true,
     "no_silent_resolution": true,
+    "open_conflict_requires_human_decision": true,
     "resource_remains_borrowed": true,
     "semantic_audit_ok": true
   },

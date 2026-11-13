@@ -2144,6 +2144,31 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if collective.get("status") not in {"pending", "active", "terminated"}:
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"invalid collective status: {collective.get('id')}")
+    open_conflicts = 0
+    resource_ids = {resource.get("id") for resource in ir.get("resources", [])}
+    for conflict in ir.get("conflicts", []):
+        if conflict.get("resource") not in resource_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"conflict resource is not present: {conflict.get('resource')}")
+        if len(conflict.get("branches", [])) < 2:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"conflict needs two branches: {conflict.get('resource')}")
+        resolution = conflict.get("resolution")
+        if resolution == "OPEN_CONFLICT":
+            open_conflicts += 1
+        elif resolution == "RESOLVED_BY_DECISION":
+            if conflict.get("decision") not in {"adopt_left", "adopt_right", "split"}:
+                result["status"] = "REQUIRES_HUMAN_DECISION"
+                result["requires_human_decision"].append(f"invalid conflict decision: {conflict.get('resource')}")
+            if conflict.get("decided_by") not in member_ids:
+                result["status"] = "REQUIRES_HUMAN_DECISION"
+                result["requires_human_decision"].append(f"conflict decider is not a member: {conflict.get('resource')}")
+            if not str(conflict.get("rationale", "")).strip():
+                result["status"] = "REQUIRES_HUMAN_DECISION"
+                result["requires_human_decision"].append(f"conflict decision has no rationale: {conflict.get('resource')}")
+        else:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"invalid conflict resolution: {conflict.get('resource')}")
     for decision in ir.get("merge_decisions", []):
         if not decision.get("candidate_id"):
             result["status"] = "REQUIRES_HUMAN_DECISION"
@@ -2208,6 +2233,14 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             "event_kinds": [],
             "invariants": ["IC0-S10"],
             "authorization": "none; production_usable is always false",
+        },
+        {
+            "step": "require_explicit_conflict_decisions",
+            "simulation_only": True,
+            "event_kinds": ["partition_merged", "conflict_decision_recorded"],
+            "open_conflicts": open_conflicts,
+            "human_decision_required": open_conflicts > 0,
+            "authorization": "resolve authority plus recorded decision and rationale; never auto-resolve",
         },
     ]
     return result
@@ -2307,6 +2340,16 @@ def evidence(seed: int) -> dict[str, Any]:
     bad_owner["resources"][2]["owner_member"] = "absent-member"
     compiler_bad_owner = compile_institution(bad_owner)
     compiler_v1 = compile_institution(json.loads(IR_V1_EXAMPLE.read_text()))
+    conflict_ir = copy.deepcopy(json.loads(IR_V1_EXAMPLE.read_text()))
+    conflict_ir["conflicts"] = [
+        {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+    ]
+    compiler_conflict = compile_institution(conflict_ir)
+    assert compiler_conflict["plan"][-1]["human_decision_required"] is True
+    bad_conflict_ir = copy.deepcopy(conflict_ir)
+    bad_conflict_ir["conflicts"][0]["resolution"] = "AUTO_MERGED"
+    compiler_bad_conflict = compile_institution(bad_conflict_ir)
+    assert compiler_bad_conflict["status"] == "REQUIRES_HUMAN_DECISION"
     return {
         "format": EVIDENCE_FORMAT,
         "model_version": MODEL_VERSION,
@@ -2367,6 +2410,8 @@ def evidence(seed: int) -> dict[str, Any]:
             "missing_consent": compiler_no_consent,
             "unknown_owner": compiler_bad_owner,
             "v1_draft": compiler_v1,
+            "open_conflict": compiler_conflict,
+            "invalid_conflict": compiler_bad_conflict,
         },
         "supported_ir_versions": sorted(SUPPORTED_IR_VERSIONS),
         "acceptance": {

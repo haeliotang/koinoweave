@@ -44,7 +44,11 @@ def main() -> int:
     decided_errors = check_ir_semantics.check(decided_document)
     decided_restored = ic_r0.import_ir(decided_document, seed)
 
+    open_compiled = ic_r0.compile_institution(document)
+    decided_compiled = ic_r0.compile_institution(decided_document)
     checks = {
+        "open_conflict_requires_human_decision": open_compiled["plan"][-1]["human_decision_required"] is True,
+        "decided_conflict_needs_no_new_decision": decided_compiled["plan"][-1]["human_decision_required"] is False,
         "decision_recorded": decided_document["conflicts"][0]["resolution"] == "RESOLVED_BY_DECISION",
         "decision_semantic_audit_ok": not decided_errors,
         "decision_import_preserved": decided_restored.conflicts[0]["decision"] == "adopt_left",

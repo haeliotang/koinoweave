@@ -170,6 +170,12 @@ checks the conflict remains `OPEN_CONFLICT` with the resource still borrowed.
 an active resolve authority, one of `adopt_left`/`adopt_right`/`split`, and a non-empty
 rationale; the decision survives v1 IR export/import. No automatic resolution occurs.
 
+## Conflict compiler step
+
+The compiler adds `require_explicit_conflict_decisions`; open conflicts set
+`human_decision_required: true`, resolved conflicts set it false, and invalid
+decisions force `REQUIRES_HUMAN_DECISION`.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

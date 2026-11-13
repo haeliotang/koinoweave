@@ -94,12 +94,16 @@ python3 scripts/ic-r0/check_tla_trace.py
 python3 scripts/ic-r0/check_tla_workshop_trace.py
 python3 scripts/ic-r0/check_seed_sweep.py
 python3 scripts/ic-r0/check_fuzz.py
+python3 scripts/ic-r0/check_fuzz_multi.py
+python3 scripts/ic-r0/check_fuzz_recovery.py
 python3 scripts/ic-r0/check_illegal_states.py
+python3 scripts/ic-r0/check_conflict_roundtrip.py
 ```
 
 The compiler command prints a simulation plan or an explicit
 `REQUIRES_HUMAN_DECISION` / `UNSUPPORTED_INVARIANT` result; it never prints a
-production authorization.
+production authorization. Open offline conflicts add a plan step with
+`human_decision_required: true` and are never auto-resolved.
 
 The TLA+ check is recorded separately in `evidence/tlc-workshop.log` and
 `evidence/tlc-counterexample.log`. The TLC jar is not vendored; the log records the

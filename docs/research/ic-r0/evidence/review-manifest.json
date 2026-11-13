@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 7710,
+      "bytes": 7952,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:25018a6a9173b50c9970d94167796df9ecac0436bf3ca1692b861b562f1a9c5d"
+      "sha256": "sha256:6f29e0355f8671447f8f60965d7a0db88d4e818da45341fa4217d559ae888410"
     },
     {
       "bytes": 7814,
@@ -31,10 +31,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 9226,
+      "bytes": 9451,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:101f2731fee5ba49351bf1ef09f6ff940ce8f81b63c9c6d6b6da36a07b61fc0b"
+      "sha256": "sha256:2d5debcc351b312f2fa731f1c9aad162cf7212de207aee23a78210da5876aaa9"
     },
     {
       "bytes": 5228,
@@ -121,10 +121,10 @@
       "sha256": "sha256:3c66bae5c7ad3d56e866466cee91045930b4d12e4f3ce626c2e5a595a36f2958"
     },
     {
-      "bytes": 1201,
+      "bytes": 1532,
       "path": "docs/research/ic-r0/conflict-export.md",
       "role": "offline conflict export",
-      "sha256": "sha256:4a6624a2ceff9c0ccbf16bb1ee183492bffdb837a45b371b92565c49e44f203d"
+      "sha256": "sha256:29ab4f2466573b3d1999738b6fef4caf28c783ec24fea26226fb4c4469917984"
     },
     {
       "bytes": 1040,
@@ -133,22 +133,22 @@
       "sha256": "sha256:fedff6361f0aa5d91070080ac3f3279ab63271e637f0eb6cc0074f7e6e6092fe"
     },
     {
-      "bytes": 473226,
+      "bytes": 477742,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:c5ad1c037bcc4a26bceab33e27092dddfc0eb5e5893d5d9b59814f040c993880"
+      "sha256": "sha256:fae83ae37895c4e0349ca9f1bf69c5e8b58467eb828907c524cf0e7c8b77e332"
     },
     {
       "bytes": 3453,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:6afc1deb60635a3af16e1c72e4275a4d2d21ab7cd1b0005a23bf312481daaba6"
+      "sha256": "sha256:f23a572e2375ab62105cfd30a2de04f6450ccf007b5667620868d54f91b5f598"
     },
     {
       "bytes": 9334,
       "path": "docs/research/ic-r0/evidence/traceability.json",
       "role": "traceability artifact",
-      "sha256": "sha256:d6c42f3ca7062910b167df6aeedbae405123b4c8204f9395a10984229deed8e9"
+      "sha256": "sha256:23c83893e9287d2afc1e773d1d332b382562729166a7808393b2ced6333a05a7"
     },
     {
       "bytes": 440,
@@ -205,10 +205,10 @@
       "sha256": "sha256:684642711afd2b37615d3824afd6411d7f1d5eb0e0fadae70210d9ae94db9020"
     },
     {
-      "bytes": 467,
+      "bytes": 570,
       "path": "docs/research/ic-r0/evidence/conflict-roundtrip.json",
       "role": "conflict roundtrip artifact",
-      "sha256": "sha256:139d72c714ac4ffc1ea5e86acdad9e317c803a53fe34039a63f955ad8835c4d1"
+      "sha256": "sha256:f5285a4b6d8ae56691d4d8d2a9a9b9f5ff9ff1f5d3f6449cb55b6e7e4cdbfee3"
     },
     {
       "bytes": 2187,
@@ -247,10 +247,10 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 122020,
+      "bytes": 124830,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:5e3633326b2c3544e16c6f4d0d74bd874e2fced76c725f4605265beca29a2be9"
+      "sha256": "sha256:81775ad8638a37637bd978ddbf09401483ebb64ceab9d38adc1c1094425cd55a"
     },
     {
       "bytes": 10188,
@@ -319,10 +319,10 @@
       "sha256": "sha256:5c8b69b4c36024b7b942e4c2ef9c66277a6edddf4b53db14537e739a8ba4e8a0"
     },
     {
-      "bytes": 3167,
+      "bytes": 3517,
       "path": "scripts/ic-r0/check_conflict_roundtrip.py",
       "role": "conflict roundtrip",
-      "sha256": "sha256:1727b1504f852089e5544eff3c84a6095d0cd8105b485c5b42fcb512d38a38ff"
+      "sha256": "sha256:f8e2b9dd30a72e35d97cf05ab4e30d5e8857b1aa3d8272d58dd28d44c433ffe7"
     },
     {
       "bytes": 3929,

@@ -33,6 +33,16 @@ IC-R0 conflict roundtrip OK: open conflict preserved through v1 IR
 
 Artifact: [evidence/conflict-roundtrip.json](evidence/conflict-roundtrip.json).
 
+## Compiler behaviour
+
+`compile_institution` adds a `require_explicit_conflict_decisions` plan step:
+
+- open conflict → `human_decision_required: true`;
+- recorded decision → `human_decision_required: false`;
+- invalid resolution/decision/rationale → `REQUIRES_HUMAN_DECISION`.
+
+The compiler never auto-resolves a conflict.
+
 ## Boundary
 
 - The conflict is represented as data; no automatic resolution or merge is performed.

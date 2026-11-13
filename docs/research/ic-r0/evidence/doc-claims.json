@@ -1,12 +1,12 @@
 {
   "expected": {
-    "bundle_entries": 219,
-    "docs_links": 138,
+    "bundle_entries": 222,
+    "docs_links": 139,
     "events": 484,
     "federation_fuzz_seeds": 10,
     "illegal_cases": 15,
     "scenario_count": 32,
-    "verification_checks": 55
+    "verification_checks": 56
   },
   "format": "ic-r0-doc-claims/0",
   "mismatches": [],

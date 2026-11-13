@@ -183,6 +183,12 @@ against recorded evidence. `EventualResolution` holds under weak fairness of con
 recording and decision. A mutation removing the recorded decision violates
 `Inv_ResolvedHasDecision`.
 
+## Compiler conflict audit
+
+`check_compiler_conflicts.py` verifies that open conflicts require a human decision,
+decided conflicts do not, invalid resolutions are rejected, and no plan step
+auto-resolves a conflict. `production_usable` remains false.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

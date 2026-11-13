@@ -35,6 +35,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/fuzz-recovery.md", "portability/recovery fuzz"),
     ("docs/research/ic-r0/conflict-export.md", "offline conflict export"),
     ("docs/research/ic-r0/conflict-trace.md", "conflict TLA trace conformance"),
+    ("docs/research/ic-r0/compiler.md", "Commons Compiler dry-run"),
     ("docs/research/ic-r0/illegal-states.md", "illegal IR fixtures"),
     ("docs/research/ic-r0/evidence/ic-r0-evidence.json", "deterministic scenario evidence"),
     ("docs/research/ic-r0/evidence/acceptance.json", "acceptance artifact"),
@@ -50,6 +51,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/evidence/fuzz-recovery.json", "recovery fuzz artifact"),
     ("docs/research/ic-r0/evidence/conflict-roundtrip.json", "conflict roundtrip artifact"),
     ("docs/research/ic-r0/evidence/conflict-trace.json", "conflict trace artifact"),
+    ("docs/research/ic-r0/evidence/compiler-conflicts.json", "compiler conflict plan artifact"),
     ("docs/research/ic-r0/evidence/tlc-conflict.log", "conflict TLA log"),
     ("docs/research/ic-r0/evidence/illegal-ir-cases.json", "illegal IR fixture results"),
     ("docs/research/ic-r0/evidence/tlc-collective.log", "TLA+ collective log"),
@@ -73,6 +75,7 @@ ARTIFACTS = [
     ("scripts/ic-r0/check_fuzz_recovery.py", "recovery fuzz"),
     ("scripts/ic-r0/check_conflict_roundtrip.py", "conflict roundtrip"),
     ("scripts/ic-r0/check_conflict_trace.py", "conflict trace audit"),
+    ("scripts/ic-r0/check_compiler_conflicts.py", "compiler conflict audit"),
     ("scripts/ic-r0/check_illegal_states.py", "illegal IR fixtures"),
     ("scripts/ic-r0/build_review_package.py", "review manifest builder"),
 ]

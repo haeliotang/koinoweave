@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "decided_needs_no_new_decision": true,
+    "invalid_conflict_rejected": true,
+    "no_auto_resolution_step": true,
+    "open_requires_human_decision": true,
+    "open_status_plan_only": true,
+    "production_usable_false": true
+  },
+  "format": "ic-r0-compiler-conflicts/0",
+  "not_real_world_validation": true,
+  "open_plan_last_step": {
+    "authorization": "resolve authority plus recorded decision and rationale; never auto-resolve",
+    "event_kinds": [
+      "partition_merged",
+      "conflict_decision_recorded"
+    ],
+    "human_decision_required": true,
+    "open_conflicts": 1,
+    "simulation_only": true,
+    "step": "require_explicit_conflict_decisions"
+  },
+  "status": "OK"
+}

@@ -26,6 +26,7 @@ FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
+COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 
@@ -82,6 +83,9 @@ def main() -> int:
     illegal_ir = json.loads(ILLEGAL_IR.read_text())
     assert illegal_ir["status"] == "OK"
     assert illegal_ir["case_count"] == len(illegal_ir["cases"])
+    compiler_conflicts = json.loads(COMPILER_CONFLICTS.read_text())
+    assert compiler_conflicts["status"] == "OK"
+    assert compiler_conflicts["checks"]["production_usable_false"] is True
     conflict_trace = json.loads(CONFLICT_TRACE.read_text())
     assert conflict_trace["status"] == "OK"
     assert conflict_trace["negative_fixture_rejected"] is True

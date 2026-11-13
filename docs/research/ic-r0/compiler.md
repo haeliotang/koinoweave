@@ -1,0 +1,43 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 Commons Compiler dry-run
+
+**Status:** `SIMULATION_PLAN_ONLY`; never production authorization.
+
+`compile_institution(ir)` parses a research IR document and returns one of:
+
+- `SIMULATION_PLAN_ONLY` with a simulation plan;
+- `REQUIRES_HUMAN_DECISION` with explicit missing/unsafe conditions;
+- `UNSUPPORTED_INVARIANT` when the document declares an unsupported invariant.
+
+`production_usable` is always false.
+
+## Conflict plan
+
+The last plan step is `require_explicit_conflict_decisions`:
+
+- open conflict → `human_decision_required: true`;
+- recorded human decision → `human_decision_required: false`;
+- invalid resolution/decision/rationale → `REQUIRES_HUMAN_DECISION`.
+
+## Audit
+
+```bash
+python3 scripts/ic-r0/check_compiler_conflicts.py
+```
+
+Result:
+
+```text
+IC-R0 compiler conflicts OK: open/decided/invalid plans distinct
+```
+
+Artifact: [evidence/compiler-conflicts.json](evidence/compiler-conflicts.json).
+
+## Boundary
+
+- The plan is a research artifact, not executable governance.
+- It does not sign, deploy or authorize real transfers.

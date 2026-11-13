@@ -350,3 +350,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/export-coverage.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 review bundle check output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/review-bundle-check.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

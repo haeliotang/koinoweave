@@ -50,6 +50,7 @@ def main() -> int:
         "docs/research/ic-r0/evidence/review-manifest-check.json",
         "docs/research/ic-r0/evidence/review-bundle.json",
         "docs/research/ic-r0/evidence/verification.json",
+        "docs/research/ic-r0/evidence/review-bundle-check.json",
     }
     evidence_files = {
         str(path.relative_to(ROOT))

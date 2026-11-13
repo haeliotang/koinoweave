@@ -128,6 +128,7 @@ EVIDENCE_EXCLUDE = {
     "review-manifest-check.json",
     "review-bundle.json",
     "verification.json",
+    "review-bundle-check.json",
 }
 EVIDENCE_DIR = ROOT / "docs/research/ic-r0/evidence"
 for path in sorted(EVIDENCE_DIR.iterdir()):

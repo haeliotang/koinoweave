@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2053,
+      "bytes": 2077,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:cddcfb8bbb7a01aa55760187731ea7498f9699fde75f8dae9590fc3d24407f9b"
+      "sha256": "sha256:c98589ea074ec38f5d69c3ebbce03bfc8bf2f0d4cf8e6e2cdad046aaa182516e"
     },
     {
       "bytes": 1371,
@@ -487,10 +487,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 11982,
+      "bytes": 12186,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:8eeb2af666537ecd74f84dbe3210dbab3ee49ea28b0a3743e988674e1faee976"
+      "sha256": "sha256:e3667fe509a5ca787da82ec6ec0d8bb7e1d83051fd608ee29ebeae0e71099a96"
     },
     {
       "bytes": 10053,
@@ -505,10 +505,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 4713,
+      "bytes": 4800,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:5f908d7c4ef45c74d9a5013a149f2bc8b4edbe24a2fabc0ad19e866b372abde4"
+      "sha256": "sha256:7441efda470a359f34f38a11654b96f9139173ffd9a719b41a4e1f0176a893eb"
     },
     {
       "bytes": 3826,
@@ -643,10 +643,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 11162,
+      "bytes": 11194,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:b1cf7461e1bb47751bf4815a28b6a749613731997d87bc1c320f7ee54ef5d99a"
+      "sha256": "sha256:ec58e00cd0e7a9b3498dc25535bfaabd15c3a0c0ef32f6305352de6d4091bb2b"
     },
     {
       "bytes": 3576,

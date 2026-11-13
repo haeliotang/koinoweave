@@ -337,10 +337,10 @@
       "sha256": "sha256:fcaa51c4fe8f3be76dcf794d520de9d1a3ea9782f33dc63d858da8a76658fa11"
     },
     {
-      "bytes": 1349,
+      "bytes": 1407,
       "path": "docs/research/ic-r0/merge-conflicts.md",
       "role": "merge conflict preservation",
-      "sha256": "sha256:b2821e54acb8fce19c25e1033217131dad322b6abb9910a6f860fe15dfff911e"
+      "sha256": "sha256:25b5fb56d40ab18dff7ed1ac2c59f10a5c12ba4495e34166cb2b79bc48880381"
     },
     {
       "bytes": 671,
@@ -1027,10 +1027,10 @@
       "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
     },
     {
-      "bytes": 355,
+      "bytes": 436,
       "path": "docs/research/ic-r0/evidence/merge-conflicts.json",
       "role": "research artifact",
-      "sha256": "sha256:3a6abc42f6d83181b14a3def7a92459e5bf5d54176e389fa80f50c30907f081e"
+      "sha256": "sha256:3acb2ad3170c517f26df8cd6d9de9e53e2920132d727c5644dd2a25f7cbf5ebd"
     },
     {
       "bytes": 324,
@@ -1273,10 +1273,10 @@
       "sha256": "sha256:2e834f253ae1bcf2ec56b7761848a9a614dc129f874ec963ef5f1af33d73f901"
     },
     {
-      "bytes": 3545,
+      "bytes": 3859,
       "path": "scripts/ic-r0/check_merge_conflicts.py",
       "role": "audit or test script",
-      "sha256": "sha256:d82e0267df43302bb4acfdd7e0ba1b309893452173dc75b568122374587a6548"
+      "sha256": "sha256:1c0d0aa2df824f46c795b1ce7576b2165e37da13b0470ffdb506d89ab2cf1340"
     },
     {
       "bytes": 1912,

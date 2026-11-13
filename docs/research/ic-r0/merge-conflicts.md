@@ -9,8 +9,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 `check_merge_conflicts.py` merges two institutions that each carry an offline
 `OPEN_CONFLICT` and an active collective grant. It verifies that both conflict records
-survive state, v1 export and import, and that both collectives are retained as
-`terminated` rather than silently inherited as active authority.
+survive state, v1 export and import, that a retained exit obligation stays open and
+reachable, and that both collectives are retained as `terminated` rather than
+silently inherited as active authority.
 
 Result:
 

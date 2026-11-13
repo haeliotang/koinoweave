@@ -5,6 +5,8 @@
     "both_conflicts_in_state": true,
     "collectives_terminated": true,
     "compiler_requires_human_decision": true,
+    "retained_obligation_open": true,
+    "retained_obligation_preserved": true,
     "semantic_audit_ok": true
   },
   "errors": [],

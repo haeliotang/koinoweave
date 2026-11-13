@@ -27,6 +27,7 @@ def main() -> int:
     left.propose_collective("alice", "cg-left", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
     left.approve_collective("alice", "cg-left")
     left.approve_collective("bob", "cg-left")
+    left.exit_member("bob", "bob")
     right.propose_collective("frank", "cg-right", "grace", ["frank", "grace", "judy"], 2, "borrow", "kiln")
     right.approve_collective("frank", "cg-right")
     right.approve_collective("grace", "cg-right")
@@ -46,7 +47,7 @@ def main() -> int:
         SEED,
         consents,
         bootstrap_grants=[
-            {"id": "merge-conflict-bob-saw", "holder": "bob", "action": "borrow", "resource": "saw"},
+            {"id": "merge-conflict-alice-saw", "holder": "alice", "action": "borrow", "resource": "saw"},
         ],
     )
     document = ic_r0.export_ir(merged)
@@ -57,6 +58,11 @@ def main() -> int:
         "both_conflicts_in_state": merged.conflicts == [left_conflict, right_conflict],
         "both_conflicts_exported": document["conflicts"] == [left_conflict, right_conflict],
         "both_conflicts_imported": imported.conflicts == [left_conflict, right_conflict],
+        "retained_obligation_preserved": "left:commitment-1" in merged.retained_commitments,
+        "retained_obligation_open": any(
+            commitment.id == "left:commitment-1" and commitment.status == "open"
+            for commitment in merged.commitments
+        ),
         "collectives_terminated": {
             grant["id"]: grant["status"] for grant in document["collective_grants"]
         }

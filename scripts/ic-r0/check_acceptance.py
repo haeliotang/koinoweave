@@ -15,6 +15,7 @@ import ic_r0  # noqa: E402
 
 OUT = ROOT / "docs/research/ic-r0/evidence/acceptance.json"
 TRACEABILITY = ROOT / "docs/research/ic-r0/evidence/traceability.json"
+IR_SEMANTICS = ROOT / "docs/research/ic-r0/evidence/ir-semantics.json"
 SEED = 20261114
 
 
@@ -64,6 +65,9 @@ def main() -> int:
     assert compiler["v1_draft"]["production_usable"] is False
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
 
+    ir_semantics = json.loads(IR_SEMANTICS.read_text())
+    assert ir_semantics["status"] == "OK"
+    assert ir_semantics["not_real_world_validation"] is True
     traceability = json.loads(TRACEABILITY.read_text())
     assert traceability["coverage"]["unmapped_event_kinds"] == [], "unmapped event kinds"
     assert traceability["coverage"]["borrow_events_with_authorization"] > 0

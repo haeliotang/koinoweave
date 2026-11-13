@@ -2221,6 +2221,7 @@ def evidence(seed: int) -> dict[str, Any]:
         "ir_schema": {
             "path": "docs/research/ic-r0/institution-ir.schema.json",
             "validator": "scripts/ic-r0/validate_ir.py",
+            "semantics_test": "scripts/ic-r0/check_ir_semantics.py",
             "status": "VALIDATED_BY_SEPARATE_TEST",
             "v1_draft": "docs/research/ic-r0/institution-ir-1-draft.schema.json",
             "migration_test": "scripts/ic-r0/migrate_ir.py",

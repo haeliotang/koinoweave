@@ -110,6 +110,12 @@ commitments, disputes, collective grants, merge decisions and federation parent 
 appear in the v1 export with matching fields. This is a structural consistency check,
 not a claim that exported facts are true.
 
+## Independent IR semantic audit
+
+`check_ir_semantics.py` validates an exported v1 document as data, without importing
+the simulator. It checks references, collective/authority status consistency and
+decision rationale, and rejects a negative in-memory fixture.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

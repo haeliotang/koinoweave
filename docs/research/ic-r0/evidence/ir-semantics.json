@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "schema",
+    "unique ids",
+    "member consent",
+    "resource ownership/custody",
+    "authority membership/revocation",
+    "commitment references",
+    "dispute complainants",
+    "collective thresholds and status",
+    "merge decision rationale"
+  ],
+  "document": "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+  "format": "ic-r0-ir-semantics/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

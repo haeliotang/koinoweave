@@ -47,8 +47,12 @@ for these kinds.
 
 ## L9 decision
 
-The architecture decision is **Option A: Controlled Provenance Disclosure**. Raw WR
-event ids/digests and unauthorized authorization references are forbidden; the sole
-exception is `receipts[*].refs[rel=derived_from]`, which carries the opaque event id
-and salted WR digest required by K7. The old absolute `all_event_wr_digest_hits`
-metric is superseded. See ADR 0006 and the revised `expected.md` metrics.
+The architecture decision is **Option A: Controlled Provenance Disclosure**. Raw
+Koinoweave `events.event_id` values, raw WR event digests and unauthorized
+authorization references are forbidden; the sole
+exception is `receipts[*].refs[rel=derived_from]`, which must carry an `origin`,
+opaque event id, salted WR digest and optional kind that all identify the same source
+event. Persistent salts/opaque ids are intentionally stable across packages; this
+linkability is disclosed, and cross-package unlinkability is `NOT_ESTABLISHED`. The
+old absolute `all_event_wr_digest_hits` metric is superseded. See ADR 0006 and the
+revised `expected.md` metrics.

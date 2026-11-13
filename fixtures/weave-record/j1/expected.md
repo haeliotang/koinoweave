@@ -71,18 +71,24 @@ criterion. The revised acceptance metrics are:
 
 | Metric | Required |
 | --- | --- |
-| `raw_wr_event_id_hits` | `0` |
+| `raw_koinoweave_event_id_hits` | `0` |
 | `unauthorized_wr_digest_hits` | `0` |
 | `unauthorized_authorization_ref_hits` | `0` |
-| `allowed_derived_from_count` | non-negative; each occurrence structurally validated |
+| `allowed_derived_from_count` | `>= 0` for the general L9 invariant; every existing `derived_from` must be valid |
 
-Only `receipts[*].refs[rel=derived_from]` may carry a salted WR event digest; the
-ref must use the opaque event id, the `koinoweave.ledger-event` kind, and no extra
-fields. A salted digest elsewhere is an unauthorized digest hit. The test
-`l9_controlled_provenance_metrics` checks these metrics plus structural negative
-cases (wrong `rel`, raw event id in `id`, extra field, non-derived digest location).
+Only `receipts[*].refs[rel=derived_from]` may carry a salted WR event digest. The
+ref's `origin`, persistent opaque WR record `id`, salted WR `digest` and optional
+`kind` must all identify the **same actual source event**, not merely belong to
+individually valid value sets. `kind`, when present, must be
+`koinoweave.ledger-event`; extra fields are rejected. A salted digest elsewhere is
+an unauthorized digest hit. The J1a fixed sample additionally asserts
+`allowed_derived_from_count > 0` to cover the allowed path; that is a fixture
+coverage assertion, not a general protocol requirement.
 
-Salt caveat: the exception does **not** assert cryptographic unlinkability across
-packages. The current implementation uses a persistent per-record salt and a
-domain-separated WR digest; cross-package linkability and salt-scope behaviour remain
-a measured residual risk, not a proven privacy property.
+Stable-link caveat: persistent per-record salts and opaque ids intentionally remain
+stable across export packages for reproducible provenance by receivers with the same
+record access. That is a disclosed linkability choice, not a privacy guarantee.
+Cross-package unlinkability is `NOT_ESTABLISHED` and must not be claimed. The test
+`l9_controlled_provenance_metrics` covers the four-tuple check, wrong origin/kind,
+cross-event id+digest splicing, raw event id in `id`, extra fields, wrong `rel`, and
+non-derived digest placement.

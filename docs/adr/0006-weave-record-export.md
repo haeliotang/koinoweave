@@ -135,22 +135,34 @@ while the old L9 wording demanded `all_event_wr_digest_hits == 0` over every byt
 the receipts export. Those requirements conflict because the K7 ref carries a salted
 WR event digest (L2 permits it). The architecture decision is **Option A**:
 
-- Raw WR `event_id` / raw WR event digest are forbidden everywhere.
-- Unauthorized WR digests and authorization references are forbidden everywhere.
+- Raw Koinoweave `events.event_id` is forbidden everywhere. This is distinct from
+  the allowed opaque WR record `id`; the metrics and tests use the name
+  `raw_koinoweave_event_id_hits`.
+- Unauthorized WR event digests and authorization references are forbidden
+  everywhere.
 - The only permitted WR-event-derived digest is inside
-  `receipts[*].refs[rel=derived_from]`; its `ref.id` must be the opaque event id,
-  `ref.kind` (when present) must be `koinoweave.ledger-event`, and no extra fields
-  are allowed.
+  `receipts[*].refs[rel=derived_from]`. Its `origin`, persistent opaque WR record
+  `id`, salted WR `digest` and optional `kind` must all refer to the **same actual
+  ledger event**, not merely belong to independently valid sets. `kind`, when
+  present, must be `koinoweave.ledger-event`; extra fields are rejected.
 - The old `all_event_wr_digest_hits` metric is
   `SUPERSEDED_BY_L9_CONTROLLED_PROVENANCE`, not silently redefined.
 
-Acceptance metrics: `raw_wr_event_id_hits = 0`, `unauthorized_wr_digest_hits = 0`,
-`unauthorized_authorization_ref_hits = 0`, and an audited non-negative
-`allowed_derived_from_count`.
+Acceptance metrics: `raw_koinoweave_event_id_hits = 0`,
+`unauthorized_wr_digest_hits = 0`, `unauthorized_authorization_ref_hits = 0`, and
+`allowed_derived_from_count >= 0` with every existing `derived_from` valid. The J1a
+fixed sample separately asserts `allowed_derived_from_count > 0` for path coverage;
+this is not a general protocol requirement.
 
-Residual risk: salting does not by itself prove cross-package unlinkability. This
-profile records the salt generation/scope and domain separation, but no
-cross-package unlinkability claim is made until a separate privacy evaluation.
+Stable-link decision: the same random 128-bit opaque WR record id, per-record
+persistent salt and salted digest are permitted to remain stable across export
+packages. This is deliberate: a receiver with equivalent record access can reproduce
+and correlate provenance. It is a disclosed linkability choice, not a privacy
+guarantee. Cross-package unlinkability is `NOT_ESTABLISHED` and must not be claimed.
+
+Residual risk: salt entropy, scope, domain separation and cross-package correlation
+are recorded here but not proven by the L9 structural test; a separate privacy
+evaluation is required before any stronger claim.
 
 ## Known risks
 

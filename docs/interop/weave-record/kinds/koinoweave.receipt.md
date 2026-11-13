@@ -46,9 +46,12 @@ WR-CJ(body) equals the stored KW-CJ receipt bytes.
 - `receipt_of` → `koinoweave.capability` referenced by `source_capability_digest`;
 - `derived_from` → `koinoweave.ledger-event` whose original event hash appears in
   `causality.parent_event_digests`. This is the **only** allowed location for a
-  salted WR event digest (L9 Controlled Provenance Disclosure). The ref uses the
-  opaque event id, kind `koinoweave.ledger-event`, and no extra fields; raw WR
-  `event_id` and raw WR digests remain forbidden.
+  salted WR event digest (L9 Controlled Provenance Disclosure). The ref's `origin`,
+  opaque id, digest and optional kind must identify the same actual source event;
+  kind, when present, is `koinoweave.ledger-event`, and no extra fields are allowed.
+  Raw Koinoweave `event_id` and raw WR digests remain forbidden. Salts and opaque
+  ids are intentionally stable across packages, so cross-package linkability is
+  disclosed and `NOT_ESTABLISHED` as a privacy claim.
 
 Unresolved references are omitted; the receipt remains valid as an opaque record.
 

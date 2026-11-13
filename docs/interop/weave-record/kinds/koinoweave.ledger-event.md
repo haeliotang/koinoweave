@@ -41,7 +41,10 @@ recomputes the event ids, hashes and full chain from these exported bodies.
 
 ## References
 
-Receipts may point at an event with `derived_from`; the event itself has no refs.
+Receipts may point at an event with `derived_from`; the event itself has no refs. The
+ref uses the opaque event id and salted WR digest; this is the single controlled
+provenance exception under L9. The original KW `event_id` is never exposed by that
+ref, and salted digests outside `derived_from` are unauthorized disclosures.
 
 ## Errors
 

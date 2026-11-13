@@ -128,6 +128,30 @@ round-tripped, the exporter falls back to a JSON string body and the test fails.
   `weave_record_opaque_ids`. The KW `event_id` remains only in the ledger body and
   is not exposed by receipts-scope `derived_from` references.
 
+## L9 — Controlled Provenance Disclosure (Option A)
+
+K7 requires `receipts[*].refs[rel=derived_from]` to retain the source relationship,
+while the old L9 wording demanded `all_event_wr_digest_hits == 0` over every byte of
+the receipts export. Those requirements conflict because the K7 ref carries a salted
+WR event digest (L2 permits it). The architecture decision is **Option A**:
+
+- Raw WR `event_id` / raw WR event digest are forbidden everywhere.
+- Unauthorized WR digests and authorization references are forbidden everywhere.
+- The only permitted WR-event-derived digest is inside
+  `receipts[*].refs[rel=derived_from]`; its `ref.id` must be the opaque event id,
+  `ref.kind` (when present) must be `koinoweave.ledger-event`, and no extra fields
+  are allowed.
+- The old `all_event_wr_digest_hits` metric is
+  `SUPERSEDED_BY_L9_CONTROLLED_PROVENANCE`, not silently redefined.
+
+Acceptance metrics: `raw_wr_event_id_hits = 0`, `unauthorized_wr_digest_hits = 0`,
+`unauthorized_authorization_ref_hits = 0`, and an audited non-negative
+`allowed_derived_from_count`.
+
+Residual risk: salting does not by itself prove cross-package unlinkability. This
+profile records the salt generation/scope and domain separation, but no
+cross-package unlinkability claim is made until a separate privacy evaluation.
+
 ## Known risks
 
 - `Device::storage()` still exposes the SQLite connection for reads and lets an

@@ -58,8 +58,31 @@ not changed for it. Re-check this file once S1 is final.
 ## Scope and split expectations
 
 - `receipts` scope: two receipts, only referenced capabilities, no ledger events,
-  and its own chain head (no ledger `previous/`). Unreferenced capability ids,
-  digests and ticket refs scan to zero; KW `event_id` values scan to zero. Event
-  records use opaque ids and salted digests; receipts keep `derived_from` refs.
+  and its own chain head (no ledger `previous/`). Event records use opaque ids and
+  salted digests; receipts keep `derived_from` refs.
 - `--max-records 6`: chained split containers; each validates with `--previous` to
   its predecessor.
+
+## L9 — Controlled Provenance Disclosure (Option A)
+
+The old absolute metric `all_event_wr_digest_hits == 0` is
+**`SUPERSEDED_BY_L9_CONTROLLED_PROVENANCE`** and must not be reused as a pass
+criterion. The revised acceptance metrics are:
+
+| Metric | Required |
+| --- | --- |
+| `raw_wr_event_id_hits` | `0` |
+| `unauthorized_wr_digest_hits` | `0` |
+| `unauthorized_authorization_ref_hits` | `0` |
+| `allowed_derived_from_count` | non-negative; each occurrence structurally validated |
+
+Only `receipts[*].refs[rel=derived_from]` may carry a salted WR event digest; the
+ref must use the opaque event id, the `koinoweave.ledger-event` kind, and no extra
+fields. A salted digest elsewhere is an unauthorized digest hit. The test
+`l9_controlled_provenance_metrics` checks these metrics plus structural negative
+cases (wrong `rel`, raw event id in `id`, extra field, non-derived digest location).
+
+Salt caveat: the exception does **not** assert cryptographic unlinkability across
+packages. The current implementation uses a persistent per-record salt and a
+domain-separated WR digest; cross-package linkability and salt-scope behaviour remain
+a measured residual risk, not a proven privacy property.

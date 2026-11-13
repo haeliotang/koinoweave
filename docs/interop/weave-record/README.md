@@ -43,3 +43,12 @@ for these kinds.
    capabilities are embedded in event payloads. There is no unambiguous
    `chain_index` for every exported record, so the adapter claims L0. A future
    profile could define positions for embedded records.
+
+
+## L9 decision
+
+The architecture decision is **Option A: Controlled Provenance Disclosure**. Raw WR
+event ids/digests and unauthorized authorization references are forbidden; the sole
+exception is `receipts[*].refs[rel=derived_from]`, which carries the opaque event id
+and salted WR digest required by K7. The old absolute `all_event_wr_digest_hits`
+metric is superseded. See ADR 0006 and the revised `expected.md` metrics.

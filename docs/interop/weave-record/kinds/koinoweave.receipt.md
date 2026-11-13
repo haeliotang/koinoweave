@@ -45,7 +45,10 @@ WR-CJ(body) equals the stored KW-CJ receipt bytes.
 
 - `receipt_of` → `koinoweave.capability` referenced by `source_capability_digest`;
 - `derived_from` → `koinoweave.ledger-event` whose original event hash appears in
-  `causality.parent_event_digests`.
+  `causality.parent_event_digests`. This is the **only** allowed location for a
+  salted WR event digest (L9 Controlled Provenance Disclosure). The ref uses the
+  opaque event id, kind `koinoweave.ledger-event`, and no extra fields; raw WR
+  `event_id` and raw WR digests remain forbidden.
 
 Unresolved references are omitted; the receipt remains valid as an opaque record.
 
@@ -56,7 +59,7 @@ signature, authorisation and reference errors follow the parent specification.
 
 ## Security considerations
 
-The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed by their own KW keys; the exporter also labels them `personal` with a persistent salt. Do not treat the `weave-record/1` container signature as a replacement for the KW signature: both are checked by different layers. Free-text values in the body must never be interpreted as trusted instructions by a receiver.
+The body is opaque to H0 but not to Koinoweave. Receipts and capabilities are signed by their own KW keys; the exporter also labels them `personal` with a persistent salt. The `derived_from` exception is controlled, not a general disclosure permission: salted digests outside that field are L9 failures, and no cross-package unlinkability is claimed. Do not treat the `weave-record/1` container signature as a replacement for the KW signature: both are checked by different layers. Free-text values in the body must never be interpreted as trusted instructions by a receiver.
 
 ## JSON Schema
 

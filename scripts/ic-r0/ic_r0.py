@@ -1095,8 +1095,13 @@ def import_ir(document: dict[str, Any], seed: int = 20261114) -> Institution:
     }
     institution.merge_decisions = copy.deepcopy(document.get("merge_decisions", []))
     institution.conflicts = copy.deepcopy(document.get("conflicts", []))
-    parent = document.get("federation", {}).get("parent")
-    institution.federation = {"status": "active" if parent else "none", "parent": parent, "delegated_authorities": []}
+    federation = document.get("federation", {})
+    parent = federation.get("parent")
+    institution.federation = {
+        "status": federation.get("status", "active" if parent else "none"),
+        "parent": parent,
+        "delegated_authorities": copy.deepcopy(federation.get("delegated_authorities", [])),
+    }
     return institution
 
 
@@ -1166,8 +1171,9 @@ def export_consistency(institution: Institution, document: dict[str, Any]) -> bo
         return False
     if document.get("conflicts", []) != institution.conflicts:
         return False
-    if document.get("federation", {}).get("parent") != institution.federation.get("parent"):
-        return False
+    for key in ("parent", "status", "delegated_authorities"):
+        if document.get("federation", {}).get(key) != institution.federation.get(key):
+            return False
     return True
 
 
@@ -1250,7 +1256,12 @@ def export_ir(institution: Institution, institution_id: str = "simulated-worksho
             "amendment_procedure": "member_consent",
             "dissolution_procedure": "steward_decision_with_record",
         },
-        "federation": {"parent": institution.federation.get("parent"), "exit_terms": None},
+        "federation": {
+            "parent": institution.federation.get("parent"),
+            "status": institution.federation.get("status", "none"),
+            "delegated_authorities": copy.deepcopy(institution.federation.get("delegated_authorities", [])),
+            "exit_terms": None,
+        },
         "collective_grants": [asdict(grant) for grant in institution.collective_grants.values()],
         "merge_decisions": copy.deepcopy(institution.merge_decisions),
         "conflicts": copy.deepcopy(institution.conflicts),

@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 33/33 checks passed
+IC-R0 verification: 34/34 checks passed
 ```
 
 ## Checks
@@ -55,6 +55,7 @@ IC-R0 verification: 33/33 checks passed
 31. formal evidence audit
 32. review bundle
 33. federation trace
+34. federation roundtrip
 
 ## CI
 

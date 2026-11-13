@@ -385,6 +385,20 @@
             "string",
             "null"
           ]
+        },
+        "status": {
+          "enum": [
+            "none",
+            "active",
+            "failed"
+          ]
+        },
+        "delegated_authorities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "additionalProperties": true

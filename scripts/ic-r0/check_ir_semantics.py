@@ -98,6 +98,15 @@ def check(document: dict) -> list[str]:
     if document.get("institution", {}).get("lifecycle") in {"dissolved", "fissioned"}:
         if any(authority["active"] for authority in authorities.values()):
             errors.append("terminated institution has active authorities")
+    federation = document.get("federation", {})
+    delegated = federation.get("delegated_authorities", [])
+    for authority_id in delegated:
+        if authority_id not in authorities:
+            errors.append(f"federation delegated authority missing: {authority_id}")
+        elif federation.get("status") == "failed" and authorities[authority_id]["active"]:
+            errors.append(f"failed federation has active delegated authority: {authority_id}")
+    if federation.get("status") == "active" and not federation.get("parent"):
+        errors.append("active federation has no parent")
     for conflict in document.get("conflicts", []):
         if conflict["resource"] not in resources:
             errors.append(f"conflict resource missing: {conflict['resource']}")

@@ -152,8 +152,10 @@
     }
   ],
   "federation": {
+    "delegated_authorities": [],
     "exit_terms": null,
-    "parent": null
+    "parent": null,
+    "status": "none"
   },
   "identity": {
     "boundary_statement": "Simulator export; research only, no real-world effect.",

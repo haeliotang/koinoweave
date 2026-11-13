@@ -234,6 +234,12 @@ local authority; a mutation erasing local authority violates `Inv_LocalAlwaysPre
 `check_federation_trace.py` verifies the recorded failure deactivates exactly the
 delegated authority set and leaves no `federation:` authority active.
 
+## Federation export
+
+`check_federation_roundtrip.py` verifies that `status=failed` and the delegated
+authority set survive v1 IR export/import, and that the delegated authority stays
+inactive.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

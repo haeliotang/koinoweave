@@ -78,6 +78,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_federation_roundtrip.py",
+      "last_line": "IC-R0 federation roundtrip OK: failed status and delegated set preserved",
+      "name": "federation-roundtrip",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_compiler_conflicts.py",
       "last_line": "IC-R0 compiler conflicts OK: open/decided/invalid plans distinct",
       "name": "compiler-conflicts",
@@ -205,21 +212,21 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 90 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 93 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 90 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 93 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 91 entries, sha256=sha256:a6a9029c21e5e...",
+      "last_line": "IC-R0 review bundle OK: 94 entries, sha256=sha256:f15e254a94a0d...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

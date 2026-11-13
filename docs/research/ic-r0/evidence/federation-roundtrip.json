@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "compiler_plan_only": true,
+    "delegated_authority_inactive": true,
+    "export_delegated_preserved": true,
+    "export_status_failed": true,
+    "import_delegated_preserved": true,
+    "import_status_failed": true,
+    "production_usable_false": true,
+    "semantic_audit_ok": true
+  },
+  "errors": [],
+  "format": "ic-r0-federation-roundtrip/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

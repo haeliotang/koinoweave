@@ -46,6 +46,7 @@ protocol evidence must not be cited as validation of an institution model.
 | B1 | Compiler dry-run and scenario plan | [scripts/ic-r0/ic_r0.py](../../../scripts/ic-r0/ic_r0.py) |
 | Lab design | First Commons Laboratory experiment, seeded 24-step run and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
 | Continuity matrix | Founder exit, fission, federation failure, recovery status | [continuity.md](continuity.md) |
+| Portability (B3) | Event-trace snapshot export/import and corrupt-import refusal | [portability.md](portability.md) |
 | Domain packs (B2/C1) | DP-COMMONS / DP-DIGNITY simulation adapter | [domain-packs.md](domain-packs.md) |
 | Domain contract (C1) | Routing, shared vectors, cross-language check and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |
 | Interactive prototype (C2) | Terminal walkthrough and visual browser prototype | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |

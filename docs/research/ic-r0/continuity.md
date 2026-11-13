@@ -58,4 +58,11 @@ federation are future work.
 | Partition conflict | `SIMULATED` (retained conflict, no global consistency) |
 | Federation failure | `SIMULATED` |
 | Recovery | `SIMULATED_MODEL` |
+## Institutional Portability
+
+`portability_migration` exports the event trace + state, imports it into a fresh
+runtime, and verifies replay equality. A tampered snapshot is rejected with
+`BLOCKED_CORRUPT_IMPORT`. This is model-level portability; the digest is integrity,
+not authenticity, and importing does not confer authority to act.
+
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

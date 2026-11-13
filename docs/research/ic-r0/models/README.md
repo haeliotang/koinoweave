@@ -23,7 +23,7 @@ A temporary mutation without `EveryCommitmentHasAuthorization` produced SAT and 
 one-commitment counterexample, recorded in
 `../evidence/alloy-counterexample.log`. The Python finite checker in
 `scripts/ic-r0/ic_r0.py` remains the executable evidence for the richer
-15-scenario IC-R0 run.
+16-scenario IC-R0 run.
 
 Both the TLA+ and Alloy checks are bounded and cover their models only. They are not
 proofs of real-world fairness, legality or institutional correctness.

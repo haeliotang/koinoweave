@@ -678,6 +678,38 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
     return institution
 
 
+def export_snapshot(institution: Institution) -> dict[str, Any]:
+    """Research-only portable snapshot: state plus the event trace that rebuilds it."""
+    state = institution.state()
+    events = institution.events
+    body = {"format": "ic-r0-snapshot/0", "state": state, "events": events}
+    return {
+        **body,
+        "state_digest": institution.state_hash(),
+        "trace_digest": institution.trace_hash(),
+        "digest": digest({"state": state, "events": events}),
+        "scope": "SIMULATION_ONLY",
+    }
+
+
+def import_snapshot(snapshot: dict[str, Any], seed: int) -> Institution:
+    if snapshot.get("format") != "ic-r0-snapshot/0":
+        raise Rejected("BLOCKED_CORRUPT_IMPORT", "unknown snapshot format")
+    try:
+        expected = digest({"state": snapshot["state"], "events": snapshot["events"]})
+    except (KeyError, TypeError) as error:
+        raise Rejected("BLOCKED_CORRUPT_IMPORT", f"malformed snapshot: {error}") from error
+    if expected != snapshot.get("digest"):
+        raise Rejected("BLOCKED_CORRUPT_IMPORT", "snapshot digest mismatch")
+    try:
+        rebuilt = replay_trace(snapshot["events"], seed)
+    except Rejected as error:
+        raise Rejected("BLOCKED_CORRUPT_IMPORT", error.detail) from error
+    if rebuilt.state_hash() != snapshot.get("state_digest"):
+        raise Rejected("BLOCKED_CORRUPT_IMPORT", "replayed state does not match snapshot")
+    return rebuilt
+
+
 def base_workshop(seed: int) -> Institution:
     institution = Institution(seed)
     for name in ["alice", "bob", "carla", "dan", "eve"]:
@@ -862,6 +894,27 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             step_checks.append(checks)
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
+    elif name == "portability_migration":
+        institution.borrow("bob", "drill")
+        institution.dispute("carla", "migration concern")
+        institution.exit_member("bob", "bob")
+        snapshot = export_snapshot(institution)
+        imported = import_snapshot(snapshot, seed)
+        assert imported.state_hash() == institution.state_hash()
+        assert imported.members["bob"].status == "exited"
+        assert any(c.member == "bob" and c.status == "open" for c in imported.commitments)
+        assert imported.resources["ladder"].owner_member == "dan"
+        institution = imported
+        bad = copy.deepcopy(snapshot)
+        bad["events"][-1]["kind"] = "unknown_corrupt_event"
+        try:
+            import_snapshot(bad, seed)
+        except Rejected as error:
+            assert error.code == "BLOCKED_CORRUPT_IMPORT"
+            institution.reject("portability_migration", "system", error.code, error.detail)
+            rejections.append({"operation": "portability_migration", "code": error.code})
+        else:
+            raise AssertionError("corrupt snapshot was accepted")
     elif name == "recovery":
         # Rebuild from the event trace, not by re-running a script.
         institution.borrow("bob", "drill")
@@ -908,6 +961,7 @@ SCENARIOS = [
     "lifecycle_closure",
     "revocation_prospective",
     "federation_failure",
+    "portability_migration",
     "founder_exit",
     "exit_with_obligation",
     "unauthorized_transfer",
@@ -1100,6 +1154,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "replay_from_event_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery + per-scenario replay equality"},
             "corrupt_history_blocked": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery_corrupt -> BLOCKED_CORRUPT_HISTORY"},
+            "portable_state_import": {"status": "SATISFIED_IN_SIMULATION", "evidence": "portability_migration"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1124,6 +1179,7 @@ def self_test() -> None:
         "revocation_prospective": "REJECTED_UNAUTHORIZED",
         "federation_failure": "REJECTED_UNAUTHORIZED",
         "recovery_corrupt": "BLOCKED_CORRUPT_HISTORY",
+        "portability_migration": "BLOCKED_CORRUPT_IMPORT",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

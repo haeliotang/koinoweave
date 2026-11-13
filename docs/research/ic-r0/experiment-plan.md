@@ -113,7 +113,8 @@ not a claim that exported facts are true.
 ## Independent IR semantic audit
 
 `check_ir_semantics.py` validates an exported v1 document as data, without importing
-the simulator. It checks references, collective/authority status consistency and
+the simulator. `check_ir_cross_runtime.py` compares that Python audit with an
+independent JavaScript audit of the same document. It checks references, collective/authority status consistency and
 decision rationale, and rejects a negative in-memory fixture.
 
 ## Formal-check status

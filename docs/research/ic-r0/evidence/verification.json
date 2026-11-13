@@ -36,6 +36,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_cross_runtime.py",
+      "last_line": "IC-R0 IR cross-runtime: python=0 errors, match=True",
+      "name": "ir-cross-runtime",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_traceability.py",
       "last_line": "IC-R0 traceability OK: 23 operations, 21 observed event kinds, 26 borrow auth refs",
       "name": "traceability",

@@ -16,6 +16,7 @@ import ic_r0  # noqa: E402
 OUT = ROOT / "docs/research/ic-r0/evidence/acceptance.json"
 TRACEABILITY = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 IR_SEMANTICS = ROOT / "docs/research/ic-r0/evidence/ir-semantics.json"
+IR_CROSS_RUNTIME = ROOT / "docs/research/ic-r0/evidence/ir-cross-runtime.json"
 SEED = 20261114
 
 
@@ -68,6 +69,9 @@ def main() -> int:
     ir_semantics = json.loads(IR_SEMANTICS.read_text())
     assert ir_semantics["status"] == "OK"
     assert ir_semantics["not_real_world_validation"] is True
+    ir_cross = json.loads(IR_CROSS_RUNTIME.read_text())
+    assert ir_cross["match"] is True
+    assert ir_cross["not_external_validation"] is True
     traceability = json.loads(TRACEABILITY.read_text())
     assert traceability["coverage"]["unmapped_event_kinds"] == [], "unmapped event kinds"
     assert traceability["coverage"]["borrow_events_with_authorization"] > 0

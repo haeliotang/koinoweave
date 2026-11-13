@@ -1,0 +1,12 @@
+{
+  "document": "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+  "format": "ic-r0-ir-cross-runtime/0",
+  "javascript": {
+    "errors": [],
+    "implementation": "javascript",
+    "status": "OK"
+  },
+  "match": true,
+  "not_external_validation": true,
+  "python_errors": []
+}

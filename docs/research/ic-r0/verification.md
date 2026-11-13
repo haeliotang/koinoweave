@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 11/11 checks passed
+IC-R0 verification: 12/12 checks passed
 ```
 
 ## Checks
@@ -27,12 +27,13 @@ IC-R0 verification: 11/11 checks passed
 3. v0 schema validation
 4. simulator-to-v1 export schema
 5. independent IR semantic audit
-6. operation traceability
-7. acceptance audit
-8. DP-COMMONS/DP-DIGNITY cross-language conformance
-9. static UI accessibility
-10. keyboard E2E
-11. visual model tests
+6. cross-runtime IR semantic comparison
+7. operation traceability
+8. acceptance audit
+9. DP-COMMONS/DP-DIGNITY cross-language conformance
+10. static UI accessibility
+11. keyboard E2E
+12. visual model tests
 
 ## Boundary
 

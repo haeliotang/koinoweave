@@ -39,6 +39,14 @@ Output: [evidence/ir-semantics.json](evidence/ir-semantics.json).
 The script mutates an active collective grant to remove its authority and confirms
 the check rejects it. This is an in-memory fixture; it does not modify checked files.
 
+## Cross-runtime comparison
+
+`scripts/ic-r0/check_ir_cross_runtime.py` runs the Python semantic audit and an
+independent JavaScript audit over the same exported document. Both must report zero
+errors; the comparison is recorded in `evidence/ir-cross-runtime.json`.
+
+This is still two local implementations, not external validation.
+
 ## Limits
 
 - Semantics here are structural; they do not prove real consent, identity or fairness.

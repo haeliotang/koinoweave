@@ -1,0 +1,69 @@
+{
+  "format": "ic-r0-fuzz-federation/0",
+  "not_real_world_validation": true,
+  "runs": [
+    {
+      "seed": 1,
+      "state_hash": "sha256:1bce71af4a30d56051749141860ae5a7bca4188c415037e0307368e67729a857",
+      "status": "OK"
+    },
+    {
+      "seed": 2,
+      "state_hash": "sha256:8b5fb8c7e90350eaebba39db0f5a1b5388972c23373a4bfa34586787a5516288",
+      "status": "OK"
+    },
+    {
+      "seed": 3,
+      "state_hash": "sha256:ca95000c68c37502dcee11e2fb9d7cb4e3f50167ff3a520618a5e61e2db23422",
+      "status": "OK"
+    },
+    {
+      "seed": 4,
+      "state_hash": "sha256:8b73a407efbc74fbaca7685d05189c5265fef425fd4181647a908e61297beb97",
+      "status": "OK"
+    },
+    {
+      "seed": 5,
+      "state_hash": "sha256:17798db8dee14625a1825dd0717e02dcd9a1c2c02d51490b7c0d0881906bfe05",
+      "status": "OK"
+    },
+    {
+      "seed": 6,
+      "state_hash": "sha256:3604459ee406f34dcd87911f2742765679948fd3c38450d8deb92fb67864c5b8",
+      "status": "OK"
+    },
+    {
+      "seed": 7,
+      "state_hash": "sha256:fa1b5384d47bde9457099cd0f0e721fef983e48f88de38e89e5f7500a733e7f5",
+      "status": "OK"
+    },
+    {
+      "seed": 8,
+      "state_hash": "sha256:de888b52e49b6c2021c129f2e5d6fe53d4090cf7638b979fd4f531489fb5c874",
+      "status": "OK"
+    },
+    {
+      "seed": 9,
+      "state_hash": "sha256:e1e8f33b7d478c2724b9aeb69128fab9fe460d32a53e3b9b7c3e0cf2bf661496",
+      "status": "OK"
+    },
+    {
+      "seed": 10,
+      "state_hash": "sha256:005bba01430dfd77b420da602ee3796044c2330598dd6c38c795d4ff23cbcf5d",
+      "status": "OK"
+    }
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "status": "OK"
+}

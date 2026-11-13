@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmprkmc388w/review.tar.gz",
-  "bytes": 384463,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp5dg59r7e/review.tar.gz",
+  "bytes": 385324,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -46,6 +46,7 @@
     "docs/research/ic-r0/evidence/federation-trace.json",
     "docs/research/ic-r0/evidence/fission-roundtrip.json",
     "docs/research/ic-r0/evidence/formal-evidence.json",
+    "docs/research/ic-r0/evidence/fuzz-federation.json",
     "docs/research/ic-r0/evidence/fuzz-long.json",
     "docs/research/ic-r0/evidence/fuzz-multi.json",
     "docs/research/ic-r0/evidence/fuzz-recovery.json",
@@ -86,6 +87,7 @@
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
     "docs/research/ic-r0/fission-export.md",
+    "docs/research/ic-r0/fuzz-federation.md",
     "docs/research/ic-r0/fuzz-long.md",
     "docs/research/ic-r0/fuzz-multi.md",
     "docs/research/ic-r0/fuzz-recovery.md",
@@ -146,9 +148,9 @@
     "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 143,
+  "entry_count": 145,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:0febac30c55763ed2ba2fc743711eba3032aa020597b387e00f4151549f070b3",
+  "sha256": "sha256:2ed0839135809f223b24a9ffa31ace732681e98b4442501b1f574f4ec69f6f13",
   "status": "OK"
 }

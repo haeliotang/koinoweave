@@ -1,0 +1,28 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 federation fuzz
+
+**Status:** `SIMULATION_ONLY`.
+
+`check_fuzz_federation.py` runs 10 seeds of:
+
+1. join a parent federation with one delegated authority;
+2. fail the parent federation;
+3. require delegated authority inactive and no active `federation:` authority;
+4. export/import and require failed status/delegated set preserved;
+5. require semantic audit clean and compiler still plan-only.
+
+Result:
+
+```text
+IC-R0 federation fuzz OK: 10 seeds
+```
+
+Artifact: [evidence/fuzz-federation.json](evidence/fuzz-federation.json).
+
+## Boundary
+
+This is randomized model-level fuzz, not a real federation protocol test.

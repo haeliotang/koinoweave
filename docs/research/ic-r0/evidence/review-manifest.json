@@ -169,10 +169,10 @@
       "sha256": "sha256:44eca2165d2896abd87c28b96e0d80e2e697b8dbc95e0d20399e0967e243bacb"
     },
     {
-      "bytes": 1632,
+      "bytes": 1802,
       "path": "docs/research/ic-r0/termination.md",
       "role": "termination semantics",
-      "sha256": "sha256:28a7facb152842ad953a13788d79b5260f3215182803c2b1b2276ff71e6c3d5b"
+      "sha256": "sha256:28603002a50bf6c242ad8b4eadfd313738f6db66a1924c591f9ee425831080b7"
     },
     {
       "bytes": 1715,
@@ -481,10 +481,10 @@
       "sha256": "sha256:529cea669339d5bb1e75b9f1abb10201a30ff081715c51ec1d1b190f4bf27a77"
     },
     {
-      "bytes": 343,
+      "bytes": 453,
       "path": "docs/research/ic-r0/evidence/termination-semantics.json",
       "role": "termination semantics artifact",
-      "sha256": "sha256:bd32db759768a6890826b1562513cf60edc4178e812896f3db42b5d7687a7e39"
+      "sha256": "sha256:32b70ee5bc3fcd5d4cf22b4f3bd520604364931d4f5395a1b8310c3488083f64"
     },
     {
       "bytes": 379,
@@ -721,10 +721,10 @@
       "sha256": "sha256:c45adc531b379f50979d6e9d3a4bc5681ebb2b2df8acb3da5517cc09303e0f66"
     },
     {
-      "bytes": 1968,
+      "bytes": 2716,
       "path": "scripts/ic-r0/check_termination_semantics.py",
       "role": "termination semantics audit",
-      "sha256": "sha256:d880c6b2908cac82e5ad57b8d7d160e05714b893a61ad57ace7cdf515ca11f7d"
+      "sha256": "sha256:5af34309bcbc4af5ac2445dd90cec7904cb239d6382d1a929d36bcec2ee19d87"
     },
     {
       "bytes": 1951,

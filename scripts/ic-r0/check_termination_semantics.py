@@ -19,6 +19,11 @@ OUT = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
 def main() -> int:
     institution = ic_r0.base_workshop(20261114)
     institution.borrow("bob", "drill")
+    institution.dispute("carla", "drill")
+    institution.propose_collective("alice", "cg-dissolve", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
+    institution.approve_collective("alice", "cg-dissolve")
+    institution.approve_collective("bob", "cg-dissolve")
+    ladder_before = (institution.resources["ladder"].ownership, institution.resources["ladder"].owner_member)
     institution.dissolve("alice")
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -26,6 +31,12 @@ def main() -> int:
     checks = {
         "lifecycle_dissolved": document["institution"]["lifecycle"] == "dissolved",
         "open_obligation_retained": any(item["status"] == "open" for item in document["commitments"]),
+        "open_dispute_retained": any(item["status"] == "open" for item in document["disputes"]),
+        "collective_terminated": document["collective_grants"][0]["status"] == "terminated",
+        "private_property_unchanged": (
+            document["resources"][2]["ownership"],
+            document["resources"][2].get("owner_member"),
+        ) == ladder_before,
         "no_active_authorities": all(not item["active"] for item in document["authorities"]),
         "semantic_audit_ok": not errors,
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",

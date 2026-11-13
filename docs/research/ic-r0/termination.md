@@ -8,11 +8,14 @@ SPDX-License-Identifier: CC-BY-4.0
 **Status:** `SIMULATION_ONLY`.
 
 Dissolution or fission deactivates authorities but must **retain open obligations**.
-`check_termination_semantics.py` builds a workshop with an open borrow, dissolves it,
-exports v1 IR, runs the independent semantic audit and the compiler, and checks:
+`check_termination_semantics.py` builds a workshop with an open borrow, an open
+dispute and an active collective grant, dissolves it, exports v1 IR, runs the
+independent semantic audit and the compiler, and checks:
 
 - lifecycle is `dissolved`;
-- the open obligation is retained;
+- the open obligation and open dissent are retained;
+- the collective grant is terminated;
+- private property (`ladder`, owned by `dan`) is not transferred;
 - no authority remains active;
 - semantic audit passes;
 - compiler returns `SIMULATION_PLAN_ONLY` with `production_usable=false`.

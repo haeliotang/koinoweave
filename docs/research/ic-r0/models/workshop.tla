@@ -82,7 +82,9 @@ Next ==
     \/ \E m \in Members : Exit(m)
     \/ Dissolve
 
-Spec == Init /\ [][Next]_vars
+ExitAction == \E m \in Members : Exit(m)
+
+Spec == Init /\ [][Next]_vars /\ WF_vars(ExitAction)
 
 \* Safety drafts; these are the properties a later TLC run should check.
 Inv_NoUnauthorizedTransfer ==
@@ -95,10 +97,12 @@ Inv_ActiveOpenObligationAuthorized ==
 Inv_DisputesRetained ==
     \A d \in disputes : d[3] \in {"open", "resolved"}
 
-ExitAction == \E m \in Members : Exit(m)
-
 Inv_ExitPreservesObligations ==
     [][ExitAction => obligations' = obligations]_vars
+
+SomeExit == \E m \in Members : m \notin active
+
+ExitLiveness == <>SomeExit
 
 StateConstraint == Len(history) <= 5
 

@@ -9,8 +9,9 @@ SPDX-License-Identifier: CC-BY-4.0
 see `../evidence/tlc-workshop.log`. It uses `Len(history) <= 5` as the state
 constraint and checks `Inv_NoUnauthorizedTransfer`,
 `Inv_ActiveOpenObligationAuthorized`, `Inv_DisputesRetained`, and the
-`Inv_ExitPreservesObligations` action property. Result: 10,192 states generated,
-427 distinct, no error.
+`Inv_ExitPreservesObligations` action property, plus `ExitLiveness` under
+`WF_vars(ExitAction)` fairness. Result: 10,192 states generated, 427 distinct, no
+error; temporal properties checked for the complete bounded state space.
 
 A separate temporary mutation removed the Borrow authority precondition;
 `../evidence/tlc-counterexample.log` records TLC finding

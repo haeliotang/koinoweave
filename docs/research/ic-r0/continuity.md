@@ -15,6 +15,7 @@ continuity remains `EXTERNAL_VALIDATION_PENDING`.
 | Do resources and members remain usable? | yes in `founder_exit`; Bob still borrows after Alice exits | simulation only |
 | Is there a hidden founder master key? | no such primitive exists; founder-only authority fails after exit | absence in model is not a proof about a future implementation |
 | Can the community still resolve disputes? | only if another active resolve authority exists; otherwise the operation is blocked with `REJECTED_NO_AUTHORITY` | requires pre-exit delegation |
+| Is exit only admin-gated? | no admin gate in the model; `ExitLiveness` is checked under weak fairness | fairness is an assumption, not a real participant guarantee |
 
 ## Institutional Fission
 

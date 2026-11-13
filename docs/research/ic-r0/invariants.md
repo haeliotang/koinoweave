@@ -36,7 +36,7 @@ address.
 
 | ID | Invariant | Class | Assumption / limitation |
 | --- | --- | --- | --- |
-| IC0-L1 | A valid self-exit is not permanently blocked by an administrator. | GOVERNANCE_GUARANTEE | Model removes admin gate; real UI/key custody must make self-exit executable while participants are responsive. |
+| IC0-L1 | A valid self-exit is not permanently blocked by an administrator. | GOVERNANCE_GUARANTEE | TLA+ checks `ExitLiveness` under `WF_vars(ExitAction)`; this is a fairness assumption, not a guarantee of real participant action. |
 | IC0-L2 | An open dispute can eventually reach a recorded resolution. | GOVERNANCE_GUARANTEE | Requires an authorized resolver and continued operation; the model cannot force humans to decide. |
 | IC0-L3 | A successor community can operate after founder exit. | GOVERNANCE_GUARANTEE | Requires that authority was granted to others before exit; model has no hidden founder master key. |
 | IC0-L4 | Recovery can reconstruct a verifiable state from the event history. | MACHINE_ENFORCED (model) | Replay determinism; real storage durability is outside this model. |

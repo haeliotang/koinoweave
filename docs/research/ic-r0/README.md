@@ -42,7 +42,7 @@ protocol evidence must not be cited as validation of an institution model.
 | A1 | Institution IR minimal semantics draft | [institution-ir-0.md](institution-ir-0.md) |
 | A2 | Institutional invariants registry | [invariants.md](invariants.md) |
 | B1 | Pure simulation compiler dry-run and finite checker | `scripts/ic-r0/ic_r0.py` |
-| A3 (partial) | TLA+ checked with TLC and Alloy checked with Alloy 6.2.0; both include automatic counterexample runs | [models/](models/), [TLC positive](evidence/tlc-workshop.log), [TLC counterexample](evidence/tlc-counterexample.log), [Alloy positive](evidence/alloy-workshop.log), [Alloy counterexample](evidence/alloy-counterexample.log) |
+| A3 (partial) | TLA+ checked with TLC (safety + fairness-bounded exit liveness) and Alloy checked with Alloy 6.2.0; both include automatic counterexample runs | [models/](models/), [TLC positive](evidence/tlc-workshop.log), [TLC counterexample](evidence/tlc-counterexample.log), [Alloy positive](evidence/alloy-workshop.log), [Alloy counterexample](evidence/alloy-counterexample.log) |
 | B1 | Compiler dry-run and scenario plan | [scripts/ic-r0/ic_r0.py](../../../scripts/ic-r0/ic_r0.py) |
 | Lab design | First Commons Laboratory experiment and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
 | Continuity matrix | Founder exit, fission, federation failure, recovery status | [continuity.md](continuity.md) |

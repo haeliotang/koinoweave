@@ -75,6 +75,11 @@ open conflict and verifies both survive state, export and import.
   they are not signatures and they are not rooted in a verified member vote.
 - The long-term governance rule for producing later grants remains an open design
   question.
+- Merging two federated institutions is **not modeled**. The merged institution starts
+  with `federation.status = none`; parent membership and delegated authorities are not
+  inherited. A future revision must either reject such a merge explicitly or model the
+  federation transition. Do not read the current merge as continuing federation
+  membership.
 - The one-use budget is a deliberate research constraint, not a complete governance
   design; it prevents a permanent post-merge grant from silently becoming a new
   single point of authority.

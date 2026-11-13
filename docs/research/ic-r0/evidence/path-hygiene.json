@@ -1,0 +1,11 @@
+{
+  "forbidden_markers": [
+    "/Users/",
+    "/private/",
+    "/tmp/",
+    "file://"
+  ],
+  "format": "ic-r0-path-hygiene/0",
+  "status": "OK",
+  "violations": []
+}

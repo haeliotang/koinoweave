@@ -76,6 +76,7 @@ CHECKS = [
     ("s26-state-space", [sys.executable, "scripts/ic-r0/check_s26_state_space.py"]),
     ("doc-counts", [sys.executable, "scripts/ic-r0/check_doc_counts.py"]),
     ("branch-scope", [sys.executable, "scripts/ic-r0/check_branch_scope.py"]),
+    ("path-hygiene", [sys.executable, "scripts/ic-r0/check_path_hygiene.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

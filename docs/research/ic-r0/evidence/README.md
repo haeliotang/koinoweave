@@ -69,6 +69,7 @@ real-world validation. It contains:
 - `s26-state-space.json`, bounded founder-exit recovery model;
 - `doc-counts.json`, cross-document numeric consistency;
 - `branch-scope.json`, research-branch path isolation;
+- `path-hygiene.json`, host-path audit;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 455432,
+  "bytes": 456386,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -71,6 +71,7 @@
     "docs/research/ic-r0/evidence/merge-conflicts.json",
     "docs/research/ic-r0/evidence/merge-federation-guard.json",
     "docs/research/ic-r0/evidence/migrated-roundtrip.json",
+    "docs/research/ic-r0/evidence/path-hygiene.json",
     "docs/research/ic-r0/evidence/rejection-codes.json",
     "docs/research/ic-r0/evidence/reproduce-script.json",
     "docs/research/ic-r0/evidence/research-isolation.json",
@@ -147,6 +148,7 @@
     "docs/research/ic-r0/models/workshop.cfg",
     "docs/research/ic-r0/models/workshop.tla",
     "docs/research/ic-r0/multi-community.md",
+    "docs/research/ic-r0/path-hygiene.md",
     "docs/research/ic-r0/portability.md",
     "docs/research/ic-r0/prototype/index.html",
     "docs/research/ic-r0/prototype/model.js",
@@ -224,6 +226,7 @@
     "scripts/ic-r0/check_merge_conflicts.py",
     "scripts/ic-r0/check_merge_federation_guard.py",
     "scripts/ic-r0/check_migrated_roundtrip.py",
+    "scripts/ic-r0/check_path_hygiene.py",
     "scripts/ic-r0/check_rejection_codes.py",
     "scripts/ic-r0/check_reproduce_script.py",
     "scripts/ic-r0/check_research_isolation.py",
@@ -252,9 +255,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 249,
+  "entry_count": 252,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:465c0e6039f2740c615485d9dd1d5d64b1be02b2a6d8dfbeba9af67b36abb2d4",
+  "sha256": "sha256:f445de9db8c27fec0fb7e9f13e2ed9d494aaf003f2891a574c50b896a66bb629",
   "status": "OK"
 }

@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 65/65 checks passed
+IC-R0 verification: 66/66 checks passed
 ```
 
 ## Checks
@@ -87,6 +87,7 @@ IC-R0 verification: 65/65 checks passed
 63. S26 bounded state space
 64. cross-document counts
 65. branch scope isolation
+66. evidence path hygiene
 
 ## CI
 

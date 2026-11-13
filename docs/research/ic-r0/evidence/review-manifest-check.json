@@ -1,5 +1,6 @@
 {
   "checks": {
+    "all_evidence_included": true,
     "all_hashes_match": true,
     "artifact_count": 108,
     "external_validation_pending": true,

@@ -45,9 +45,22 @@ def main() -> int:
             errors.append(f"size mismatch: {item['path']}")
         if digest(path) != item.get("sha256"):
             errors.append(f"hash mismatch: {item['path']}")
+    excluded = {
+        "docs/research/ic-r0/evidence/review-manifest.json",
+        "docs/research/ic-r0/evidence/review-manifest-check.json",
+        "docs/research/ic-r0/evidence/review-bundle.json",
+        "docs/research/ic-r0/evidence/verification.json",
+    }
+    evidence_json = {
+        str(path.relative_to(ROOT))
+        for path in (ROOT / "docs/research/ic-r0/evidence").glob("*.json")
+    } - excluded
+    missing_evidence = sorted(evidence_json - set(paths))
     missing_required = REQUIRED - set(paths)
     if missing_required:
         errors.append(f"missing required artifacts: {sorted(missing_required)}")
+    if missing_evidence:
+        errors.append(f"missing evidence artifacts: {missing_evidence}")
     checks = {
         "status_simulated": document.get("status") == "SIMULATED",
         "external_validation_pending": document.get("external_validation") == "PENDING",
@@ -55,6 +68,7 @@ def main() -> int:
         "all_hashes_match": not any("hash mismatch" in error for error in errors),
         "no_missing_files": not any(error.startswith("missing:") for error in errors),
         "required_artifacts_present": not missing_required,
+        "all_evidence_included": not missing_evidence,
     }
     OUT.write_text(
         json.dumps(

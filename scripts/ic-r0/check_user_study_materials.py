@@ -60,6 +60,10 @@ def main() -> int:
             phrase in consent for phrase in ("voluntary", "stop at any time", "anonymous session ID")
         ),
         "debrief_has_nonclaim": "does not validate" in debrief,
+        "schema_has_critical_errors": "critical_errors"
+        in schema["properties"]["tasks"]["items"]["properties"],
+        "schema_has_completion_levels": "with_help"
+        in schema["properties"]["tasks"]["items"]["properties"]["completion"]["enum"],
         "analysis_plan_preregistered": all(
             phrase in analysis
             for phrase in (

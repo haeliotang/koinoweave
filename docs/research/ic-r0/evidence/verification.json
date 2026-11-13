@@ -282,7 +282,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 248 entries, sha256=sha256:4b5ef6af7acc1...",
+      "last_line": "IC-R0 review bundle OK: 248 entries, sha256=sha256:c474832b33007...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
@@ -443,7 +443,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_branch_scope.py",
-      "last_line": "IC-R0 branch scope OK: 253 changed files inside research paths",
+      "last_line": "IC-R0 branch scope OK: 254 changed files inside research paths",
       "name": "branch-scope",
       "ok": true,
       "returncode": 0

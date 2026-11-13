@@ -8,6 +8,8 @@
     "no_participants": true,
     "no_pii_properties": true,
     "protocol_only": true,
+    "schema_has_completion_levels": true,
+    "schema_has_critical_errors": true,
     "schema_valid": true,
     "task_count_matches": true
   },

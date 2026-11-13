@@ -289,10 +289,10 @@
       "sha256": "sha256:51f238f0e67d54efdb23225185808cbca52d4e3529a8234ede51d980d147f347"
     },
     {
-      "bytes": 1043,
+      "bytes": 1094,
       "path": "docs/research/ic-r0/user-study-materials.md",
       "role": "user-study materials",
-      "sha256": "sha256:127360da8174cc1b9a0d0aa244be3ae85c9d2151c0f2dd60f4dd7886a6bf826f"
+      "sha256": "sha256:807ab8c8559eb3ca6af13912f71eac583ed974022e778e01fc8681a1b08f7232"
     },
     {
       "bytes": 785,
@@ -1165,10 +1165,10 @@
       "sha256": "sha256:8306cbdf113191fa8675e7b5bd8949d0c8a87ba73ac9084a615dfabe094de79b"
     },
     {
-      "bytes": 641,
+      "bytes": 723,
       "path": "docs/research/ic-r0/evidence/user-study-materials.json",
       "role": "research artifact",
-      "sha256": "sha256:941647d703f238987e9959f4d9c32946298d7a406c900b2234b24a9031ad0345"
+      "sha256": "sha256:6a31ca39cd776d1d1ead6c4e90517ee30c58bc1727c5fef44a6d7b5841a39d56"
     },
     {
       "bytes": 998,
@@ -1243,10 +1243,10 @@
       "sha256": "sha256:a88edc5d8783b86c8d895a64cc6d85480a809d9eb697f463418a36214f0ac5f5"
     },
     {
-      "bytes": 992,
+      "bytes": 1499,
       "path": "docs/research/ic-r0/user-study-materials/session-record.schema.json",
       "role": "research artifact",
-      "sha256": "sha256:60dbc79929cee942a711c71a22bc024f6fb57e4c669145547fe8addda0b2372d"
+      "sha256": "sha256:8eed75526162a2f6409ba2c1bb0819154c2c5ed35481c38f4d6456ba3a39e747"
     },
     {
       "bytes": 2553,
@@ -1435,10 +1435,10 @@
       "sha256": "sha256:f99b93f0c0abe3936ede3e71d5f5606a0cf579be9299a6ef45d25165c1aea373"
     },
     {
-      "bytes": 3529,
+      "bytes": 3789,
       "path": "scripts/ic-r0/check_user_study_materials.py",
       "role": "audit or test script",
-      "sha256": "sha256:059c966281b9f7ff23636a7acf184ea7675c119c7980458c17cac96fafa4e1f8"
+      "sha256": "sha256:287adcd1f08e2b75e0dd4ec067e2a28287a424f58256225588e590272ede62b6"
     },
     {
       "bytes": 4004,

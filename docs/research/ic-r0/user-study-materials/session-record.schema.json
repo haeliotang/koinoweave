@@ -12,10 +12,25 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "completed"],
+        "required": ["id", "completion", "critical_errors"],
         "properties": {
           "id": {"type": "integer", "minimum": 1, "maximum": 7},
-          "completed": {"type": "boolean"},
+          "completion": {
+            "enum": ["without_help", "with_help", "not_completed"]
+          },
+          "critical_errors": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "grant_without_authority",
+                "resource_without_authority",
+                "dissent_erasure",
+                "termination_without_authority",
+                "forged_consent"
+              ]
+            }
+          },
+          "confusion_points": {"type": "string", "maxLength": 1000},
           "seconds_bucket": {"enum": ["<60", "60-180", ">180", "not-recorded"]}
         }
       }

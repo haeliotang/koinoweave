@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "export_contains_conflict": true,
+    "import_preserves_conflict": true,
+    "no_silent_resolution": true,
+    "resource_remains_borrowed": true,
+    "semantic_audit_ok": true
+  },
+  "errors": [],
+  "format": "ic-r0-conflict-roundtrip/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

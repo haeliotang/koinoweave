@@ -32,6 +32,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/fuzz.md", "randomized adversarial sweep"),
     ("docs/research/ic-r0/fuzz-multi.md", "multi-community merge/fission fuzz"),
     ("docs/research/ic-r0/fuzz-recovery.md", "portability/recovery fuzz"),
+    ("docs/research/ic-r0/conflict-export.md", "offline conflict export"),
     ("docs/research/ic-r0/illegal-states.md", "illegal IR fixtures"),
     ("docs/research/ic-r0/evidence/ic-r0-evidence.json", "deterministic scenario evidence"),
     ("docs/research/ic-r0/evidence/acceptance.json", "acceptance artifact"),
@@ -45,6 +46,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/evidence/fuzz.json", "randomized fuzz artifact"),
     ("docs/research/ic-r0/evidence/fuzz-multi.json", "multi-community fuzz artifact"),
     ("docs/research/ic-r0/evidence/fuzz-recovery.json", "recovery fuzz artifact"),
+    ("docs/research/ic-r0/evidence/conflict-roundtrip.json", "conflict roundtrip artifact"),
     ("docs/research/ic-r0/evidence/illegal-ir-cases.json", "illegal IR fixture results"),
     ("docs/research/ic-r0/evidence/tlc-collective.log", "TLA+ collective log"),
     ("docs/research/ic-r0/evidence/tlc-workshop.log", "TLA+ workshop log"),
@@ -63,6 +65,7 @@ ARTIFACTS = [
     ("scripts/ic-r0/check_fuzz.py", "randomized fuzz"),
     ("scripts/ic-r0/check_fuzz_multi.py", "multi-community fuzz"),
     ("scripts/ic-r0/check_fuzz_recovery.py", "recovery fuzz"),
+    ("scripts/ic-r0/check_conflict_roundtrip.py", "conflict roundtrip"),
     ("scripts/ic-r0/check_illegal_states.py", "illegal IR fixtures"),
     ("scripts/ic-r0/build_review_package.py", "review manifest builder"),
 ]

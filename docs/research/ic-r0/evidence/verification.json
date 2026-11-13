@@ -64,6 +64,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_conflict_roundtrip.py",
+      "last_line": "IC-R0 conflict roundtrip OK: open conflict preserved through v1 IR",
+      "name": "conflict-roundtrip",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_cross_runtime.py",
       "last_line": "IC-R0 IR cross-runtime: python=0 errors, match=True",
       "name": "ir-cross-runtime",
@@ -72,7 +79,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_illegal_states.py",
-      "last_line": "IC-R0 illegal-state fixtures OK: 7 cases rejected",
+      "last_line": "IC-R0 illegal-state fixtures OK: 8 cases rejected",
       "name": "ir-illegal-states",
       "ok": true,
       "returncode": 0
@@ -142,7 +149,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 53 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 56 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

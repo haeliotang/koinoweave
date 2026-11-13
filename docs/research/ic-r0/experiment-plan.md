@@ -159,6 +159,11 @@ collective/grant shared id exception) and replay state hashes.
 v1 IR roundtrip and corrupt-snapshot rejection. It extends the portability checks
 beyond the fixed scenarios.
 
+## Conflict export roundtrip
+
+`check_conflict_roundtrip.py` builds a partition conflict, exports v1 IR, imports it and
+checks the conflict remains `OPEN_CONFLICT` with the resource still borrowed.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

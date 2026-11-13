@@ -58,6 +58,10 @@ def main() -> int:
     dissolved["institution"]["lifecycle"] = "dissolved"
     cases["dissolved-with-active-authority"] = dissolved
 
+    bad_conflict = copy.deepcopy(base)
+    bad_conflict["conflicts"] = [{"resource": "missing", "branches": ["a", "b"], "resolution": "OPEN_CONFLICT"}]
+    cases["conflict-references-missing-resource"] = bad_conflict
+
     decision = copy.deepcopy(base)
     decision["merge_decisions"][0]["rationale"] = " "
     cases["merge-decision-without-rationale"] = decision

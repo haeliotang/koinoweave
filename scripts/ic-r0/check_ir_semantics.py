@@ -100,6 +100,13 @@ def check(document: dict) -> list[str]:
             errors.append("terminated institution has active authorities")
         if any(commitment["status"] == "open" for commitment in commitments.values()):
             errors.append("terminated institution has open commitments")
+    for conflict in document.get("conflicts", []):
+        if conflict["resource"] not in resources:
+            errors.append(f"conflict resource missing: {conflict['resource']}")
+        if len(conflict["branches"]) < 2:
+            errors.append(f"conflict needs at least two branches: {conflict['resource']}")
+        if conflict["resolution"] != "OPEN_CONFLICT":
+            errors.append(f"conflict must remain open: {conflict['resource']}")
     for decision in document.get("merge_decisions", []):
         if decision["decision"] not in {"keep_separate", "merge_after_review"}:
             errors.append(f"invalid merge decision: {decision.get('candidate_id')}")

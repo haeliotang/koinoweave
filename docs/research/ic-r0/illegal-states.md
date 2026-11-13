@@ -19,11 +19,12 @@ requires the independent semantic checker to reject each one.
 5. active collective grant without authority
 6. dissolved institution with an active authority
 7. merge decision with blank rationale
+8. conflict referencing a missing resource
 
 ## Result
 
 ```text
-IC-R0 illegal-state fixtures OK: 7 cases rejected
+IC-R0 illegal-state fixtures OK: 8 cases rejected
 ```
 
 Artifact: [evidence/illegal-ir-cases.json](evidence/illegal-ir-cases.json).

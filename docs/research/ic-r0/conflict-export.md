@@ -1,0 +1,36 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 offline conflict export
+
+**Status:** `SIMULATION_ONLY`.
+
+Offline conflicting allocations are retained rather than silently resolved.
+The v1-draft IR now includes an optional `conflicts` array:
+
+```json
+{
+  "resource": "drill",
+  "branches": ["left", "right"],
+  "resolution": "OPEN_CONFLICT"
+}
+```
+
+`check_conflict_roundtrip.py` builds a partition scenario, exports it, imports it and
+checks that the conflict remains open and the resource stays borrowed.
+
+Current result:
+
+```text
+IC-R0 conflict roundtrip OK: open conflict preserved through v1 IR
+```
+
+Artifact: [evidence/conflict-roundtrip.json](evidence/conflict-roundtrip.json).
+
+## Boundary
+
+- The conflict is represented as data; no automatic resolution or merge is performed.
+- This is not a CRDT or network-conflict algorithm.
+- No real offline device or partition is involved.

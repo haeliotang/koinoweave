@@ -24,6 +24,7 @@ SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 FUZZ = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
 FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
+CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 
@@ -80,6 +81,9 @@ def main() -> int:
     illegal_ir = json.loads(ILLEGAL_IR.read_text())
     assert illegal_ir["status"] == "OK"
     assert illegal_ir["case_count"] == len(illegal_ir["cases"])
+    conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
+    assert conflict_roundtrip["status"] == "OK"
+    assert conflict_roundtrip["not_real_world_validation"] is True
     fuzz_recovery = json.loads(FUZZ_RECOVERY.read_text())
     assert fuzz_recovery["status"] == "OK"
     assert fuzz_recovery["not_real_world_validation"] is True

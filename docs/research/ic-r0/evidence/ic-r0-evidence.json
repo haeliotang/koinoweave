@@ -320,6 +320,12 @@
     ]
   },
   "format": "ic-r0-evidence/0",
+  "ir_schema": {
+    "normative": false,
+    "path": "docs/research/ic-r0/institution-ir.schema.json",
+    "status": "VALIDATED_BY_SEPARATE_TEST",
+    "validator": "scripts/ic-r0/validate_ir.py"
+  },
   "limitations": [
     "No real users, devices, funds, federation or deployment authorization.",
     "Simulation satisfaction is not real-world fairness or consent.",

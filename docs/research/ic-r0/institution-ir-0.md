@@ -109,6 +109,27 @@ mutation path in the research prototype.
 9. A recovered state containing a consent record that is absent from the replayed
    trace.
 
+## Machine-readable schema
+
+A draft JSON Schema is at [institution-ir.schema.json](institution-ir.schema.json). It
+is intentionally strict at the top level and for the core object kinds:
+
+- `ir_version` and `research_status` are const-validated;
+- lifecycle, membership, resource, commitment and dispute enums are explicit;
+- private resources must name an owner;
+- unknown top-level sections are rejected.
+
+Validation command:
+
+```bash
+python3 scripts/ic-r0/validate_ir.py
+```
+
+The validator checks the example plus malformed fixtures (missing consent, unknown IR
+version, unknown top-level section, private resource without owner). It requires the
+Python `jsonschema` package. The schema is a research contract, not a frozen
+Koinoweave protocol schema.
+
 ## Versioning and compatibility
 
 - `ir_version` must be `institution-ir/0` for this draft.

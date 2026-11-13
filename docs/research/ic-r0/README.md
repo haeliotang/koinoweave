@@ -39,7 +39,7 @@ protocol evidence must not be cited as validation of an institution model.
 
 | ID | Deliverable | Where |
 | --- | --- | --- |
-| A1 | Institution IR minimal semantics draft | [institution-ir-0.md](institution-ir-0.md) |
+| A1 | Institution IR minimal semantics draft and JSON Schema | [institution-ir-0.md](institution-ir-0.md), [schema](institution-ir.schema.json) |
 | A2 | Institutional invariants registry | [invariants.md](invariants.md) |
 | B1 | Pure simulation compiler dry-run and finite checker | `scripts/ic-r0/ic_r0.py` |
 | A3 (partial) | TLA+ checked with TLC (safety + fairness-bounded exit liveness) and Alloy checked with Alloy 6.2.0; both include automatic counterexample runs | [models/](models/), [TLC positive](evidence/tlc-workshop.log), [TLC counterexample](evidence/tlc-counterexample.log), [Alloy positive](evidence/alloy-workshop.log), [Alloy counterexample](evidence/alloy-counterexample.log) |

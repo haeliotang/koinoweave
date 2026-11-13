@@ -1295,6 +1295,12 @@ def evidence(seed: int) -> dict[str, Any]:
         "scope": "SIMULATION_ONLY",
         "seed": seed,
         "scenarios": scenario_results,
+        "ir_schema": {
+            "path": "docs/research/ic-r0/institution-ir.schema.json",
+            "validator": "scripts/ic-r0/validate_ir.py",
+            "status": "VALIDATED_BY_SEPARATE_TEST",
+            "normative": False,
+        },
         "ui_prototype": {
             "status": "SIMULATED_UI",
             "entrypoint": "docs/research/ic-r0/prototype/index.html",
@@ -1396,6 +1402,7 @@ def self_test() -> None:
     contract = first["domain_packs"]["contract"]
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
+    assert first["ir_schema"]["normative"] is False
     assert first["ui_prototype"]["status"] == "SIMULATED_UI"
     assert first["ui_prototype"]["accessibility_status"] == "STATIC_CHECKS_ONLY"
     assert first["ui_prototype"]["keyboard_status"] == "PASS_LOCAL_HEADLESS"

@@ -66,6 +66,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/research-isolation.md", "research isolation audit"),
     ("docs/research/ic-r0/status-consistency.md", "status consistency"),
     ("docs/research/ic-r0/reproduce-script.md", "reproduce script contract"),
+    ("docs/research/ic-r0/rejection-codes.md", "rejection code registry"),
     ("docs/research/ic-r0/external-submissions/README.md", "external submission instructions"),
     ("docs/research/ic-r0/examples/external-compiler-submission.json", "compiler submission example data"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),

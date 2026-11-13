@@ -40,7 +40,7 @@ python3 scripts/ic-r0/build_review_bundle.py --output /tmp/ic-r0-review.tar.gz
 
 The builder writes a deterministic tar.gz with fixed metadata and records its SHA-256
 and size in [evidence/review-bundle.json](evidence/review-bundle.json). Current run:
-222 entries. The bundle is a convenience artifact, not external validation.
+225 entries. The bundle is a convenience artifact, not external validation.
 
 ## Reproduce
 

@@ -67,6 +67,7 @@ CHECKS = [
     ("research-isolation", [sys.executable, "scripts/ic-r0/check_research_isolation.py"]),
     ("status-consistency", [sys.executable, "scripts/ic-r0/check_status_consistency.py"]),
     ("reproduce-script", [sys.executable, "scripts/ic-r0/check_reproduce_script.py"]),
+    ("rejection-codes", [sys.executable, "scripts/ic-r0/check_rejection_codes.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

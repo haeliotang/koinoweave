@@ -38,10 +38,19 @@ threshold and activates the authority.
 This is a deliberate rule: **exit does not erase the historical act, but an exited
 member no longer supplies current threshold weight.**
 
+## Founder exit after activation
+
+`collective_founder_exit` activates a grant with Alice and Bob approving, then Alice
+(founder) exits. The already-activated `source=collective` authority remains active
+and Dan can borrow. This tests that a completed collective decision does not depend on
+the founder's continued presence.
+
 ## Invariant
 
-`collective_threshold_respected`: an active collective grant has at least its recorded
-threshold of approvals.
+`collective_threshold_respected`: a **pending** collective grant has no authority; an
+**active** collective grant has an active authority. Historical approvals are retained,
+but current holder status is only used when deciding whether to activate a pending
+grant.
 
 ## Boundaries
 

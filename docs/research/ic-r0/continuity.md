@@ -79,4 +79,5 @@ not authenticity, and importing does not confer authority to act.
 | Delegated revocation | `SIMULATED` (single designated member) |
 | Collective threshold grant | `SIMULATED` (no signatures) |
 | Collective holder exit | `SIMULATED` (historical approval retained, inactive weight) |
+| Collective founder exit | `SIMULATED` (activated authority survives) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

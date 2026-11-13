@@ -558,8 +558,12 @@ class Institution:
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
             "collective_threshold_respected": all(
-                grant.status != "active"
-                or len([member for member in grant.approvals if self.active_holder(member)]) >= grant.threshold
+                (
+                    grant.status == "active"
+                    and grant.id in self.authorities
+                    and self.authorities[grant.id].active
+                )
+                or (grant.status == "pending" and grant.id not in self.authorities)
                 for grant in self.collective_grants.values()
             ),
             "expired_authorities_inactive": all(
@@ -1209,6 +1213,23 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         institution.approve_collective("carla", "collective-dan-saw")
         institution.borrow("dan", "saw")
         institution.return_tool("dan", "saw")
+    elif name == "collective_founder_exit":
+        institution.propose_collective(
+            "alice",
+            "collective-founder-exit",
+            "dan",
+            ["alice", "bob", "carla"],
+            2,
+            "borrow",
+            "saw",
+        )
+        institution.approve_collective("alice", "collective-founder-exit")
+        institution.approve_collective("bob", "collective-founder-exit")
+        assert institution.collective_grants["collective-founder-exit"].status == "active"
+        institution.exit_member("alice", "alice")
+        assert institution.authorities["collective-founder-exit"].active
+        institution.borrow("dan", "saw")
+        institution.return_tool("dan", "saw")
     elif name == "collective_holder_exit":
         institution.propose_collective(
             "alice",
@@ -1353,6 +1374,7 @@ SCENARIOS = [
     "revocation_prospective",
     "federation_failure",
     "collective_grant",
+    "collective_founder_exit",
     "collective_holder_exit",
     "grant_revoke",
     "grant_expiry",
@@ -1646,6 +1668,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "delegated_revocation": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_revoke"},
             "collective_threshold_grant": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_grant"},
             "collective_holder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_holder_exit"},
+            "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [

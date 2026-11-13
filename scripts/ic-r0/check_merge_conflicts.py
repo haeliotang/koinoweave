@@ -54,6 +54,7 @@ def main() -> int:
     errors = check_ir_semantics.check(document)
     plan = ic_r0.compile_institution(document)
     imported = ic_r0.import_ir(document, SEED)
+    snapshot_restored = ic_r0.import_snapshot(ic_r0.export_snapshot(merged), SEED)
     checks = {
         "both_conflicts_in_state": merged.conflicts == [left_conflict, right_conflict],
         "both_conflicts_exported": document["conflicts"] == [left_conflict, right_conflict],
@@ -67,6 +68,9 @@ def main() -> int:
             grant["id"]: grant["status"] for grant in document["collective_grants"]
         }
         == {"left:cg-left": "terminated", "right:cg-right": "terminated"},
+        "snapshot_roundtrip": snapshot_restored.state_hash() == merged.state_hash(),
+        "snapshot_conflicts": snapshot_restored.conflicts == merged.conflicts,
+        "snapshot_retained": snapshot_restored.retained_commitments == merged.retained_commitments,
         "semantic_audit_ok": not errors,
         "compiler_requires_human_decision": plan["requires_human_decision"] == ["open conflict: drill"]
         or plan["requires_human_decision"]

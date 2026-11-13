@@ -7,7 +7,10 @@
     "compiler_requires_human_decision": true,
     "retained_obligation_open": true,
     "retained_obligation_preserved": true,
-    "semantic_audit_ok": true
+    "semantic_audit_ok": true,
+    "snapshot_conflicts": true,
+    "snapshot_retained": true,
+    "snapshot_roundtrip": true
   },
   "errors": [],
   "format": "ic-r0-merge-conflicts/0",

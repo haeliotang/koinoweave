@@ -355,16 +355,16 @@
       "sha256": "sha256:c6c25bb5937df8d050dc1e19f268afa1719b771c1736e860469d83c1c25cab1c"
     },
     {
-      "bytes": 479382,
+      "bytes": 479634,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:705dfcda68e77544177aee71966b9ddfcdba371a56b45818edb7fe89038bb38f"
+      "sha256": "sha256:3d2c775c913da20e6f3a4d99fb2f2ce8fdb44785c655516a1a09d93b458fe13f"
     },
     {
       "bytes": 3453,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:6b28149e2d762fafbe6524f2cf160816ccf03f324da92d3e773a89648af8fb38"
+      "sha256": "sha256:280f4766739dfe9b2039fe12171ca1792e67e8513f2c46ca390f225b9790ce85"
     },
     {
       "bytes": 9687,
@@ -517,10 +517,10 @@
       "sha256": "sha256:247f83132a6bdd74e714e52f926a6195bb0f4e139e51e357c306d9253d3a4248"
     },
     {
-      "bytes": 712,
+      "bytes": 772,
       "path": "docs/research/ic-r0/evidence/compiler-conflicts.json",
       "role": "compiler conflict plan artifact",
-      "sha256": "sha256:ed87adb4fe213a5a3d330b45b2460a51488571ef9fca38e30bf191e6d6b33c5c"
+      "sha256": "sha256:d86ae1da36719d146c5f28d0b0523c1a5816ba79c3133ecd72edc62f885065dc"
     },
     {
       "bytes": 911,
@@ -601,10 +601,10 @@
       "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
     },
     {
-      "bytes": 127965,
+      "bytes": 128015,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:abba3b1174a7c50307b65d50da7c08401762439864a6c10fb68fbd4497e1d253"
+      "sha256": "sha256:f7c2efbe890569c94b24ed35405d5c4876ee9e6eabf8831d5c7f255f71e26c71"
     },
     {
       "bytes": 10494,
@@ -757,10 +757,10 @@
       "sha256": "sha256:b1c70a755277d45c545afdd6b38ae8d259c017c565c2ad16e15b7a9dc7d4e09a"
     },
     {
-      "bytes": 2769,
+      "bytes": 3338,
       "path": "scripts/ic-r0/check_compiler_plan.py",
       "role": "compiler plan schema audit",
-      "sha256": "sha256:5c3ea00c22ae45e6c633c5f9891618e8cdad578a154f55406c4d0a8f85ff00ab"
+      "sha256": "sha256:f4612abd6f1d871b37fe44a2e3d5919ceedaeb7b3a545cfd477651b141b86912"
     },
     {
       "bytes": 5306,

@@ -2286,6 +2286,7 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             "step": "require_explicit_conflict_decisions",
             "simulation_only": True,
             "event_kinds": ["partition_merged", "conflict_decision_recorded"],
+            "invariants": ["IC0-S22", "IC0-S24"],
             "open_conflicts": open_conflicts,
             "human_decision_required": open_conflicts > 0,
             "authorization": "resolve authority plus recorded decision and rationale; never auto-resolve",

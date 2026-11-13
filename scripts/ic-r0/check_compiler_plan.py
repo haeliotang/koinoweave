@@ -49,6 +49,16 @@ def main() -> int:
         if errors:
             print(f"{name}: {errors}", file=sys.stderr)
             return 1
+        for step in plan.get("plan", []):
+            if not step.get("authorization"):
+                print(f"{name}: plan step missing authorization: {step.get('step')}", file=sys.stderr)
+                return 1
+            if not step.get("invariants"):
+                print(f"{name}: plan step missing invariants: {step.get('step')}", file=sys.stderr)
+                return 1
+            if step.get("simulation_only") is not True:
+                print(f"{name}: plan step is not simulation-only: {step.get('step')}", file=sys.stderr)
+                return 1
         if name in {"unknown_version", "missing_section"} and plan["status"] != "REQUIRES_HUMAN_DECISION":
             print(f"{name}: expected REQUIRES_HUMAN_DECISION, got {plan['status']}", file=sys.stderr)
             return 1

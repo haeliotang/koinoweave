@@ -233,6 +233,10 @@
             "conflict_decision_recorded"
           ],
           "human_decision_required": false,
+          "invariants": [
+            "IC0-S22",
+            "IC0-S24"
+          ],
           "open_conflicts": 0,
           "simulation_only": true,
           "step": "require_explicit_conflict_decisions"
@@ -379,6 +383,10 @@
             "conflict_decision_recorded"
           ],
           "human_decision_required": true,
+          "invariants": [
+            "IC0-S22",
+            "IC0-S24"
+          ],
           "open_conflicts": 1,
           "simulation_only": true,
           "step": "require_explicit_conflict_decisions"
@@ -514,6 +522,10 @@
             "conflict_decision_recorded"
           ],
           "human_decision_required": false,
+          "invariants": [
+            "IC0-S22",
+            "IC0-S24"
+          ],
           "open_conflicts": 0,
           "simulation_only": true,
           "step": "require_explicit_conflict_decisions"

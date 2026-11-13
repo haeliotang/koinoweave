@@ -153,6 +153,12 @@ rationale) and requires the semantic checker to reject all seven.
 seed across 10 seeds. It checks invariants after each step, unique merged IDs (with the
 collective/grant shared id exception) and replay state hashes.
 
+## Recovery fuzz
+
+`check_fuzz_recovery.py` builds 10 random states and verifies snapshot import,
+v1 IR roundtrip and corrupt-snapshot rejection. It extends the portability checks
+beyond the fixed scenarios.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

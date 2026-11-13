@@ -23,6 +23,7 @@ TLA_WORKSHOP_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-workshop-trace.jso
 SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 FUZZ = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
 FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
+FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 
@@ -79,6 +80,9 @@ def main() -> int:
     illegal_ir = json.loads(ILLEGAL_IR.read_text())
     assert illegal_ir["status"] == "OK"
     assert illegal_ir["case_count"] == len(illegal_ir["cases"])
+    fuzz_recovery = json.loads(FUZZ_RECOVERY.read_text())
+    assert fuzz_recovery["status"] == "OK"
+    assert fuzz_recovery["not_real_world_validation"] is True
     fuzz_multi = json.loads(FUZZ_MULTI.read_text())
     assert fuzz_multi["status"] == "OK"
     assert fuzz_multi["not_real_world_validation"] is True

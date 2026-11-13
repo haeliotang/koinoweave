@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 19/19 checks passed
+IC-R0 verification: 21/21 checks passed
 ```
 
 ## Checks
@@ -28,19 +28,21 @@ IC-R0 verification: 19/19 checks passed
 4. simulator-to-v1 export schema
 5. independent IR semantic audit
 6. cross-runtime IR semantic comparison
-7. operation traceability
-8. acceptance audit
-9. DP-COMMONS/DP-DIGNITY cross-language conformance
-10. static UI accessibility
-11. keyboard E2E
-12. visual model tests
-13. external contract self-test
-14. TLA trace conformance
-15. TLA workshop trace conformance
-16. seed sweep
-17. fuzz sweep
-18. illegal-state fixtures
-19. review manifest
+7. illegal-state fixtures
+8. operation traceability
+9. collective TLA trace conformance
+10. workshop TLA trace conformance
+11. acceptance audit
+12. DP-COMMONS/DP-DIGNITY cross-language conformance
+13. static UI accessibility
+14. keyboard E2E
+15. visual model tests
+16. external contract self-test
+17. seed sweep
+18. randomized fuzz
+19. multi-community fuzz
+20. recovery fuzz
+21. review manifest
 
 ## CI
 

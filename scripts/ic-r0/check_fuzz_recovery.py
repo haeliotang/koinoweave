@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Randomized portability/recovery fuzz over snapshots and v1 IR."""
+from __future__ import annotations
+
+import copy
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import ic_r0  # noqa: E402
+
+OUT = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
+SEEDS = list(range(1, 11))
+STEPS = 20
+
+
+def random_state(seed: int) -> ic_r0.Institution:
+    rng = random.Random(seed * 7919)
+    institution = ic_r0.base_workshop(seed)
+    initial_disputes = {dispute.id for dispute in institution.disputes}
+    for step in range(STEPS):
+        if institution.lifecycle != "active":
+            break
+        active = [m for m, member in institution.members.items() if member.status == "active"]
+        open_commitments = [c for c in institution.commitments if c.status == "open"]
+        open_disputes = [d for d in institution.disputes if d.status == "open"]
+        options = ["borrow", "dispute", "collective", "grant"]
+        if open_commitments:
+            options.append("return")
+        if open_disputes:
+            options.append("resolve")
+        if active:
+            options.append("exit")
+        action = rng.choice(options)
+        try:
+            if action == "borrow":
+                institution.borrow(rng.choice(active or ["bob"]), rng.choice(list(institution.resources)))
+            elif action == "return":
+                commitment = rng.choice(open_commitments)
+                institution.return_tool(commitment.member, commitment.resource)
+            elif action == "dispute":
+                institution.dispute(rng.choice(active or ["carla"]), rng.choice(["drill", "saw", "schedule"]))
+            elif action == "resolve":
+                institution.resolve_dispute("alice", rng.choice(open_disputes).id)
+            elif action == "exit":
+                member = rng.choice(active)
+                if member != "alice":
+                    institution.exit_member(member, member)
+            elif action == "grant":
+                institution.grant(
+                    "alice", f"recovery-auth-{seed}-{step}", rng.choice(active or ["bob"]), "borrow", "saw"
+                )
+            elif action == "collective":
+                holders = rng.sample(active, min(3, len(active))) if active else ["alice"]
+                threshold = 1 if len(holders) == 1 else rng.randint(1, len(holders))
+                grant_id = f"recovery-collective-{seed}-{step}"
+                institution.propose_collective(
+                    "alice", grant_id, rng.choice(active or holders), holders, threshold, "borrow", "saw"
+                )
+                institution.approve_collective(rng.choice(holders), grant_id)
+        except ic_r0.Rejected:
+            pass
+        checks = institution.check_invariants(initial_disputes)
+        if not all(checks.values()):
+            raise AssertionError(f"seed={seed} step={step} invariants: {checks}")
+    return institution
+
+
+def run_seed(seed: int) -> dict:
+    institution = random_state(seed)
+    snapshot = ic_r0.export_snapshot(institution)
+    imported = ic_r0.import_snapshot(snapshot, seed)
+    if imported.state_hash() != institution.state_hash():
+        raise AssertionError(f"seed={seed} snapshot import mismatch")
+    document = ic_r0.export_ir(institution)
+    back = ic_r0.import_ir(document, seed)
+    if ic_r0.canonical(ic_r0.export_ir(back)) != ic_r0.canonical(document):
+        raise AssertionError(f"seed={seed} IR roundtrip mismatch")
+    corrupt = copy.deepcopy(snapshot)
+    corrupt["events"][-1]["kind"] = "corrupt"
+    try:
+        ic_r0.import_snapshot(corrupt, seed)
+    except ic_r0.Rejected as error:
+        if error.code != "BLOCKED_CORRUPT_IMPORT":
+            raise AssertionError(f"seed={seed} wrong corrupt-import code: {error.code}")
+    else:
+        raise AssertionError(f"seed={seed} corrupt snapshot accepted")
+    return {
+        "seed": seed,
+        "state_hash": institution.state_hash(),
+        "snapshot_import": True,
+        "ir_roundtrip": True,
+        "corrupt_import_rejected": True,
+    }
+
+
+def main() -> int:
+    runs = [run_seed(seed) for seed in SEEDS]
+    document = {
+        "format": "ic-r0-fuzz-recovery/0",
+        "status": "OK",
+        "seeds": SEEDS,
+        "steps_per_seed": STEPS,
+        "runs": runs,
+        "scope": "SIMULATION_ONLY; random portability/recovery checks",
+        "not_real_world_validation": True,
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(f"IC-R0 recovery fuzz OK: {len(runs)} seeds, snapshot/IR/corrupt checks hold")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

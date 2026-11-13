@@ -16,6 +16,7 @@ CHECKS = [
     ("seed-sweep", [sys.executable, "scripts/ic-r0/check_seed_sweep.py"]),
     ("fuzz", [sys.executable, "scripts/ic-r0/check_fuzz.py"]),
     ("fuzz-multi", [sys.executable, "scripts/ic-r0/check_fuzz_multi.py"]),
+    ("fuzz-recovery", [sys.executable, "scripts/ic-r0/check_fuzz_recovery.py"]),
     ("ir-migration", [sys.executable, "scripts/ic-r0/migrate_ir.py"]),
     ("ir-schema", [sys.executable, "scripts/ic-r0/validate_ir.py"]),
     ("ir-export", [sys.executable, "scripts/ic-r0/validate_export.py"]),

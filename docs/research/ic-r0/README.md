@@ -56,6 +56,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Seed sweep | 21 seeds x 30 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
 | Fuzz sweep | 20 seeds x 40 random adversarial steps | [fuzz.md](fuzz.md) |
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |
+| Recovery fuzz | Random states through snapshot/IR roundtrip and corrupt import | [fuzz-recovery.md](fuzz-recovery.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, reproduction and reviewer questions | [review-package.md](review-package.md) |
 | External implementer contract | Language-neutral submission format and validator | [external-contract.md](external-contract.md) |

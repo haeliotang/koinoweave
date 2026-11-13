@@ -29,6 +29,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_fuzz_recovery.py",
+      "last_line": "IC-R0 recovery fuzz OK: 10 seeds, snapshot/IR/corrupt checks hold",
+      "name": "fuzz-recovery",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/migrate_ir.py",
       "last_line": "IC-R0 IR migration OK: institution-ir/0 -> institution-ir/1-draft; 5 members, 2 authorities preserved",
       "name": "ir-migration",
@@ -135,7 +142,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 50 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 53 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

@@ -17,6 +17,8 @@
     dispute: "DP-DIGNITY",
     resolve_dispute: "DP-DIGNITY",
     decide_conflict: "DP-DIGNITY",
+    join_federation: "DP-COMMONS",
+    federation_failure: "DP-COMMONS",
     rewrite_dispute: "DP-DIGNITY",
   };
 
@@ -50,6 +52,7 @@
         "auth-resolve-alice": { holder: "alice", action: "resolve", resource: null, active: true },
         "auth-dissolve-alice": { holder: "alice", action: "dissolve", resource: null, active: true },
         "auth-fission-alice": { holder: "alice", action: "fission", resource: null, active: true },
+        "auth-grant-alice": { holder: "alice", action: "grant", resource: null, active: true },
       },
       commitments: [],
       disputes: [],
@@ -57,7 +60,7 @@
         { resource: "drill", branches: ["left", "right"], resolution: "OPEN_CONFLICT" },
       ],
       successors: [],
-      federation: { status: "none", parent: null },
+      federation: { status: "none", parent: null, delegated: [] },
       events: [{ seq: 1, kind: "simulation_started", actor: "system" }],
     };
   }
@@ -145,6 +148,26 @@
         emit(state, "dispute_resolved", actor, dispute.id);
         return { status: "SIMULATED", operation: operation, pack: pack };
       }
+      if (operation === "join_federation") {
+        if (state.lifecycle !== "active") fail("REJECTED_NOT_ACTIVE", state.lifecycle);
+        if (state.federation.status !== "none") fail("REJECTED_NO_AUTHORITY", "already federated");
+        if (!authorityFor(state, actor, "grant", null)) fail("REJECTED_NO_AUTHORITY", "grant");
+        state.authorities["fed-borrow-bob"] = {
+          holder: "bob", action: "borrow", resource: "drill", active: true, source: "federation:parent-coop",
+        };
+        state.federation = { status: "active", parent: "parent-coop", delegated: ["fed-borrow-bob"] };
+        emit(state, "federation_joined", actor, "parent-coop / fed-borrow-bob");
+        return { status: "SIMULATED", operation: operation, pack: pack };
+      }
+      if (operation === "federation_failure") {
+        if (state.federation.status !== "active") fail("REJECTED_NO_AUTHORITY", "no active federation");
+        state.federation.status = "failed";
+        state.federation.delegated.forEach((id) => {
+          if (state.authorities[id]) state.authorities[id].active = false;
+        });
+        emit(state, "federation_failed", actor, "delegated authority stopped; local authority kept");
+        return { status: "SIMULATED", operation: operation, pack: pack };
+      }
       if (operation === "decide_conflict") {
         if (state.lifecycle !== "active") fail("REJECTED_NOT_ACTIVE", state.lifecycle);
         if (!authorityFor(state, actor, "resolve", null)) fail("REJECTED_NO_AUTHORITY", "resolve");
@@ -228,6 +251,8 @@
       ),
       exit_does_not_erase_obligations: state.members.bob.status !== "exited" || openObligations.length >= 0,
       successors_have_no_authority: state.successors.every((item) => item.authorities.length === 0),
+      federation_failure_has_no_active_delegated: state.federation.status !== "failed" ||
+        state.federation.delegated.every((id) => !state.authorities[id] || !state.authorities[id].active),
       conflict_decisions_recorded: state.conflicts.every(
         (item) => item.resolution === "OPEN_CONFLICT" ||
           (item.decision && item.decided_by && item.rationale),

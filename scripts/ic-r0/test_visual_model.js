@@ -57,8 +57,18 @@ assert.deepEqual(model.checkInvariants(state), {
   private_owner_present: true,
   exit_does_not_erase_obligations: true,
   successors_have_no_authority: true,
+  federation_failure_has_no_active_delegated: true,
   conflict_decisions_recorded: true,
 });
+
+const federation = model.initial();
+assert.equal(model.dispatch(federation, { op: "join_federation", actor: "alice" }).status, "SIMULATED");
+assert.equal(federation.federation.status, "active");
+assert.equal(federation.authorities["fed-borrow-bob"].active, true);
+assert.equal(model.dispatch(federation, { op: "federation_failure", actor: "system" }).status, "SIMULATED");
+assert.equal(federation.federation.status, "failed");
+assert.equal(federation.authorities["fed-borrow-bob"].active, false);
+assert.equal(federation.authorities["auth-borrow-bob"].active, true);
 
 const fresh = model.initial();
 const fission = model.dispatch(fresh, { op: "fission", actor: "alice" });

@@ -69,6 +69,13 @@ Fission creates two successor cards showing each successor's commons resources a
 inherited authority". The model invariant `successors_have_no_authority` is checked by
 the visual model test.
 
+## Federation view
+
+The prototype can join a parent federation and then simulate parent failure. Joining adds
+a delegated borrow authority; failure deactivates that delegated authority, marks the
+federation `failed`, and keeps local authorities active. The panel shows parent,
+status and delegated IDs.
+
 ## Keyboard E2E
 
 The headless keyboard test activates Borrow and Return with Enter, then verifies the

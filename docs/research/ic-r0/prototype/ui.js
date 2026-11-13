@@ -22,6 +22,7 @@
     $("disputes").innerHTML = state.disputes.length
       ? state.disputes.map((item) => `<div class="card ${item.status}"><strong>${esc(item.id)}</strong><div class="meta">${esc(item.complainant)} · ${esc(item.subject)} · ${esc(item.status)}</div></div>`).join("")
       : `<div class="hint">No disputes recorded.</div>`;
+    $("federation-status").innerHTML = `<div class="card ${esc(state.federation.status)}"><strong>${esc(state.federation.status)}</strong><div class="meta">parent ${esc(state.federation.parent || "none")} · delegated ${esc(state.federation.delegated.join(", ") || "none")}</div></div>`;
     $("successors-list").innerHTML = state.successors.length
       ? state.successors.map((item) => `<div class="card" data-successor="${esc(item.id)}"><strong>${esc(item.id)}</strong><div class="meta">${esc(item.resources.join(", ") || "no resources")} · no inherited authority</div></div>`).join("")
       : `<div class="hint">No successors recorded.</div>`;
@@ -68,6 +69,8 @@
   $("return").addEventListener("click", () => run({ op: "return_tool", actor: $("actor").value, resource: $("resource").value }));
   $("dispute").addEventListener("click", () => run({ op: "dispute", actor: $("actor").value, subject: $("resource").value }));
   $("resolve").addEventListener("click", () => run({ op: "resolve_dispute", actor: "alice", dispute: $("dispute-select").value }));
+  $("join-federation").addEventListener("click", () => run({ op: "join_federation", actor: "alice" }));
+  $("fail-federation").addEventListener("click", () => run({ op: "federation_failure", actor: "system" }));
   $("decide-conflict").addEventListener("click", () => run({
     op: "decide_conflict",
     actor: "alice",

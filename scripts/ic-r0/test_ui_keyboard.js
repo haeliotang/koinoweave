@@ -153,7 +153,7 @@ async function main() {
 
   const expectedTabOrder = [
     "dispute", "exit", "dissolve", "fission", "rewrite",
-    "dispute-select", "resolve", "conflict-select", "conflict-left", "decide-conflict", "reset",
+    "dispute-select", "resolve", "conflict-select", "conflict-left", "decide-conflict", "join-federation", "fail-federation", "reset",
   ];
   const observedTabOrder = [];
   for (let index = 0; index < expectedTabOrder.length; index += 1) {

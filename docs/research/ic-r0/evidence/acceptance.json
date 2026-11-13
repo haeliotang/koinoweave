@@ -79,7 +79,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     }
   ],
-  "evidence_digest": "sha256:ac83b7e1e435a27120bbca39b85af41772cf8c1517cb6137cab15bc653c56816",
+  "evidence_digest": "sha256:6afb47dc87f67c95a84ff7e82f55662442e98aa6c63180f86f719ef2d2be25d6",
   "external_validation": "PENDING",
   "format": "ic-r0-acceptance/0",
   "non_claims": [
@@ -87,7 +87,7 @@
     "not real-world validation",
     "not a legal or ethical proof"
   ],
-  "scenario_count": 26,
+  "scenario_count": 27,
   "scenario_names": [
     "baseline",
     "collective_founder_exit",
@@ -108,6 +108,7 @@
     "merge_communities",
     "merge_member_collision",
     "merge_resource_collision",
+    "merge_semantic_preflight",
     "multi_community_cycle",
     "partition_conflict",
     "portability_migration",

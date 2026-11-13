@@ -47,7 +47,7 @@
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 19,
+    "operations": 20,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -231,6 +231,16 @@
         "merge_member_collision",
         "merge_resource_collision",
         "multi_community_cycle"
+      ]
+    },
+    "merge_preflight": {
+      "assumptions": [
+        "preflight never merges automatically; decisions are research inputs"
+      ],
+      "authorization": "explicit human decisions over semantic candidates",
+      "events": [],
+      "scenarios": [
+        "merge_semantic_preflight"
       ]
     },
     "partition_merge": {

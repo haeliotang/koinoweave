@@ -113,6 +113,12 @@ OPERATIONS = {
         "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit", "multi_community_cycle"],
         "assumptions": ["threshold approval is model-level, not a signature"],
     },
+    "merge_preflight": {
+        "events": [],
+        "authorization": "explicit human decisions over semantic candidates",
+        "scenarios": ["merge_semantic_preflight"],
+        "assumptions": ["preflight never merges automatically; decisions are research inputs"],
+    },
     "merge": {
         "events": ["institution_merged"],
         "authorization": "explicit consent set plus optional bootstrap compact",

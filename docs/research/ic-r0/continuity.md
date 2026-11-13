@@ -82,5 +82,6 @@ not authenticity, and importing does not confer authority to act.
 | Collective founder exit | `SIMULATED` (activated authority survives) |
 | Merge collisions | `SIMULATED` (refused) |
 | Combined merge/collective/fission cycle | `SIMULATED` (single deterministic run) |
+| Merge semantic preflight | `SIMULATED` (explicit human decision required) |
 | Pending collective founder exit | `SIMULATED` (remaining holders must still reach threshold) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

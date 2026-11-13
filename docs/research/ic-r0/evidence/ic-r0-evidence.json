@@ -64,6 +64,10 @@
       "evidence": "merge community bootstrap grant",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "merge_semantic_preflight": {
+      "evidence": "merge_semantic_preflight",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "merge_without_authority_inheritance": {
       "evidence": "merge_communities",
       "status": "SATISFIED_IN_SIMULATION"
@@ -4388,6 +4392,416 @@
       "state_hash": "sha256:043c1baecbf49d4cb733c722db8dd53f460253dfa341bee979549d8c9643d854",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:36b75b6f04e74eee9e1e6d0bbe6e47db12b3378abc97205fddff9dcbc2bcdf8f"
+    },
+    {
+      "events": [
+        {
+          "actor": "system",
+          "authorities": {
+            "auth-founder-dissolve": {
+              "action": "dissolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-dissolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-fission": {
+              "action": "fission",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-fission",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-grant": {
+              "action": "grant",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-grant",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-resolve": {
+              "action": "resolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-resolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            }
+          },
+          "collective_grants": {},
+          "commitments": [],
+          "conflicts": [],
+          "disputes": [],
+          "federation": {
+            "delegated_authorities": [],
+            "parent": null,
+            "status": "none"
+          },
+          "kind": "genesis",
+          "members": {
+            "alice": {
+              "consent_record": "consent-alice",
+              "id": "alice",
+              "roles": [],
+              "status": "active"
+            },
+            "bob": {
+              "consent_record": "consent-bob",
+              "id": "bob",
+              "roles": [],
+              "status": "active"
+            },
+            "carla": {
+              "consent_record": "consent-carla",
+              "id": "carla",
+              "roles": [],
+              "status": "active"
+            },
+            "dan": {
+              "consent_record": "consent-dan",
+              "id": "dan",
+              "roles": [],
+              "status": "active"
+            },
+            "eve": {
+              "consent_record": "consent-eve",
+              "id": "eve",
+              "roles": [],
+              "status": "active"
+            }
+          },
+          "resources": {
+            "drill": {
+              "custodian": null,
+              "id": "drill",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            },
+            "ladder": {
+              "custodian": null,
+              "id": "ladder",
+              "kind": "tool",
+              "owner_member": "dan",
+              "ownership": "private",
+              "status": "available"
+            },
+            "saw": {
+              "custodian": null,
+              "id": "saw",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            }
+          },
+          "retained_commitments": [],
+          "seq": 1,
+          "successors": []
+        },
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 6
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "expires_at": null,
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "revocable_by": null,
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 10
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "expires_at": null,
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "revocable_by": null,
+          "seq": 11
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "expires_at": null,
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "revocable_by": null,
+          "seq": 12
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
+        "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "merge_semantic_preflight",
+      "rejections": [
+        {
+          "actor": "system",
+          "code": "REQUIRES_HUMAN_DECISION",
+          "detail": "semantic candidates require explicit decisions",
+          "operation": "merge_preflight"
+        }
+      ],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "remaining_uses": null,
+            "resource": "saw",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "remaining_uses": null,
+            "resource": "ladder",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          }
+        },
+        "commitments": [],
+        "conflicts": [],
+        "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
+        "lifecycle": "active",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "active"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": null,
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
+      "status": "SIMULATED",
+      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
     },
     {
       "events": [

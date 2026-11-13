@@ -921,6 +921,39 @@ def import_snapshot(snapshot: dict[str, Any], seed: int) -> Institution:
     return rebuilt
 
 
+def merge_preflight(
+    left: Institution,
+    right: Institution,
+    decisions: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Report semantic overlap candidates; never resolve them automatically."""
+    decisions = decisions or {}
+    candidates: list[dict[str, Any]] = []
+    left_kinds = sorted({resource.kind for resource in left.resources.values()})
+    right_kinds = sorted({resource.kind for resource in right.resources.values()})
+    for kind in sorted(set(left_kinds) & set(right_kinds)):
+        candidates.append(
+            {
+                "candidate_id": f"resource-kind:{kind}",
+                "kind": "resource-kind",
+                "value": kind,
+                "question": f"are the {kind} resources the same real assets?",
+            }
+        )
+    for candidate in candidates:
+        decision = decisions.get(candidate["candidate_id"])
+        candidate["decision"] = decision
+        candidate["resolved"] = decision in {"keep_separate", "merge_after_review"}
+    unresolved = [candidate for candidate in candidates if not candidate["resolved"]]
+    return {
+        "status": "REQUIRES_HUMAN_DECISION" if unresolved else "READY_FOR_EXPLICIT_MERGE",
+        "candidates": candidates,
+        "unresolved": unresolved,
+        "automatic_merge": False,
+        "scope": "SIMULATION_ONLY",
+    }
+
+
 def peer_workshop(seed: int) -> Institution:
     """A second, disjoint research community used only for merge experiments."""
     institution = Institution(seed + 1)
@@ -1378,6 +1411,21 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert all(not successor["authorities"] for successor in institution.successors)
         assert any(commitment.member == "frank" and commitment.status == "open" for commitment in institution.commitments)
         assert institution.resources["loom"].owner_member == "judy"
+    elif name == "merge_semantic_preflight":
+        peer = peer_workshop(seed)
+        report = merge_preflight(institution, peer)
+        assert report["status"] == "REQUIRES_HUMAN_DECISION"
+        assert report["automatic_merge"] is False
+        institution.reject(
+            "merge_preflight",
+            "system",
+            "REQUIRES_HUMAN_DECISION",
+            "semantic candidates require explicit decisions",
+        )
+        candidates = {item["candidate_id"]: "keep_separate" for item in report["candidates"]}
+        resolved = merge_preflight(institution, peer, candidates)
+        assert resolved["status"] == "READY_FOR_EXPLICIT_MERGE"
+        assert all(item["resolved"] for item in resolved["candidates"])
     elif name == "merge_member_collision":
         peer = peer_workshop(seed)
         peer.members["bob"] = Member("bob", "active", "consent-bob-peer")
@@ -1530,6 +1578,7 @@ SCENARIOS = [
     "collective_founder_exit",
     "collective_pending_founder_exit",
     "collective_holder_exit",
+    "merge_semantic_preflight",
     "merge_member_collision",
     "merge_resource_collision",
     "multi_community_cycle",
@@ -1853,6 +1902,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
+            "merge_semantic_preflight": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_preflight"},
             "multi_community_cycle": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge -> bootstrap -> collective -> fission"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -1885,6 +1935,7 @@ def self_test() -> None:
         "collective_grant": "REJECTED_UNAUTHORIZED",
         "collective_holder_exit": "REJECTED_UNAUTHORIZED",
         "collective_pending_founder_exit": "REJECTED_UNAUTHORIZED",
+        "merge_semantic_preflight": "REQUIRES_HUMAN_DECISION",
         "merge_member_collision": "REJECTED_DUPLICATE_MEMBER",
         "merge_resource_collision": "REJECTED_DUPLICATE_RESOURCE",
     }

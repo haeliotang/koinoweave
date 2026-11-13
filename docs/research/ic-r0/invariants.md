@@ -38,6 +38,7 @@ address.
 | IC0-S15 | A founder exit neither blocks nor automatically completes a pending collective grant. | MACHINE_ENFORCED | `collective_pending_founder_exit` | Alice exits; remaining holders must still reach threshold |
 | IC0-S16 | Merge refuses overlapping member or resource ids instead of silently merging them. | MACHINE_ENFORCED | `merge_member_collision`, `merge_resource_collision` | both merges rejected with stable codes |
 | IC0-S17 | Dissolution/fission terminates active collective grants. | MACHINE_ENFORCED | `multi_community_cycle` | active collective becomes terminated |
+| IC0-S18 | Semantic merge candidates require explicit human decisions; no auto-merge. | GOVERNANCE_GUARANTEE | `merge_semantic_preflight` | preflight returns REQUIRES_HUMAN_DECISION |
 
 ## Liveness invariants (assumptions required)
 

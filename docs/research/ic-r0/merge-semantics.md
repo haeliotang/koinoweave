@@ -29,6 +29,25 @@ resolve them automatically.
 - It does not replace signatures, identity verification or legal review.
 - A `keep_separate` decision is a research input, not a fact about the world.
 
+## Explicit member/obligation claims
+
+The caller may register claims such as:
+
+```json
+{"kind": "member", "left_id": "alice", "right_id": "frank"}
+{"kind": "obligation", "left_id": "commitment-1", "right_id": "commitment-1"}
+```
+
+These become explicit candidates (`claim:member:...`, `claim:obligation:...`) and
+still require a `keep_separate` or `merge_after_review` decision. The preflight
+validates that the referenced ids exist; invalid claims return
+`REJECTED_INVALID_SEMANTIC_CLAIM`. It does not infer that the claim is true.
+
+In the scenario, the left and right communities each have an open obligation before
+preflight, and the caller explicitly claims Alice/Frank may be the same person and
+`commitment-1`/`commitment-1` may be the same obligation. The result remains
+`REQUIRES_HUMAN_DECISION` until every candidate is decided.
+
 ## Candidate example
 
 ```text

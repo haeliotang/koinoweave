@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 23,
+    "borrow_events_with_authorization": 24,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 6,
     "mapped_event_kinds": [

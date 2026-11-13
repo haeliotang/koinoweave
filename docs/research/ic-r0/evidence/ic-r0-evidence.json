@@ -4605,6 +4605,14 @@
           "resource": null,
           "revocable_by": null,
           "seq": 12
+        },
+        {
+          "actor": "bob",
+          "authorization": "auth-borrow-bob",
+          "commitment": "commitment-1",
+          "kind": "resource_borrowed",
+          "resource": "drill",
+          "seq": 13
         }
       ],
       "invariants": {
@@ -4730,7 +4738,16 @@
             "source": "consent"
           }
         },
-        "commitments": [],
+        "commitments": [
+          {
+            "authorization_id": "auth-borrow-bob",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-1",
+            "member": "bob",
+            "resource": "drill",
+            "status": "open"
+          }
+        ],
         "conflicts": [],
         "disputes": [],
         "federation": {
@@ -4773,12 +4790,12 @@
         },
         "resources": {
           "drill": {
-            "custodian": null,
+            "custodian": "bob",
             "id": "drill",
             "kind": "tool",
             "owner_member": null,
             "ownership": "commons",
-            "status": "available"
+            "status": "borrowed"
           },
           "ladder": {
             "custodian": null,
@@ -4799,9 +4816,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
+      "state_hash": "sha256:cda35676f12c18f6a7d6d47dce38caa0db97e913bf32187ac6c42167568a71b0",
       "status": "SIMULATED",
-      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
+      "trace_hash": "sha256:007354746d9eda280dc3340a46218c7956448623b08230b17edf8f017b4817fe"
     },
     {
       "events": [

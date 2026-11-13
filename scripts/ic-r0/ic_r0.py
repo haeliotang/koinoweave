@@ -925,6 +925,7 @@ def merge_preflight(
     left: Institution,
     right: Institution,
     decisions: dict[str, str] | None = None,
+    claims: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Report semantic overlap candidates; never resolve them automatically."""
     decisions = decisions or {}
@@ -944,6 +945,39 @@ def merge_preflight(
         decision = decisions.get(candidate["candidate_id"])
         candidate["decision"] = decision
         candidate["resolved"] = decision in {"keep_separate", "merge_after_review"}
+    for claim in claims or []:
+        kind = claim.get("kind")
+        left_id = claim.get("left_id")
+        right_id = claim.get("right_id")
+        if kind == "member":
+            valid = left_id in left.members and right_id in right.members
+        elif kind == "obligation":
+            valid = any(item.id == left_id for item in left.commitments) and any(
+                item.id == right_id for item in right.commitments
+            )
+        else:
+            valid = False
+        candidate_id = f"claim:{kind}:{left_id}:{right_id}"
+        candidates.append(
+            {
+                "candidate_id": candidate_id,
+                "kind": kind,
+                "left_id": left_id,
+                "right_id": right_id,
+                "question": f"is {left_id} the same real-world {kind} as {right_id}?",
+                "decision": decisions.get(candidate_id),
+                "resolved": decisions.get(candidate_id) in {"keep_separate", "merge_after_review"},
+                "valid_ids": valid,
+            }
+        )
+    if any(not candidate.get("valid_ids", True) for candidate in candidates):
+        return {
+            "status": "REJECTED_INVALID_SEMANTIC_CLAIM",
+            "candidates": candidates,
+            "unresolved": [],
+            "automatic_merge": False,
+            "scope": "SIMULATION_ONLY",
+        }
     unresolved = [candidate for candidate in candidates if not candidate["resolved"]]
     return {
         "status": "REQUIRES_HUMAN_DECISION" if unresolved else "READY_FOR_EXPLICIT_MERGE",
@@ -1413,7 +1447,16 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert institution.resources["loom"].owner_member == "judy"
     elif name == "merge_semantic_preflight":
         peer = peer_workshop(seed)
-        report = merge_preflight(institution, peer)
+        institution.borrow("bob", "drill")
+        peer.borrow("frank", "kiln")
+        report = merge_preflight(
+            institution,
+            peer,
+            claims=[
+                {"kind": "member", "left_id": "alice", "right_id": "frank"},
+                {"kind": "obligation", "left_id": "commitment-1", "right_id": "commitment-1"},
+            ],
+        )
         assert report["status"] == "REQUIRES_HUMAN_DECISION"
         assert report["automatic_merge"] is False
         institution.reject(
@@ -1422,6 +1465,8 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             "REQUIRES_HUMAN_DECISION",
             "semantic candidates require explicit decisions",
         )
+        assert any(item["kind"] == "member" and item.get("valid_ids") for item in report["candidates"])
+        assert any(item["kind"] == "obligation" and item.get("valid_ids") for item in report["candidates"])
         candidates = {item["candidate_id"]: "keep_separate" for item in report["candidates"]}
         resolved = merge_preflight(institution, peer, candidates)
         assert resolved["status"] == "READY_FOR_EXPLICIT_MERGE"

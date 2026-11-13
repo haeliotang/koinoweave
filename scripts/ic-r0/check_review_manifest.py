@@ -51,11 +51,12 @@ def main() -> int:
         "docs/research/ic-r0/evidence/review-bundle.json",
         "docs/research/ic-r0/evidence/verification.json",
     }
-    evidence_json = {
+    evidence_files = {
         str(path.relative_to(ROOT))
-        for path in (ROOT / "docs/research/ic-r0/evidence").glob("*.json")
+        for path in (ROOT / "docs/research/ic-r0/evidence").iterdir()
+        if path.is_file()
     } - excluded
-    missing_evidence = sorted(evidence_json - set(paths))
+    missing_evidence = sorted(evidence_files - set(paths))
     missing_required = REQUIRED - set(paths)
     if missing_required:
         errors.append(f"missing required artifacts: {sorted(missing_required)}")

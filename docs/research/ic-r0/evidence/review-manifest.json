@@ -85,10 +85,10 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2657,
+      "bytes": 2697,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:03c38f2a8baff03c0263dc1482615099c16ddf73369b6c3578931debba21344c"
+      "sha256": "sha256:df1100b92515d86caa042a1a85ca9c9aef6a2666c040a80ddd989a73be40493b"
     },
     {
       "bytes": 2957,
@@ -643,10 +643,76 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 10690,
+      "bytes": 11162,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:2b5f2ea6ea8cd1d919260e2fd41b4d92fbbc7151630ae78a39466529ec348769"
+      "sha256": "sha256:b1cf7461e1bb47751bf4815a28b6a749613731997d87bc1c320f7ee54ef5d99a"
+    },
+    {
+      "bytes": 3576,
+      "path": "docs/research/ic-r0/evidence/README.md",
+      "role": "evidence artifact",
+      "sha256": "sha256:37bf249013e54c7d878cc3d38a00e46b0d60e21920f53f3ce74af031ea7cab19"
+    },
+    {
+      "bytes": 890,
+      "path": "docs/research/ic-r0/evidence/alloy-collective-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:89c4851498c26a21742fd732f9a92a553ff09c7be38892c23caf835bf7e29c8b"
+    },
+    {
+      "bytes": 677,
+      "path": "docs/research/ic-r0/evidence/alloy-collective.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:4543797e8aed85981fe203e907c8dc7f6c35b87c64e726fbd18ed133911ce29a"
+    },
+    {
+      "bytes": 457,
+      "path": "docs/research/ic-r0/evidence/alloy-conflict-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:fe18be76eea1c4c4ebe4aa820c3e85003125885fe54f4123c3a9cfae08a489e5"
+    },
+    {
+      "bytes": 949,
+      "path": "docs/research/ic-r0/evidence/alloy-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:59147a0ab9cdb3d88e734b7763589d8948e109fe624e7578999a26b4fb53f2f7"
+    },
+    {
+      "bytes": 655,
+      "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
+    },
+    {
+      "bytes": 4031,
+      "path": "docs/research/ic-r0/evidence/interactive-session.jsonl",
+      "role": "evidence artifact",
+      "sha256": "sha256:cf3f166a2c410ccbd62bcc64e14a56e4e1fbdf10578a617a21b1132797dc9a52"
+    },
+    {
+      "bytes": 790,
+      "path": "docs/research/ic-r0/evidence/tlc-collective-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:78bc2d211a6e0a279ba5dfa265ada97c5531cb2e687a9d28291aa2e7c28a646c"
+    },
+    {
+      "bytes": 472,
+      "path": "docs/research/ic-r0/evidence/tlc-conflict-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:b7e406067e255557052b0350c182c3ed0fd92b0bd4b887746af50c4ceb6c61b8"
+    },
+    {
+      "bytes": 1508,
+      "path": "docs/research/ic-r0/evidence/tlc-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:3d59eb20ce104433a053a594707620504e65a38aa44787f2f373b0ea48605c2d"
+    },
+    {
+      "bytes": 427,
+      "path": "docs/research/ic-r0/evidence/tlc-federation-counterexample.log",
+      "role": "evidence artifact",
+      "sha256": "sha256:8306cbdf113191fa8675e7b5bd8949d0c8a87ba73ac9084a615dfabe094de79b"
     }
   ],
   "external_validation": "PENDING",

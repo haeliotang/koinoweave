@@ -123,6 +123,21 @@ ARTIFACTS = [
 ]
 
 
+EVIDENCE_EXCLUDE = {
+    "review-manifest.json",
+    "review-manifest-check.json",
+    "review-bundle.json",
+    "verification.json",
+}
+EVIDENCE_DIR = ROOT / "docs/research/ic-r0/evidence"
+for path in sorted(EVIDENCE_DIR.iterdir()):
+    if not path.is_file() or path.name in EVIDENCE_EXCLUDE:
+        continue
+    relative = str(path.relative_to(ROOT))
+    if not any(item[0] == relative for item in ARTIFACTS):
+        ARTIFACTS.append((relative, "evidence artifact"))
+
+
 def sha256(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 

@@ -198,7 +198,7 @@ false for all five outcomes.
 
 ## Compiler contract
 
-`compiler-plan-vectors.json` exposes 5 compiler outcomes to external implementations;
+`compiler-plan-vectors.json` exposes 7 compiler outcomes to external implementations;
 `check_compiler_contract.py` validates a submission or runs a synthetic self-test.
 
 ## Formal-check status

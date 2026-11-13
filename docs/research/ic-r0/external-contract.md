@@ -55,8 +55,9 @@ It is explicitly labeled `synthetic-reference`, not an external implementation.
 
 ## Compiler-plan vectors
 
-`compiler-plan-vectors.json` defines 5 compiler outcomes (complete, missing rule,
-unsupported invariant, open conflict, decided conflict). Four vector inputs must also
+`compiler-plan-vectors.json` defines 7 compiler outcomes (complete, missing rule,
+unsupported invariant, open/decided conflict, dissolved-with-active-authority,
+active-collective-without-authority). Four vector inputs must also
 pass the matching IR schema; `missing-exit-rule` is intentionally schema-invalid and is
 marked `schema_check: false` in the vector file. An external implementation
 may submit:
@@ -81,7 +82,7 @@ python3 scripts/ic-r0/check_compiler_contract.py --input compiler.json
 The synthetic self-test is:
 
 ```text
-IC-R0 compiler contract OK: 5 vectors
+IC-R0 compiler contract OK: 7 vectors
 ```
 
 ## Non-claims

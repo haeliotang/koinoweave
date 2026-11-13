@@ -2139,6 +2139,14 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             if value is not None and (not isinstance(value, int) or value < 1):
                 result["status"] = "REQUIRES_HUMAN_DECISION"
                 result["requires_human_decision"].append(f"invalid authority {limit}: {authority.get('id')}")
+    if lifecycle in {"dissolved", "fissioned"}:
+        if any(authority.get("active") for authority in ir.get("authorities", [])):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append("terminated institution has active authorities")
+        if any(item.get("status") == "open" for item in ir.get("commitments", [])):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append("terminated institution has open commitments")
+    authority_map = {authority.get("id"): authority for authority in ir.get("authorities", [])}
     for collective in ir.get("collective_grants", []):
         if collective.get("beneficiary") not in member_ids:
             result["status"] = "REQUIRES_HUMAN_DECISION"
@@ -2157,6 +2165,16 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if collective.get("status") not in {"pending", "active", "terminated"}:
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"invalid collective status: {collective.get('id')}")
+        linked = authority_map.get(collective.get("id"))
+        if collective.get("status") == "active" and (linked is None or not linked.get("active")):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"active collective has no active authority: {collective.get('id')}")
+        if collective.get("status") == "pending" and linked is not None:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"pending collective already has authority: {collective.get('id')}")
+        if collective.get("status") == "terminated" and linked is not None and linked.get("active"):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"terminated collective has active authority: {collective.get('id')}")
     open_conflicts = 0
     resource_ids = {resource.get("id") for resource in ir.get("resources", [])}
     for conflict in ir.get("conflicts", []):

@@ -51,6 +51,26 @@
         "production_usable": false,
         "last_human_decision": false
       }
+    },
+    {
+      "id": "dissolved-with-active-authority",
+      "base": "examples/conflict.ir.json",
+      "mutation": "set lifecycle dissolved",
+      "expected": {
+        "status": "REQUIRES_HUMAN_DECISION",
+        "production_usable": false,
+        "last_human_decision": null
+      }
+    },
+    {
+      "id": "active-collective-without-authority",
+      "base": "examples/conflict.ir.json",
+      "mutation": "remove collective authority",
+      "expected": {
+        "status": "REQUIRES_HUMAN_DECISION",
+        "production_usable": false,
+        "last_human_decision": null
+      }
     }
   ]
 }

@@ -35,6 +35,13 @@ def build(vector: dict) -> dict:
         document["unsupported_invariants"] = ["real_world_fairness"]
     elif mutation == "set conflict resolution OPEN_CONFLICT":
         document["conflicts"][0] = {"resource": "drill", "branches": ["a", "b"], "resolution": "OPEN_CONFLICT"}
+    elif mutation == "set lifecycle dissolved":
+        document["institution"]["lifecycle"] = "dissolved"
+    elif mutation == "remove collective authority":
+        grants = document.get("collective_grants", [])
+        if grants:
+            grant_id = grants[0]["id"]
+            document["authorities"] = [item for item in document.get("authorities", []) if item["id"] != grant_id]
     else:
         assert mutation == "none"
     return document

@@ -75,6 +75,34 @@
       },
       "id": "decided-conflict",
       "ir_schema_checked": true
+    },
+    {
+      "actual": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "expected": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "id": "dissolved-with-active-authority",
+      "ir_schema_checked": true
+    },
+    {
+      "actual": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "expected": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "id": "active-collective-without-authority",
+      "ir_schema_checked": true
     }
   ]
 }

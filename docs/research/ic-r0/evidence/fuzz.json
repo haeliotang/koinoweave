@@ -4,7 +4,7 @@
   "runs": [
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 8,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -64,7 +64,7 @@
     },
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 13,
       "lifecycle": "dissolved",
       "rejections": 3,
@@ -84,7 +84,7 @@
     },
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 18,
       "lifecycle": "dissolved",
       "rejections": 2,
@@ -114,7 +114,7 @@
     },
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 12,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -124,7 +124,7 @@
     },
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 11,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -154,7 +154,7 @@
     },
     {
       "compiler_plan_valid": true,
-      "compiler_status": "SIMULATION_PLAN_ONLY",
+      "compiler_status": "REQUIRES_HUMAN_DECISION",
       "executed": 34,
       "lifecycle": "dissolved",
       "rejections": 4,

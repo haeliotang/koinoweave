@@ -170,7 +170,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_compiler_contract.py --self-test",
-      "last_line": "IC-R0 compiler contract OK: 5 vectors",
+      "last_line": "IC-R0 compiler contract OK: 7 vectors",
       "name": "compiler-contract-self-test",
       "ok": true,
       "returncode": 0

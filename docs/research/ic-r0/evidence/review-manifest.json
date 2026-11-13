@@ -40,7 +40,7 @@
       "bytes": 10538,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:7abb20d5d3cab3f6a5d6ee45ddff5bdeec4bd95628c23524babf0d2499e01c45"
+      "sha256": "sha256:4a15fef45a0a8d04eef16175724a56f14ac6e33145bdb992b2f7b09b3c6ef1c7"
     },
     {
       "bytes": 5228,
@@ -85,16 +85,16 @@
       "sha256": "sha256:20a605929d41122354431a773b356be7ba7bef1f293a9100023ffb6bb8a5bdd1"
     },
     {
-      "bytes": 2696,
+      "bytes": 2756,
       "path": "docs/research/ic-r0/external-contract.md",
       "role": "external implementer contract",
-      "sha256": "sha256:dbb6eae800b268df936fbb3a333ba18fd7e917866664302f01779a0364b29449"
+      "sha256": "sha256:8ccd04d609ae1417fc8418fd1fcdbd17e5cd13a12585952af61c422ad0d99d6b"
     },
     {
-      "bytes": 1450,
+      "bytes": 2044,
       "path": "docs/research/ic-r0/compiler-plan-vectors.json",
       "role": "compiler contract vectors",
-      "sha256": "sha256:db05cd490810eeef0c82a71a8bb57d4539599d15fa74c214f64a5e1540817e0a"
+      "sha256": "sha256:2613fe0ef39360d55655763ed69ae706688bfbaecf394b2c71fecfc7952c807d"
     },
     {
       "bytes": 990,
@@ -145,10 +145,10 @@
       "sha256": "sha256:9f21218ad04e87f3e8eab82608624f782add1f72466405f6a27474dcb36c814b"
     },
     {
-      "bytes": 1619,
+      "bytes": 1772,
       "path": "docs/research/ic-r0/compiler.md",
       "role": "Commons Compiler dry-run",
-      "sha256": "sha256:4d8994d889d16ea3e1a2db8ddfd5cfb9b07e8cc27d45fff529727181ffbc3587"
+      "sha256": "sha256:5a112de8355cf51a9c72113c91003b81ea49f1245a91ad1fd8d7a3c1d9320b0c"
     },
     {
       "bytes": 1267,
@@ -211,10 +211,10 @@
       "sha256": "sha256:998883a73386b4fdedb3838fafa59be819191e5a94a0b2132dc735dd60be23a7"
     },
     {
-      "bytes": 2107,
+      "bytes": 2875,
       "path": "docs/research/ic-r0/evidence/compiler-contract-self-test.json",
       "role": "compiler contract self-test",
-      "sha256": "sha256:551551b38fafe72bd4352b135e59bddd4a76564da6a9d45643a14ace506cd5d7"
+      "sha256": "sha256:b902bfd49cfd0f8c6077371c7cafb060831eb61b4e2681bcfbd88856b60e8d71"
     },
     {
       "bytes": 343,
@@ -223,10 +223,10 @@
       "sha256": "sha256:2339bf7cd07c9bd0a47b4a23e706735157717449d6c635037426a579e2a0a9fc"
     },
     {
-      "bytes": 6565,
+      "bytes": 6583,
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
-      "sha256": "sha256:4ee7e1d1e2030f702ddf840dd34ad2fc4877fc6c0a814b5da8543d2d9b5db348"
+      "sha256": "sha256:3d85d60404a0b8c85af99595256dc0dba4b6902ba4dae486639077a28760b9d0"
     },
     {
       "bytes": 2009,
@@ -313,10 +313,10 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 125633,
+      "bytes": 127130,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:7f251088bd330773267e3752ee24e14d8e62a50aab35c19c1609edf847f8c0bb"
+      "sha256": "sha256:3dca062155b6ef9bc94e12d7a0bc522edf93040c4e2dd7b67e457c0afffe2554"
     },
     {
       "bytes": 10494,
@@ -367,10 +367,10 @@
       "sha256": "sha256:70664303f5e29de1833a330da7b8ae3aaa0456ee32b2d4e749a97225a178c976"
     },
     {
-      "bytes": 6468,
+      "bytes": 6855,
       "path": "scripts/ic-r0/check_compiler_contract.py",
       "role": "compiler contract validator",
-      "sha256": "sha256:93f7fbeccf26b2addb8fe6157b44d701d721f90d49b60d28e0a6bfeea720cda4"
+      "sha256": "sha256:0f0e9c0cbf8be81aef5c23f4ed60f62949dc7626a271be3bd3e94e220f2c4ffd"
     },
     {
       "bytes": 2033,

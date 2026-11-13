@@ -1,5 +1,9 @@
 {
   "acceptance": {
+    "collective_threshold_grant": {
+      "evidence": "collective_grant",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "corrupt_history_blocked": {
       "evidence": "recovery_corrupt -> BLOCKED_CORRUPT_HISTORY",
       "status": "SATISFIED_IN_SIMULATION"
@@ -451,6 +455,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -652,6 +657,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -852,7 +858,7 @@
       },
       "state_hash": "sha256:83aa1d354639155cc48fa9dad60b48cd4ce173ff0d87b81ee7909c37debbeab9",
       "status": "SIMULATED",
-      "trace_hash": "sha256:b4a5b1e9cc9efe19b65fdcb267030ef465112165de8650ad821083e98831a2e9"
+      "trace_hash": "sha256:e482e01f48d74dbe2b0974eefdd1b34505a635a8678a6fd84acf8edf70d0fb5b"
     },
     {
       "events": [
@@ -904,6 +910,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -1112,6 +1119,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -1312,7 +1320,7 @@
       },
       "state_hash": "sha256:64773f05d90624665c9095c75372fa4f04b537da2a40e283b17e76c1e4e2b881",
       "status": "SIMULATED",
-      "trace_hash": "sha256:fb19642419967df25ef516b598ccdb6c68ddbad2e4bee5dd7245b69093fc576f"
+      "trace_hash": "sha256:04358676e0b55cb3ee4d0caa2a0650cc47261b0c1b3e27deae4d878ee01b554f"
     },
     {
       "events": [
@@ -1364,6 +1372,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -1551,6 +1560,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -1750,7 +1760,7 @@
       },
       "state_hash": "sha256:c37c155e5189060f42c3745ec4e378538bdd0a73efe124ab1f9ebd32c4590d31",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:8991bd465f45deee6a63a9db6495bbf386c2b3a9844c228d249380d768a56b6f"
+      "trace_hash": "sha256:f8ca6e14f9b9a5677e15786d4b8238ec610b043835b2ba024c19d86c6bfe07a7"
     },
     {
       "events": [
@@ -1802,6 +1812,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -2018,6 +2029,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -2238,7 +2250,7 @@
       },
       "state_hash": "sha256:a4d90da9786a7ad7ba4e8db2a742ac8a72d85bb64191171a3ae79cc8b83f9ef0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:a811fc71350f039eec641fe6ebcb6306957946851951396210531d2861565c77"
+      "trace_hash": "sha256:0d6d7eec3fc036c051e207f9a8c3f440512df4a0256522663fd5e7f5d34b0b85"
     },
     {
       "events": [
@@ -2290,6 +2302,502 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
+          "commitments": [],
+          "conflicts": [],
+          "disputes": [],
+          "federation": {
+            "delegated_authorities": [],
+            "parent": null,
+            "status": "none"
+          },
+          "kind": "genesis",
+          "members": {
+            "alice": {
+              "consent_record": "consent-alice",
+              "id": "alice",
+              "roles": [],
+              "status": "active"
+            },
+            "bob": {
+              "consent_record": "consent-bob",
+              "id": "bob",
+              "roles": [],
+              "status": "active"
+            },
+            "carla": {
+              "consent_record": "consent-carla",
+              "id": "carla",
+              "roles": [],
+              "status": "active"
+            },
+            "dan": {
+              "consent_record": "consent-dan",
+              "id": "dan",
+              "roles": [],
+              "status": "active"
+            },
+            "eve": {
+              "consent_record": "consent-eve",
+              "id": "eve",
+              "roles": [],
+              "status": "active"
+            }
+          },
+          "resources": {
+            "drill": {
+              "custodian": null,
+              "id": "drill",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            },
+            "ladder": {
+              "custodian": null,
+              "id": "ladder",
+              "kind": "tool",
+              "owner_member": "dan",
+              "ownership": "private",
+              "status": "available"
+            },
+            "saw": {
+              "custodian": null,
+              "id": "saw",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            }
+          },
+          "retained_commitments": [],
+          "seq": 1,
+          "successors": []
+        },
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 6
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "expires_at": null,
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "revocable_by": null,
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 10
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "expires_at": null,
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "revocable_by": null,
+          "seq": 11
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "expires_at": null,
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "revocable_by": null,
+          "seq": 12
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "beneficiary": "dan",
+          "grant": "collective-dan-saw",
+          "holders": [
+            "bob",
+            "carla",
+            "eve"
+          ],
+          "kind": "collective_proposed",
+          "resource": "saw",
+          "seq": 13,
+          "threshold": 2
+        },
+        {
+          "actor": "bob",
+          "approvals": [
+            "bob"
+          ],
+          "grant": "collective-dan-saw",
+          "kind": "collective_approved",
+          "seq": 14
+        },
+        {
+          "actor": "carla",
+          "approvals": [
+            "bob",
+            "carla"
+          ],
+          "grant": "collective-dan-saw",
+          "kind": "collective_approved",
+          "seq": 15
+        },
+        {
+          "action": "borrow",
+          "actor": "system",
+          "authority": "collective-dan-saw",
+          "beneficiary": "dan",
+          "grant": "collective-dan-saw",
+          "kind": "collective_activated",
+          "resource": "saw",
+          "seq": 16
+        },
+        {
+          "actor": "dan",
+          "authorization": "collective-dan-saw",
+          "commitment": "commitment-1",
+          "kind": "resource_borrowed",
+          "resource": "saw",
+          "seq": 17
+        },
+        {
+          "actor": "dan",
+          "commitment": "commitment-1",
+          "kind": "resource_returned",
+          "resource": "saw",
+          "seq": 18
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
+        "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "collective_grant",
+      "rejections": [
+        {
+          "actor": "dan",
+          "code": "REJECTED_UNAUTHORIZED",
+          "detail": "dan has no borrow authority for saw",
+          "operation": "collective grant not yet active"
+        },
+        {
+          "actor": "dan",
+          "code": "REJECTED_UNAUTHORIZED",
+          "detail": "dan has no borrow authority for saw",
+          "operation": "collective grant below threshold"
+        }
+      ],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "remaining_uses": null,
+            "resource": "saw",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "remaining_uses": null,
+            "resource": "ladder",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "collective-dan-saw": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "dan",
+            "id": "collective-dan-saw",
+            "remaining_uses": null,
+            "resource": "saw",
+            "revocable_by": null,
+            "source": "collective"
+          }
+        },
+        "commitments": [
+          {
+            "authorization_id": "collective-dan-saw",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-1",
+            "member": "dan",
+            "resource": "saw",
+            "status": "fulfilled"
+          }
+        ],
+        "conflicts": [],
+        "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
+        "lifecycle": "active",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "active"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": null,
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:3b89a47559f2a4496fdc3a08f795fcbfc0f1af497f7f3b4fc020d1bd10d8395c",
+      "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
+      "trace_hash": "sha256:6cbbb85e2740c5e55a38755f4d5b011ae7156b60a138f4451b5fe15c54be60c2"
+    },
+    {
+      "events": [
+        {
+          "actor": "system",
+          "authorities": {
+            "auth-founder-dissolve": {
+              "action": "dissolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-dissolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-fission": {
+              "action": "fission",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-fission",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-grant": {
+              "action": "grant",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-grant",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-resolve": {
+              "action": "resolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-resolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            }
+          },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -2488,6 +2996,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -2704,7 +3213,7 @@
       },
       "state_hash": "sha256:2bacbf02c041753ed719bfd88846e9f804007ddc9c6b15bb5faee2abd0ebe628",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:316f6a1030cbc2903657f00c584e4a68cea64ebb45c3c9684a0b9cc38ae8ec25"
+      "trace_hash": "sha256:198f0727c4ab09d16cc607f2e688384eb4d0914418bfb9b89082deee568658d5"
     },
     {
       "events": [
@@ -2756,6 +3265,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -2955,6 +3465,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -3173,7 +3684,7 @@
       },
       "state_hash": "sha256:48f6c3e890db7e464e75921d963b8a38fd95f79f7100753aa92e643476e81453",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:4e2739bddb5bd5e384788de5e9ca9b961a3512759bff50c2bf1244e2c35a7ea6"
+      "trace_hash": "sha256:750c7c76dee769d03982633af05fbbacfc7c2c2640538630c0946845d5dba0f1"
     },
     {
       "events": [
@@ -3313,6 +3824,7 @@
               "source": "merge-compact"
             }
           },
+          "collective_grants": {},
           "commitments": [
             {
               "authorization_id": "auth-borrow-bob",
@@ -3417,8 +3929,8 @@
             }
           },
           "merged_from": [
-            "sha256:76ff0bb118f446863d52c27b9edc58f956b4956a66909017b3e1ffeecdb4f523",
-            "sha256:446d7a45c1342ee168b3da02b52f9fb67b9ea0e1af6d3449128db0d6f4b52941"
+            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
+            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
           ],
           "resources": {
             "drill": {
@@ -3515,8 +4027,8 @@
           ],
           "seq": 2,
           "source_traces": [
-            "sha256:76ff0bb118f446863d52c27b9edc58f956b4956a66909017b3e1ffeecdb4f523",
-            "sha256:446d7a45c1342ee168b3da02b52f9fb67b9ea0e1af6d3449128db0d6f4b52941"
+            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
+            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
           ]
         },
         {
@@ -3538,6 +4050,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -3861,7 +4374,7 @@
       },
       "state_hash": "sha256:9798e8279d8537a950514dbd1e5e3ac06b9666d9a8b8e37828a7fa8bd663cb0f",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:96ffbbbd9ff881b709232d76edd571447e5133f161863306a4c5ed95a1637cb2"
+      "trace_hash": "sha256:8e38bbf44205b63c86b92aaf513380018cfa3349930b2c43d3917b72dc004d5f"
     },
     {
       "events": [
@@ -3913,6 +4426,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -4100,6 +4614,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -4307,7 +4822,7 @@
       },
       "state_hash": "sha256:0ca098a3c6c5cae5dbdd5e5d659de3d93e46dd9d26275e26503c2ddb42e35d0e",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:63f056b53bfa2fade3896c314b77f0644ae56701497e68556c0788c29dd2140b"
+      "trace_hash": "sha256:b7ebecb6ab8c29f101e604cfb217ef5dc40c2394c184770a31ec52df1f1ac80b"
     },
     {
       "events": [
@@ -4359,6 +4874,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -4539,6 +5055,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -4738,7 +5255,7 @@
       },
       "state_hash": "sha256:f9851f4b3b0e44829272cc4082f9920fd89ebafb25b7c87a34cb1bc101d7b1cd",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:0501880702f8d192cdf09ef1d48bfe8c395d0ea63fd009e6a3e3492509531956"
+      "trace_hash": "sha256:61a7e5e8ca0fd3ff1c02f50e13fdbd4261649372abaac1ee450f3164a363cb40"
     },
     {
       "events": [
@@ -4790,6 +5307,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -4984,6 +5502,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -5184,7 +5703,7 @@
       },
       "state_hash": "sha256:eae1a550814399d74728fc25874fd7acfe69373ad353bce69c7fda3e8f2ae197",
       "status": "SIMULATED",
-      "trace_hash": "sha256:27a58f996838c239ac8e190b4f6cff48ee4f70b4f70a65af9837c24027c75578"
+      "trace_hash": "sha256:486eabde02eca534a9cb459f1a2688b1f6877e99532ff63d79e14ede3f3f2de3"
     },
     {
       "events": [
@@ -5236,6 +5755,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -5402,6 +5922,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -5592,7 +6113,7 @@
       },
       "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:be33b5a601802f282fd9dce2bb87f096c568300bbf8c815eff9d8232d2a5efa3"
+      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
     },
     {
       "events": [
@@ -5644,6 +6165,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -5816,6 +6338,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -6012,7 +6535,7 @@
       },
       "state_hash": "sha256:38071157ccf005356f882dea539a42f00c9ecdf1d334bf37b0d83a94a85b8ac3",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:66c63f6dd4648d596939d03cdd0fd835cca99098bbeb10ec55a47c4724c6ba0f"
+      "trace_hash": "sha256:cda8a112279579271155aa0d177a896d6ce3c5cf89c670a3b2de21529c1eec81"
     },
     {
       "events": [
@@ -6064,6 +6587,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -6237,6 +6761,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -6435,7 +6960,7 @@
       },
       "state_hash": "sha256:c8e29500f7fdbfb43bd1a933492cf46a0559b4d594f1346969483b74c476720d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:10450a892e82afb5b022d984729cbdf37f219deb5e4d8560ccbf44095f0a6012"
+      "trace_hash": "sha256:5cabdb9a7ad6fd00134310b36a7202a8b7028a21d5f0f35acabb91cf7490b9ad"
     },
     {
       "events": [
@@ -6487,6 +7012,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -6668,6 +7194,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -6867,7 +7394,7 @@
       },
       "state_hash": "sha256:c954b36ada6db3fc77f7a2c9e3f3ad95b13fc38a71da56c8634e9d94a3cfd721",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:1fdde56f1c4740b66491162eb7a347df8ef89c01b09c12873eb07b2ffea2b362"
+      "trace_hash": "sha256:3daeb6dcdeeed552e670f8927c1ead8744de7edf1114087e9a8ff33397e45500"
     },
     {
       "events": [
@@ -6919,6 +7446,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -7115,6 +7643,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -7330,7 +7859,7 @@
       },
       "state_hash": "sha256:460bc8619f720569a130b3478f4727edf81e7bddee63e921d185a2426b7e3622",
       "status": "SIMULATED",
-      "trace_hash": "sha256:2b59ba580589ff7722a155d8180e77836dd04ef505f718e9aaf9e82e094cd01c"
+      "trace_hash": "sha256:57aead3919243ae3be4679f887af5d89e3308f1e7ed6bd95bbdf2ca6d71df48c"
     },
     {
       "events": [
@@ -7382,6 +7911,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [
             {
@@ -7578,6 +8108,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -7779,7 +8310,7 @@
       },
       "state_hash": "sha256:a2a196568460a6eecb10f075fa334210dbee6b78ea7f56cd47db104ba44934e5",
       "status": "SIMULATED",
-      "trace_hash": "sha256:40c8ae884b6520d8b86441f6e813b9e9890709463327e427d5a1801dac7025f5"
+      "trace_hash": "sha256:aa212fe7e7d963b5bee84201bc631d7d10a41cecf114af8d7c2e61b7499ac14d"
     },
     {
       "events": [
@@ -7831,6 +8362,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -8018,6 +8550,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -8210,7 +8743,7 @@
       },
       "state_hash": "sha256:9910cbd93e63275e63ec3c56e3daa78d97e06172d0fa3975e32b92c02c643eb0",
       "status": "SIMULATED",
-      "trace_hash": "sha256:3b0aa60a1191f4cb60a2443e5351c5e69a890e5ef3dd086c3df55b5a4a8f9e96"
+      "trace_hash": "sha256:f5bd10c7e8f6c200621596f0521a7941a676e132c1a2d229ea0d7c4147fe1726"
     },
     {
       "events": [
@@ -8262,6 +8795,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -8436,6 +8970,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -8635,7 +9170,7 @@
       },
       "state_hash": "sha256:cda35676f12c18f6a7d6d47dce38caa0db97e913bf32187ac6c42167568a71b0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:7a2c93cde5288420ef5e8e3110a8dd18ff749acaa3089ec05948c699deef69ee"
+      "trace_hash": "sha256:007354746d9eda280dc3340a46218c7956448623b08230b17edf8f017b4817fe"
     },
     {
       "events": [
@@ -8687,6 +9222,7 @@
               "source": "consent"
             }
           },
+          "collective_grants": {},
           "commitments": [],
           "conflicts": [],
           "disputes": [],
@@ -8937,6 +9473,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
         "exit_preserves_open_obligations": true,
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
@@ -9252,7 +9789,7 @@
       },
       "state_hash": "sha256:e6520bf3664d2a1e9c385c5bd6f0b52d59fef4c08565a921452e6e8f40f54a2b",
       "status": "SIMULATED",
-      "trace_hash": "sha256:0f3c87c5eec07d7cd47a6a3d8f1b77917defa13ff0c9d8fa2f3f3b7d1c05018e"
+      "trace_hash": "sha256:8335fdd0beff26f78263763b3e0ff3d99da9e3b79f8399d026c8882a3d4f697e"
     }
   ],
   "scope": "SIMULATION_ONLY",

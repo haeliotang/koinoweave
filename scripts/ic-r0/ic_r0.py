@@ -88,6 +88,18 @@ class Dispute:
     resolution: str | None = None
 
 
+@dataclass
+class CollectiveGrant:
+    id: str
+    beneficiary: str
+    action: str
+    resource: str | None
+    holders: list[str]
+    threshold: int
+    approvals: list[str] = field(default_factory=list)
+    status: str = "pending"
+
+
 class Institution:
     def __init__(self, seed: int):
         self.seed = seed
@@ -97,6 +109,7 @@ class Institution:
         self.authorities: dict[str, Authority] = {}
         self.commitments: list[Commitment] = []
         self.disputes: list[Dispute] = []
+        self.collective_grants: dict[str, CollectiveGrant] = {}
         self.events: list[dict[str, Any]] = []
         self.rejections: list[dict[str, Any]] = []
         self.conflicts: list[dict[str, Any]] = []
@@ -160,6 +173,7 @@ class Institution:
             conflicts=copy.deepcopy(self.conflicts),
             successors=copy.deepcopy(self.successors),
             retained_commitments=list(self.retained_commitments),
+            collective_grants={key: asdict(value) for key, value in self.collective_grants.items()},
         )
         for member in self.members.values():
             if member.status != "active" or not member.consent_record:
@@ -366,6 +380,80 @@ class Institution:
             allocation=allocation,
         )
 
+    # -- collective grants ------------------------------------------------
+    def propose_collective(
+        self,
+        actor: str,
+        grant_id: str,
+        beneficiary: str,
+        holders: list[str],
+        threshold: int,
+        action: str,
+        resource: str | None = None,
+    ) -> None:
+        self.require_active()
+        if not self.active_holder(actor):
+            raise Rejected("REJECTED_NOT_ACTIVE_MEMBER", actor)
+        self.member(beneficiary)
+        if not self.active_holder(beneficiary):
+            raise Rejected("REJECTED_UNKNOWN_MEMBER", beneficiary)
+        if grant_id in self.collective_grants or grant_id in self.authorities:
+            raise Rejected("REJECTED_DUPLICATE_AUTHORITY", grant_id)
+        unique_holders = list(dict.fromkeys(holders))
+        if len(unique_holders) != len(holders) or not unique_holders:
+            raise Rejected("REJECTED_INVALID_COLLECTIVE", "holders must be non-empty and unique")
+        for holder in unique_holders:
+            self.member(holder)
+            if not self.active_holder(holder):
+                raise Rejected("REJECTED_UNKNOWN_MEMBER", holder)
+        if threshold < 1 or threshold > len(unique_holders):
+            raise Rejected("REJECTED_INVALID_COLLECTIVE", "threshold out of range")
+        self.collective_grants[grant_id] = CollectiveGrant(
+            grant_id, beneficiary, action, resource, unique_holders, threshold
+        )
+        self.emit(
+            "collective_proposed",
+            actor,
+            grant=grant_id,
+            beneficiary=beneficiary,
+            holders=unique_holders,
+            threshold=threshold,
+            action=action,
+            resource=resource,
+        )
+
+    def approve_collective(self, actor: str, grant_id: str) -> None:
+        self.require_active()
+        grant = self.collective_grants.get(grant_id)
+        if grant is None:
+            raise Rejected("REJECTED_UNKNOWN_COLLECTIVE", grant_id)
+        if grant.status != "pending":
+            raise Rejected("REJECTED_COLLECTIVE_NOT_PENDING", grant.status)
+        if not self.active_holder(actor) or actor not in grant.holders:
+            raise Rejected("REJECTED_NO_AUTHORITY", "actor is not a collective holder")
+        if actor in grant.approvals:
+            raise Rejected("REJECTED_DUPLICATE_APPROVAL", actor)
+        grant.approvals.append(actor)
+        self.emit("collective_approved", actor, grant=grant_id, approvals=list(grant.approvals))
+        if len(grant.approvals) >= grant.threshold:
+            grant.status = "active"
+            self.authorities[grant.id] = Authority(
+                grant.id,
+                grant.beneficiary,
+                grant.action,
+                grant.resource,
+                source="collective",
+            )
+            self.emit(
+                "collective_activated",
+                "system",
+                grant=grant_id,
+                authority=grant.id,
+                beneficiary=grant.beneficiary,
+                action=grant.action,
+                resource=grant.resource,
+            )
+
     # -- federation -------------------------------------------------------
     def join_federation(self, actor: str, parent: str, delegated: list[dict[str, Any]]) -> None:
         self.require_active()
@@ -466,6 +554,10 @@ class Institution:
             "private_ownership_present": private_owner_ok,
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
+            "collective_threshold_respected": all(
+                grant.status != "active" or len(grant.approvals) >= grant.threshold
+                for grant in self.collective_grants.values()
+            ),
             "expired_authorities_inactive": all(
                 authority.expires_at is None
                 or authority.expires_at > self._next
@@ -655,6 +747,9 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.conflicts = event.get("conflicts", [])
             institution.successors = event.get("successors", [])
             institution.retained_commitments = list(event.get("retained_commitments", []))
+            institution.collective_grants = {
+                key: CollectiveGrant(**value) for key, value in event.get("collective_grants", {}).items()
+            }
             institution.lifecycle = "forming"
         elif kind == "member_invited":
             institution.members[event["member"]] = Member(event["member"], "invited")
@@ -732,6 +827,19 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             for authority_id in event.get("delegated_deactivated", []):
                 institution.authorities[authority_id].active = False
             institution.federation["status"] = "failed"
+        elif kind == "collective_proposed":
+            institution.collective_grants[event["grant"]] = CollectiveGrant(
+                event["grant"], event["beneficiary"], event["action"], event.get("resource"),
+                list(event["holders"]), int(event["threshold"]),
+            )
+        elif kind == "collective_approved":
+            institution.collective_grants[event["grant"]].approvals = list(event["approvals"])
+        elif kind == "collective_activated":
+            grant = institution.collective_grants[event["grant"]]
+            grant.status = "active"
+            institution.authorities[event["grant"]] = Authority(
+                event["grant"], event["beneficiary"], event["action"], event.get("resource"), source="collective"
+            )
         elif kind == "partition_merged":
             institution.conflicts.append(event["conflict"])
         elif kind == "institution_merged":
@@ -867,6 +975,7 @@ def merge_institutions(
     merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
     merged.disputes = copy.deepcopy(left.disputes) + copy.deepcopy(right.disputes)
     merged.retained_commitments = list(left.retained_commitments) + list(right.retained_commitments)
+    merged.collective_grants = {**copy.deepcopy(left.collective_grants), **copy.deepcopy(right.collective_grants)}
     merged.lifecycle = "active"
     merged.emit(
         "genesis",
@@ -880,6 +989,7 @@ def merge_institutions(
         conflicts=copy.deepcopy(merged.conflicts),
         successors=copy.deepcopy(merged.successors),
         retained_commitments=list(merged.retained_commitments),
+        collective_grants={key: asdict(value) for key, value in merged.collective_grants.items()},
         merged_from=[left.trace_hash(), right.trace_hash()],
     )
     merged.emit(
@@ -1079,6 +1189,22 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             step_checks.append(checks)
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
+    elif name == "collective_grant":
+        institution.propose_collective(
+            "alice",
+            "collective-dan-saw",
+            "dan",
+            ["bob", "carla", "eve"],
+            2,
+            "borrow",
+            "saw",
+        )
+        expect_reject("REJECTED_UNAUTHORIZED", "collective grant not yet active", "dan", lambda: institution.borrow("dan", "saw"))
+        institution.approve_collective("bob", "collective-dan-saw")
+        expect_reject("REJECTED_UNAUTHORIZED", "collective grant below threshold", "dan", lambda: institution.borrow("dan", "saw"))
+        institution.approve_collective("carla", "collective-dan-saw")
+        institution.borrow("dan", "saw")
+        institution.return_tool("dan", "saw")
     elif name == "grant_revoke":
         institution.grant("alice", "auth-dan-saw-revocable", "dan", "borrow", "saw", revocable_by="carla")
         institution.borrow("dan", "saw")
@@ -1205,6 +1331,7 @@ SCENARIOS = [
     "lifecycle_closure",
     "revocation_prospective",
     "federation_failure",
+    "collective_grant",
     "grant_revoke",
     "grant_expiry",
     "merge_communities",
@@ -1475,6 +1602,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "merge_bootstrap_use_limit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "one-time bootstrap grant"},
             "grant_expiry": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_expiry"},
             "delegated_revocation": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_revoke"},
+            "collective_threshold_grant": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_grant"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1503,6 +1631,7 @@ def self_test() -> None:
         "merge_communities": "REJECTED_UNAUTHORIZED",
         "grant_expiry": "REJECTED_UNAUTHORIZED",
         "grant_revoke": "REJECTED_UNAUTHORIZED",
+        "collective_grant": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

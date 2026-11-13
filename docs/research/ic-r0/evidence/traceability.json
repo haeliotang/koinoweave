@@ -1,11 +1,14 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 17,
+    "borrow_events_with_authorization": 18,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 4,
     "mapped_event_kinds": [
       "authority_granted",
       "authority_revoked",
+      "collective_activated",
+      "collective_approved",
+      "collective_proposed",
       "dispute_opened",
       "dispute_resolved",
       "federation_failed",
@@ -25,6 +28,9 @@
     "observed_event_kinds": [
       "authority_granted",
       "authority_revoked",
+      "collective_activated",
+      "collective_approved",
+      "collective_proposed",
       "dispute_opened",
       "dispute_resolved",
       "federation_failed",
@@ -41,7 +47,7 @@
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 18,
+    "operations": 19,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -63,6 +69,20 @@
         "baseline",
         "unauthorized_transfer",
         "merge_communities"
+      ]
+    },
+    "collective_grant": {
+      "assumptions": [
+        "threshold approval is model-level, not a signature"
+      ],
+      "authorization": "named holders reach the recorded threshold",
+      "events": [
+        "collective_proposed",
+        "collective_approved",
+        "collective_activated"
+      ],
+      "scenarios": [
+        "collective_grant"
       ]
     },
     "consent": {

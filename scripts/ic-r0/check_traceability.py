@@ -107,6 +107,12 @@ OPERATIONS = {
         "scenarios": ["partition_conflict"],
         "assumptions": ["conflict is retained instead of inventing one global winner"],
     },
+    "collective_grant": {
+        "events": ["collective_proposed", "collective_approved", "collective_activated"],
+        "authorization": "named holders reach the recorded threshold",
+        "scenarios": ["collective_grant"],
+        "assumptions": ["threshold approval is model-level, not a signature"],
+    },
     "merge": {
         "events": ["institution_merged"],
         "authorization": "explicit consent set plus optional bootstrap compact",

@@ -85,10 +85,10 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2777,
+      "bytes": 2848,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:c9e36e70d3a79a48c19e55405f753e5181790aa568df52e5617b7e735818a1a5"
+      "sha256": "sha256:3fc59d1f887cc9c573d5246f5c200b97fef8bc87242f8b644a580c692e278f30"
     },
     {
       "bytes": 932,
@@ -733,10 +733,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 12968,
+      "bytes": 13478,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:9309b396cbc427e352aa8970f7b3daa639281aa643f9b3b18004959918804635"
+      "sha256": "sha256:8f6acb442e2c5227a4008d24f668c298be5c5dfea11423b5292a5dee1d9c7b0d"
     },
     {
       "bytes": 2834,
@@ -815,6 +815,204 @@
       "path": "docs/research/ic-r0/versioning.md",
       "role": "research document",
       "sha256": "sha256:f06efed4718aec07895f72ac49ec9f21564da408127912c2a166e40b573bb1cd"
+    },
+    {
+      "bytes": 1980,
+      "path": "docs/research/ic-r0/domain-pack-vectors.json",
+      "role": "research artifact",
+      "sha256": "sha256:3c8ce80d671e131164307bb14c5da57eb8fa60d8cb41b2c5a686f3e4389d85ce"
+    },
+    {
+      "bytes": 890,
+      "path": "docs/research/ic-r0/evidence/alloy-collective-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:89c4851498c26a21742fd732f9a92a553ff09c7be38892c23caf835bf7e29c8b"
+    },
+    {
+      "bytes": 677,
+      "path": "docs/research/ic-r0/evidence/alloy-collective.log",
+      "role": "research artifact",
+      "sha256": "sha256:4543797e8aed85981fe203e907c8dc7f6c35b87c64e726fbd18ed133911ce29a"
+    },
+    {
+      "bytes": 457,
+      "path": "docs/research/ic-r0/evidence/alloy-conflict-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:fe18be76eea1c4c4ebe4aa820c3e85003125885fe54f4123c3a9cfae08a489e5"
+    },
+    {
+      "bytes": 949,
+      "path": "docs/research/ic-r0/evidence/alloy-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:59147a0ab9cdb3d88e734b7763589d8948e109fe624e7578999a26b4fb53f2f7"
+    },
+    {
+      "bytes": 655,
+      "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
+      "role": "research artifact",
+      "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
+    },
+    {
+      "bytes": 266,
+      "path": "docs/research/ic-r0/evidence/compiler-submission-reference.json",
+      "role": "research artifact",
+      "sha256": "sha256:c1efe6e15fd0a8ae1aa57fbfa7818ce7c8063ab3d667437dc7b4d75688d558a2"
+    },
+    {
+      "bytes": 313,
+      "path": "docs/research/ic-r0/evidence/digest-links.json",
+      "role": "research artifact",
+      "sha256": "sha256:d3c133438622410806563c48bbf7061a69c5d99a56d5165c8ce1ae623b5c860e"
+    },
+    {
+      "bytes": 96,
+      "path": "docs/research/ic-r0/evidence/docs-links.json",
+      "role": "research artifact",
+      "sha256": "sha256:e9e5b91b3638c108e0fe76c9a7a9ec8e8293ec82cf2a16cf80fa3c6e18160a3c"
+    },
+    {
+      "bytes": 136,
+      "path": "docs/research/ic-r0/evidence/event-schema.json",
+      "role": "research artifact",
+      "sha256": "sha256:c31194dfef580167938b8fd65a0e3705a038004c0f0cdebd34f9cf469a8d300d"
+    },
+    {
+      "bytes": 115,
+      "path": "docs/research/ic-r0/evidence/evidence-replay.json",
+      "role": "research artifact",
+      "sha256": "sha256:11800dc87d504e49a812937822b39259e1cac0185fe8a5d7d17a4e03dcf9a2e6"
+    },
+    {
+      "bytes": 583,
+      "path": "docs/research/ic-r0/evidence/export-consistency-mutations.json",
+      "role": "research artifact",
+      "sha256": "sha256:624a3f9dffaeb9dcf2b31f2e6fc3cfbcc7c6d4a6a4b96fc11baf4610fd5aefa3"
+    },
+    {
+      "bytes": 209,
+      "path": "docs/research/ic-r0/evidence/external-intake-selftest.json",
+      "role": "research artifact",
+      "sha256": "sha256:60ba2f15e5d2fda0a40357afb773405e3a1edea52c74d31a79c32ea5d56aca1b"
+    },
+    {
+      "bytes": 275,
+      "path": "docs/research/ic-r0/evidence/external-submissions.json",
+      "role": "research artifact",
+      "sha256": "sha256:a1aca8256096d576b9b0b01ad0cd3e5b431069de8ca0ea204f96f784e0f7c511"
+    },
+    {
+      "bytes": 1662,
+      "path": "docs/research/ic-r0/evidence/fuzz-federation.json",
+      "role": "research artifact",
+      "sha256": "sha256:7e02f4d24dd3b62784a2a42766d3514f7805391a8e26550288af1555615a8133"
+    },
+    {
+      "bytes": 4031,
+      "path": "docs/research/ic-r0/evidence/interactive-session.jsonl",
+      "role": "research artifact",
+      "sha256": "sha256:cf3f166a2c410ccbd62bcc64e14a56e4e1fbdf10578a617a21b1132797dc9a52"
+    },
+    {
+      "bytes": 2350,
+      "path": "docs/research/ic-r0/evidence/ir-semantics-parity.json",
+      "role": "research artifact",
+      "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
+    },
+    {
+      "bytes": 790,
+      "path": "docs/research/ic-r0/evidence/tlc-collective-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:78bc2d211a6e0a279ba5dfa265ada97c5531cb2e687a9d28291aa2e7c28a646c"
+    },
+    {
+      "bytes": 472,
+      "path": "docs/research/ic-r0/evidence/tlc-conflict-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:b7e406067e255557052b0350c182c3ed0fd92b0bd4b887746af50c4ceb6c61b8"
+    },
+    {
+      "bytes": 1508,
+      "path": "docs/research/ic-r0/evidence/tlc-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:3d59eb20ce104433a053a594707620504e65a38aa44787f2f373b0ea48605c2d"
+    },
+    {
+      "bytes": 427,
+      "path": "docs/research/ic-r0/evidence/tlc-federation-counterexample.log",
+      "role": "research artifact",
+      "sha256": "sha256:8306cbdf113191fa8675e7b5bd8949d0c8a87ba73ac9084a615dfabe094de79b"
+    },
+    {
+      "bytes": 998,
+      "path": "docs/research/ic-r0/examples/external-contract-submission.schema.json",
+      "role": "research artifact",
+      "sha256": "sha256:a407bf783adb14c21d1b72cbbde4c7ac0c6407558cb9bc234e7f613474fcd5e9"
+    },
+    {
+      "bytes": 1681,
+      "path": "docs/research/ic-r0/examples/workshop.ir.json",
+      "role": "research artifact",
+      "sha256": "sha256:b0f65c6755ff2894de2788219cd1a458e39c99c62948b2341c55137195f55f5c"
+    },
+    {
+      "bytes": 2211,
+      "path": "docs/research/ic-r0/examples/workshop.ir.v1.json",
+      "role": "research artifact",
+      "sha256": "sha256:c6987033fb7eb65cf73c42e668654ced6aead7227160711f6b6ecdbfd5af20f8"
+    },
+    {
+      "bytes": 220,
+      "path": "docs/research/ic-r0/models/collective.cfg",
+      "role": "research artifact",
+      "sha256": "sha256:87ab9a2a985a685ca4f830cfc9a89c2a93905f2a8cecade0d72bee994b59d420"
+    },
+    {
+      "bytes": 238,
+      "path": "docs/research/ic-r0/models/conflict.cfg",
+      "role": "research artifact",
+      "sha256": "sha256:683076492391aeb3ba4cb515a471d94b61073c5fc05ac8579d04125980f3ef28"
+    },
+    {
+      "bytes": 200,
+      "path": "docs/research/ic-r0/models/federation.cfg",
+      "role": "research artifact",
+      "sha256": "sha256:e42df491e15f8be5b188aa63ae1702f4c8fb6d2f2de1690d7cc9561b99455450"
+    },
+    {
+      "bytes": 2129,
+      "path": "docs/research/ic-r0/models/workshop.als",
+      "role": "research artifact",
+      "sha256": "sha256:f85919a1d19edc5458d93c7ea06a96ac3ff11d6253e2e5510a31166dbf48ed8b"
+    },
+    {
+      "bytes": 374,
+      "path": "docs/research/ic-r0/models/workshop.cfg",
+      "role": "research artifact",
+      "sha256": "sha256:b0895b2dafa3ecdd024ded5310601b65b57d7299645061497a3c69754225c208"
+    },
+    {
+      "bytes": 4379,
+      "path": "docs/research/ic-r0/prototype/index.html",
+      "role": "research artifact",
+      "sha256": "sha256:c3a7710850a7e443e42e2abc8bd658a4cc0a43d3fadd1e3be4d61ffd7a55073b"
+    },
+    {
+      "bytes": 12947,
+      "path": "docs/research/ic-r0/prototype/model.js",
+      "role": "research artifact",
+      "sha256": "sha256:7e4e7236550d9296ec0d23808600712d74f507672e45a81ebb8b1f1dc3e5396b"
+    },
+    {
+      "bytes": 4149,
+      "path": "docs/research/ic-r0/prototype/style.css",
+      "role": "research artifact",
+      "sha256": "sha256:3c7c7ae64f296c124eed914a9a2d2edc37f508dc97d065fe828a1272550a4378"
+    },
+    {
+      "bytes": 6676,
+      "path": "docs/research/ic-r0/prototype/ui.js",
+      "role": "research artifact",
+      "sha256": "sha256:a88edc5d8783b86c8d895a64cc6d85480a809d9eb697f463418a36214f0ac5f5"
     },
     {
       "bytes": 2553,
@@ -901,10 +1099,10 @@
       "sha256": "sha256:103c0c877746348caaa32b725252d6964f02fe1e7f2ba8b607e7ed0f40354472"
     },
     {
-      "bytes": 4395,
+      "bytes": 5029,
       "path": "scripts/ic-r0/check_review_manifest.py",
       "role": "audit or test script",
-      "sha256": "sha256:9b7701c7d624e961843a22cde5e0c096b3186b8752dafb112a440f2377f4708c"
+      "sha256": "sha256:c94254b97ea91776d16c10575e898d4834823689f9a45e81d107002e0dfa0438"
     },
     {
       "bytes": 3288,
@@ -947,126 +1145,6 @@
       "path": "scripts/ic-r0/validate_ir.py",
       "role": "audit or test script",
       "sha256": "sha256:591567e541af0334742d5c8235e100ea5577f3e0ad4ae59d2993fbf99c9b9b35"
-    },
-    {
-      "bytes": 890,
-      "path": "docs/research/ic-r0/evidence/alloy-collective-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:89c4851498c26a21742fd732f9a92a553ff09c7be38892c23caf835bf7e29c8b"
-    },
-    {
-      "bytes": 677,
-      "path": "docs/research/ic-r0/evidence/alloy-collective.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:4543797e8aed85981fe203e907c8dc7f6c35b87c64e726fbd18ed133911ce29a"
-    },
-    {
-      "bytes": 457,
-      "path": "docs/research/ic-r0/evidence/alloy-conflict-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:fe18be76eea1c4c4ebe4aa820c3e85003125885fe54f4123c3a9cfae08a489e5"
-    },
-    {
-      "bytes": 949,
-      "path": "docs/research/ic-r0/evidence/alloy-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:59147a0ab9cdb3d88e734b7763589d8948e109fe624e7578999a26b4fb53f2f7"
-    },
-    {
-      "bytes": 655,
-      "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
-    },
-    {
-      "bytes": 266,
-      "path": "docs/research/ic-r0/evidence/compiler-submission-reference.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:c1efe6e15fd0a8ae1aa57fbfa7818ce7c8063ab3d667437dc7b4d75688d558a2"
-    },
-    {
-      "bytes": 313,
-      "path": "docs/research/ic-r0/evidence/digest-links.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:d3c133438622410806563c48bbf7061a69c5d99a56d5165c8ce1ae623b5c860e"
-    },
-    {
-      "bytes": 96,
-      "path": "docs/research/ic-r0/evidence/docs-links.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:e9e5b91b3638c108e0fe76c9a7a9ec8e8293ec82cf2a16cf80fa3c6e18160a3c"
-    },
-    {
-      "bytes": 136,
-      "path": "docs/research/ic-r0/evidence/event-schema.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:c31194dfef580167938b8fd65a0e3705a038004c0f0cdebd34f9cf469a8d300d"
-    },
-    {
-      "bytes": 115,
-      "path": "docs/research/ic-r0/evidence/evidence-replay.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:11800dc87d504e49a812937822b39259e1cac0185fe8a5d7d17a4e03dcf9a2e6"
-    },
-    {
-      "bytes": 583,
-      "path": "docs/research/ic-r0/evidence/export-consistency-mutations.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:624a3f9dffaeb9dcf2b31f2e6fc3cfbcc7c6d4a6a4b96fc11baf4610fd5aefa3"
-    },
-    {
-      "bytes": 209,
-      "path": "docs/research/ic-r0/evidence/external-intake-selftest.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:60ba2f15e5d2fda0a40357afb773405e3a1edea52c74d31a79c32ea5d56aca1b"
-    },
-    {
-      "bytes": 275,
-      "path": "docs/research/ic-r0/evidence/external-submissions.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:a1aca8256096d576b9b0b01ad0cd3e5b431069de8ca0ea204f96f784e0f7c511"
-    },
-    {
-      "bytes": 1662,
-      "path": "docs/research/ic-r0/evidence/fuzz-federation.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:7e02f4d24dd3b62784a2a42766d3514f7805391a8e26550288af1555615a8133"
-    },
-    {
-      "bytes": 4031,
-      "path": "docs/research/ic-r0/evidence/interactive-session.jsonl",
-      "role": "evidence artifact",
-      "sha256": "sha256:cf3f166a2c410ccbd62bcc64e14a56e4e1fbdf10578a617a21b1132797dc9a52"
-    },
-    {
-      "bytes": 2350,
-      "path": "docs/research/ic-r0/evidence/ir-semantics-parity.json",
-      "role": "evidence artifact",
-      "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
-    },
-    {
-      "bytes": 790,
-      "path": "docs/research/ic-r0/evidence/tlc-collective-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:78bc2d211a6e0a279ba5dfa265ada97c5531cb2e687a9d28291aa2e7c28a646c"
-    },
-    {
-      "bytes": 472,
-      "path": "docs/research/ic-r0/evidence/tlc-conflict-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:b7e406067e255557052b0350c182c3ed0fd92b0bd4b887746af50c4ceb6c61b8"
-    },
-    {
-      "bytes": 1508,
-      "path": "docs/research/ic-r0/evidence/tlc-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:3d59eb20ce104433a053a594707620504e65a38aa44787f2f373b0ea48605c2d"
-    },
-    {
-      "bytes": 427,
-      "path": "docs/research/ic-r0/evidence/tlc-federation-counterexample.log",
-      "role": "evidence artifact",
-      "sha256": "sha256:8306cbdf113191fa8675e7b5bd8949d0c8a87ba73ac9084a615dfabe094de79b"
     }
   ],
   "external_validation": "PENDING",

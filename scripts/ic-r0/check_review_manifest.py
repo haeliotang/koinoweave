@@ -66,6 +66,20 @@ def main() -> int:
         for path in (ROOT / "scripts/ic-r0").iterdir()
         if path.is_file() and path.suffix in {".py", ".js", ".sh"}
     }
+    research_files = {
+        str(path.relative_to(ROOT))
+        for path in (ROOT / "docs/research/ic-r0").rglob("*")
+        if path.is_file()
+        and path.name not in {
+            "review-manifest.json",
+            "review-manifest-check.json",
+            "review-bundle.json",
+            "review-bundle-check.json",
+            "verification.json",
+        }
+        and path.name != ".DS_Store"
+    }
+    missing_research = sorted(research_files - set(paths))
     missing_scripts = sorted(script_files - set(paths))
     missing_docs = sorted(docs_files - set(paths))
     missing_evidence = sorted(evidence_files - set(paths))
@@ -78,6 +92,8 @@ def main() -> int:
         errors.append(f"missing research documents: {missing_docs}")
     if missing_scripts:
         errors.append(f"missing audit scripts: {missing_scripts}")
+    if missing_research:
+        errors.append(f"missing research artifacts: {missing_research}")
     checks = {
         "status_simulated": document.get("status") == "SIMULATED",
         "external_validation_pending": document.get("external_validation") == "PENDING",
@@ -88,6 +104,7 @@ def main() -> int:
         "all_evidence_included": not missing_evidence,
         "all_docs_included": not missing_docs,
         "all_scripts_included": not missing_scripts,
+        "all_research_files_included": not missing_research,
     }
     OUT.write_text(
         json.dumps(

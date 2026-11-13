@@ -145,6 +145,21 @@ for path in sorted(DOCS_DIR.rglob("*.md")):
         ARTIFACTS.append((relative, "research document"))
 
 
+RESEARCH_EXCLUDE_NAMES = {
+    "review-manifest.json",
+    "review-manifest-check.json",
+    "review-bundle.json",
+    "review-bundle-check.json",
+    "verification.json",
+}
+for path in sorted((ROOT / "docs/research/ic-r0").rglob("*")):
+    if not path.is_file() or path.name in RESEARCH_EXCLUDE_NAMES or path.name == ".DS_Store":
+        continue
+    relative = str(path.relative_to(ROOT))
+    if not any(item[0] == relative for item in ARTIFACTS):
+        ARTIFACTS.append((relative, "research artifact"))
+
+
 SCRIPTS_DIR = ROOT / "scripts/ic-r0"
 for path in sorted(SCRIPTS_DIR.iterdir()):
     if path.suffix not in {".py", ".js", ".sh"} or not path.is_file():

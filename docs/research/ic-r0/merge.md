@@ -30,8 +30,13 @@ The merged institution:
 - keeps old authority records for traceability but marks every authority **inactive**.
 
 Consequently, a member cannot borrow merely because their old community had an
-authority; a new explicit grant would be required. The scenario checks this with
+authority. The scenario first rejects an un-granted borrow of `press` with
 `REJECTED_UNAUTHORIZED`.
+
+A merge can also carry an explicit `bootstrap_grants` list representing the new
+community's recorded compact. These grants are created with `source = merge-compact`
+and are the only active authorities after the merge. In the scenario Bob receives
+`merge-auth-bob-saw`, can borrow `saw`, and must still be rejected for `press`.
 
 ## Boundaries
 
@@ -40,4 +45,7 @@ authority; a new explicit grant would be required. The scenario checks this with
 - Replay is from a merged genesis event, not a cryptographic proof of both source
   histories.
 - The merged authority question is deliberately conservative: no automatic
-  inheritance. A later governance design must specify how new grants are made.
+  inheritance. Bootstrap grants are a research stand-in for an explicit compact;
+  they are not signatures and they are not rooted in a verified member vote.
+- The long-term governance rule for producing later grants remains an open design
+  question.

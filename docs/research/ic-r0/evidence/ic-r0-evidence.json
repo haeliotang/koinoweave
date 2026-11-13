@@ -28,6 +28,10 @@
       "evidence": "examples/workshop.ir.json",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "merge_explicit_bootstrap_authority": {
+      "evidence": "merge community bootstrap grant",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "merge_without_authority_inheritance": {
       "evidence": "merge_communities",
       "status": "SATISFIED_IN_SIMULATION"
@@ -2046,6 +2050,14 @@
               "id": "auth-revoke-alice",
               "resource": null,
               "source": "consent"
+            },
+            "merge-auth-bob-saw": {
+              "action": "borrow",
+              "active": true,
+              "holder": "bob",
+              "id": "merge-auth-bob-saw",
+              "resource": "saw",
+              "source": "merge-compact"
             }
           },
           "commitments": [
@@ -2212,6 +2224,14 @@
         {
           "actor": "system",
           "authority_inherited": false,
+          "bootstrap_grants": [
+            {
+              "action": "borrow",
+              "holder": "bob",
+              "id": "merge-auth-bob-saw",
+              "resource": "saw"
+            }
+          ],
           "consents": [
             "alice",
             "bob",
@@ -2244,6 +2264,21 @@
             "sha256:377545df60fa3709906ab33da40e775848c37fee08ec3c5002ad3db52102a96a",
             "sha256:b307879b17c1827196ed9847a4d195fdfdc430bd4eca10fc20c4aa0cb3be618b"
           ]
+        },
+        {
+          "actor": "bob",
+          "authorization": "merge-auth-bob-saw",
+          "commitment": "commitment-3",
+          "kind": "resource_borrowed",
+          "resource": "saw",
+          "seq": 3
+        },
+        {
+          "actor": "bob",
+          "commitment": "commitment-3",
+          "kind": "resource_returned",
+          "resource": "saw",
+          "seq": 4
         }
       ],
       "invariants": {
@@ -2260,7 +2295,7 @@
         {
           "actor": "bob",
           "code": "REJECTED_UNAUTHORIZED",
-          "detail": "bob has no borrow authority for saw",
+          "detail": "bob has no borrow authority for press",
           "operation": "merged borrow without explicit grant"
         }
       ],
@@ -2353,6 +2388,14 @@
             "id": "auth-revoke-alice",
             "resource": null,
             "source": "consent"
+          },
+          "merge-auth-bob-saw": {
+            "action": "borrow",
+            "active": true,
+            "holder": "bob",
+            "id": "merge-auth-bob-saw",
+            "resource": "saw",
+            "source": "merge-compact"
           }
         },
         "commitments": [
@@ -2371,6 +2414,14 @@
             "member": "frank",
             "resource": "kiln",
             "status": "open"
+          },
+          {
+            "authorization_id": "merge-auth-bob-saw",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-3",
+            "member": "bob",
+            "resource": "saw",
+            "status": "fulfilled"
           }
         ],
         "conflicts": [],
@@ -2510,9 +2561,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:e70319ac51592747975a12b605a8698ba299a1ee76e969394a2a8dd5847bb83a",
+      "state_hash": "sha256:677ef42de2db6246c16d768a40e241840a68ee33d6b61a4cf10a1def7cb975ad",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:0a636dc9be3cb1fd0ad0f6353f558da09c50d3967fa159fcc30d2d1279db187c"
+      "trace_hash": "sha256:29b2c1cc4352a3a2be0bf45ae7d5a02c469e05c170613357f46f0cb90dd1f27b"
     },
     {
       "events": [

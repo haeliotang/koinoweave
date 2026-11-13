@@ -682,6 +682,14 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
         elif kind == "partition_merged":
             institution.conflicts.append(event["conflict"])
         elif kind == "institution_merged":
+            for item in event.get("bootstrap_grants", []):
+                institution.authorities[item["id"]] = Authority(
+                    item["id"],
+                    item["holder"],
+                    item["action"],
+                    item.get("resource"),
+                    source="merge-compact",
+                )
             institution.lifecycle = "active"
         else:
             raise Rejected("BLOCKED_CORRUPT_HISTORY", f"unknown event kind: {kind}")
@@ -750,6 +758,7 @@ def merge_institutions(
     right: Institution,
     seed: int,
     consents: set[str],
+    bootstrap_grants: list[dict[str, Any]] | None = None,
 ) -> Institution:
     if left.lifecycle != "active" or right.lifecycle != "active":
         raise Rejected("REJECTED_NOT_ACTIVE", "both institutions must be active")
@@ -774,6 +783,25 @@ def merge_institutions(
     merged.authorities = {**copy.deepcopy(left.authorities), **copy.deepcopy(right.authorities)}
     for authority in merged.authorities.values():
         authority.active = False
+    bootstrap = bootstrap_grants or []
+    bootstrap_ids = []
+    for item in bootstrap:
+        authority_id = item["id"]
+        if authority_id in merged.authorities:
+            raise Rejected("REJECTED_DUPLICATE_AUTHORITY", authority_id)
+        holder = item["holder"]
+        if holder not in merged.members or merged.members[holder].status != "active":
+            raise Rejected("REJECTED_UNKNOWN_MEMBER", holder)
+        if item.get("resource") is not None and item["resource"] not in merged.resources:
+            raise Rejected("REJECTED_UNKNOWN_RESOURCE", item["resource"])
+        merged.authorities[authority_id] = Authority(
+            authority_id,
+            holder,
+            item["action"],
+            item.get("resource"),
+            source="merge-compact",
+        )
+        bootstrap_ids.append(authority_id)
     merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
     merged.disputes = copy.deepcopy(left.disputes) + copy.deepcopy(right.disputes)
     merged.retained_commitments = list(left.retained_commitments) + list(right.retained_commitments)
@@ -799,6 +827,7 @@ def merge_institutions(
         right_members=sorted(right_members),
         consents=sorted(consents),
         authority_inherited=False,
+        bootstrap_grants=bootstrap,
         source_traces=[left.trace_hash(), right.trace_hash()],
     )
     return merged
@@ -1000,15 +1029,30 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             for member in source.members.values()
             if member.status == "active"
         }
-        merged = merge_institutions(institution, peer, seed, consents)
+        merged = merge_institutions(
+            institution,
+            peer,
+            seed,
+            consents,
+            bootstrap_grants=[
+                {"id": "merge-auth-bob-saw", "holder": "bob", "action": "borrow", "resource": "saw"}
+            ],
+        )
         assert len(merged.members) == 10
         assert "kiln" in merged.resources
         assert any(item.member == "bob" and item.status == "open" for item in merged.commitments)
         assert any(item.complainant == "judy" for item in merged.disputes)
-        assert all(not authority.active for authority in merged.authorities.values())
+        assert all(
+            not authority.active
+            for authority in merged.authorities.values()
+            if authority.source != "merge-compact"
+        )
+        assert merged.authorities["merge-auth-bob-saw"].active
         assert merged.resources["loom"].owner_member == "judy"
         institution = merged
-        expect_reject("REJECTED_UNAUTHORIZED", "merged borrow without explicit grant", "bob", lambda: institution.borrow("bob", "saw"))
+        expect_reject("REJECTED_UNAUTHORIZED", "merged borrow without explicit grant", "bob", lambda: institution.borrow("bob", "press"))
+        merged.borrow("bob", "saw")
+        merged.return_tool("bob", "saw")
     elif name == "portability_migration":
         institution.borrow("bob", "drill")
         institution.dispute("carla", "migration concern")
@@ -1274,6 +1318,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "corrupt_history_blocked": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery_corrupt -> BLOCKED_CORRUPT_HISTORY"},
             "portable_state_import": {"status": "SATISFIED_IN_SIMULATION", "evidence": "portability_migration"},
             "merge_without_authority_inheritance": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_communities"},
+            "merge_explicit_bootstrap_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge community bootstrap grant"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [

@@ -72,6 +72,7 @@ ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 ACCEPTANCE_REPORT = ROOT / "docs/research/ic-r0/acceptance-report.md"
 EXTERNAL_PLAN = ROOT / "docs/research/ic-r0/external-validation-plan.md"
+STATUS = ROOT / "docs/research/ic-r0/status.md"
 
 
 def digest(value: object) -> str:
@@ -327,6 +328,9 @@ def main() -> int:
         for criterion in criteria
     ), "criteria may not claim real-world validation"
     external_plan = EXTERNAL_PLAN.read_text()
+    status_text = STATUS.read_text()
+    assert "EXTERNAL_VALIDATION_PENDING" in status_text, "status must keep external validation pending"
+    assert "external-validation-plan.md" in status_text, "status must link the exit criteria"
     assert all(
         phrase in external_plan
         for phrase in (

@@ -102,11 +102,29 @@
       "status": "SIMULATION_PLAN_ONLY",
       "unsupported_invariants": []
     },
+    "missing_consent": {
+      "plan": [],
+      "production_usable": false,
+      "requires_human_decision": [
+        "active member without consent: alice"
+      ],
+      "status": "REQUIRES_HUMAN_DECISION",
+      "unsupported_invariants": []
+    },
     "missing_exit": {
       "plan": [],
       "production_usable": false,
       "requires_human_decision": [
         "missing rule: exit_procedure"
+      ],
+      "status": "REQUIRES_HUMAN_DECISION",
+      "unsupported_invariants": []
+    },
+    "unknown_owner": {
+      "plan": [],
+      "production_usable": false,
+      "requires_human_decision": [
+        "private owner is not a member: absent-member"
       ],
       "status": "REQUIRES_HUMAN_DECISION",
       "unsupported_invariants": []

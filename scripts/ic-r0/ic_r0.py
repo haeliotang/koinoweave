@@ -1186,10 +1186,33 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if not rules.get(key):
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"missing rule: {key}")
+    if ir.get("research_status") not in {None, "EXPERIMENTAL_NON_NORMATIVE"}:
+        result["status"] = "REQUIRES_HUMAN_DECISION"
+        result["requires_human_decision"].append("unknown research_status")
+    members = ir.get("membership", [])
+    if not members:
+        result["status"] = "REQUIRES_HUMAN_DECISION"
+        result["requires_human_decision"].append("membership is empty")
+    member_ids = {member.get("id") for member in members}
+    for member in members:
+        if member.get("status") == "active" and not member.get("consent_record"):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"active member without consent: {member.get('id')}")
+    lifecycle = ir.get("institution", {}).get("lifecycle")
+    if lifecycle not in {"forming", "active", "suspended", "dissolved", "fissioned"}:
+        result["status"] = "REQUIRES_HUMAN_DECISION"
+        result["requires_human_decision"].append(f"unknown lifecycle: {lifecycle}")
     for resource in ir.get("resources", []):
         if resource.get("ownership") == "private" and not resource.get("owner_member"):
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"private resource without owner: {resource.get('id')}")
+        if resource.get("ownership") == "private" and resource.get("owner_member") not in member_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"private owner is not a member: {resource.get('owner_member')}")
+    for authority in ir.get("authorities", []):
+        if authority.get("holder") not in member_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"authority holder is not a member: {authority.get('holder')}")
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
@@ -1288,6 +1311,12 @@ def evidence(seed: int) -> dict[str, Any]:
     unsupported = copy.deepcopy(ir)
     unsupported["unsupported_invariants"] = ["real_world_fairness"]
     compiler_unsupported = compile_institution(unsupported)
+    no_consent = copy.deepcopy(ir)
+    no_consent["membership"][0]["consent_record"] = ""
+    compiler_no_consent = compile_institution(no_consent)
+    bad_owner = copy.deepcopy(ir)
+    bad_owner["resources"][2]["owner_member"] = "absent-member"
+    compiler_bad_owner = compile_institution(bad_owner)
     return {
         "format": EVIDENCE_FORMAT,
         "model_version": MODEL_VERSION,
@@ -1332,6 +1361,8 @@ def evidence(seed: int) -> dict[str, Any]:
             "complete": compiler_complete,
             "missing_exit": compiler_missing,
             "unsupported_invariant": compiler_unsupported,
+            "missing_consent": compiler_no_consent,
+            "unknown_owner": compiler_bad_owner,
         },
         "acceptance": {
             "machine_readable_workshop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "examples/workshop.ir.json"},
@@ -1389,6 +1420,8 @@ def self_test() -> None:
     assert first["compiler"]["complete"]["production_usable"] is False
     assert first["compiler"]["missing_exit"]["status"] == "REQUIRES_HUMAN_DECISION"
     assert first["compiler"]["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
+    assert first["compiler"]["missing_consent"]["status"] == "REQUIRES_HUMAN_DECISION"
+    assert first["compiler"]["unknown_owner"]["status"] == "REQUIRES_HUMAN_DECISION"
     assert first["scope"] == "SIMULATION_ONLY"
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
@@ -1438,9 +1471,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--interactive", action="store_true")
     parser.add_argument("--vectors", action="store_true")
+    parser.add_argument("--compile", type=Path)
     args = parser.parse_args(argv)
-    if not args.self_test and not args.run and not args.interactive and not args.vectors:
-        parser.error("choose --self-test, --run, --interactive or --vectors")
+    if not args.self_test and not args.run and not args.interactive and not args.vectors and not args.compile:
+        parser.error("choose --self-test, --run, --interactive, --vectors or --compile")
+    if args.compile:
+        print(json.dumps(compile_institution(json.loads(args.compile.read_text())), indent=2, sort_keys=True))
+        return 0
     if args.vectors:
         print(json.dumps({"implementation": "python", "results": run_domain_vectors(args.seed)}, indent=2, sort_keys=True))
         return 0

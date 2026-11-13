@@ -68,6 +68,15 @@ member request / consent
 | Same seed reproduces trace | built-in determinism check |
 | List model-only limits | `limitations` in evidence |
 
+## Compiler checks
+
+`compile_institution` and the `--compile` CLI reject: unknown `ir_version`,
+unknown `research_status`, empty membership, active member without consent,
+unknown lifecycle, private resource without an owner, private owner not in
+membership, authority holder not in membership, missing rules and explicit
+`unsupported_invariants`. The evidence records complete, missing-rule, missing-consent,
+unknown-owner and unsupported-invariant outcomes.
+
 ## Domain-pack / prototype status
 
 - DP-COMMONS and DP-DIGNITY are simulation adapters in `scripts/ic-r0/ic_r0.py`;

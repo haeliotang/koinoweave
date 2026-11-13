@@ -58,7 +58,13 @@ protocol evidence must not be cited as validation of an institution model.
 ```bash
 python3 scripts/ic-r0/ic_r0.py --self-test
 python3 scripts/ic-r0/ic_r0.py --run --out docs/research/ic-r0/evidence/ic-r0-evidence.json
+python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.ir.json
+python3 scripts/ic-r0/validate_ir.py
 ```
+
+The compiler command prints a simulation plan or an explicit
+`REQUIRES_HUMAN_DECISION` / `UNSUPPORTED_INVARIANT` result; it never prints a
+production authorization.
 
 The TLA+ check is recorded separately in `evidence/tlc-workshop.log` and
 `evidence/tlc-counterexample.log`. The TLC jar is not vendored; the log records the

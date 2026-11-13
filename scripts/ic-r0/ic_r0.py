@@ -142,6 +142,14 @@ class Institution:
             raise Rejected("REJECTED_ALREADY_FORMED", self.lifecycle)
         if len(self.members) != 5:
             raise Rejected("REQUIRES_HUMAN_DECISION", "a five-member workshop is required by this demonstrator")
+        self.emit(
+            "genesis",
+            "system",
+            members={key: asdict(value) for key, value in self.members.items()},
+            resources={key: asdict(value) for key, value in self.resources.items()},
+            authorities={key: asdict(value) for key, value in self.authorities.items()},
+            federation=self.federation,
+        )
         for member in self.members.values():
             if member.status != "active" or not member.consent_record:
                 raise Rejected("REJECTED_MISSING_CONSENT", member.id)
@@ -313,6 +321,7 @@ class Institution:
             successors=[s["id"] for s in self.successors],
             authority_inherited=False,
             private_resources_unchanged=True,
+            allocation=allocation,
         )
 
     # -- federation -------------------------------------------------------
@@ -340,7 +349,7 @@ class Institution:
             )
             ids.append(authority_id)
         self.federation = {"status": "active", "parent": parent, "delegated_authorities": ids}
-        self.emit("federation_joined", actor, parent=parent, delegated=ids)
+        self.emit("federation_joined", actor, parent=parent, delegated=ids, delegated_specs=delegated)
 
     def federation_failure(self) -> None:
         if self.federation["status"] != "active":
@@ -574,6 +583,101 @@ def interactive_script(lines: list[str], seed: int = 20261114) -> list[dict[str,
     return output
 
 
+def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
+    """Rebuild state from an event trace; unknown/corrupt events are blocked."""
+    institution = Institution(seed)
+    institution.events = []
+    institution.lifecycle = "forming"
+    for event in events:
+        kind = event.get("kind")
+        actor = event.get("actor", "system")
+        if kind == "genesis":
+            institution.members = {key: Member(**value) for key, value in event["members"].items()}
+            institution.resources = {key: Resource(**value) for key, value in event["resources"].items()}
+            institution.authorities = {
+                key: Authority(**value) for key, value in event["authorities"].items()
+            }
+            institution.federation = event["federation"]
+            institution.lifecycle = "forming"
+        elif kind == "member_invited":
+            institution.members[event["member"]] = Member(event["member"], "invited")
+        elif kind == "member_consented":
+            member = institution.members[event["actor"]]
+            member.status = "active"
+            member.consent_record = event["consent_record"]
+        elif kind == "institution_formed":
+            institution.lifecycle = "active"
+        elif kind == "authority_granted":
+            institution.authorities[event["authority"]] = Authority(
+                event["authority"], event["holder"], event["action"], event.get("resource")
+            )
+        elif kind == "authority_revoked":
+            institution.authorities[event["authority"]].active = False
+        elif kind == "resource_borrowed":
+            institution.commitments.append(
+                Commitment(
+                    event["commitment"], actor, event["resource"], "open", event.get("authorization"), True
+                )
+            )
+            institution.resources[event["resource"]].status = "borrowed"
+            institution.resources[event["resource"]].custodian = actor
+        elif kind == "resource_returned":
+            commitment = next(item for item in institution.commitments if item.id == event["commitment"])
+            commitment.status = "fulfilled"
+            institution.resources[event["resource"]].status = "available"
+            institution.resources[event["resource"]].custodian = None
+        elif kind == "dispute_opened":
+            institution.disputes.append(Dispute(event["dispute"], actor, event["subject"]))
+        elif kind == "dispute_resolved":
+            dispute = next(item for item in institution.disputes if item.id == event["dispute"])
+            dispute.status = "resolved"
+            dispute.resolution = event.get("resolution")
+        elif kind == "member_exited":
+            member = institution.members[actor]
+            member.status = "exited"
+            institution.retained_commitments.extend(
+                item.id for item in institution.commitments if item.member == actor and item.status == "open"
+            )
+            for authority in institution.authorities.values():
+                if authority.holder == actor:
+                    authority.active = False
+        elif kind == "institution_dissolved":
+            institution.lifecycle = "dissolved"
+            for authority in institution.authorities.values():
+                authority.active = False
+        elif kind == "institution_fissioned":
+            institution.lifecycle = "fissioned"
+            for authority in institution.authorities.values():
+                authority.active = False
+            allocation = event.get("allocation", {})
+            institution.successors = [
+                {"id": f"successor-{index + 1}", "resources": [resource_id], "authorities": []}
+                for index, resource_id in enumerate(sorted(allocation))
+            ]
+        elif kind == "federation_joined":
+            delegated = event.get("delegated_specs", [])
+            for item in delegated:
+                institution.authorities[item["id"]] = Authority(
+                    item["id"], item["holder"], item["action"], item.get("resource"), source=f"federation:{event['parent']}"
+                )
+            institution.federation = {
+                "status": "active",
+                "parent": event["parent"],
+                "delegated_authorities": event.get("delegated", []),
+            }
+        elif kind == "federation_failed":
+            for authority_id in event.get("delegated_deactivated", []):
+                institution.authorities[authority_id].active = False
+            institution.federation["status"] = "failed"
+        elif kind == "partition_merged":
+            institution.conflicts.append(event["conflict"])
+        else:
+            raise Rejected("BLOCKED_CORRUPT_HISTORY", f"unknown event kind: {kind}")
+        institution.events.append(event)
+        institution._next = max(institution._next, int(event.get("seq", 0)))
+    return institution
+
+
 def base_workshop(seed: int) -> Institution:
     institution = Institution(seed)
     for name in ["alice", "bob", "carla", "dan", "eve"]:
@@ -689,7 +793,11 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         left.borrow("bob", "drill")
         right.borrow("carla", "drill")
         left.conflicts.append({"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"})
-        left.emit("partition_merged", "system", conflict="drill", branches=2)
+        left.emit(
+            "partition_merged",
+            "system",
+            conflict={"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"},
+        )
         assert left.resources["drill"].status == "borrowed"
         assert left.conflicts[0]["resolution"] == "OPEN_CONFLICT"
         institution = left
@@ -755,25 +863,33 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
     elif name == "recovery":
-        # Replay a deterministic script from genesis; no new consent is created
-        # by replay, and the state/trace must match byte-for-byte.
-        def script(instance: Institution) -> None:
-            instance.borrow("bob", "drill")
-            instance.return_tool("bob", "drill")
-            instance.exit_member("bob", "bob")
-
-        script(institution)
-        replay = base_workshop(seed)
-        script(replay)
+        # Rebuild from the event trace, not by re-running a script.
+        institution.borrow("bob", "drill")
+        institution.return_tool("bob", "drill")
+        institution.exit_member("bob", "bob")
+        replay = replay_trace(institution.events, seed)
         for event in replay.events:
             if event["kind"] == "member_consented":
                 assert event["actor"] == event["consent_record"].split("-")[1]
         assert replay.state_hash() == institution.state_hash()
-        assert replay.trace_hash() == institution.trace_hash()
         institution = replay
+    elif name == "recovery_corrupt":
+        institution.borrow("bob", "drill")
+        bad_events = institution.events + [{"seq": len(institution.events) + 1, "kind": "unknown_corrupt_event", "actor": "system"}]
+        try:
+            replay_trace(bad_events, seed)
+        except Rejected as error:
+            assert error.code == "BLOCKED_CORRUPT_HISTORY"
+            institution.reject("recovery_corrupt", "system", error.code, error.detail)
+            rejections.append({"operation": "recovery_corrupt", "code": error.code})
+        else:
+            raise AssertionError("corrupt event was accepted by replay")
     else:
         raise AssertionError(f"unknown scenario {name}")
 
+    if name != "recovery_corrupt":
+        rebuilt = replay_trace(institution.events, seed)
+        assert rebuilt.state_hash() == institution.state_hash(), f"{name}: event replay state mismatch"
     invariants = institution.check_invariants(initial_disputes)
     return {
         "name": name,
@@ -801,6 +917,7 @@ SCENARIOS = [
     "fission",
     "partition_conflict",
     "recovery",
+    "recovery_corrupt",
     "lab_run",
 ]
 
@@ -981,6 +1098,8 @@ def evidence(seed: int) -> dict[str, Any]:
             "human_interface_prototype": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ui_prototype"},
             "seeded_multi_step_lab_run": {"status": "SATISFIED_IN_SIMULATION", "evidence": "lab_run"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
+            "replay_from_event_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery + per-scenario replay equality"},
+            "corrupt_history_blocked": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery_corrupt -> BLOCKED_CORRUPT_HISTORY"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1004,6 +1123,7 @@ def self_test() -> None:
         "dissolution_private_property": "REJECTED_NOT_ACTIVE",
         "revocation_prospective": "REJECTED_UNAUTHORIZED",
         "federation_failure": "REJECTED_UNAUTHORIZED",
+        "recovery_corrupt": "BLOCKED_CORRUPT_HISTORY",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():
@@ -1018,6 +1138,9 @@ def self_test() -> None:
     assert first["scope"] == "SIMULATION_ONLY"
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
+    assert first["acceptance"]["replay_from_event_trace"]["status"] == "SATISFIED_IN_SIMULATION"
+    corrupt = next(item for item in first["scenarios"] if item["name"] == "recovery_corrupt")
+    assert any(item["code"] == "BLOCKED_CORRUPT_HISTORY" for item in corrupt["rejections"])
     assert any(pack["name"] == "DP-COMMONS" for pack in first["domain_packs"]["registry"])
     vectors = run_domain_vectors(20261114)
     assert all(vector["actual"] == vector["expected"] for vector in vectors), vectors

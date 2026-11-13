@@ -44,8 +44,9 @@ federation are future work.
 
 | Question | Model result | Boundary |
 | --- | --- | --- |
-| Can the same seed replay the same trace? | yes; canonical trace and state hashes match | deterministic model, not durable storage |
+| Can the same seed replay the same trace? | yes; `recovery` rebuilds state from the event trace and compares state hashes | deterministic model, not durable storage |
 | Can consent be invented on replay? | no consent event is synthesized by replay; a consent record must be in the event history | signature authenticity remains external |
+| Can corrupt history be refused? | yes; an unknown event makes replay return `BLOCKED_CORRUPT_HISTORY` | real corrupted-media recovery is out of scope |
 | Can unavailable operations report a reason? | yes; rejected actions carry stable codes | real recovery from corrupted media is out of scope |
 
 ## Maturity

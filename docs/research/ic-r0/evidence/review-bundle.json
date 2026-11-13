@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 371115,
+  "bytes": 372330,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -19,8 +19,10 @@
     "docs/research/ic-r0/evidence/compiler-plans.json",
     "docs/research/ic-r0/evidence/conflict-roundtrip.json",
     "docs/research/ic-r0/evidence/conflict-trace.json",
+    "docs/research/ic-r0/evidence/domain-pack-conformance.json",
     "docs/research/ic-r0/evidence/exit-roundtrip.json",
     "docs/research/ic-r0/evidence/export-coverage.json",
+    "docs/research/ic-r0/evidence/exported-workshop.ir.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
     "docs/research/ic-r0/evidence/federation-roundtrip.json",
     "docs/research/ic-r0/evidence/federation-trace.json",
@@ -110,9 +112,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 107,
+  "entry_count": 109,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:ec72dc5a048df3af051500898e9e35e4db709837e7f4e4454a99bfaaacad649e",
+  "sha256": "sha256:9b03332617f4795770fa4271a90af7eb7060c6ee0080174ed55c27841a430192",
   "status": "OK"
 }

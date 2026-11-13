@@ -55,6 +55,8 @@ ARTIFACTS = [
     ("docs/research/ic-r0/evidence/traceability.json", "traceability artifact"),
     ("docs/research/ic-r0/evidence/ir-semantics.json", "independent IR audit"),
     ("docs/research/ic-r0/evidence/ir-cross-runtime.json", "Python/JS IR audit comparison"),
+    ("docs/research/ic-r0/evidence/exported-workshop.ir.json", "exported workshop IR"),
+    ("docs/research/ic-r0/evidence/domain-pack-conformance.json", "domain-pack conformance"),
     ("docs/research/ic-r0/evidence/tla-trace-conformance.json", "collective trace conformance"),
     ("docs/research/ic-r0/evidence/formal-evidence.json", "formal model/log consistency"),
     ("docs/research/ic-r0/evidence/tla-workshop-trace.json", "workshop trace conformance"),

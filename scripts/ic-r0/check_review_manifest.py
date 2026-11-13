@@ -19,6 +19,8 @@ REQUIRED = {
     "docs/research/ic-r0/evidence/ic-r0-evidence.json",
     "docs/research/ic-r0/evidence/acceptance.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
+    "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+    "docs/research/ic-r0/evidence/domain-pack-conformance.json",
     ".github/workflows/research-ic-r0.yml",
 }
 

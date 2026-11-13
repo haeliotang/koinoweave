@@ -85,10 +85,10 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2514,
+      "bytes": 2565,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:2b8d4b2a68962461c850511dff8bde4db175339b1bef14590aa5bdd3e5a25c28"
+      "sha256": "sha256:e0c02bf22621e3040e8ee80844bdafc2c2f8da5eeee5db766a462c03e8c809ea"
     },
     {
       "bytes": 2957,
@@ -257,6 +257,18 @@
       "path": "docs/research/ic-r0/evidence/ir-cross-runtime.json",
       "role": "Python/JS IR audit comparison",
       "sha256": "sha256:b17bd1635c524f9c08153254b3da5560d7396ec3f91542bf919fdc0e827e102d"
+    },
+    {
+      "bytes": 5379,
+      "path": "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+      "role": "exported workshop IR",
+      "sha256": "sha256:e1eb809724b9a7a2d21c74da73b3dc593bbf19367da61b5fcb94ca728d0131dd"
+    },
+    {
+      "bytes": 5470,
+      "path": "docs/research/ic-r0/evidence/domain-pack-conformance.json",
+      "role": "domain-pack conformance",
+      "sha256": "sha256:d3c6fc84db88083db0f2d9cb9373b3a95b00c2f9abdeb3b9e721abca35efd8d0"
     },
     {
       "bytes": 214,
@@ -631,10 +643,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 10508,
+      "bytes": 10690,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:bfdd7ac7a1ba04205287a019e1a35c3cc8d409a54f88c4bfa3c2b81781a8564b"
+      "sha256": "sha256:2b5f2ea6ea8cd1d919260e2fd41b4d92fbbc7151630ae78a39466529ec348769"
     }
   ],
   "external_validation": "PENDING",

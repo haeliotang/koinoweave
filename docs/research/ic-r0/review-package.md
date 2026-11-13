@@ -20,8 +20,8 @@ Produces [evidence/review-manifest.json](evidence/review-manifest.json) with eac
 artifact's path, role, byte size and SHA-256. The manifest is deterministic for a
 fixed checkout.
 
-The manifest also includes the research CI workflow so a reviewer can see the exact
-checks and artifact upload step.
+The manifest also includes the research CI workflow and the exported workshop /
+domain-pack conformance artifacts, so a reviewer can see the exact checks and evidence.
 
 ## Manifest integrity
 

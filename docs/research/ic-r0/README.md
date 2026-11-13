@@ -58,6 +58,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |
 | Recovery fuzz | Random states through snapshot/IR roundtrip and corrupt import | [fuzz-recovery.md](fuzz-recovery.md) |
 | Conflict export | Open offline conflict preserved through v1 IR | [conflict-export.md](conflict-export.md) |
+| Conflict trace | TLA+ conflict decision ordering and trace replay | [conflict-trace.md](conflict-trace.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, reproduction and reviewer questions | [review-package.md](review-package.md) |
 | External implementer contract | Language-neutral submission format and validator | [external-contract.md](external-contract.md) |
@@ -98,6 +99,7 @@ python3 scripts/ic-r0/check_fuzz_multi.py
 python3 scripts/ic-r0/check_fuzz_recovery.py
 python3 scripts/ic-r0/check_illegal_states.py
 python3 scripts/ic-r0/check_conflict_roundtrip.py
+python3 scripts/ic-r0/check_conflict_trace.py
 ```
 
 The compiler command prints a simulation plan or an explicit

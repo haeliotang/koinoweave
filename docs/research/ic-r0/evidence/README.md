@@ -38,6 +38,7 @@ real-world validation. It contains:
 - `fuzz-multi.json`, multi-community merge/fission fuzz;
 - `fuzz-recovery.json`, portability/recovery fuzz;
 - `conflict-roundtrip.json`, open conflict through v1 IR;
+- `conflict-trace.json`, conflict event/TLA ordering;
 - `illegal-ir-cases.json`, executable illegal-state fixtures;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.

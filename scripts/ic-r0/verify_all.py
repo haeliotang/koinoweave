@@ -27,6 +27,7 @@ CHECKS = [
     ("traceability", [sys.executable, "scripts/ic-r0/check_traceability.py"]),
     ("tla-trace", [sys.executable, "scripts/ic-r0/check_tla_trace.py"]),
     ("tla-workshop-trace", [sys.executable, "scripts/ic-r0/check_tla_workshop_trace.py"]),
+    ("conflict-trace", [sys.executable, "scripts/ic-r0/check_conflict_trace.py"]),
     ("acceptance", [sys.executable, "scripts/ic-r0/check_acceptance.py"]),
     ("domain-conformance", [sys.executable, "scripts/ic-r0/check_domain_conformance.py"]),
     ("ui-accessibility", [sys.executable, "scripts/ic-r0/test_ui_accessibility.py"]),

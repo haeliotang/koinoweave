@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 7952,
+      "bytes": 8109,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:6f29e0355f8671447f8f60965d7a0db88d4e818da45341fa4217d559ae888410"
+      "sha256": "sha256:27d249af0798043d1351aedb0f342ee0259cd59e8350fed05db7633af78ffc56"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 9451,
+      "bytes": 9663,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:2d5debcc351b312f2fa731f1c9aad162cf7212de207aee23a78210da5876aaa9"
+      "sha256": "sha256:56c359f8a721904b23c908f2d0f25f3ce5e6bf5122f58c219337d6ada4b4b562"
     },
     {
       "bytes": 5228,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1574,
+      "bytes": 1593,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:ae8928c23b8f4812cdbc27e5ca1b28951a7209edc395796a3302d623a3915059"
+      "sha256": "sha256:8c6daf437c63375477c0044c78c81b425f5106baf8002c8feb429d650154952e"
     },
     {
       "bytes": 1797,
@@ -131,6 +131,12 @@
       "path": "docs/research/ic-r0/conflict-export.md",
       "role": "offline conflict export",
       "sha256": "sha256:38c72f997b06635b1daad543f78ea685745a577ef2de2cc5703b258116c39acf"
+    },
+    {
+      "bytes": 1134,
+      "path": "docs/research/ic-r0/conflict-trace.md",
+      "role": "conflict TLA trace conformance",
+      "sha256": "sha256:3f6ff5862898ce420dae2eef767262dc9ac6eba333dd20a2dd44f3a2371e5415"
     },
     {
       "bytes": 1040,
@@ -217,6 +223,18 @@
       "sha256": "sha256:f5285a4b6d8ae56691d4d8d2a9a9b9f5ff9ff1f5d3f6449cb55b6e7e4cdbfee3"
     },
     {
+      "bytes": 198,
+      "path": "docs/research/ic-r0/evidence/conflict-trace.json",
+      "role": "conflict trace artifact",
+      "sha256": "sha256:a7a40b7f96d640be7a21606d0f20c046ca943403c433fe03f438339a225de246"
+    },
+    {
+      "bytes": 765,
+      "path": "docs/research/ic-r0/evidence/tlc-conflict.log",
+      "role": "conflict TLA log",
+      "sha256": "sha256:bb4c1256406a198b805298f520a6208aac4a40cd1fcdbe025c03a6e161847a7a"
+    },
+    {
       "bytes": 2187,
       "path": "docs/research/ic-r0/evidence/illegal-ir-cases.json",
       "role": "illegal IR fixture results",
@@ -247,6 +265,12 @@
       "sha256": "sha256:233e8eec528b16841407c577ee9ca0343ccbb3851c67ee564a85e3c11a827d50"
     },
     {
+      "bytes": 1230,
+      "path": "docs/research/ic-r0/models/conflict.tla",
+      "role": "conflict TLA+ model",
+      "sha256": "sha256:249e0a589f4397a8192a1395cc840e4b573770858e5925b9de3539f88a617381"
+    },
+    {
       "bytes": 1390,
       "path": "docs/research/ic-r0/models/collective.als",
       "role": "collective Alloy model",
@@ -265,10 +289,10 @@
       "sha256": "sha256:edad2a1766cff5f1527531dce0603a4c32b8a2baf248fe40867477009760160b"
     },
     {
-      "bytes": 8495,
+      "bytes": 8737,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:558041cb672e91131ff4fe0e4cea0c64e24ecc0c712b2da620cb6ad12d16f6cd"
+      "sha256": "sha256:8fb48010f1a7f89253d108f72b629d552cb1c1acb6b5e2e770f17795d7943923"
     },
     {
       "bytes": 8907,
@@ -283,10 +307,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 3378,
+      "bytes": 3461,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:1f9eb2a538efbe409ddebec52c977512024521543bd9e917052ff99212749388"
+      "sha256": "sha256:87ad548c74810fa41f0447599a4b8e2252c667ce11e461b041cd67f606274d3b"
     },
     {
       "bytes": 3826,
@@ -337,16 +361,22 @@
       "sha256": "sha256:f8e2b9dd30a72e35d97cf05ab4e30d5e8857b1aa3d8272d58dd28d44c433ffe7"
     },
     {
+      "bytes": 3601,
+      "path": "scripts/ic-r0/check_conflict_trace.py",
+      "role": "conflict trace audit",
+      "sha256": "sha256:3a559e21c2a2c416cffc3f17684388483af654a3fc8ef477e0278cfd2070d0e5"
+    },
+    {
       "bytes": 3929,
       "path": "scripts/ic-r0/check_illegal_states.py",
       "role": "illegal IR fixtures",
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 6660,
+      "bytes": 7044,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:38d34d8e9eb582168f56cbd0cadfe02dcc71f8851d1cf5151b228e287f1bf819"
+      "sha256": "sha256:a9d61a96b8bf0dad970e3ece1abb0426c6da6024ec1e19e6a5034b8859f89b06"
     }
   ],
   "external_validation": "PENDING",

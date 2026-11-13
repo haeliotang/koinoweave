@@ -176,6 +176,12 @@ The compiler adds `require_explicit_conflict_decisions`; open conflicts set
 `human_decision_required: true`, resolved conflicts set it false, and invalid
 decisions force `REQUIRES_HUMAN_DECISION`.
 
+## Conflict TLA+
+
+`models/conflict.tla` is checked by TLC (28 states, 14 distinct, no error) and replayed
+against recorded evidence. A mutation removing the recorded decision violates
+`Inv_ResolvedHasDecision`.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

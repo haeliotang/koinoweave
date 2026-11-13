@@ -1,0 +1,9 @@
+{
+  "conflicts_seen": 2,
+  "decisions_seen": 1,
+  "errors": [],
+  "format": "ic-r0-conflict-trace/0",
+  "negative_fixture_rejected": true,
+  "not_a_full_tla_history_proof": true,
+  "status": "OK"
+}

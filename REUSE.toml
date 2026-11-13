@@ -236,3 +236,15 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/examples/conflict.ir.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 conflict TLA+ model and logs (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/models/conflict.tla", "docs/research/ic-r0/models/conflict.cfg", "docs/research/ic-r0/evidence/tlc-conflict.log", "docs/research/ic-r0/evidence/tlc-conflict-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 conflict trace output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/conflict-trace.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

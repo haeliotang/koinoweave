@@ -1,0 +1,13 @@
+IC-R0 TLA+ conflict decision counterexample
+===========================================
+
+Mutation (temporary copy only):
+  In Decide, `decision' = d` was changed to `decision' = "none"`.
+
+Result:
+  Error: Invariant Inv_ResolvedHasDecision is violated.
+  4 states generated, 3 distinct states found.
+
+Interpretation:
+  TLC detects a resolved conflict without a valid decision. The checked-in model is
+  unchanged; this demonstrates the checker, not a deployed institution.

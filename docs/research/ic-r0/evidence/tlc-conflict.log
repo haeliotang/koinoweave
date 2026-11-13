@@ -1,0 +1,24 @@
+IC-R0 TLA+ conflict decision check
+==================================
+
+Tool:
+  TLC2 Version 2026.11.06.222357, Java 17.
+
+Command:
+  java -cp tla2tools.jar tlc2.TLC \
+    -config docs/research/ic-r0/models/conflict.cfg \
+    docs/research/ic-r0/models/conflict.tla
+
+Model:
+  Members = {alice, bob}; Decisions = {adopt_left, adopt_right, split}
+  actions: RecordConflict, Decide(m, d, r), stutter
+  INVARIANTS Inv_NoDecisionBeforeOpen, Inv_ResolvedHasDecision,
+             Inv_OpenHasNoDecision
+
+Result:
+  Finished computing initial states: 1 distinct state generated.
+  Model checking completed. No error has been found.
+  28 states generated, 14 distinct states found, 0 states left on queue.
+
+Scope:
+  Tiny bounded state machine; not a real-world decision proof.

@@ -106,6 +106,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_conflict_trace.py",
+      "last_line": "IC-R0 conflict trace OK: 2 conflicts, 1 decisions",
+      "name": "conflict-trace",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
       "last_line": "IC-R0 acceptance audit OK: 8 criteria, 32 scenarios, external_validation=PENDING",
       "name": "acceptance",
@@ -149,7 +156,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 58 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 63 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

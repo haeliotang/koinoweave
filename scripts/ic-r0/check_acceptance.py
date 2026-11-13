@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
 import ic_r0  # noqa: E402
 
 OUT = ROOT / "docs/research/ic-r0/evidence/acceptance.json"
+TRACEABILITY = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 SEED = 20261114
 
 
@@ -61,6 +62,9 @@ def main() -> int:
     assert compiler["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
 
+    traceability = json.loads(TRACEABILITY.read_text())
+    assert traceability["coverage"]["unmapped_event_kinds"] == [], "unmapped event kinds"
+    assert traceability["coverage"]["borrow_events_with_authorization"] > 0
     criteria = [
         {
             "id": "IC0-1",
@@ -78,7 +82,7 @@ def main() -> int:
             "id": "IC0-3",
             "requirement": "operations traceable to rules and authorization assumptions",
             "status": "PARTIAL_SIMULATION",
-            "evidence": ["compiler.complete.plan", "event trace", "authorization ids"],
+            "evidence": ["compiler.complete.plan", "event trace", "authorization ids", "evidence/traceability.json"],
             "limit": "traceability is by recorded references, not cryptographic proof",
         },
         {

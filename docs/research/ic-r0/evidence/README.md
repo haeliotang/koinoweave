@@ -25,6 +25,7 @@ real-world validation. It contains:
 - `visual-prototype.png`, a headless-browser screenshot of the local visual prototype;
 - `domain-pack-conformance.json`, shared vectors executed against Python and JavaScript;
 - `acceptance.json`, the generated IC-R0 acceptance audit;
+- `traceability.json`, the operation/event/authorization mapping audit;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

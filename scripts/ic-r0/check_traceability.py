@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Audit recorded operation -> event -> authorization -> scenario traceability."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = ROOT / "docs/research/ic-r0/evidence/ic-r0-evidence.json"
+OUT = ROOT / "docs/research/ic-r0/evidence/traceability.json"
+
+# Every operation states the event kinds, authorization source, scenarios and
+# assumptions that make its recorded result traceable.
+OPERATIONS = {
+    "form": {
+        "events": ["genesis", "member_consented", "institution_formed"],
+        "authorization": "five explicit consent records",
+        "scenarios": ["baseline", "lifecycle_closure", "lab_run"],
+        "assumptions": ["consent is record-level; cryptography is external"],
+    },
+    "grant": {
+        "events": ["authority_granted"],
+        "authorization": "actor holds active grant authority",
+        "scenarios": ["baseline", "revocation_prospective"],
+        "assumptions": ["grant scope is a simple action/resource pair"],
+    },
+    "revoke": {
+        "events": ["authority_revoked"],
+        "authorization": "actor holds active revoke authority",
+        "scenarios": ["revocation_prospective"],
+        "assumptions": ["past valid commitments are not invalidated"],
+    },
+    "borrow": {
+        "events": ["resource_borrowed"],
+        "authorization": "matching active borrow authority recorded on the commitment",
+        "scenarios": ["baseline", "unauthorized_transfer", "merge_communities"],
+        "assumptions": ["resource availability is machine-checked; physical custody is external"],
+    },
+    "return": {
+        "events": ["resource_returned"],
+        "authorization": "member owns an open commitment",
+        "scenarios": ["baseline", "lifecycle_closure"],
+        "assumptions": ["return means recorded hand-back, not physical inspection"],
+    },
+    "invite": {
+        "events": ["member_invited"],
+        "authorization": "active inviter",
+        "scenarios": ["forged_consent"],
+        "assumptions": ["invitation is not consent"],
+    },
+    "consent": {
+        "events": ["member_consented"],
+        "authorization": "consent actor must equal the member",
+        "scenarios": ["forged_consent"],
+        "assumptions": ["record level; authenticity is external"],
+    },
+    "dispute": {
+        "events": ["dispute_opened"],
+        "authorization": "active member",
+        "scenarios": ["baseline", "majority_erases_dissent"],
+        "assumptions": ["subject need not be machine-verifiable"],
+    },
+    "resolve_dispute": {
+        "events": ["dispute_resolved"],
+        "authorization": "active resolve authority",
+        "scenarios": ["baseline", "lifecycle_closure"],
+        "assumptions": ["resolution content is an input, not a fairness judgment"],
+    },
+    "exit_member": {
+        "events": ["member_exited"],
+        "authorization": "self-exit only",
+        "scenarios": ["founder_exit", "exit_with_obligation"],
+        "assumptions": ["open obligations are retained; real exit may have legal effects"],
+    },
+    "dissolve": {
+        "events": ["institution_dissolved"],
+        "authorization": "active dissolve authority",
+        "scenarios": ["dissolution_private_property", "lifecycle_closure"],
+        "assumptions": ["private ownership and obligations are retained"],
+    },
+    "fission": {
+        "events": ["institution_fissioned"],
+        "authorization": "active fission authority with explicit allocation",
+        "scenarios": ["fission"],
+        "assumptions": ["successors inherit no authority"],
+    },
+    "join_federation": {
+        "events": ["federation_joined"],
+        "authorization": "active grant authority and explicit delegated list",
+        "scenarios": ["federation_failure"],
+        "assumptions": ["parent is a model-level authority source"],
+    },
+    "federation_failure": {
+        "events": ["federation_failed"],
+        "authorization": "external failure event",
+        "scenarios": ["federation_failure"],
+        "assumptions": ["local authorities remain; delegated parent authorities die"],
+    },
+    "partition_merge": {
+        "events": ["partition_merged"],
+        "authorization": "system-level merge of offline branches",
+        "scenarios": ["partition_conflict"],
+        "assumptions": ["conflict is retained instead of inventing one global winner"],
+    },
+    "merge": {
+        "events": ["institution_merged"],
+        "authorization": "explicit consent set plus optional bootstrap compact",
+        "scenarios": ["merge_communities"],
+        "assumptions": ["no automatic authority inheritance; bootstrap can be use-limited"],
+    },
+    "recovery": {
+        "events": [],
+        "authorization": "event-trace replay only",
+        "scenarios": ["recovery", "recovery_corrupt"],
+        "assumptions": ["unknown events block recovery with BLOCKED_CORRUPT_HISTORY"],
+    },
+    "portability": {
+        "events": [],
+        "authorization": "snapshot digest plus event replay comparison",
+        "scenarios": ["portability_migration"],
+        "assumptions": ["integrity digest is not authenticity or authority to act"],
+    },
+}
+
+META_EVENTS = {"genesis"}
+
+
+def main() -> int:
+    evidence = json.loads(EVIDENCE.read_text())
+    scenarios = {item["name"]: item for item in evidence["scenarios"]}
+    observed = {event["kind"] for item in scenarios.values() for event in item["events"]}
+    mapped_events = {kind for operation in OPERATIONS.values() for kind in operation["events"]}
+    unmapped = sorted(observed - mapped_events - META_EVENTS)
+    if unmapped:
+        raise SystemExit(f"unmapped observed event kinds: {unmapped}")
+
+    for name, operation in OPERATIONS.items():
+        for scenario in operation["scenarios"]:
+            if scenario not in scenarios:
+                raise SystemExit(f"{name}: referenced scenario missing: {scenario}")
+        for event_kind in operation["events"]:
+            if event_kind not in observed and operation["scenarios"]:
+                raise SystemExit(f"{name}: declared event never observed: {event_kind}")
+
+    borrow_events = [
+        event
+        for item in scenarios.values()
+        for event in item["events"]
+        if event["kind"] == "resource_borrowed"
+    ]
+    if not borrow_events:
+        raise SystemExit("no resource_borrowed event found")
+    if any(not event.get("authorization") for event in borrow_events):
+        raise SystemExit("a resource_borrowed event has no authorization reference")
+
+    document = {
+        "format": "ic-r0-traceability/0",
+        "status": "PARTIAL_SIMULATION",
+        "coverage": {
+            "operations": len(OPERATIONS),
+            "observed_event_kinds": sorted(observed),
+            "mapped_event_kinds": sorted(mapped_events | META_EVENTS),
+            "unmapped_event_kinds": unmapped,
+            "borrow_events_with_authorization": len(borrow_events),
+        },
+        "operations": OPERATIONS,
+        "not_claimed": [
+            "cryptographic proof that an authorization was signed by the named human",
+            "real-world legal effect",
+            "external validation of fairness or consent",
+        ],
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(
+        f"IC-R0 traceability OK: {len(OPERATIONS)} operations, "
+        f"{len(observed)} observed event kinds, {len(borrow_events)} borrow auth refs"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

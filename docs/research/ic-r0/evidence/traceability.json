@@ -1,0 +1,279 @@
+{
+  "coverage": {
+    "borrow_events_with_authorization": 15,
+    "mapped_event_kinds": [
+      "authority_granted",
+      "authority_revoked",
+      "dispute_opened",
+      "dispute_resolved",
+      "federation_failed",
+      "federation_joined",
+      "genesis",
+      "institution_dissolved",
+      "institution_fissioned",
+      "institution_formed",
+      "institution_merged",
+      "member_consented",
+      "member_exited",
+      "member_invited",
+      "partition_merged",
+      "resource_borrowed",
+      "resource_returned"
+    ],
+    "observed_event_kinds": [
+      "authority_granted",
+      "authority_revoked",
+      "dispute_opened",
+      "dispute_resolved",
+      "federation_failed",
+      "federation_joined",
+      "genesis",
+      "institution_dissolved",
+      "institution_fissioned",
+      "institution_formed",
+      "institution_merged",
+      "member_consented",
+      "member_exited",
+      "member_invited",
+      "partition_merged",
+      "resource_borrowed",
+      "resource_returned"
+    ],
+    "operations": 18,
+    "unmapped_event_kinds": []
+  },
+  "format": "ic-r0-traceability/0",
+  "not_claimed": [
+    "cryptographic proof that an authorization was signed by the named human",
+    "real-world legal effect",
+    "external validation of fairness or consent"
+  ],
+  "operations": {
+    "borrow": {
+      "assumptions": [
+        "resource availability is machine-checked; physical custody is external"
+      ],
+      "authorization": "matching active borrow authority recorded on the commitment",
+      "events": [
+        "resource_borrowed"
+      ],
+      "scenarios": [
+        "baseline",
+        "unauthorized_transfer",
+        "merge_communities"
+      ]
+    },
+    "consent": {
+      "assumptions": [
+        "record level; authenticity is external"
+      ],
+      "authorization": "consent actor must equal the member",
+      "events": [
+        "member_consented"
+      ],
+      "scenarios": [
+        "forged_consent"
+      ]
+    },
+    "dispute": {
+      "assumptions": [
+        "subject need not be machine-verifiable"
+      ],
+      "authorization": "active member",
+      "events": [
+        "dispute_opened"
+      ],
+      "scenarios": [
+        "baseline",
+        "majority_erases_dissent"
+      ]
+    },
+    "dissolve": {
+      "assumptions": [
+        "private ownership and obligations are retained"
+      ],
+      "authorization": "active dissolve authority",
+      "events": [
+        "institution_dissolved"
+      ],
+      "scenarios": [
+        "dissolution_private_property",
+        "lifecycle_closure"
+      ]
+    },
+    "exit_member": {
+      "assumptions": [
+        "open obligations are retained; real exit may have legal effects"
+      ],
+      "authorization": "self-exit only",
+      "events": [
+        "member_exited"
+      ],
+      "scenarios": [
+        "founder_exit",
+        "exit_with_obligation"
+      ]
+    },
+    "federation_failure": {
+      "assumptions": [
+        "local authorities remain; delegated parent authorities die"
+      ],
+      "authorization": "external failure event",
+      "events": [
+        "federation_failed"
+      ],
+      "scenarios": [
+        "federation_failure"
+      ]
+    },
+    "fission": {
+      "assumptions": [
+        "successors inherit no authority"
+      ],
+      "authorization": "active fission authority with explicit allocation",
+      "events": [
+        "institution_fissioned"
+      ],
+      "scenarios": [
+        "fission"
+      ]
+    },
+    "form": {
+      "assumptions": [
+        "consent is record-level; cryptography is external"
+      ],
+      "authorization": "five explicit consent records",
+      "events": [
+        "genesis",
+        "member_consented",
+        "institution_formed"
+      ],
+      "scenarios": [
+        "baseline",
+        "lifecycle_closure",
+        "lab_run"
+      ]
+    },
+    "grant": {
+      "assumptions": [
+        "grant scope is a simple action/resource pair"
+      ],
+      "authorization": "actor holds active grant authority",
+      "events": [
+        "authority_granted"
+      ],
+      "scenarios": [
+        "baseline",
+        "revocation_prospective"
+      ]
+    },
+    "invite": {
+      "assumptions": [
+        "invitation is not consent"
+      ],
+      "authorization": "active inviter",
+      "events": [
+        "member_invited"
+      ],
+      "scenarios": [
+        "forged_consent"
+      ]
+    },
+    "join_federation": {
+      "assumptions": [
+        "parent is a model-level authority source"
+      ],
+      "authorization": "active grant authority and explicit delegated list",
+      "events": [
+        "federation_joined"
+      ],
+      "scenarios": [
+        "federation_failure"
+      ]
+    },
+    "merge": {
+      "assumptions": [
+        "no automatic authority inheritance; bootstrap can be use-limited"
+      ],
+      "authorization": "explicit consent set plus optional bootstrap compact",
+      "events": [
+        "institution_merged"
+      ],
+      "scenarios": [
+        "merge_communities"
+      ]
+    },
+    "partition_merge": {
+      "assumptions": [
+        "conflict is retained instead of inventing one global winner"
+      ],
+      "authorization": "system-level merge of offline branches",
+      "events": [
+        "partition_merged"
+      ],
+      "scenarios": [
+        "partition_conflict"
+      ]
+    },
+    "portability": {
+      "assumptions": [
+        "integrity digest is not authenticity or authority to act"
+      ],
+      "authorization": "snapshot digest plus event replay comparison",
+      "events": [],
+      "scenarios": [
+        "portability_migration"
+      ]
+    },
+    "recovery": {
+      "assumptions": [
+        "unknown events block recovery with BLOCKED_CORRUPT_HISTORY"
+      ],
+      "authorization": "event-trace replay only",
+      "events": [],
+      "scenarios": [
+        "recovery",
+        "recovery_corrupt"
+      ]
+    },
+    "resolve_dispute": {
+      "assumptions": [
+        "resolution content is an input, not a fairness judgment"
+      ],
+      "authorization": "active resolve authority",
+      "events": [
+        "dispute_resolved"
+      ],
+      "scenarios": [
+        "baseline",
+        "lifecycle_closure"
+      ]
+    },
+    "return": {
+      "assumptions": [
+        "return means recorded hand-back, not physical inspection"
+      ],
+      "authorization": "member owns an open commitment",
+      "events": [
+        "resource_returned"
+      ],
+      "scenarios": [
+        "baseline",
+        "lifecycle_closure"
+      ]
+    },
+    "revoke": {
+      "assumptions": [
+        "past valid commitments are not invalidated"
+      ],
+      "authorization": "actor holds active revoke authority",
+      "events": [
+        "authority_revoked"
+      ],
+      "scenarios": [
+        "revocation_prospective"
+      ]
+    }
+  },
+  "status": "PARTIAL_SIMULATION"
+}

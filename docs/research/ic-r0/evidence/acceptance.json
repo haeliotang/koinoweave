@@ -23,7 +23,8 @@
       "evidence": [
         "compiler.complete.plan",
         "event trace",
-        "authorization ids"
+        "authorization ids",
+        "evidence/traceability.json"
       ],
       "id": "IC0-3",
       "limit": "traceability is by recorded references, not cryptographic proof",

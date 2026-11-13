@@ -119,6 +119,12 @@ OPERATIONS = {
         "scenarios": ["merge_semantic_preflight"],
         "assumptions": ["preflight never merges automatically; decisions are research inputs"],
     },
+    "ir_export": {
+        "events": [],
+        "authorization": "none; projection only",
+        "scenarios": ["ir_export"],
+        "assumptions": ["export does not sign or execute"],
+    },
     "merge_decision": {
         "events": ["merge_decision_recorded"],
         "authorization": "active member; explicit decision and rationale",

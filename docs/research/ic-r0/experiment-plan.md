@@ -29,7 +29,7 @@ community's fairness or consent.
 - 5 virtual members, 3 tool kinds (drill, saw, and a private ladder);
 - deterministic rule agents plus explicit adversarial scripts;
 - two simulated partitions for the conflict case;
-- twenty-eight deterministic scenarios, including a 24-step seeded lab run, lifecycle closure, federation failure, grant expiry, collective threshold grants with holder/founder exit (active and pending), delegated revocation, merge semantic preflight and auditable decisions, positive/bootstrap/collision merge, a two-community merge/bootstrap/collective/fission cycle, adversarial, replay, corrupt-history and portability cases;
+- twenty-nine deterministic scenarios, including a 24-step seeded lab run, lifecycle closure, federation failure, grant expiry, collective threshold grants with holder/founder exit (active and pending), delegated revocation, simulator-to-v1 IR export, merge semantic preflight and auditable decisions, positive/bootstrap/collision merge, a two-community merge/bootstrap/collective/fission cycle, adversarial, replay, corrupt-history and portability cases;
 - fixed seed `20261114` by default; trace and state hashes are recorded.
 
 The model uses only record-level consent and authority. It has no keys, no network,

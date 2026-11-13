@@ -134,3 +134,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/models/collective.als", "docs/research/ic-r0/evidence/alloy-collective.log", "docs/research/ic-r0/evidence/alloy-collective-counterexample.log"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 exported simulator IR fixture (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/exported-workshop.ir.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

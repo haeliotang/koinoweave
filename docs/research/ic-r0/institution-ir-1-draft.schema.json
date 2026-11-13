@@ -244,6 +244,13 @@
               "null"
             ],
             "minimum": 1
+          },
+          "revocable_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
           }
         }
       }

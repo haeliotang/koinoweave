@@ -49,6 +49,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Portability (B3) | Event-trace snapshot export/import and corrupt-import refusal | [portability.md](portability.md) |
 | Merge (B3) | Explicit-consent merge, collision refusal, ID namespacing and no authority inheritance | [merge.md](merge.md) |
 | Combined cycle | Two-community merge -> bootstrap -> collective -> fission | [multi-community.md](multi-community.md) |
+| IR export | Simulator state -> validated v1-draft IR | [ir-export.md](ir-export.md) |
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
@@ -71,6 +72,7 @@ python3 scripts/ic-r0/validate_ir.py
 python3 scripts/ic-r0/check_acceptance.py
 python3 scripts/ic-r0/check_traceability.py
 python3 scripts/ic-r0/migrate_ir.py
+python3 scripts/ic-r0/validate_export.py
 ```
 
 The compiler command prints a simulation plan or an explicit

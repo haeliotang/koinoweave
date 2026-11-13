@@ -965,6 +965,91 @@ def import_snapshot(snapshot: dict[str, Any], seed: int) -> Institution:
     return rebuilt
 
 
+def export_ir(institution: Institution, institution_id: str = "simulated-workshop") -> dict[str, Any]:
+    """Export simulator state to the v1-draft research IR shape (no signing)."""
+    members = [
+        {"id": member.id, "status": member.status, "consent_record": member.consent_record or "", "roles": list(member.roles)}
+        for member in institution.members.values()
+    ]
+    resources = []
+    for resource in institution.resources.values():
+        item = {
+            "id": resource.id,
+            "kind": resource.kind,
+            "ownership": resource.ownership,
+            "status": resource.status,
+            "custodian": resource.custodian,
+        }
+        if resource.owner_member is not None:
+            item["owner_member"] = resource.owner_member
+        resources.append(item)
+    authorities = [
+        {
+            "id": authority.id,
+            "holder": authority.holder,
+            "action": authority.action,
+            "resource": authority.resource,
+            "source": authority.source,
+            "active": authority.active,
+            "remaining_uses": authority.remaining_uses,
+            "expires_at": authority.expires_at,
+            "revocable_by": authority.revocable_by,
+        }
+        for authority in institution.authorities.values()
+    ]
+    commitments = [
+        {
+            "id": item.id,
+            "member": item.member,
+            "resource": item.resource,
+            "kind": "borrow",
+            "status": item.status,
+            "created_by": item.member,
+            "authorization": item.authorization_id,
+        }
+        for item in institution.commitments
+    ]
+    disputes = [
+        {
+            "id": item.id,
+            "complainant": item.complainant,
+            "subject": item.subject,
+            "status": item.status,
+            "resolution": item.resolution,
+        }
+        for item in institution.disputes
+    ]
+    return {
+        "ir_version": "institution-ir/1-draft",
+        "research_status": "EXPERIMENTAL_NON_NORMATIVE",
+        "institution": {
+            "id": institution_id,
+            "name": "Simulated shared workshop",
+            "lifecycle": institution.lifecycle,
+            "rules_version": "rules/0",
+        },
+        "identity": {
+            "boundary_statement": "Simulator export; research only, no real-world effect.",
+            "root_authority_ids": sorted(
+                authority.id for authority in institution.authorities.values() if authority.action == "grant"
+            ),
+        },
+        "membership": members,
+        "resources": resources,
+        "authorities": authorities,
+        "commitments": commitments,
+        "disputes": disputes,
+        "rules": {
+            "exit_procedure": "self_exit",
+            "amendment_procedure": "member_consent",
+            "dissolution_procedure": "steward_decision_with_record",
+        },
+        "federation": {"parent": institution.federation.get("parent"), "exit_terms": None},
+        "collective_grants": [asdict(grant) for grant in institution.collective_grants.values()],
+        "merge_decisions": copy.deepcopy(institution.merge_decisions),
+    }
+
+
 def merge_preflight(
     left: Institution,
     right: Institution,
@@ -1491,6 +1576,20 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert all(not successor["authorities"] for successor in institution.successors)
         assert any(commitment.member == "frank" and commitment.status == "open" for commitment in institution.commitments)
         assert institution.resources["loom"].owner_member == "judy"
+    elif name == "ir_export":
+        institution.borrow("bob", "drill")
+        institution.dispute("carla", "export check")
+        document = export_ir(institution)
+        assert document["ir_version"] == "institution-ir/1-draft"
+        assert len(document["membership"]) == 5
+        assert len(document["resources"]) == 3
+        assert any(item["id"] == "drill" and item["custodian"] == "bob" for item in document["resources"])
+        assert any(item["id"] == "commitment-1" for item in document["commitments"])
+        assert any(item["id"] == "dispute-1" for item in document["disputes"])
+        compiled = compile_institution(document)
+        assert compiled["status"] == "SIMULATION_PLAN_ONLY"
+        assert compiled["production_usable"] is False
+        json.dumps(document)
     elif name == "merge_semantic_preflight":
         peer = peer_workshop(seed)
         institution.borrow("bob", "drill")
@@ -1696,6 +1795,7 @@ SCENARIOS = [
     "collective_founder_exit",
     "collective_pending_founder_exit",
     "collective_holder_exit",
+    "ir_export",
     "merge_semantic_preflight",
     "merge_semantic_decision_record",
     "merge_member_collision",
@@ -2049,6 +2149,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
             "merge_semantic_preflight": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_preflight"},
+            "simulator_to_v1_ir_export": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ir_export"},
             "merge_decision_recorded": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_decision_record"},
             "multi_community_cycle": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge -> bootstrap -> collective -> fission"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},

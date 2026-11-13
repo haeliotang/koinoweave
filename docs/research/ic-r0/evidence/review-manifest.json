@@ -379,10 +379,10 @@
       "sha256": "sha256:280f4766739dfe9b2039fe12171ca1792e67e8513f2c46ca390f225b9790ce85"
     },
     {
-      "bytes": 9687,
+      "bytes": 10377,
       "path": "docs/research/ic-r0/evidence/traceability.json",
       "role": "traceability artifact",
-      "sha256": "sha256:bfb9e5053cac8e5179478adcee806b4704593c09340028721c2fdabd1b06f9ea"
+      "sha256": "sha256:3ce59d5d0b922b15eaaa2c9fd0e6fba9c7c4ded379cfef821985d2bc821e2e6c"
     },
     {
       "bytes": 440,
@@ -619,10 +619,10 @@
       "sha256": "sha256:f7c2efbe890569c94b24ed35405d5c4876ee9e6eabf8831d5c7f255f71e26c71"
     },
     {
-      "bytes": 10494,
+      "bytes": 11868,
       "path": "scripts/ic-r0/check_traceability.py",
       "role": "traceability audit",
-      "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
+      "sha256": "sha256:80d4e9e08cc663d43dd2ce11ff596accada9ed9b12fc04b517b5eb0499e8ecba"
     },
     {
       "bytes": 16857,
@@ -859,10 +859,10 @@
       "sha256": "sha256:242aa933d419bc35ea76f36c4fb9a9681e590381cd511eec7ff0714c7ae8d9ad"
     },
     {
-      "bytes": 1612,
+      "bytes": 1734,
       "path": "docs/research/ic-r0/traceability.md",
       "role": "research document",
-      "sha256": "sha256:7ea8cd29d8be1f9186ff671cc99f84cad238cb59165f450d6d6d6f146a911bd1"
+      "sha256": "sha256:4f7196910e87268983f42a01cb42e669de4624f27807d646dd31fdf93755d955"
     },
     {
       "bytes": 805,

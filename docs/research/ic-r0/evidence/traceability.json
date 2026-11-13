@@ -3,6 +3,10 @@
     "borrow_events_with_authorization": 27,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 8,
+    "invariant_registry": 25,
+    "invariants_non_plan_mapped": 7,
+    "invariants_plan_mapped": 18,
+    "invariants_uncovered": [],
     "mapped_event_kinds": [
       "authority_granted",
       "authority_revoked",
@@ -27,6 +31,15 @@
       "resource_borrowed",
       "resource_returned"
     ],
+    "non_plan_invariants": {
+      "IC0-S16": "merge collision scenarios: overlapping ids rejected",
+      "IC0-S17": "multi-community cycle: fission/dissolution terminates grants",
+      "IC0-S20": "state/export equality: grants and merge decisions hashed",
+      "IC0-S21": "export consistency: every grant/decision appears in v1 IR",
+      "IC0-S23": "collective beneficiary exit scenario",
+      "IC0-S25": "termination semantics: obligations retained, plan-only",
+      "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected"
+    },
     "observed_event_kinds": [
       "authority_granted",
       "authority_revoked",

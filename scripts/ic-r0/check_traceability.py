@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,16 @@ sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
 import ic_r0  # noqa: E402
 EVIDENCE = ROOT / "docs/research/ic-r0/evidence/ic-r0-evidence.json"
 OUT = ROOT / "docs/research/ic-r0/evidence/traceability.json"
+INVARIANTS = ROOT / "docs/research/ic-r0/invariants.md"
+NON_PLAN_INVARIANTS = {
+    "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected",
+    "IC0-S16": "merge collision scenarios: overlapping ids rejected",
+    "IC0-S17": "multi-community cycle: fission/dissolution terminates grants",
+    "IC0-S20": "state/export equality: grants and merge decisions hashed",
+    "IC0-S21": "export consistency: every grant/decision appears in v1 IR",
+    "IC0-S23": "collective beneficiary exit scenario",
+    "IC0-S25": "termination semantics: obligations retained, plan-only",
+}
 
 # Every operation states the event kinds, authorization source, scenarios and
 # assumptions that make its recorded result traceable.
@@ -207,6 +218,12 @@ def main() -> int:
     plan_events = {kind for step in compiler["plan"] for kind in step["event_kinds"]}
     assert plan_events <= (mapped_events | META_EVENTS), plan_events - (mapped_events | META_EVENTS)
     assert all(step.get("authorization") for step in compiler["plan"])
+    registry = set(re.findall(r"IC0-S\d+", INVARIANTS.read_text()))
+    plan_invariants = {invariant for step in compiler["plan"] for invariant in step.get("invariants", [])}
+    unknown_invariants = sorted(plan_invariants - registry)
+    assert not unknown_invariants, f"plan references unknown invariants: {unknown_invariants}"
+    uncovered = sorted((registry - plan_invariants) - set(NON_PLAN_INVARIANTS))
+    assert not uncovered, f"invariants lack plan or non-plan coverage: {uncovered}"
     document = {
         "format": "ic-r0-traceability/0",
         "status": "PARTIAL_SIMULATION",
@@ -218,6 +235,11 @@ def main() -> int:
             "borrow_events_with_authorization": len(borrow_events),
             "compiler_plan_steps": len(compiler["plan"]),
             "compiler_plan_events_mapped": True,
+            "invariant_registry": len(registry),
+            "invariants_plan_mapped": len(plan_invariants),
+            "invariants_non_plan_mapped": len(NON_PLAN_INVARIANTS),
+            "invariants_uncovered": uncovered,
+            "non_plan_invariants": NON_PLAN_INVARIANTS,
         },
         "operations": OPERATIONS,
         "not_claimed": [

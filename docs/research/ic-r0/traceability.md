@@ -24,7 +24,9 @@ The generator also checks:
 
 - every observed event kind in the evidence is mapped or is the `genesis` meta-event;
 - every referenced scenario exists;
-- every `resource_borrowed` event has an `authorization` reference.
+- every `resource_borrowed` event has an `authorization` reference;
+- every S1–S25 invariant is covered either by a compiler plan step or by an explicit
+  non-plan scenario/check mapping.
 
 ## Command
 

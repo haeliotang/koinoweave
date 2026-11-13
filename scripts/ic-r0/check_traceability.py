@@ -110,7 +110,7 @@ OPERATIONS = {
     "collective_grant": {
         "events": ["collective_proposed", "collective_approved", "collective_activated"],
         "authorization": "named holders reach the recorded threshold",
-        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit"],
+        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit"],
         "assumptions": ["threshold approval is model-level, not a signature"],
     },
     "merge": {

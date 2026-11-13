@@ -1230,6 +1230,23 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert institution.authorities["collective-founder-exit"].active
         institution.borrow("dan", "saw")
         institution.return_tool("dan", "saw")
+    elif name == "collective_pending_founder_exit":
+        institution.propose_collective(
+            "alice",
+            "collective-pending-founder-exit",
+            "dan",
+            ["alice", "bob", "carla"],
+            2,
+            "borrow",
+            "saw",
+        )
+        institution.approve_collective("alice", "collective-pending-founder-exit")
+        institution.exit_member("alice", "alice")
+        institution.approve_collective("bob", "collective-pending-founder-exit")
+        expect_reject("REJECTED_UNAUTHORIZED", "founder exit leaves pending below threshold", "dan", lambda: institution.borrow("dan", "saw"))
+        institution.approve_collective("carla", "collective-pending-founder-exit")
+        institution.borrow("dan", "saw")
+        institution.return_tool("dan", "saw")
     elif name == "collective_holder_exit":
         institution.propose_collective(
             "alice",
@@ -1375,6 +1392,7 @@ SCENARIOS = [
     "federation_failure",
     "collective_grant",
     "collective_founder_exit",
+    "collective_pending_founder_exit",
     "collective_holder_exit",
     "grant_revoke",
     "grant_expiry",
@@ -1669,6 +1687,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_threshold_grant": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_grant"},
             "collective_holder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_holder_exit"},
             "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
+            "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1699,6 +1718,7 @@ def self_test() -> None:
         "grant_revoke": "REJECTED_UNAUTHORIZED",
         "collective_grant": "REJECTED_UNAUTHORIZED",
         "collective_holder_exit": "REJECTED_UNAUTHORIZED",
+        "collective_pending_founder_exit": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

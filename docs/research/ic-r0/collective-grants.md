@@ -38,6 +38,13 @@ threshold and activates the authority.
 This is a deliberate rule: **exit does not erase the historical act, but an exited
 member no longer supplies current threshold weight.**
 
+## Pending grant after founder exit
+
+`collective_pending_founder_exit` covers the other case: Alice approves but the grant
+is still below threshold when she exits. Bob's approval alone is insufficient; Carla's
+approval reaches the active threshold and activates the grant. A founder exit neither
+blocks nor automatically completes an unfinished collective decision.
+
 ## Founder exit after activation
 
 `collective_founder_exit` activates a grant with Alice and Bob approving, then Alice

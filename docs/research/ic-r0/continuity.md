@@ -80,4 +80,5 @@ not authenticity, and importing does not confer authority to act.
 | Collective threshold grant | `SIMULATED` (no signatures) |
 | Collective holder exit | `SIMULATED` (historical approval retained, inactive weight) |
 | Collective founder exit | `SIMULATED` (activated authority survives) |
+| Pending collective founder exit | `SIMULATED` (remaining holders must still reach threshold) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

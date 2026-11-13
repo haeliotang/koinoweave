@@ -54,3 +54,10 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/interop/weave-record/kinds/schemas/**"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "Apache-2.0"
+
+# IC-R0 research JSON is documentation/data (CC-BY-4.0); TLA+/Alloy and Python
+# files carry their own SPDX headers.
+[[annotations]]
+path = ["docs/research/ic-r0/examples/workshop.ir.json", "docs/research/ic-r0/evidence/ic-r0-evidence.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

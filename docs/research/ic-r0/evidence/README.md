@@ -1,0 +1,25 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 evidence
+
+`ic-r0-evidence.json` is generated deterministically by:
+
+```bash
+python3 scripts/ic-r0/ic_r0.py --run \
+  --out docs/research/ic-r0/evidence/ic-r0-evidence.json
+```
+
+It is a **simulation evidence package**, not a Koinoweave Gate record and not
+real-world validation. It contains:
+
+- the fixed seed and per-scenario event traces/state hashes;
+- invariant results, expected rejections, partition conflicts;
+- compiler dry-run outcomes;
+- the IC-R0 acceptance mapping;
+- explicit limitations and `SIMULATION_ONLY` scope.
+
+Running the command twice with the same seed must produce identical bytes. The
+Alloy/TLA+ drafts are not checked by this command.

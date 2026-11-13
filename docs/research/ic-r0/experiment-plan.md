@@ -1,0 +1,77 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Commons Laboratory — first experiment plan
+
+**Status:** `RESEARCH_HYPOTHESIS / FORMALIZED`; simulation implementation is in
+`scripts/ic-r0/ic_r0.py`; results are `SIMULATED`, not real-world validation.
+
+## Hypothesis
+
+A small community can preserve the following properties when a founder leaves, a
+member exits with an open obligation, a majority tries to erase dissent, a community
+fissions, or two offline branches conflict:
+
+1. no resource moves without a recorded authorization;
+2. recorded disputes survive;
+3. exit ends membership without erasing obligations;
+4. dissolution does not transfer private property;
+5. fission does not inherit authority;
+6. replay from the same seed produces the same trace.
+
+These are computational hypotheses about the model. They are not claims about a real
+community's fairness or consent.
+
+## First experiment
+
+- 5 virtual members, 3 tool kinds (drill, saw, and a private ladder);
+- deterministic rule agents plus explicit adversarial scripts;
+- two simulated partitions for the conflict case;
+- eleven deterministic scenarios, including adversarial and recovery cases;
+- fixed seed `20261114` by default; trace and state hashes are recorded.
+
+The model uses only record-level consent and authority. It has no keys, no network,
+no device, no money and no production governance API.
+
+## Run loop
+
+```text
+member request / consent
+    -> compile the institution into a simulation plan
+    -> borrow / return / dispute / resolve / exit / dissolve / fission
+    -> check machine-enforced invariants after each scenario
+    -> record rejected operations and trace hashes
+```
+
+## Metrics
+
+| Metric | Meaning |
+| --- | --- |
+| `invariants` | Machine-checked properties for the scenario |
+| `rejections` | Operations explicitly rejected, with stable code |
+| `trace_hash` | Deterministic hash of the event trace |
+| `state_hash` | Deterministic hash of the resulting model state |
+| `compiler.status` | Plan / human decision / unsupported invariant |
+
+## IC-R0 acceptance mapping
+
+| IC-R0 condition | Current evidence |
+| --- | --- |
+| Machine-readable five-person workshop | `examples/workshop.ir.json` |
+| Simulation of form, authorize, deliver, dispute, exit, dissolve | `ic-r0-evidence.json` scenarios |
+| Every operation traceable to rules/assumptions | event traces plus compiler plan; residual assumptions listed |
+| Reject unauthorized transfer and forged consent | `unauthorized_transfer`, `forged_consent` |
+| Preserve obligations without blocking exit | `exit_with_obligation` |
+| Explainable state after founder exit/partition | `founder_exit`, `partition_conflict` |
+| Same seed reproduces trace | built-in determinism check |
+| List model-only limits | `limitations` in evidence |
+
+## Non-claims
+
+- Large-language-model agents are not independent judges; this round uses no LLM
+  agents at all.
+- Simulation satisfaction is not real-user satisfaction.
+- The Alloy/TLA+ drafts are not checked in this round.
+- No result here is a Koinoweave Gate result.

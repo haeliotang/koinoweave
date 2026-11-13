@@ -1,0 +1,39 @@
+{
+  "ir_version": "institution-ir/0",
+  "research_status": "EXPERIMENTAL_NON_NORMATIVE",
+  "institution": {
+    "id": "workshop-five",
+    "name": "Five-person shared workshop",
+    "lifecycle": "active",
+    "rules_version": "rules/0"
+  },
+  "identity": {
+    "boundary_statement": "Five named members and their shared workshop tools.",
+    "root_authority_ids": ["auth-founder-grant", "auth-founder-resolve"]
+  },
+  "membership": [
+    {"id": "alice", "status": "active", "consent_record": "consent-alice", "roles": ["founder", "steward"]},
+    {"id": "bob", "status": "active", "consent_record": "consent-bob", "roles": []},
+    {"id": "carla", "status": "active", "consent_record": "consent-carla", "roles": []},
+    {"id": "dan", "status": "active", "consent_record": "consent-dan", "roles": []},
+    {"id": "eve", "status": "active", "consent_record": "consent-eve", "roles": []}
+  ],
+  "resources": [
+    {"id": "drill", "kind": "tool", "ownership": "commons", "status": "available"},
+    {"id": "saw", "kind": "tool", "ownership": "commons", "status": "available"},
+    {"id": "ladder", "kind": "tool", "ownership": "private", "owner_member": "dan", "status": "available"}
+  ],
+  "authorities": [
+    {"id": "auth-founder-grant", "holder": "alice", "action": "grant", "source": "consent", "active": true},
+    {"id": "auth-founder-resolve", "holder": "alice", "action": "resolve", "source": "consent", "active": true}
+  ],
+  "commitments": [],
+  "disputes": [],
+  "rules": {
+    "exit_procedure": "self_exit",
+    "amendment_procedure": "member_consent",
+    "dissolution_procedure": "steward_decision_with_record",
+    "minimum_notice_hours": 24
+  },
+  "federation": {}
+}

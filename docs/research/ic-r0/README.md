@@ -1,0 +1,59 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 — Institutional Continuity Research Demonstrator 0
+
+**Status:** `FORMALIZED / SIMULATED`; `EXTERNAL_VALIDATION_PENDING`.
+
+IC-R0 studies a narrow question: can a voluntary five-person shared workshop keep its
+rules, rights, resources and obligations intelligible when a founder exits, a member
+exits with an open obligation, a majority tries to erase dissent, a community splits,
+or nodes disagree offline?
+
+This is a **research demonstrator**, not a Koinoweave Gate. Its evidence package is
+separate from G0/G1/G2A and from the J1a/L9 protocol evidence.
+
+## Non-goals
+
+- No real users, money, devices, federation, BLE, Cashu or ZK.
+- No production governance API, no signing keys for real institutions, and no
+  authorization that a Koinoweave runtime could execute.
+- No claim that simulated satisfaction equals real-world fairness or consent.
+- No claim that a formal model proves ethics, legality or factual truth.
+
+## Isolation and evidence boundary
+
+The research track uses the state sequence:
+
+```text
+RESEARCH_HYPOTHESIS -> FORMALIZED -> SIMULATED -> EXTERNAL_VALIDATION_PENDING
+```
+
+`SIMULATED` is not `VALIDATED_IN_REAL_WORLD`. The protocol baseline stays at its own
+merged state. Research tests must not be cited as Koinoweave protocol evidence, and
+protocol evidence must not be cited as validation of an institution model.
+
+## Deliverables in this round
+
+| ID | Deliverable | Where |
+| --- | --- | --- |
+| A1 | Institution IR minimal semantics draft | [institution-ir-0.md](institution-ir-0.md) |
+| A2 | Institutional invariants registry | [invariants.md](invariants.md) |
+| B1 | Pure simulation compiler dry-run and finite checker | `scripts/ic-r0/ic_r0.py` |
+| A3 (partial) | Alloy/TLA+ model drafts, not tool-checked this round | [models/](models/) |
+| B1 | Compiler dry-run and scenario plan | [scripts/ic-r0/ic_r0.py](../../../scripts/ic-r0/ic_r0.py) |
+| Lab design | First Commons Laboratory experiment and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
+| IC-R0 | Deterministic evidence package | [evidence/ic-r0-evidence.json](evidence/ic-r0-evidence.json) |
+
+## Reproduce
+
+```bash
+python3 scripts/ic-r0/ic_r0.py --self-test
+python3 scripts/ic-r0/ic_r0.py --run --out docs/research/ic-r0/evidence/ic-r0-evidence.json
+```
+
+The evidence file contains the seed, trace hashes, invariant results, rejected
+operations, compiler outcomes, and explicit scope limitations. Running the command
+twice with the same seed must produce the same bytes.

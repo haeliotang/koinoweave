@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "external_validation_required": true,
+    "hypothesis_marked": true,
+    "no_implemented_claim": true,
+    "not_implemented": true,
+    "requirements_present": true,
+    "three_candidates": true
+  },
+  "format": "ic-r0-succession-design/0",
+  "status": "OK"
+}

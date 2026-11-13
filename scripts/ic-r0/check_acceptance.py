@@ -58,6 +58,7 @@ STATUS_VOCABULARY = ROOT / "docs/research/ic-r0/evidence/status-vocabulary.json"
 MERGE_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/merge-conflicts.json"
 MERGE_FEDERATION_GUARD = ROOT / "docs/research/ic-r0/evidence/merge-federation-guard.json"
 FOUNDER_EXIT_GAP = ROOT / "docs/research/ic-r0/evidence/founder-exit-gap.json"
+SUCCESSION_DESIGN = ROOT / "docs/research/ic-r0/evidence/succession-design.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -135,6 +136,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    succession_design = json.loads(SUCCESSION_DESIGN.read_text())
+    assert succession_design["status"] == "OK"
     founder_exit_gap = json.loads(FOUNDER_EXIT_GAP.read_text())
     assert founder_exit_gap["status"] == "OK"
     merge_federation_guard = json.loads(MERGE_FEDERATION_GUARD.read_text())

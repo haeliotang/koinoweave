@@ -31,6 +31,9 @@
       "resource_borrowed",
       "resource_returned"
     ],
+    "non_plan_artifacts": {
+      "IC0-S25": "termination-semantics.json"
+    },
     "non_plan_invariants": {
       "IC0-S16": "merge collision scenarios: overlapping ids rejected",
       "IC0-S17": "multi-community cycle: fission/dissolution terminates grants",
@@ -39,6 +42,27 @@
       "IC0-S23": "collective beneficiary exit scenario",
       "IC0-S25": "termination semantics: obligations retained, plan-only",
       "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected"
+    },
+    "non_plan_scenarios": {
+      "IC0-S16": [
+        "merge_member_collision",
+        "merge_resource_collision"
+      ],
+      "IC0-S17": [
+        "multi_community_cycle"
+      ],
+      "IC0-S20": [
+        "ir_roundtrip"
+      ],
+      "IC0-S21": [
+        "baseline"
+      ],
+      "IC0-S23": [
+        "collective_beneficiary_exit"
+      ],
+      "IC0-S7": [
+        "dissolution_private_property"
+      ]
     },
     "observed_event_kinds": [
       "authority_granted",

@@ -15,6 +15,15 @@ import ic_r0  # noqa: E402
 EVIDENCE = ROOT / "docs/research/ic-r0/evidence/ic-r0-evidence.json"
 OUT = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 INVARIANTS = ROOT / "docs/research/ic-r0/invariants.md"
+NON_PLAN_SCENARIOS = {
+    "IC0-S7": ["dissolution_private_property"],
+    "IC0-S16": ["merge_member_collision", "merge_resource_collision"],
+    "IC0-S17": ["multi_community_cycle"],
+    "IC0-S20": ["ir_roundtrip"],
+    "IC0-S21": ["baseline"],
+    "IC0-S23": ["collective_beneficiary_exit"],
+}
+NON_PLAN_ARTIFACTS = {"IC0-S25": "termination-semantics.json"}
 NON_PLAN_INVARIANTS = {
     "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected",
     "IC0-S16": "merge collision scenarios: overlapping ids rejected",
@@ -224,6 +233,13 @@ def main() -> int:
     assert not unknown_invariants, f"plan references unknown invariants: {unknown_invariants}"
     uncovered = sorted((registry - plan_invariants) - set(NON_PLAN_INVARIANTS))
     assert not uncovered, f"invariants lack plan or non-plan coverage: {uncovered}"
+    scenario_names = {item["name"] for item in evidence["scenarios"]}
+    for invariant, names in NON_PLAN_SCENARIOS.items():
+        missing = sorted(set(names) - scenario_names)
+        assert not missing, f"{invariant} non-plan scenario missing: {missing}"
+    for invariant, name in NON_PLAN_ARTIFACTS.items():
+        artifact = json.loads((ROOT / "docs/research/ic-r0/evidence" / name).read_text())
+        assert artifact.get("status") == "OK", f"{invariant} artifact not OK: {name}"
     document = {
         "format": "ic-r0-traceability/0",
         "status": "PARTIAL_SIMULATION",
@@ -240,6 +256,8 @@ def main() -> int:
             "invariants_non_plan_mapped": len(NON_PLAN_INVARIANTS),
             "invariants_uncovered": uncovered,
             "non_plan_invariants": NON_PLAN_INVARIANTS,
+            "non_plan_scenarios": NON_PLAN_SCENARIOS,
+            "non_plan_artifacts": NON_PLAN_ARTIFACTS,
         },
         "operations": OPERATIONS,
         "not_claimed": [

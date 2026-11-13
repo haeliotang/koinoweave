@@ -26,7 +26,7 @@ The generator also checks:
 - every referenced scenario exists;
 - every `resource_borrowed` event has an `authorization` reference;
 - every S1–S25 invariant is covered either by a compiler plan step or by an explicit
-  non-plan scenario/check mapping.
+  non-plan scenario/check mapping; referenced scenarios and check artifacts must exist.
 
 ## Command
 

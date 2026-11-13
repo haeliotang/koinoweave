@@ -1,0 +1,14 @@
+{
+  "session_id": "anon-000",
+  "consent": true,
+  "tasks": [
+    {"id": 1, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 2, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 3, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 4, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 5, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 6, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"},
+    {"id": 7, "completion": "not_completed", "critical_errors": [], "seconds_bucket": "not-recorded"}
+  ],
+  "notes": "EXAMPLE ONLY: this is a schema example, not a real session and not participant data."
+}

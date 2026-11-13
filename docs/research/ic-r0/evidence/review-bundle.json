@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 454844,
+  "bytes": 455173,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -175,6 +175,7 @@
     "docs/research/ic-r0/user-study-materials/consent-script.md",
     "docs/research/ic-r0/user-study-materials/debrief.md",
     "docs/research/ic-r0/user-study-materials/facilitator-guide.md",
+    "docs/research/ic-r0/user-study-materials/session-record.example.json",
     "docs/research/ic-r0/user-study-materials/session-record.schema.json",
     "docs/research/ic-r0/user-study-materials/task-sheet.md",
     "docs/research/ic-r0/user-study-protocol.md",
@@ -251,9 +252,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 248,
+  "entry_count": 249,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:0cdedc0345394a6f7337c0309139fa2ea1da3a61f4fe2eb8a1e44b8f2e58d29a",
+  "sha256": "sha256:a514c3b42ea2ba8890d176f070d23daf1466e307ea7865e7cf29095a96f00075",
   "status": "OK"
 }

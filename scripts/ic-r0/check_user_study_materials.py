@@ -21,6 +21,7 @@ REQUIRED = {
     "debrief.md",
     "session-record.schema.json",
     "analysis-plan.md",
+    "session-record.example.json",
 }
 PII = {"name", "email", "phone", "address", "employer", "location"}
 
@@ -46,11 +47,15 @@ def main() -> int:
     tasks = (DIRECTORY / "task-sheet.md").read_text()
     debrief = (DIRECTORY / "debrief.md").read_text()
     analysis = (DIRECTORY / "analysis-plan.md").read_text()
+    example = json.loads((DIRECTORY / "session-record.example.json").read_text())
+    Draft202012Validator(schema).validate(example)
     task_lines = [line for line in tasks.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
     protocol_tasks = [line for line in protocol.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
     checks = {
         "all_materials_present": REQUIRED <= files,
         "schema_valid": True,
+        "example_validates": True,
+        "example_is_marked": "EXAMPLE ONLY" in example["notes"],
         "no_pii_properties": not (property_names(schema) & PII),
         "protocol_only": "PROTOCOL_ONLY" in protocol,
         "no_participants": "no participants have been recruited" in protocol,
@@ -93,7 +98,7 @@ def main() -> int:
     if not all(checks.values()):
         print(json.dumps(checks, indent=2), file=sys.stderr)
         return 1
-    print("IC-R0 user-study materials OK: 6 files, no PII fields, no results")
+    print("IC-R0 user-study materials OK: 7 files, no PII fields, no results")
     return 0
 
 

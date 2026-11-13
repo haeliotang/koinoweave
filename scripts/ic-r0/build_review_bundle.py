@@ -53,7 +53,7 @@ def main() -> int:
             {
                 "format": "ic-r0-review-bundle/0",
                 "status": "OK",
-                "bundle": str(output_path) if output_path else None,
+                "bundle": output_path.name if output_path else None,
                 "bytes": len(data),
                 "sha256": digest,
                 "entries": paths,

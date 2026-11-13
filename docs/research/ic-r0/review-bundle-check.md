@@ -15,7 +15,8 @@ and verifies:
 - no absolute or `..` path appears;
 - every entry's bytes equal the current workspace file;
 - the `.tar.gz` SHA-256 equals `review-bundle.json` metadata;
-- a second independent build is byte-identical (deterministic archive).
+- a second independent build is byte-identical (deterministic archive);
+- `review-bundle.json` stores a stable basename, not a temporary absolute path.
 
 The check itself (`review-bundle-check.json`) is excluded from the bundle and manifest to
 avoid a bundle-hash/check-hash cycle.

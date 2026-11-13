@@ -46,6 +46,8 @@ def main() -> int:
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
         if digest != metadata["sha256"]:
             errors.append("bundle digest does not match metadata")
+        if metadata.get("bundle") and Path(metadata["bundle"]).name != metadata["bundle"]:
+            errors.append("bundle metadata stores a path, not a stable name")
         second = subprocess.run(
             [sys.executable, str(BUILD), "--output", str(second_path)],
             cwd=ROOT,

@@ -33,6 +33,7 @@ node --check docs/research/ic-r0/prototype/model.js
 node --check docs/research/ic-r0/prototype/ui.js
 node scripts/ic-r0/test_visual_model.js
 python3 scripts/ic-r0/test_ui_accessibility.py
+node scripts/ic-r0/test_ui_keyboard.js
 ```
 
 The model test covers routing, unauthorized borrow, dispute/resolution, exit with an
@@ -41,6 +42,11 @@ The accessibility script checks structure only: language/title/headings, labelle
 controls, button type/text, live regions and absence of external resources or positive
 tabindex. It is **not** a WCAG audit and does not replace keyboard/screen-reader or
 participant testing.
+
+The keyboard test launches headless Chrome, focuses the Borrow control, sends a real
+Enter key event through CDP, then Tabs to Return and activates it. It does not call
+`click()` to drive the actions. It passes locally (`borrow -> Tab -> return`) and
+requires Chrome/Chromium; set `REA_CHROME` if the default path is wrong.
 
 Headless Chrome was used to render the checked-in screenshot; the browser is not a
 dependency of the prototype.

@@ -7612,6 +7612,8 @@
     "accessibility_status": "STATIC_CHECKS_ONLY",
     "accessibility_test": "scripts/ic-r0/test_ui_accessibility.py",
     "entrypoint": "docs/research/ic-r0/prototype/index.html",
+    "keyboard_status": "PASS_LOCAL_HEADLESS",
+    "keyboard_test": "scripts/ic-r0/test_ui_keyboard.js",
     "model_test": "scripts/ic-r0/test_visual_model.js",
     "scope": "local, dependency-free browser prototype; no real user testing",
     "status": "SIMULATED_UI"

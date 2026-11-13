@@ -20,7 +20,7 @@ not a Koinoweave gate.
 | IC0-3 | Operations traceable to rules/authorization assumptions | `PARTIAL_SIMULATION` | compiler plan with event/invariant/authorization metadata (v0 and v1-draft, including collective threshold and authority-limit steps), event trace, authorization ids, [traceability.json](evidence/traceability.json) |
 | IC0-4 | Reject unauthorized transfer and forged consent | `SATISFIED_IN_SIMULATION` | `unauthorized_transfer`, `forged_consent` |
 | IC0-5 | Preserve obligations without blocking exit indefinitely | `SATISFIED_IN_SIMULATION` | `exit_with_obligation` + TLA+ liveness under fairness |
-| IC0-6 | Explainable state after founder exit/partition; blocked reasons | `SATISFIED_IN_SIMULATION` | `founder_exit`, `partition_conflict`, `recovery_corrupt` |
+| IC0-6 | Explainable state after founder exit/partition; blocked reasons | `SATISFIED_IN_SIMULATION` | `founder_exit`, `founder_exit_collective_recovery`, `partition_conflict`, `recovery_corrupt` |
 | IC0-7 | Same seed reproduces same trace | `SATISFIED_IN_SIMULATION` | self-test equality + lab seed check |
 | IC0-8 | Explicitly list model-only limits | `SATISFIED_IN_SIMULATION` | scope/limitations/non-validation flags |
 

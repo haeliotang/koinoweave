@@ -67,10 +67,10 @@
       "sha256": "sha256:6429d3dad07db420afcd0f1eca543b287f7105041ba794932f1abf2cb23e2c2b"
     },
     {
-      "bytes": 2195,
+      "bytes": 2231,
       "path": "docs/research/ic-r0/acceptance-report.md",
       "role": "acceptance audit",
-      "sha256": "sha256:0c38a61b2914b6f9b26eb8ff910899efb8033e395c3e80d764a409f241d0725d"
+      "sha256": "sha256:681dedf2cba743320b9a35a6b722b799a5c47bad91a251e78a7b43009e9d8b79"
     },
     {
       "bytes": 2768,
@@ -397,10 +397,10 @@
       "sha256": "sha256:830ae082d6ac2aa316401fd1d009253c52115498e97ec9534c2fe5c3dc91f82a"
     },
     {
-      "bytes": 3493,
+      "bytes": 3537,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:a1451873f6171b17f896f433c62eb4fa6c8c8f9352ad6f7ab2b883b599bd4b68"
+      "sha256": "sha256:f95134b75ace13a5c85249f966388eb0d485fb620cab3010dba1ac77766e8fb0"
     },
     {
       "bytes": 11140,
@@ -649,10 +649,10 @@
       "sha256": "sha256:e7af8a37ec83b9e813a574aeb6a6ad5875ded5d09ccb2c1d387ee170bb8530dc"
     },
     {
-      "bytes": 17827,
+      "bytes": 17942,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:e00590a0a72482270e164afa26ddd8af753855302f019a30c7ae35c0a3b68cbe"
+      "sha256": "sha256:c1666bd7d130101842349dadf9f988a1a2afed984c16de869022f8abcc71f554"
     },
     {
       "bytes": 10053,

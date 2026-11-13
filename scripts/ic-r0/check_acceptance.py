@@ -280,7 +280,12 @@ def main() -> int:
             "id": "IC0-6",
             "requirement": "explainable state after founder exit or partition; blocked reasons",
             "status": "SATISFIED_IN_SIMULATION",
-            "evidence": ["founder_exit", "partition_conflict", "recovery_corrupt"],
+            "evidence": [
+                "founder_exit",
+                "founder_exit_collective_recovery",
+                "partition_conflict",
+                "recovery_corrupt",
+            ],
         },
         {
             "id": "IC0-7",

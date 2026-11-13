@@ -52,6 +52,7 @@
     {
       "evidence": [
         "founder_exit",
+        "founder_exit_collective_recovery",
         "partition_conflict",
         "recovery_corrupt"
       ],

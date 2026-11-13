@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 42/42 checks passed
+IC-R0 verification: 43/43 checks passed
 ```
 
 ## Checks
@@ -64,6 +64,7 @@ IC-R0 verification: 42/42 checks passed
 40. Python/JS semantics parity
 41. compiler submission example
 42. external submission intake
+43. external intake self-test
 
 ## CI
 

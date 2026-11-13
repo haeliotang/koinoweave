@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpsuu_aolj/review.tar.gz",
-  "bytes": 381622,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpx9ls1hny/review.tar.gz",
+  "bytes": 382135,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -32,6 +32,7 @@
     "docs/research/ic-r0/evidence/export-coverage.json",
     "docs/research/ic-r0/evidence/exported-workshop.ir.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
+    "docs/research/ic-r0/evidence/external-intake-selftest.json",
     "docs/research/ic-r0/evidence/external-submissions.json",
     "docs/research/ic-r0/evidence/federation-roundtrip.json",
     "docs/research/ic-r0/evidence/federation-trace.json",
@@ -70,6 +71,7 @@
     "docs/research/ic-r0/export-coverage.md",
     "docs/research/ic-r0/export-mutations.md",
     "docs/research/ic-r0/external-contract.md",
+    "docs/research/ic-r0/external-intake-selftest.md",
     "docs/research/ic-r0/external-submission-example.md",
     "docs/research/ic-r0/external-submissions.md",
     "docs/research/ic-r0/external-submissions/README.md",
@@ -136,9 +138,9 @@
     "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 133,
+  "entry_count": 135,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:a0c7e8e91f8efab0cabec6cb040eaa60e77155268bf633ccd3355525bc6adec0",
+  "sha256": "sha256:6c4952de143d3acea5cbb769d681f409521d90668b08f2da1ee6a548b796e247",
   "status": "OK"
 }

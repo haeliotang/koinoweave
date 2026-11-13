@@ -4,6 +4,7 @@
 """Validate submissions placed in docs/research/ic-r0/external-submissions."""
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -26,7 +27,13 @@ def validate(submission: dict) -> list[str]:
 
 
 def main() -> int:
-    files = sorted(path for path in DIRECTORY.glob("*.json") if path.is_file())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--directory", type=Path, default=DIRECTORY)
+    parser.add_argument("--output", type=Path, default=OUT)
+    args = parser.parse_args()
+    directory = args.directory
+    out = args.output
+    files = sorted(path for path in directory.glob("*.json") if path.is_file())
     results = []
     errors = []
     for path in files:
@@ -51,7 +58,7 @@ def main() -> int:
         "external_validation": False,
         "note": "An accepted submission is not independent validation of real-world operation.",
     }
-    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    out.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
     if errors:
         for error in errors:
             print(error, file=sys.stderr)

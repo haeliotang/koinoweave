@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "broken_submission_rejected": true,
+    "still_not_external_validation": true,
+    "valid_submission_accepted": true
+  },
+  "format": "ic-r0-external-intake-selftest/0",
+  "status": "OK"
+}

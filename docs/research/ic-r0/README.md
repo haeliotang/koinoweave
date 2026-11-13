@@ -71,6 +71,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Semantics parity | Python and JS reject the same 15 illegal cases | [ir-semantics-parity.md](ir-semantics-parity.md) |
 | Compiler submission example | Validated third-party submission format | [external-submission-example.md](external-submission-example.md) |
 | External submissions | Validated intake; currently pending | [external-submissions.md](external-submissions.md) |
+| Intake self-test | Valid accepted, malformed rejected | [external-intake-selftest.md](external-intake-selftest.md) |
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, integrity check, deterministic bundle and reviewer questions | [review-package.md](review-package.md) |

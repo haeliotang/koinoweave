@@ -36,6 +36,7 @@ EXPORT_MUTATIONS = ROOT / "docs/research/ic-r0/evidence/export-consistency-mutat
 IR_SEMANTICS_PARITY = ROOT / "docs/research/ic-r0/evidence/ir-semantics-parity.json"
 COMPILER_SUBMISSION_REFERENCE = ROOT / "docs/research/ic-r0/evidence/compiler-submission-reference.json"
 EXTERNAL_SUBMISSIONS = ROOT / "docs/research/ic-r0/evidence/external-submissions.json"
+EXTERNAL_INTAKE_SELFTEST = ROOT / "docs/research/ic-r0/evidence/external-intake-selftest.json"
 FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 REVIEW_BUNDLE_CHECK = ROOT / "docs/research/ic-r0/evidence/review-bundle-check.json"
@@ -123,6 +124,8 @@ def main() -> int:
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
     assert len(formal_evidence["results"]) == 14
+    intake_selftest = json.loads(EXTERNAL_INTAKE_SELFTEST.read_text())
+    assert intake_selftest["status"] == "OK"
     external_submissions = json.loads(EXTERNAL_SUBMISSIONS.read_text())
     assert external_submissions["external_validation"] is False
     compiler_reference = json.loads(COMPILER_SUBMISSION_REFERENCE.read_text())

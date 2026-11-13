@@ -45,7 +45,7 @@ capability or consent is created for a real deployment. A checked-in transcript 
 
 `test_ui_accessibility.py` checks: html lang, one h1, section headings, viewport,
 labelled controls, unique element IDs, one main/header/footer landmark, button
-`type=button`, unique button names, `role=status`/`aria-live` for result and event log,
+`type=button`, unique button names, `role=status`/`aria-live` for result, event log, conflict and federation panels,
 no positive tabindex, no autofocus and no external scripts/links. CSS must provide a
 `:focus-visible` outline and must not suppress it, and the conflict-decision radio group
 must share one name, have exactly one checked option, and use `fieldset`/`legend`. Key text/background pairs are

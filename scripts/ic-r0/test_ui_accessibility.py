@@ -116,6 +116,9 @@ def main() -> int:
     assert live.get("result", {}).get("aria-live") == "polite", "result must be an aria-live region"
     assert live.get("event-log", {}).get("aria-live") == "polite", "event log must be an aria-live region"
     assert live.get("result", {}).get("role") == "status", "result must expose role=status"
+    assert live.get("conflicts-list", {}).get("aria-live") == "polite", "conflicts must announce"
+    assert live.get("conflicts-list", {}).get("role") == "status", "conflicts must be a status region"
+    assert live.get("federation-status", {}).get("aria-live") == "polite", "federation must announce"
 
     for attrs in by_tag.get("a", []):
         href = attrs.get("href", "")

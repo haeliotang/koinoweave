@@ -247,7 +247,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:1b1123974b0c9...",
+      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:74a88a63a7a76...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

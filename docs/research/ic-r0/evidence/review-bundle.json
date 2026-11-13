@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpx0o8y3dk/review.tar.gz",
-  "bytes": 431926,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp6gjfo1k7/review.tar.gz",
+  "bytes": 432987,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -145,6 +145,7 @@
     "docs/research/ic-r0/revocable-grants.md",
     "docs/research/ic-r0/schema-strictness.md",
     "docs/research/ic-r0/seed-sweep.md",
+    "docs/research/ic-r0/status.md",
     "docs/research/ic-r0/termination.md",
     "docs/research/ic-r0/tla-trace.md",
     "docs/research/ic-r0/tla-workshop-trace.md",
@@ -218,9 +219,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 215,
+  "entry_count": 216,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:8324610b2800793fb35a529bf03007ca7e92e450c19b177c0b5440fa7e06c92a",
+  "sha256": "sha256:77d5405b8965c0b10853bcd26c76a98aa158f204ec9d1cbe81c16ea1c28b11f0",
   "status": "OK"
 }

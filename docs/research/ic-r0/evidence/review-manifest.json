@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8253,
+      "bytes": 8298,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:5d5d014b8ba5e9f4a673129c5dc9df81efc0b1b858238acca0c74cff2c5a8306"
+      "sha256": "sha256:c508c26777a8f804d28dce3d1a35a241adf9c397122521b25480ba5e0175ed7b"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 10028,
+      "bytes": 10251,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:56826cd14414badf429762a90f53ee1c99eadea0c10080880438a563147e4134"
+      "sha256": "sha256:eba0b279fb6d80b9cfc9181b7838edfa469a479050f5989ab987b07f5b7409fe"
     },
     {
       "bytes": 5228,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1621,
+      "bytes": 1646,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:d91f5c401c21df69b14a07c40087dc0178263a5c0818b0e601169a7a7785831d"
+      "sha256": "sha256:5bc0e78309d72ff155069c6a15bd242ffc69ab00b82eba4a169cd5ead62ff6d8"
     },
     {
       "bytes": 1797,
@@ -139,10 +139,16 @@
       "sha256": "sha256:9f21218ad04e87f3e8eab82608624f782add1f72466405f6a27474dcb36c814b"
     },
     {
-      "bytes": 1167,
+      "bytes": 1404,
       "path": "docs/research/ic-r0/compiler.md",
       "role": "Commons Compiler dry-run",
-      "sha256": "sha256:54977b52f9ef9eef56a39709b8fee1af4368bba5e88258d674329b3732b3291b"
+      "sha256": "sha256:1c98581b4c643db232e4c5e2dde9f53db4da94135a4d8b118c0e08650d04912e"
+    },
+    {
+      "bytes": 1267,
+      "path": "docs/research/ic-r0/compiler-plan.schema.json",
+      "role": "compiler plan schema",
+      "sha256": "sha256:49e706f76223b472c1bacfc05763d77c4fc5ee91d5e6cefaba983d52fb9a99ab"
     },
     {
       "bytes": 1040,
@@ -151,16 +157,16 @@
       "sha256": "sha256:fedff6361f0aa5d91070080ac3f3279ab63271e637f0eb6cc0074f7e6e6092fe"
     },
     {
-      "bytes": 477742,
+      "bytes": 478070,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:fae83ae37895c4e0349ca9f1bf69c5e8b58467eb828907c524cf0e7c8b77e332"
+      "sha256": "sha256:d1a3c70bcdacd2d939c297b1f05e7ca1d109d2fc359f7dabebababbe73b4980f"
     },
     {
       "bytes": 3453,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:f23a572e2375ab62105cfd30a2de04f6450ccf007b5667620868d54f91b5f598"
+      "sha256": "sha256:8a923680e066fc060b5ca811c2c8b9ce4bc707598faa6280e9935482f38f977f"
     },
     {
       "bytes": 9687,
@@ -241,6 +247,12 @@
       "sha256": "sha256:ed87adb4fe213a5a3d330b45b2460a51488571ef9fca38e30bf191e6d6b33c5c"
     },
     {
+      "bytes": 689,
+      "path": "docs/research/ic-r0/evidence/compiler-plans.json",
+      "role": "compiler plan schema audit",
+      "sha256": "sha256:221862496bc7527e245e122e4344a885728140a03eb9bf71d7753122d41dfa72"
+    },
+    {
       "bytes": 1159,
       "path": "docs/research/ic-r0/evidence/tlc-conflict.log",
       "role": "conflict TLA log",
@@ -289,10 +301,10 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 125590,
+      "bytes": 125633,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:6793d2d7e8a519a3c8363b8703411fc738622157e918fb746ea434385a985bbd"
+      "sha256": "sha256:7f251088bd330773267e3752ee24e14d8e62a50aab35c19c1609edf847f8c0bb"
     },
     {
       "bytes": 10494,
@@ -301,10 +313,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 9011,
+      "bytes": 9258,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:a17914ac3a45cdc5899282555b95b25f01860a6cff7123ee1bfea98e6ba36695"
+      "sha256": "sha256:a81705e12e7e454dc25d2cef1cbec0ecd3828b199bbe90ebaf81ae130a558738"
     },
     {
       "bytes": 8907,
@@ -319,10 +331,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 3552,
+      "bytes": 3640,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:09d6045a1c38b0f5b7559275ef9e4aeec9696687cf9fd67cd1951ade5abc768e"
+      "sha256": "sha256:11842b3a91559889c203899f80ed48e771bb550b0aca10caeab16531f702a9b7"
     },
     {
       "bytes": 3826,
@@ -385,16 +397,22 @@
       "sha256": "sha256:b1c70a755277d45c545afdd6b38ae8d259c017c565c2ad16e15b7a9dc7d4e09a"
     },
     {
+      "bytes": 2281,
+      "path": "scripts/ic-r0/check_compiler_plan.py",
+      "role": "compiler plan schema audit",
+      "sha256": "sha256:b10d85661b78687db77cd07de33cde57ab1dd67e2a49e825f4eeead796038b0c"
+    },
+    {
       "bytes": 3929,
       "path": "scripts/ic-r0/check_illegal_states.py",
       "role": "illegal IR fixtures",
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 7288,
+      "bytes": 7531,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:4810f3d43996d8068311d98f124a2d59af5c6c99756cd3f40f034c01c0557283"
+      "sha256": "sha256:2e9d0999b8d88710f093e69ba0170b1f46cef71a2226721c3497e3fa63ff522a"
     }
   ],
   "external_validation": "PENDING",

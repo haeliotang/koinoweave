@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "case": "complete",
+      "plan_steps": 8,
+      "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "case": "missing_exit",
+      "plan_steps": 0,
+      "status": "REQUIRES_HUMAN_DECISION"
+    },
+    {
+      "case": "unsupported",
+      "plan_steps": 0,
+      "status": "UNSUPPORTED_INVARIANT"
+    },
+    {
+      "case": "open_conflict",
+      "plan_steps": 8,
+      "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "case": "decided_conflict",
+      "plan_steps": 8,
+      "status": "SIMULATION_PLAN_ONLY"
+    }
+  ],
+  "format": "ic-r0-compiler-plan-check/0",
+  "not_real_world_validation": true,
+  "production_usable_always_false": true,
+  "status": "OK"
+}

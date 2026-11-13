@@ -254,3 +254,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/compiler-conflicts.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 compiler plan schema and audit output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/compiler-plan.schema.json", "docs/research/ic-r0/evidence/compiler-plans.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

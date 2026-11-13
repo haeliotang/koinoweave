@@ -189,6 +189,12 @@ recording and decision. A mutation removing the recorded decision violates
 decided conflicts do not, invalid resolutions are rejected, and no plan step
 auto-resolves a conflict. `production_usable` remains false.
 
+## Compiler plan schema
+
+`check_compiler_plan.py` validates complete, missing-rule, unsupported-invariant and
+conflict outcomes against `compiler-plan.schema.json`; `production_usable` must be
+false for all five outcomes.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

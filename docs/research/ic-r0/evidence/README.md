@@ -40,6 +40,7 @@ real-world validation. It contains:
 - `conflict-roundtrip.json`, open conflict through v1 IR;
 - `conflict-trace.json`, conflict event/TLA ordering;
 - `compiler-conflicts.json`, compiler plan outcomes for conflicts;
+- `compiler-plans.json`, schema-validated compiler outcomes;
 - `illegal-ir-cases.json`, executable illegal-state fixtures;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.

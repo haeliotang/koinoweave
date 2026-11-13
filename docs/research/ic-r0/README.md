@@ -102,6 +102,7 @@ python3 scripts/ic-r0/check_illegal_states.py
 python3 scripts/ic-r0/check_conflict_roundtrip.py
 python3 scripts/ic-r0/check_conflict_trace.py
 python3 scripts/ic-r0/check_compiler_conflicts.py
+python3 scripts/ic-r0/check_compiler_plan.py
 ```
 
 The compiler command prints a simulation plan or an explicit

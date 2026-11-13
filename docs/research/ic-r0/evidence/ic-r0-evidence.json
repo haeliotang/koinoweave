@@ -131,6 +131,7 @@
   },
   "compiler": {
     "complete": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/0",
       "plan": [
         {
@@ -243,6 +244,7 @@
       "unsupported_invariants": []
     },
     "invalid_conflict": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/1-draft",
       "plan": [],
       "production_usable": false,
@@ -253,6 +255,7 @@
       "unsupported_invariants": []
     },
     "missing_consent": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/0",
       "plan": [],
       "production_usable": false,
@@ -263,6 +266,7 @@
       "unsupported_invariants": []
     },
     "missing_exit": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/0",
       "plan": [],
       "production_usable": false,
@@ -273,6 +277,7 @@
       "unsupported_invariants": []
     },
     "open_conflict": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/1-draft",
       "plan": [
         {
@@ -385,6 +390,7 @@
       "unsupported_invariants": []
     },
     "unknown_owner": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/0",
       "plan": [],
       "production_usable": false,
@@ -395,6 +401,7 @@
       "unsupported_invariants": []
     },
     "unsupported_invariant": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/0",
       "plan": [],
       "production_usable": false,
@@ -405,6 +412,7 @@
       ]
     },
     "v1_draft": {
+      "format": "ic-r0-compiler-plan/0",
       "ir_version": "institution-ir/1-draft",
       "plan": [
         {

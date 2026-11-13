@@ -2077,6 +2077,7 @@ SCENARIOS = [
 
 def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {
+        "format": "ic-r0-compiler-plan/0",
         "status": "SIMULATION_PLAN_ONLY",
         "production_usable": False,
         "requires_human_decision": [],

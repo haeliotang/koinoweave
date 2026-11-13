@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.invalid/research/ic-r0/compiler-plan/0",
+  "title": "IC-R0 compiler dry-run result",
+  "type": "object",
+  "required": ["format", "status", "production_usable", "requires_human_decision", "unsupported_invariants"],
+  "properties": {
+    "format": {"const": "ic-r0-compiler-plan/0"},
+    "status": {
+      "enum": ["SIMULATION_PLAN_ONLY", "REQUIRES_HUMAN_DECISION", "UNSUPPORTED_INVARIANT"]
+    },
+    "production_usable": {"const": false},
+    "requires_human_decision": {"type": "array", "items": {"type": "string"}},
+    "unsupported_invariants": {"type": "array", "items": {"type": "string"}},
+    "ir_version": {"type": "string"},
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "simulation_only", "authorization"],
+        "properties": {
+          "step": {"type": "string", "minLength": 1},
+          "simulation_only": {"const": true},
+          "authorization": {"type": "string"},
+          "event_kinds": {"type": "array", "items": {"type": "string"}},
+          "human_decision_required": {"type": "boolean"},
+          "open_conflicts": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

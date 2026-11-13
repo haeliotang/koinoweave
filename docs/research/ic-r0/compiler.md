@@ -23,6 +23,11 @@ The last plan step is `require_explicit_conflict_decisions`:
 - recorded human decision → `human_decision_required: false`;
 - invalid resolution/decision/rationale → `REQUIRES_HUMAN_DECISION`.
 
+## Plan schema
+
+Every result carries `format: "ic-r0-compiler-plan/0"` and is validated against
+`compiler-plan.schema.json`. `production_usable` is constrained to false.
+
 ## Audit
 
 ```bash
@@ -35,7 +40,8 @@ Result:
 IC-R0 compiler conflicts OK: open/decided/invalid plans distinct
 ```
 
-Artifact: [evidence/compiler-conflicts.json](evidence/compiler-conflicts.json).
+Artifacts: [evidence/compiler-conflicts.json](evidence/compiler-conflicts.json) and
+[evidence/compiler-plans.json](evidence/compiler-plans.json).
 
 ## Boundary
 

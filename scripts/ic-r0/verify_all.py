@@ -23,6 +23,7 @@ CHECKS = [
     ("ir-semantics", [sys.executable, "scripts/ic-r0/check_ir_semantics.py"]),
     ("conflict-roundtrip", [sys.executable, "scripts/ic-r0/check_conflict_roundtrip.py"]),
     ("compiler-conflicts", [sys.executable, "scripts/ic-r0/check_compiler_conflicts.py"]),
+    ("compiler-plan-schema", [sys.executable, "scripts/ic-r0/check_compiler_plan.py"]),
     ("ir-cross-runtime", [sys.executable, "scripts/ic-r0/check_ir_cross_runtime.py"]),
     ("ir-illegal-states", [sys.executable, "scripts/ic-r0/check_illegal_states.py"]),
     ("traceability", [sys.executable, "scripts/ic-r0/check_traceability.py"]),

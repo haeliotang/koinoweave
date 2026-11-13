@@ -153,7 +153,7 @@ async function main() {
 
   const expectedTabOrder = [
     "dispute", "exit", "dissolve", "fission", "rewrite",
-    "dispute-select", "resolve", "conflict-select", "conflict-decision", "decide-conflict", "reset",
+    "dispute-select", "resolve", "conflict-select", "conflict-left", "decide-conflict", "reset",
   ];
   const observedTabOrder = [];
   for (let index = 0; index < expectedTabOrder.length; index += 1) {
@@ -165,18 +165,24 @@ async function main() {
     throw new Error("unexpected tab order: " + JSON.stringify(observedTabOrder));
   }
 
-  await evaluate("document.getElementById('decide-conflict').focus()");
+  await evaluate("document.getElementById('conflict-left').focus()");
+  await key("ArrowDown", "ArrowDown", 40);
+  await sleep(80);
+  const decision = await evaluate("document.querySelector('input[name=\"conflict-decision\"]:checked').value");
+  if (decision !== "adopt_right") throw new Error("ArrowDown did not select adopt_right: " + decision);
+  await key("Tab", "Tab", 9);
+  await sleep(60);
   const decisionFocus = await evaluate("document.activeElement && document.activeElement.id");
-  if (decisionFocus !== "decide-conflict") throw new Error("focus did not land on decide-conflict: " + decisionFocus);
+  if (decisionFocus !== "decide-conflict") throw new Error("Tab did not reach decide-conflict: " + decisionFocus);
   await key("Enter", "Enter", 13);
   await sleep(150);
   const conflictState = JSON.parse(await evaluate(`JSON.stringify({
     result: document.getElementById("result").textContent,
     panel: document.querySelector('[data-conflict="drill"]').textContent
   })`));
-  if (!conflictState.result.includes('"status": "SIMULATED"')) throw new Error("Enter did not record conflict decision: " + conflictState.result);
-  if (!conflictState.panel.includes("RESOLVED_BY_DECISION")) throw new Error("conflict not resolved: " + conflictState.panel);
-  if (!conflictState.panel.includes("adopt_left")) throw new Error("decision not shown: " + conflictState.panel);
+  if (!conflictState.result.includes('"status": "SIMULATED"')) throw new Error("Enter did not record conflict decision: " + conflictState.result + " panel=" + conflictState.panel);
+  if (!conflictState.panel.includes("RESOLVED_BY_DECISION")) throw new Error("conflict not resolved: " + JSON.stringify(conflictState));
+  if (!conflictState.panel.includes("adopt_right")) throw new Error("decision not shown: " + conflictState.panel);
   console.log("IC-R0 keyboard E2E OK: borrow -> return -> tab order -> conflict decision");
   ws.close();
 }

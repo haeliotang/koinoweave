@@ -193,10 +193,10 @@
       "sha256": "sha256:84716ac30aa57ac2a64b69a8c1595d82fa6554fe6bb490bcc87ae03660aaaa2d"
     },
     {
-      "bytes": 2991,
+      "bytes": 3055,
       "path": "docs/research/ic-r0/interactive-prototype.md",
       "role": "interactive prototype",
-      "sha256": "sha256:a85a6f8b6467174878287b38ed97eb5dda7e10a7bbbe6213360b3472da26344d"
+      "sha256": "sha256:ff7ba85f088aa4483f3338b5472faa38863891004d841b5f9b87afe44de2be0f"
     },
     {
       "bytes": 2493,
@@ -367,10 +367,10 @@
       "sha256": "sha256:31282d584d1afbe533a83dd1e77d7fc0a3f92ec18beb033417364a1d81bfef95"
     },
     {
-      "bytes": 226686,
+      "bytes": 231051,
       "path": "docs/research/ic-r0/evidence/visual-prototype.png",
       "role": "visual prototype screenshot",
-      "sha256": "sha256:7377951c2e9bb3f96d83b354c29473489c0c60367af329aa49e63b1151bfa197"
+      "sha256": "sha256:12151ef09c453715eeb7699675163994e0811ff6ed3e5c80ef3d1985c6788aa0"
     },
     {
       "bytes": 712,

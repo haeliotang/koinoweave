@@ -61,13 +61,12 @@ SPDX-License-Identifier: CC-BY-4.0
         <label for="conflict-select">Offline conflict
           <select id="conflict-select"></select>
         </label>
-        <label for="conflict-decision">Decision
-          <select id="conflict-decision">
-            <option value="adopt_left">adopt_left</option>
-            <option value="adopt_right">adopt_right</option>
-            <option value="split">split</option>
-          </select>
-        </label>
+        <fieldset class="decision-group">
+          <legend>Decision</legend>
+          <label for="conflict-left"><input id="conflict-left" type="radio" name="conflict-decision" value="adopt_left" checked> adopt_left</label>
+          <label for="conflict-right"><input id="conflict-right" type="radio" name="conflict-decision" value="adopt_right"> adopt_right</label>
+          <label for="conflict-split"><input id="conflict-split" type="radio" name="conflict-decision" value="split"> split</label>
+        </fieldset>
         <button id="decide-conflict" type="button">Record decision as Alice</button>
       </div>
 

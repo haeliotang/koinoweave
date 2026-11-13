@@ -69,7 +69,7 @@
     op: "decide_conflict",
     actor: "alice",
     resource: $("conflict-select").value,
-    decision: $("conflict-decision").value,
+    decision: document.querySelector('input[name="conflict-decision"]:checked').value,
     rationale: "left branch held a prior receipt",
   }));
   $("exit").addEventListener("click", () => run({ op: "exit_member", actor: $("actor").value }));

@@ -57,7 +57,7 @@ screen-reader or disabled-user session has been run.
 ## Offline conflict demo
 
 The prototype now shows an offline conflict (`drill: left vs right`) and provides an
-"Offline conflict" selector, `adopt_left`/`adopt_right`/`split` decision selector and
+"Offline conflict" selector, a radio group for `adopt_left`/`adopt_right`/`split` and
 "Record decision as Alice" control. The model requires
 an active resolve authority, valid decision and non-empty rationale; the panel then
 shows `RESOLVED_BY_DECISION`, decider and rationale. This is local simulation data, not
@@ -67,6 +67,7 @@ a real partition or vote.
 
 The headless keyboard test activates Borrow and Return with Enter, then verifies the
 full Tab order from Return through dispute, exit, dissolve, fission, rewrite, dispute
-select, resolve, conflict select, decision select, record-decision and reset. It then
-records the default `adopt_left` conflict decision with Enter and checks the panel shows
-`RESOLVED_BY_DECISION`. It uses CDP key events, not DOM click().
+select, resolve, conflict select, decision radios, record-decision and reset. It then
+focuses the radio group, uses ArrowDown to choose `adopt_right`, tabs to the record
+button and presses Enter, checking the panel shows `RESOLVED_BY_DECISION` and
+`adopt_right`. It uses CDP key events, not DOM click().

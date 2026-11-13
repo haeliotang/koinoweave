@@ -68,6 +68,14 @@ member request / consent
 | Same seed reproduces trace | built-in determinism check |
 | List model-only limits | `limitations` in evidence |
 
+## Domain-pack / prototype status
+
+- DP-COMMONS and DP-DIGNITY are simulation adapters in `scripts/ic-r0/ic_r0.py`;
+  unknown operations and pack-boundary violations are rejected.
+- The terminal prototype is documented in `interactive-prototype.md`; it is not a
+  visual or production UI.
+- No real Koinoweave capability, identity or database is used.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC; logs are in `evidence/tlc-workshop.log` and

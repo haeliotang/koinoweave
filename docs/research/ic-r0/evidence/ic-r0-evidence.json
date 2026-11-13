@@ -1,5 +1,9 @@
 {
   "acceptance": {
+    "domain_pack_adapter_rejects_unknown_operations": {
+      "evidence": "domain_packs.script",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "explainable_after_founder_exit_or_partition": {
       "evidence": "founder_exit, partition_conflict",
       "status": "SATISFIED_IN_SIMULATION"
@@ -80,6 +84,95 @@
         "real_world_fairness"
       ]
     }
+  },
+  "domain_packs": {
+    "registry": [
+      {
+        "name": "DP-COMMONS",
+        "operations": [
+          "borrow",
+          "dissolve",
+          "fission",
+          "grant",
+          "return_tool",
+          "revoke"
+        ]
+      },
+      {
+        "name": "DP-DIGNITY",
+        "operations": [
+          "consent",
+          "dispute",
+          "exit_member",
+          "invite",
+          "resolve_dispute",
+          "rewrite_dispute"
+        ]
+      }
+    ],
+    "scope": "SIMULATION_ONLY; adapter cannot mint production authorization",
+    "script": [
+      {
+        "message": "no real authorization can be created",
+        "status": "SIMULATION_ONLY"
+      },
+      {
+        "command": "borrow bob drill",
+        "operation": "borrow",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      {
+        "code": "REJECTED_UNAUTHORIZED",
+        "command": "borrow bob saw",
+        "detail": "bob has no borrow authority for saw",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      {
+        "command": "dispute carla drill",
+        "operation": "dispute",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      {
+        "command": "exit_member bob",
+        "operation": "exit_member",
+        "packs": [
+          "DP-DIGNITY"
+        ],
+        "status": "SIMULATED"
+      },
+      {
+        "command": "dissolve alice",
+        "operation": "dissolve",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "SIMULATED"
+      },
+      {
+        "code": "REJECTED_NOT_ACTIVE",
+        "command": "borrow bob drill",
+        "detail": "institution lifecycle is dissolved",
+        "packs": [
+          "DP-COMMONS"
+        ],
+        "status": "REJECTED"
+      },
+      {
+        "code": "UNSUPPORTED_DOMAIN_PACK",
+        "command": "unknown-operation bob",
+        "operation": "unknown-operation",
+        "status": "REJECTED_DOMAIN_PACK"
+      }
+    ]
   },
   "format": "ic-r0-evidence/0",
   "limitations": [

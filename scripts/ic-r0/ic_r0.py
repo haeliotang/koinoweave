@@ -422,6 +422,142 @@ class Institution:
         }
 
 
+
+class DomainPack:
+    """Research-only operation adapter; never a production governance API."""
+
+    name = "abstract"
+    handles: set[str] = set()
+
+    def validate(self, institution: Institution, operation: str, request: dict[str, Any]) -> str | None:
+        return None
+
+
+class CommonsPack(DomainPack):
+    name = "DP-COMMONS"
+    handles = {"borrow", "return_tool", "dissolve", "fission", "grant", "revoke"}
+
+    def validate(self, institution: Institution, operation: str, request: dict[str, Any]) -> str | None:
+        if operation in {"borrow", "return_tool"}:
+            resource = request.get("resource")
+            if resource not in institution.resources:
+                return f"unknown resource: {resource}"
+        if operation == "fission":
+            allocation = request.get("allocation", {})
+            for resource_id in allocation:
+                if resource_id not in institution.resources:
+                    return f"unknown resource: {resource_id}"
+        return None
+
+
+class DignityPack(DomainPack):
+    name = "DP-DIGNITY"
+    handles = {"consent", "invite", "exit_member", "dispute", "resolve_dispute", "rewrite_dispute"}
+
+    def validate(self, institution: Institution, operation: str, request: dict[str, Any]) -> str | None:
+        member = request.get("member") or request.get("actor")
+        if operation in {"consent", "exit_member", "dispute", "resolve_dispute"} and member not in institution.members:
+            return f"unknown member: {member}"
+        return None
+
+
+class DomainPackAdapter:
+    """Routes simulation commands to a fixed set of packs.
+
+    This is intentionally not a plugin system and not a production integration.
+    Unknown operations or packs are rejected; nothing here can mint a real
+    Koinoweave capability or write to a device database.
+    """
+
+    def __init__(self, institution: Institution):
+        self.institution = institution
+        self.packs = [CommonsPack(), DignityPack()]
+
+    def packs_for(self, operation: str) -> list[str]:
+        return [pack.name for pack in self.packs if operation in pack.handles]
+
+    def dispatch(self, command: dict[str, Any]) -> dict[str, Any]:
+        operation = command.get("op", "")
+        actor = command.get("actor", "system")
+        packs = self.packs_for(operation)
+        if not packs:
+            return {"status": "REJECTED_DOMAIN_PACK", "code": "UNSUPPORTED_DOMAIN_PACK", "operation": operation}
+        request = {key: value for key, value in command.items() if key != "op"}
+        for pack in self.packs:
+            if operation in pack.handles:
+                problem = pack.validate(self.institution, operation, request)
+                if problem:
+                    return {"status": "REJECTED_DOMAIN_PACK", "code": "UNSUPPORTED_INVARIANT", "detail": problem, "packs": packs}
+        try:
+            method = getattr(self.institution, operation)
+            if operation in {"return_tool"}:
+                method(actor, request["resource"])
+            elif operation in {"borrow", "dispute"}:
+                method(actor, request["resource"] if operation == "borrow" else request["subject"])
+            elif operation == "exit_member":
+                method(actor, actor)
+            elif operation == "consent":
+                method(request["member"], actor)
+            elif operation == "invite":
+                method(actor, request["member"])
+            elif operation == "resolve_dispute":
+                method(actor, request["dispute"])
+            elif operation == "rewrite_dispute":
+                method(actor, request["dispute"], request.get("replacement", ""))
+            elif operation == "grant":
+                method(actor, request["authority"], request["holder"], request["action"], request.get("resource"))
+            elif operation == "revoke":
+                method(actor, request["authority"])
+            elif operation == "dissolve":
+                method(actor)
+            elif operation == "fission":
+                method(actor, request.get("allocation", {}))
+            else:
+                return {"status": "REJECTED_DOMAIN_PACK", "code": "UNSUPPORTED_OPERATION", "operation": operation}
+        except Rejected as error:
+            return {"status": "REJECTED", "code": error.code, "detail": error.detail, "packs": packs}
+        return {"status": "SIMULATED", "operation": operation, "packs": packs}
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "scope": "SIMULATION_ONLY",
+            "packs": [{"name": pack.name, "operations": sorted(pack.handles)} for pack in self.packs],
+            "institution": self.institution.state(),
+        }
+
+
+def interactive_script(lines: list[str], seed: int = 20261114) -> list[dict[str, Any]]:
+    institution = base_workshop(seed)
+    adapter = DomainPackAdapter(institution)
+    output: list[dict[str, Any]] = [{"status": "SIMULATION_ONLY", "message": "no real authorization can be created"}]
+    for line in lines:
+        parts = line.split()
+        if not parts:
+            continue
+        if parts[0] == "status":
+            output.append({"status": "SIMULATED", "command": line, "snapshot": adapter.snapshot()})
+            continue
+        command: dict[str, Any] = {"op": parts[0]}
+        if parts[0] in {"borrow", "return_tool", "dispute", "grant", "revoke", "dissolve", "fission", "exit_member"}:
+            command["actor"] = parts[1] if len(parts) > 1 else ""
+        if parts[0] in {"borrow", "return_tool"}:
+            command["resource"] = parts[2] if len(parts) > 2 else ""
+        if parts[0] == "dispute":
+            command["subject"] = parts[2] if len(parts) > 2 else ""
+        if parts[0] == "exit_member":
+            command["member"] = command["actor"]
+        if parts[0] == "consent":
+            command["member"] = parts[1] if len(parts) > 1 else ""
+            command["actor"] = parts[2] if len(parts) > 2 else ""
+        if parts[0] == "invite":
+            command["actor"] = parts[1] if len(parts) > 1 else ""
+            command["member"] = parts[2] if len(parts) > 2 else ""
+        result = adapter.dispatch(command)
+        result["command"] = line
+        output.append(result)
+    return output
+
+
 def base_workshop(seed: int) -> Institution:
     institution = Institution(seed)
     for name in ["alice", "bob", "carla", "dan", "eve"]:
@@ -649,6 +785,22 @@ def evidence(seed: int) -> dict[str, Any]:
         "scope": "SIMULATION_ONLY",
         "seed": seed,
         "scenarios": scenario_results,
+        "domain_packs": {
+            "registry": [{"name": pack.name, "operations": sorted(pack.handles)} for pack in DomainPackAdapter(base_workshop(seed)).packs],
+            "script": interactive_script(
+                [
+                    "borrow bob drill",
+                    "borrow bob saw",
+                    "dispute carla drill",
+                    "exit_member bob",
+                    "dissolve alice",
+                    "borrow bob drill",
+                    "unknown-operation bob",
+                ],
+                seed,
+            ),
+            "scope": "SIMULATION_ONLY; adapter cannot mint production authorization",
+        },
         "compiler": {
             "complete": compiler_complete,
             "missing_exit": compiler_missing,
@@ -662,6 +814,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "preserve_obligations_without_blocking_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "exit_with_obligation"},
             "explainable_after_founder_exit_or_partition": {"status": "SATISFIED_IN_SIMULATION", "evidence": "founder_exit, partition_conflict"},
             "federation_failure_deactivates_delegated_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "federation_failure"},
+            "domain_pack_adapter_rejects_unknown_operations": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.script"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -700,6 +853,16 @@ def self_test() -> None:
     assert first["scope"] == "SIMULATION_ONLY"
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
+    assert any(pack["name"] == "DP-COMMONS" for pack in first["domain_packs"]["registry"])
+    assert any(pack["name"] == "DP-DIGNITY" for pack in first["domain_packs"]["registry"])
+    script_results = first["domain_packs"]["script"]
+    assert script_results[0]["status"] == "SIMULATION_ONLY"
+    assert any(result.get("code") == "REJECTED_UNAUTHORIZED" for result in script_results)
+    assert any(
+        result.get("command") == "dispute carla drill" and result["status"] == "SIMULATED"
+        for result in script_results
+    )
+    assert any(result.get("code") == "UNSUPPORTED_DOMAIN_PACK" for result in script_results)
     partition = by_name["partition_conflict"]
     assert any(event["kind"] == "partition_merged" for event in partition["events"])
     print("IC-R0 SELF-TEST OK:", len(SCENARIOS), "scenarios;", "deterministic seed evidence")
@@ -711,9 +874,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--seed", type=int, default=20261114)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--interactive", action="store_true")
     args = parser.parse_args(argv)
-    if not args.self_test and not args.run:
-        parser.error("choose --self-test or --run")
+    if not args.self_test and not args.run and not args.interactive:
+        parser.error("choose --self-test, --run or --interactive")
+    if args.interactive:
+        print("IC-R0 SIMULATION_ONLY — no production authorization is created")
+        lines = sys.stdin.read().splitlines()
+        for result in interactive_script(lines, args.seed):
+            print(json.dumps(result, sort_keys=True))
+        return 0
     if args.self_test:
         self_test()
         return 0

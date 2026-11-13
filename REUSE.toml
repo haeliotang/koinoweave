@@ -79,3 +79,10 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/alloy-workshop.log", "docs/research/ic-r0/evidence/alloy-counterexample.log"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+
+# IC-R0 interactive prototype transcript (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/interactive-session.jsonl"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

@@ -21,6 +21,9 @@ def main() -> int:
     institution = ic_r0.base_workshop(seed)
     institution.borrow("bob", "drill")
     institution.dispute("carla", "drill")
+    offline_conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+    institution.conflicts.append(offline_conflict)
+    institution.emit("partition_merged", "system", conflict=dict(offline_conflict))
     institution.propose_collective("alice", "cg-fission", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
     institution.approve_collective("alice", "cg-fission")
     institution.approve_collective("bob", "cg-fission")
@@ -37,6 +40,7 @@ def main() -> int:
         "successors_imported": restored.successors == institution.successors,
         "obligation_retained": any(item.status == "open" for item in restored.commitments),
         "dispute_retained": any(item.status == "open" for item in restored.disputes),
+        "offline_conflict_retained": document["conflicts"] == [offline_conflict],
         "successor_ids_distinct": len({item["id"] for item in document["successors"]}) == 2,
         "collective_terminated": document["collective_grants"][0]["status"] == "terminated",
         "collective_not_inherited": all(not item["authorities"] for item in document["successors"]),

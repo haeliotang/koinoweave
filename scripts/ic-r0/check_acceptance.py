@@ -276,6 +276,15 @@ def main() -> int:
     ]
     report = ACCEPTANCE_REPORT.read_text()
     assert f"scenario_count = {len(first['scenarios'])}" in report, "acceptance report scenario count is stale"
+    report_rows = {
+        line.split("|")[1].strip(): line
+        for line in report.splitlines()
+        if line.startswith("| IC0-") and line.count("|") >= 4
+    }
+    for criterion in criteria:
+        row = report_rows.get(criterion["id"])
+        assert row is not None, f"acceptance report missing {criterion['id']}"
+        assert criterion["status"] in row, f"acceptance report status drift for {criterion['id']}"
     document = {
         "format": "ic-r0-acceptance/0",
         "seed": SEED,

@@ -58,7 +58,8 @@ Current runner: [verification.md](verification.md).
 
 ## Next external actions
 
-1. Run [reproduce.sh](../../../scripts/ic-r0/reproduce.sh) on a clean machine.
+1. Run [reproduce.sh](../../../scripts/ic-r0/reproduce.sh) on a clean machine; clean
+   clone and source-archive forms are recorded in [portability.md](portability.md).
 2. Submit an adapter or compiler implementation through
    [external-submissions/](external-submissions/README.md).
 3. Recruit participants using [user-study-materials/](user-study-materials/).

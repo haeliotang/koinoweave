@@ -1,6 +1,7 @@
 {
   "checks": {
     "collective_dissolve_recovery": true,
+    "collective_fission_recovery": true,
     "collective_grant_recovery": true,
     "compiler_plan_only": true,
     "dissolve_blocked": true,

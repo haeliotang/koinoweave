@@ -32,7 +32,9 @@ The same script then shows an explicit recovery path:
 3. bob receives an active `grant` authority and can issue
    `succession-borrow`;
 4. a second institution shows the same threshold mechanism creating a `dissolve`
-   authority, after which bob can dissolve the institution.
+   authority, after which bob can dissolve the institution;
+5. a third institution uses the same mechanism to create a `fission` authority,
+   after which bob can fission the institution.
 
 So the founder-exit gap is **not** a dead end, but recovery is:
 

@@ -86,4 +86,4 @@ address.
 - It does not claim the Alloy/TLA+ drafts are machine-checked unless a result is
   separately recorded.
 - It does not claim any result transfers to Koinoweave G0/G1/G2A or to J1b.
-| IC0-S26 | After founder exit, direct authority is blocked, but active members can create a replacement grant/dissolve authority through an explicit collective threshold. | MACHINE_ENFORCED | `founder_exit_gap` | direct calls rejected; 2-of-3 collective recovery succeeds |
+| IC0-S26 | After founder exit, direct authority is blocked, but active members can create a replacement grant/dissolve/fission authority through an explicit collective threshold. | MACHINE_ENFORCED | `founder_exit_gap` | direct calls rejected; 2-of-3 collective recovery succeeds |

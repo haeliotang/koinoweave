@@ -31,10 +31,10 @@
       "sha256": "sha256:282f8889b275cfbecd89b4df2091084a07a70720a57a4cc35cd97e3752786029"
     },
     {
-      "bytes": 8365,
+      "bytes": 8373,
       "path": "docs/research/ic-r0/invariants.md",
       "role": "invariant registry",
-      "sha256": "sha256:29da5b425893477a8c8878184f9db2c41be891fecc93bada98f1a740013b7182"
+      "sha256": "sha256:d5c64b0bcc2b1ab71ca7572d2e39c92f0ef5c524c38c77343c347ed3782a9e0c"
     },
     {
       "bytes": 12544,
@@ -343,10 +343,10 @@
       "sha256": "sha256:ff57ef6688f2e5c9a4708dfb60c64454949f790f9563f56ce04b8b3b6478d751"
     },
     {
-      "bytes": 1922,
+      "bytes": 2050,
       "path": "docs/research/ic-r0/founder-exit-gap.md",
       "role": "founder-exit authority gap",
-      "sha256": "sha256:be1268ea972f2b5515b7f43bb90416f193e5214b1b1ff3fd7c90b9b9f8f029f5"
+      "sha256": "sha256:bf7b56710b615d5a5ab85336387b93c1af8787f43ccc3659b5c512c312a270f6"
     },
     {
       "bytes": 671,
@@ -1027,10 +1027,10 @@
       "sha256": "sha256:a1aca8256096d576b9b0b01ad0cd3e5b431069de8ca0ea204f96f784e0f7c511"
     },
     {
-      "bytes": 927,
+      "bytes": 968,
       "path": "docs/research/ic-r0/evidence/founder-exit-gap.json",
       "role": "research artifact",
-      "sha256": "sha256:6bfa3b79fc6b10cd6a022c0e67b7bd082be6dcd85187ef9ddec68507d20a3fc9"
+      "sha256": "sha256:abfe0e34e28bbf7708b898c8fcc6737260f86eced7f35a0b0e82596a590cc12f"
     },
     {
       "bytes": 1662,
@@ -1297,10 +1297,10 @@
       "sha256": "sha256:b9d03ed0420445d64f39d11a68760c0f305ae465b187518dff79d24d9d3eb3a2"
     },
     {
-      "bytes": 4285,
+      "bytes": 4803,
       "path": "scripts/ic-r0/check_founder_exit_gap.py",
       "role": "audit or test script",
-      "sha256": "sha256:a1d6fb48aad8903050abd926fef498947757c96857ca94c90fabbf9f4b21f6f8"
+      "sha256": "sha256:2fd35073cb1ebc9b722699df9e89e725718eeaecb3b1b9cc9f68fe5904f2b8a1"
     },
     {
       "bytes": 4148,

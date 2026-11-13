@@ -46,6 +46,15 @@ def main() -> int:
     recovery.approve_collective("carla", "cg-recovery")
     recovery.grant("bob", "succession-borrow", "dan", "borrow", "saw")
 
+    fission_recovery = ic_r0.base_workshop(SEED)
+    fission_recovery.exit_member("alice", "alice")
+    fission_recovery.propose_collective(
+        "bob", "cg-fission", "bob", ["bob", "carla", "dan"], 2, "fission", None
+    )
+    fission_recovery.approve_collective("bob", "cg-fission")
+    fission_recovery.approve_collective("carla", "cg-fission")
+    fission_recovery.fission("bob", {"drill": "successor-a", "saw": "successor-b"})
+
     dissolution = ic_r0.base_workshop(SEED)
     dissolution.exit_member("alice", "alice")
     dissolution.propose_collective(
@@ -69,6 +78,7 @@ def main() -> int:
         "collective_grant_recovery": recovery.collective_grants["cg-recovery"].status == "active"
         and recovery.authorities["succession-borrow"].active is True,
         "collective_dissolve_recovery": dissolution.lifecycle == "dissolved",
+        "collective_fission_recovery": fission_recovery.lifecycle == "fissioned",
         "semantic_audit_ok": not errors,
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
     }

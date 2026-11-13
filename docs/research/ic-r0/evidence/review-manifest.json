@@ -193,6 +193,18 @@
       "sha256": "sha256:84716ac30aa57ac2a64b69a8c1595d82fa6554fe6bb490bcc87ae03660aaaa2d"
     },
     {
+      "bytes": 2766,
+      "path": "docs/research/ic-r0/interactive-prototype.md",
+      "role": "interactive prototype",
+      "sha256": "sha256:8fa14522e38b8c11409affda85de11b8fd1a9345353fcd074f9cc725acabb640"
+    },
+    {
+      "bytes": 2493,
+      "path": "docs/research/ic-r0/visual-prototype.md",
+      "role": "visual prototype",
+      "sha256": "sha256:010273e208ef45965ac6f6651b6dc180bc2aa203d1141b22d55126d59075f1e8"
+    },
+    {
       "bytes": 1772,
       "path": "docs/research/ic-r0/compiler.md",
       "role": "Commons Compiler dry-run",
@@ -353,6 +365,12 @@
       "path": "docs/research/ic-r0/evidence/export-coverage.json",
       "role": "state-to-export coverage artifact",
       "sha256": "sha256:31282d584d1afbe533a83dd1e77d7fc0a3f92ec18beb033417364a1d81bfef95"
+    },
+    {
+      "bytes": 223672,
+      "path": "docs/research/ic-r0/evidence/visual-prototype.png",
+      "role": "visual prototype screenshot",
+      "sha256": "sha256:b2a80be3c3eed2f5a045846c912158030b4d6cdbfb1c7aabc9870a3fc48edeab"
     },
     {
       "bytes": 712,
@@ -607,10 +625,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 10200,
+      "bytes": 10438,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:4e6a83dda18e465d5c93510bd1237f5dfd3d168010a4ece03508ca540c775997"
+      "sha256": "sha256:e3a78532bac4286599427f30778270ea6cd4cbcb82260fce22cc16c17e70a594"
     }
   ],
   "external_validation": "PENDING",

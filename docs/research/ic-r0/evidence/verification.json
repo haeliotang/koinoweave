@@ -198,7 +198,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/test_ui_accessibility.py",
-      "last_line": "IC-R0 accessibility checks OK: 3 controls, 9 buttons",
+      "last_line": "IC-R0 accessibility checks OK: 4 controls, 10 buttons",
       "name": "ui-accessibility",
       "ok": true,
       "returncode": 0
@@ -233,21 +233,21 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 102 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 105 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 102 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 105 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 103 entries, sha256=sha256:7c77c10c2f96a...",
+      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:11812d109dfec...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

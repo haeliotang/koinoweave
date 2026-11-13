@@ -54,6 +54,14 @@ screen-reader or disabled-user session has been run.
 - persistence across device loss;
 - any production integration path.
 
+## Offline conflict demo
+
+The prototype now shows an offline conflict (`drill: left vs right`) and provides an
+"Offline conflict" selector plus "Record decision as Alice" control. The model requires
+an active resolve authority, valid decision and non-empty rationale; the panel then
+shows `RESOLVED_BY_DECISION`, decider and rationale. This is local simulation data, not
+a real partition or vote.
+
 ## Keyboard E2E
 
 The headless keyboard test activates Borrow and Return with Enter, then verifies the

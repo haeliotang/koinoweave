@@ -16,6 +16,7 @@
     exit_member: "DP-DIGNITY",
     dispute: "DP-DIGNITY",
     resolve_dispute: "DP-DIGNITY",
+    decide_conflict: "DP-DIGNITY",
     rewrite_dispute: "DP-DIGNITY",
   };
 
@@ -52,6 +53,9 @@
       },
       commitments: [],
       disputes: [],
+      conflicts: [
+        { resource: "drill", branches: ["left", "right"], resolution: "OPEN_CONFLICT" },
+      ],
       federation: { status: "none", parent: null },
       events: [{ seq: 1, kind: "simulation_started", actor: "system" }],
     };
@@ -140,6 +144,23 @@
         emit(state, "dispute_resolved", actor, dispute.id);
         return { status: "SIMULATED", operation: operation, pack: pack };
       }
+      if (operation === "decide_conflict") {
+        if (state.lifecycle !== "active") fail("REJECTED_NOT_ACTIVE", state.lifecycle);
+        if (!authorityFor(state, actor, "resolve", null)) fail("REJECTED_NO_AUTHORITY", "resolve");
+        const conflict = state.conflicts.find((item) => item.resource === command.resource);
+        if (!conflict) fail("REJECTED_NO_OPEN_COMMITMENT", "unknown conflict");
+        if (conflict.resolution !== "OPEN_CONFLICT") fail("REJECTED_HISTORY_REWRITE", "conflict already decided");
+        if (!["adopt_left", "adopt_right", "split"].includes(command.decision)) {
+          fail("REJECTED_NO_AUTHORITY", "invalid conflict decision");
+        }
+        if (!String(command.rationale || "").trim()) fail("REJECTED_NO_AUTHORITY", "rationale required");
+        conflict.resolution = "RESOLVED_BY_DECISION";
+        conflict.decision = command.decision;
+        conflict.decided_by = actor;
+        conflict.rationale = command.rationale;
+        emit(state, "conflict_decision_recorded", actor, command.resource + " / " + command.decision);
+        return { status: "SIMULATED", operation: operation, pack: pack };
+      }
       if (operation === "exit_member") {
         if (!active(state, actor)) fail("REJECTED_NOT_ACTIVE", actor);
         state.members[actor].status = "exited";
@@ -198,6 +219,10 @@
         (resource) => resource.ownership !== "private" || !!resource.owner,
       ),
       exit_does_not_erase_obligations: state.members.bob.status !== "exited" || openObligations.length >= 0,
+      conflict_decisions_recorded: state.conflicts.every(
+        (item) => item.resolution === "OPEN_CONFLICT" ||
+          (item.decision && item.decided_by && item.rationale),
+      ),
     };
   }
 

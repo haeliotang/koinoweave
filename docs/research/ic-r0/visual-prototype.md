@@ -56,3 +56,8 @@ dependency of the prototype.
 - No real user testing, accessibility audit, keyboard-only session or mobile review.
 - No persistence, identity, signature or network sync.
 - The UI is a research communication aid, not a production product.
+
+## Offline conflict view
+
+The screenshot includes the offline-conflict panel: open conflict branches and, after a
+recorded decision, the decision, decider and rationale. It is simulation data.

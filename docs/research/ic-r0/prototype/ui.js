@@ -22,6 +22,9 @@
     $("disputes").innerHTML = state.disputes.length
       ? state.disputes.map((item) => `<div class="card ${item.status}"><strong>${esc(item.id)}</strong><div class="meta">${esc(item.complainant)} · ${esc(item.subject)} · ${esc(item.status)}</div></div>`).join("")
       : `<div class="hint">No disputes recorded.</div>`;
+    $("conflicts-list").innerHTML = state.conflicts.length
+      ? state.conflicts.map((item) => `<div class="card ${item.resolution === "OPEN_CONFLICT" ? "open" : "resolved"}" data-conflict="${esc(item.resource)}"><strong>${esc(item.resource)}</strong><div class="meta">${esc(item.branches.join(" vs "))} · ${esc(item.resolution)}${item.decision ? " · " + esc(item.decision) + " · " + esc(item.rationale) : ""}</div></div>`).join("")
+      : `<div class="hint">No conflicts recorded.</div>`;
     $("event-log").innerHTML = state.events.slice(-10).reverse()
       .map((event) => `<li><strong>${esc(event.kind)}</strong> ${esc(event.actor)}${event.detail ? " · " + esc(event.detail) : ""}</li>`).join("");
     const invariants = M.checkInvariants(state);
@@ -34,10 +37,14 @@
     const actors = Object.keys(state.members);
     const resources = Object.keys(state.resources);
     const disputes = state.disputes.map((item) => item.id);
+    const conflicts = state.conflicts.filter((item) => item.resolution === "OPEN_CONFLICT").map((item) => item.resource);
     const selectedActor = $("actor").value || "bob";
     const selectedResource = $("resource").value || "drill";
     $("actor").innerHTML = actors.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
     $("resource").innerHTML = resources.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
+    $("conflict-select").innerHTML = conflicts.length
+      ? conflicts.map((resource) => `<option value="${esc(resource)}">${esc(resource)}</option>`).join("")
+      : `<option value="">none</option>`;
     $("dispute-select").innerHTML = disputes.length
       ? disputes.map((id) => `<option value="${esc(id)}">${esc(id)}</option>`).join("")
       : `<option value="">none</option>`;
@@ -58,6 +65,13 @@
   $("return").addEventListener("click", () => run({ op: "return_tool", actor: $("actor").value, resource: $("resource").value }));
   $("dispute").addEventListener("click", () => run({ op: "dispute", actor: $("actor").value, subject: $("resource").value }));
   $("resolve").addEventListener("click", () => run({ op: "resolve_dispute", actor: "alice", dispute: $("dispute-select").value }));
+  $("decide-conflict").addEventListener("click", () => run({
+    op: "decide_conflict",
+    actor: "alice",
+    resource: $("conflict-select").value,
+    decision: "adopt_left",
+    rationale: "left branch held a prior receipt",
+  }));
   $("exit").addEventListener("click", () => run({ op: "exit_member", actor: $("actor").value }));
   $("dissolve").addEventListener("click", () => run({ op: "dissolve", actor: "alice" }));
   $("fission").addEventListener("click", () => run({ op: "fission", actor: "alice" }));

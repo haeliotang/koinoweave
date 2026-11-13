@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 119659,
+  "bytes": 340459,
   "entries": [
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
@@ -44,6 +44,7 @@
     "docs/research/ic-r0/evidence/tlc-workshop.log",
     "docs/research/ic-r0/evidence/traceability.json",
     "docs/research/ic-r0/evidence/user-study-protocol.json",
+    "docs/research/ic-r0/evidence/visual-prototype.png",
     "docs/research/ic-r0/examples/conflict.ir.json",
     "docs/research/ic-r0/exit-export.md",
     "docs/research/ic-r0/experiment-plan.md",
@@ -60,6 +61,7 @@
     "docs/research/ic-r0/institution-ir-0.md",
     "docs/research/ic-r0/institution-ir-1-draft.schema.json",
     "docs/research/ic-r0/institution-ir.schema.json",
+    "docs/research/ic-r0/interactive-prototype.md",
     "docs/research/ic-r0/invariants.md",
     "docs/research/ic-r0/merge-semantics.md",
     "docs/research/ic-r0/models/collective.als",
@@ -76,6 +78,7 @@
     "docs/research/ic-r0/tla-workshop-trace.md",
     "docs/research/ic-r0/user-study-protocol.md",
     "docs/research/ic-r0/verification.md",
+    "docs/research/ic-r0/visual-prototype.md",
     "scripts/ic-r0/build_review_package.py",
     "scripts/ic-r0/check_acceptance.py",
     "scripts/ic-r0/check_compiler_conflicts.py",
@@ -106,9 +109,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 103,
+  "entry_count": 106,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:7c77c10c2f96ae20f55056a17d0e616cc7986ad4085e576a04dab204f6323670",
+  "sha256": "sha256:11812d109dfec25d8b625c25637273e43d53c7e3cfd677dbd7a3d29ee3c132d0",
   "status": "OK"
 }

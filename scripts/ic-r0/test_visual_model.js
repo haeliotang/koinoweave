@@ -33,6 +33,17 @@ result = model.dispatch(state, { op: "rewrite_dispute", actor: "alice", dispute:
 assert.equal(result.status, "REJECTED");
 assert.equal(result.code, "REJECTED_HISTORY_REWRITE");
 
+result = model.dispatch(state, { op: "decide_conflict", actor: "carla", resource: "drill", decision: "adopt_left", rationale: "no" });
+assert.equal(result.status, "REJECTED");
+assert.equal(result.code, "REJECTED_NO_AUTHORITY");
+result = model.dispatch(state, {
+  op: "decide_conflict", actor: "alice", resource: "drill",
+  decision: "adopt_left", rationale: "left branch held a prior receipt",
+});
+assert.equal(result.status, "SIMULATED");
+assert.equal(state.conflicts[0].resolution, "RESOLVED_BY_DECISION");
+assert.equal(state.conflicts[0].decided_by, "alice");
+
 result = model.dispatch(state, { op: "dissolve", actor: "alice" });
 assert.equal(result.status, "SIMULATED");
 assert.equal(state.lifecycle, "dissolved");
@@ -45,6 +56,7 @@ assert.deepEqual(model.checkInvariants(state), {
   disputes_retained: true,
   private_owner_present: true,
   exit_does_not_erase_obligations: true,
+  conflict_decisions_recorded: true,
 });
 
 const fresh = model.initial();

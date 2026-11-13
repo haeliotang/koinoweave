@@ -57,6 +57,13 @@ SPDX-License-Identifier: CC-BY-4.0
         <button id="resolve" type="button">Resolve as Alice</button>
       </div>
 
+      <div class="control-grid">
+        <label for="conflict-select">Offline conflict
+          <select id="conflict-select"></select>
+        </label>
+        <button id="decide-conflict" type="button">Record decision as Alice</button>
+      </div>
+
       <div id="result" class="result" role="status" aria-live="polite">Ready. Choose an action.</div>
       <div id="pack-routing" class="pack-routing"></div>
       <div id="invariants" class="invariants"></div>
@@ -70,6 +77,8 @@ SPDX-License-Identifier: CC-BY-4.0
       <div id="obligations" class="card-list"></div>
       <h2>Disputes</h2>
       <div id="disputes" class="card-list"></div>
+      <h2>Offline conflicts</h2>
+      <div id="conflicts-list" class="card-list"></div>
       <p class="hint">This is a research prototype. It does not represent a real community, legal title, fairness or consent.</p>
     </section>
   </main>

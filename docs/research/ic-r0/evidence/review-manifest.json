@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 10251,
+      "bytes": 10346,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:eba0b279fb6d80b9cfc9181b7838edfa469a479050f5989ab987b07f5b7409fe"
+      "sha256": "sha256:b34f7785c4dc733b84ff13c3abed05c53602861243bf26f3be75129d8f22d80d"
     },
     {
       "bytes": 5228,
@@ -109,10 +109,10 @@
       "sha256": "sha256:4973e2e48852a041bb1509cd087c67eba5e50a55017aaafde93c65ce53323ecf"
     },
     {
-      "bytes": 938,
+      "bytes": 1115,
       "path": "docs/research/ic-r0/fuzz.md",
       "role": "randomized adversarial sweep",
-      "sha256": "sha256:1f404e6ba412536b58a47ccfb297dee1a9ef4e41a1c2e0a0ae8538c11582f3fc"
+      "sha256": "sha256:f408a21dde2026cb0b98d694345c6f641127400bb2d554fb32fda238761b2179"
     },
     {
       "bytes": 1219,
@@ -211,10 +211,10 @@
       "sha256": "sha256:2339bf7cd07c9bd0a47b4a23e706735157717449d6c635037426a579e2a0a9fc"
     },
     {
-      "bytes": 4885,
+      "bytes": 6565,
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
-      "sha256": "sha256:33ec77cd5bc107ed8b458eeea5a2019275d9786f6613b03a366bd610fb8020b6"
+      "sha256": "sha256:4ee7e1d1e2030f702ddf840dd34ad2fc4877fc6c0a814b5da8543d2d9b5db348"
     },
     {
       "bytes": 2009,
@@ -361,10 +361,10 @@
       "sha256": "sha256:422697259500c210eb69185ddfbcc1849968e436ef61d14df76b81e05ef70f00"
     },
     {
-      "bytes": 5229,
+      "bytes": 5848,
       "path": "scripts/ic-r0/check_fuzz.py",
       "role": "randomized fuzz",
-      "sha256": "sha256:75434abfdd9d9d27d8c80fd6ae1240d47cb3f6912a37a4b042a30a49e2bb2447"
+      "sha256": "sha256:7478d6cf511dea1220f9f6a254b76f3bcd425b9336e06beb49c2e22b309d362e"
     },
     {
       "bytes": 5971,

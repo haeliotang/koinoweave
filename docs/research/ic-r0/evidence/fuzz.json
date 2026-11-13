@@ -3,6 +3,8 @@
   "not_real_world_validation": true,
   "runs": [
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 8,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -11,6 +13,8 @@
       "state_hash": "sha256:50c9a410f6de803bee75daae229143bd13f8dea45664733ee3b00c204de41ddb"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 1,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -19,6 +23,8 @@
       "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 4,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -27,6 +33,8 @@
       "state_hash": "sha256:51f2ea947e6a9402f9d4df0d4368cf8cc1a8259b94f3c6da3a1322d36b5d755d"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 17,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -35,6 +43,8 @@
       "state_hash": "sha256:f12d6c1955d6ccba3dd8db4aaddf79b6dcf2e227cf9475501ad4c77bf134b411"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 3,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -43,6 +53,8 @@
       "state_hash": "sha256:c6f3547311704da329e38e192aa4827e39222921c0a15a28db4380e2c0fd998d"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 1,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -51,6 +63,8 @@
       "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 13,
       "lifecycle": "dissolved",
       "rejections": 3,
@@ -59,6 +73,8 @@
       "state_hash": "sha256:875c63e0590bb92acfda6bfebab7a4deeb19e7c9a90e89254bc75fe99497fc2a"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 4,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -67,6 +83,8 @@
       "state_hash": "sha256:328f61a621139c2132d243a9b35e1761b8816b637971165e5bfb2cfa494770a6"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 18,
       "lifecycle": "dissolved",
       "rejections": 2,
@@ -75,6 +93,8 @@
       "state_hash": "sha256:fed9872dda10a062855234b6271710a9fd2bb24cb750e3f78357d744737941b1"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 3,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -83,6 +103,8 @@
       "state_hash": "sha256:74ab2a91e43fb343f6b5fe2eb07cd2c39651f3b3a96c8411dc24720b7c78927d"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 4,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -91,6 +113,8 @@
       "state_hash": "sha256:9598d38fb57378ff5d144f8752c8cfc564fc3189d43f5f03a2873b309f3fc284"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 12,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -99,6 +123,8 @@
       "state_hash": "sha256:52e37c03441eb11fdd1f730dda92a1801aee8e703c15cfed53e85b25c4cea738"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 11,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -107,6 +133,8 @@
       "state_hash": "sha256:d0bd7793cce93695369cf355093782b28ab828330517fe517b9683f13ababa07"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 1,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -115,6 +143,8 @@
       "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 7,
       "lifecycle": "dissolved",
       "rejections": 1,
@@ -123,6 +153,8 @@
       "state_hash": "sha256:13efb867cbf2aa35a1e56a9f90dcc974a8b0b55c114275425bf7f458fddd73bf"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 34,
       "lifecycle": "dissolved",
       "rejections": 4,
@@ -131,6 +163,8 @@
       "state_hash": "sha256:976511e5bf0bf024df771a72f882315a83c679b2a21cdeabf54327c0567fc26d"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 13,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -139,6 +173,8 @@
       "state_hash": "sha256:870e860d30408c5b4e4ceaaca6902c374a3507e9ea7c3a284fe6497134d66a36"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 2,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -147,6 +183,8 @@
       "state_hash": "sha256:3a708be870e5e1ad46cefdda6e664223814d6f2f7ae88c0c6491fb71ee34ae26"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 2,
       "lifecycle": "dissolved",
       "rejections": 0,
@@ -155,6 +193,8 @@
       "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
     },
     {
+      "compiler_plan_valid": true,
+      "compiler_status": "SIMULATION_PLAN_ONLY",
       "executed": 24,
       "lifecycle": "dissolved",
       "rejections": 2,

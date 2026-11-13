@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import random
 import sys
+
+from jsonschema import Draft202012Validator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
 import ic_r0  # noqa: E402
 
 OUT = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
+PLAN_SCHEMA = json.loads((ROOT / "docs/research/ic-r0/compiler-plan.schema.json").read_text())
 SEEDS = list(range(1, 21))
 STEPS = 40
 
@@ -91,6 +94,12 @@ def run_seed(seed: int) -> dict:
     rebuilt = ic_r0.replay_trace(institution.events, seed)
     if rebuilt.state_hash() != institution.state_hash():
         raise AssertionError(f"seed={seed} replay mismatch")
+    plan = ic_r0.compile_institution(ic_r0.export_ir(institution))
+    plan_errors = [error.message for error in Draft202012Validator(PLAN_SCHEMA).iter_errors(plan)]
+    if plan_errors:
+        raise AssertionError(f"seed={seed} compiler plan schema: {plan_errors}")
+    if plan["production_usable"] is not False:
+        raise AssertionError(f"seed={seed} compiler production_usable is not false")
     return {
         "seed": seed,
         "executed": executed,
@@ -98,6 +107,8 @@ def run_seed(seed: int) -> dict:
         "lifecycle": institution.lifecycle,
         "state_hash": institution.state_hash(),
         "replay_ok": True,
+        "compiler_status": plan["status"],
+        "compiler_plan_valid": True,
     }
 
 

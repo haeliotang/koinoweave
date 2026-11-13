@@ -138,7 +138,8 @@ not real-world variation.
 `check_fuzz.py` runs 20 seeds with 40 random adversarial steps each, mixing granted
 and unauthorized borrows, returns, disputes, exits, grants, collective proposals,
 conflict recording/decisions and dissolution. Every step checks all invariants; every run is replayed and state-hashed.
-Current result: 20 seeds × 40 steps, no invariant or replay failure.
+Current result: 20 seeds × 40 steps, no invariant or replay failure. Each final state
+is also compiled and the plan must validate against the compiler-plan schema.
 
 ## Illegal-state fixtures
 

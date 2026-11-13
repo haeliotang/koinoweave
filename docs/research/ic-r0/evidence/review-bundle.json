@@ -1,10 +1,11 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpac8rfre6/review.tar.gz",
-  "bytes": 420493,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmplxhwxnxu/review.tar.gz",
+  "bytes": 421282,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
+    "docs/research/ic-r0/ci-consistency.md",
     "docs/research/ic-r0/collective-grants.md",
     "docs/research/ic-r0/compiler-plan-vectors.json",
     "docs/research/ic-r0/compiler-plan.schema.json",
@@ -27,6 +28,7 @@
     "docs/research/ic-r0/evidence/alloy-conflict.log",
     "docs/research/ic-r0/evidence/alloy-counterexample.log",
     "docs/research/ic-r0/evidence/alloy-workshop.log",
+    "docs/research/ic-r0/evidence/ci-consistency.json",
     "docs/research/ic-r0/evidence/compiler-conflicts.json",
     "docs/research/ic-r0/evidence/compiler-contract-self-test.json",
     "docs/research/ic-r0/evidence/compiler-plans.json",
@@ -145,6 +147,7 @@
     "scripts/ic-r0/build_review_bundle.py",
     "scripts/ic-r0/build_review_package.py",
     "scripts/ic-r0/check_acceptance.py",
+    "scripts/ic-r0/check_ci_consistency.py",
     "scripts/ic-r0/check_compiler_conflicts.py",
     "scripts/ic-r0/check_compiler_contract.py",
     "scripts/ic-r0/check_compiler_plan.py",
@@ -195,9 +198,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 192,
+  "entry_count": 195,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:4c5c0449a2e7681dc3985181418b53a4108ed7fb763974c517737f45cb4acb39",
+  "sha256": "sha256:a12ac39e5e0ba9ef788b1707fdccd3d49b6b69f8d6142ebd310b4f1255813f8a",
   "status": "OK"
 }

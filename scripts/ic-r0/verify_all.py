@@ -59,6 +59,7 @@ CHECKS = [
     ("evidence-replay", [sys.executable, "scripts/ic-r0/check_evidence_replay.py"]),
     ("digest-links", [sys.executable, "scripts/ic-r0/check_digest_links.py"]),
     ("fuzz-federation", [sys.executable, "scripts/ic-r0/check_fuzz_federation.py"]),
+    ("ci-consistency", [sys.executable, "scripts/ic-r0/check_ci_consistency.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

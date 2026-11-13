@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 48/48 checks passed
+IC-R0 verification: 49/49 checks passed
 ```
 
 ## Checks
@@ -70,10 +70,11 @@ IC-R0 verification: 48/48 checks passed
 46. evidence replay
 47. derived-artifact digest links
 48. federation fuzz
+49. CI/document consistency
 
 ## CI
 
-`.github/workflows/research-ic-r0.yml` runs the same 13 checks on changes under
+`.github/workflows/research-ic-r0.yml` runs the same verification checks (currently 48) on changes under
 `docs/research/ic-r0/**` or `scripts/ic-r0/**`. It installs Python `jsonschema`, Node
 24 and Chrome for the keyboard check, and sets `REA_CHROME` for the test script. It
 also installs `reuse`, runs `reuse lint`, and uploads `docs/research/ic-r0/evidence/`

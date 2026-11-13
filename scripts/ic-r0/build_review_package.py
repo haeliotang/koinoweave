@@ -58,6 +58,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/evidence-replay.md", "evidence replay"),
     ("docs/research/ic-r0/digest-links.md", "derived digest links"),
     ("docs/research/ic-r0/fuzz-federation.md", "federation fuzz"),
+    ("docs/research/ic-r0/ci-consistency.md", "CI/document consistency"),
     ("docs/research/ic-r0/external-submissions/README.md", "external submission instructions"),
     ("docs/research/ic-r0/examples/external-compiler-submission.json", "compiler submission example data"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),

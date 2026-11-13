@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2352,
+      "bytes": 2405,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:670c429aef7a4cfcdf55166f46b3971db8ced12f4cf23088c575cdb5f80c1910"
+      "sha256": "sha256:642accffcfa1f25c960e0d8463099546b1ff193f9812dfed2e211ccccefd3632"
     },
     {
       "bytes": 1371,
@@ -100,7 +100,7 @@
       "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:019381c37d900de13da0178b4ce73a53f499248d0bfa6d5e31013f1851e02828"
+      "sha256": "sha256:c8b43dabb85fbbedefef567893aa461dedb614ef6149ffcbead594711f1070a8"
     },
     {
       "bytes": 1295,
@@ -275,6 +275,12 @@
       "path": "docs/research/ic-r0/fuzz-federation.md",
       "role": "federation fuzz",
       "sha256": "sha256:d8ddd245994323a914b2f32a01cd114501d68a8f21635989708dd42f79d2ebb1"
+    },
+    {
+      "bytes": 684,
+      "path": "docs/research/ic-r0/ci-consistency.md",
+      "role": "CI/document consistency",
+      "sha256": "sha256:3d8a4e22931f117b664d307a154820fbed48ee45426bf3b7796a390a97747e72"
     },
     {
       "bytes": 671,
@@ -577,10 +583,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 14279,
+      "bytes": 14458,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:81ad9711d1d8b5dae2a687d6e5c2e2eb0619bd909295ab5a51873a33cc7325d9"
+      "sha256": "sha256:f5d3721741043038e2ce68567c107ef17d3a0402878904880a0684e7471befe5"
     },
     {
       "bytes": 10053,
@@ -595,10 +601,10 @@
       "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 5685,
+      "bytes": 5768,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:0e01ed3829e9a3d4dcf4e2f9eb42b44d1736d9b897a28727a1adb41ff87a8765"
+      "sha256": "sha256:c3babf30d1a05a11d4692bbd7b9d7d1d1be1129a9b799f2c15d1c16d5ce07f78"
     },
     {
       "bytes": 3826,
@@ -733,10 +739,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 13478,
+      "bytes": 13552,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:8f6acb442e2c5227a4008d24f668c298be5c5dfea11423b5292a5dee1d9c7b0d"
+      "sha256": "sha256:68f17bb9cd293d2b3eed15812f3d0d025300a4390403e29b7d134b9c2361755a"
     },
     {
       "bytes": 2834,
@@ -751,10 +757,10 @@
       "sha256": "sha256:7e4ea8874c3886589cc6f7b90bab8f480868c7f7a0bbdade17a61871a895a87e"
     },
     {
-      "bytes": 4171,
+      "bytes": 4231,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "research document",
-      "sha256": "sha256:5fc0736ca1e0e078887b75def75ec97099a7a2a111c661dc6b3c2a5ed792041c"
+      "sha256": "sha256:8c5b3adb88121eccae7fa678d3156fd9fec91b93b8d999994bf3592a5e908ada"
     },
     {
       "bytes": 1325,
@@ -851,6 +857,12 @@
       "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
       "role": "research artifact",
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
+    },
+    {
+      "bytes": 254,
+      "path": "docs/research/ic-r0/evidence/ci-consistency.json",
+      "role": "research artifact",
+      "sha256": "sha256:8f4850c9b756852afd01311c319bbd90d136583554017c16182e8ad13c843be1"
     },
     {
       "bytes": 266,
@@ -1019,6 +1031,12 @@
       "path": "scripts/ic-r0/build_review_bundle.py",
       "role": "audit or test script",
       "sha256": "sha256:2c59fd28762656bbb193e24b308850ece876148afa7c05fb44279a0067a09ee6"
+    },
+    {
+      "bytes": 1720,
+      "path": "scripts/ic-r0/check_ci_consistency.py",
+      "role": "audit or test script",
+      "sha256": "sha256:f7b14b6482ab3cf67043f9f9fb097da021455f9b4c13a2d75f937f997d85d9fd"
     },
     {
       "bytes": 1792,

@@ -33,6 +33,7 @@ real-world validation. It contains:
 - `review-manifest-check.json`, independent manifest hash/coverage check;
 - `user-study-protocol.json`, protocol presence/boundary check;
 - `formal-evidence.json`, TLA/Alloy model/log/metadata consistency;
+- `review-bundle.json`, deterministic review bundle metadata;
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;

@@ -26,6 +26,16 @@ fixed checkout.
 duplicate/missing paths and required-artifact coverage. Artifact:
 [evidence/review-manifest-check.json](evidence/review-manifest-check.json).
 
+## Bundle
+
+```bash
+python3 scripts/ic-r0/build_review_bundle.py --output /tmp/ic-r0-review.tar.gz
+```
+
+The builder writes a deterministic tar.gz with fixed metadata and records its SHA-256
+and size in [evidence/review-bundle.json](evidence/review-bundle.json). Current run:
+86 entries. The bundle is a convenience artifact, not external validation.
+
 ## Reproduce
 
 ```bash

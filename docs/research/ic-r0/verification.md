@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 31/31 checks passed
+IC-R0 verification: 32/32 checks passed
 ```
 
 ## Checks
@@ -53,6 +53,7 @@ IC-R0 verification: 31/31 checks passed
 29. user-study protocol
 30. extended fuzz
 31. formal evidence audit
+32. review bundle
 
 ## CI
 

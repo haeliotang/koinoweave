@@ -29,7 +29,7 @@ community's fairness or consent.
 - 5 virtual members, 3 tool kinds (drill, saw, and a private ladder);
 - deterministic rule agents plus explicit adversarial scripts;
 - two simulated partitions for the conflict case;
-- thirteen deterministic scenarios, including lifecycle closure, federation failure, adversarial and recovery cases;
+- fourteen deterministic scenarios, including a 24-step seeded lab run, lifecycle closure, federation failure, adversarial and recovery cases;
 - fixed seed `20261114` by default; trace and state hashes are recorded.
 
 The model uses only record-level consent and authority. It has no keys, no network,
@@ -77,6 +77,18 @@ member request / consent
 - No real Koinoweave capability, identity or database is used.
 - C1 conformance vectors and the full B2 loop are recorded in
   `domain_packs.contract` in the evidence package.
+
+## Seeded multi-step lab run
+
+`lab_run` performs 24 agent-selected actions from a fixed repertoire (authorized
+borrow, return, dispute, resolve, self-exit, history rewrite, unauthorized borrow).
+The action sequence is driven only by `random.Random(seed)`; every step checks all
+machine invariants. For seed `20261114` the run produced 23 events and 12 expected
+rejections; every invariant stayed true. A different seed produces a different trace,
+while the same seed reproduces exactly.
+
+This is a **multi-step deterministic experiment**, not a longitudinal real-world
+study. It does not add an LLM agent or a judge.
 
 ## Formal-check status
 

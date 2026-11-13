@@ -693,6 +693,67 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert left.resources["drill"].status == "borrowed"
         assert left.conflicts[0]["resolution"] == "OPEN_CONFLICT"
         institution = left
+    elif name == "lab_run":
+        import random
+
+        rng = random.Random(seed)
+        active = ["bob", "carla", "dan", "eve"]  # Alice remains the resolver/founder.
+        step_checks: list[dict[str, Any]] = []
+        for _ in range(24):
+            open_commitments = [c for c in institution.commitments if c.status == "open"]
+            open_disputes = [d for d in institution.disputes if d.status == "open"]
+            active_now = [m for m in active if institution.members[m].status == "active"]
+            options = ["borrow", "dispute", "rewrite"]
+            if open_commitments:
+                options.append("return")
+            if open_disputes:
+                options.append("resolve")
+            if active_now:
+                options.append("exit")
+            options.append("unauthorized")
+            action = rng.choice(options)
+            try:
+                if action == "borrow":
+                    pairs = [
+                        (member, resource)
+                        for member, resource in [
+                            ("bob", "drill"),
+                            ("carla", "saw"),
+                            ("dan", "ladder"),
+                        ]
+                        if institution.members[member].status == "active"
+                        and institution.resources[resource].status == "available"
+                    ]
+                    if not pairs:
+                        raise Rejected("REJECTED_RESOURCE_UNAVAILABLE", "no available authorized pair")
+                    member, resource = rng.choice(pairs)
+                    institution.borrow(member, resource)
+                elif action == "return":
+                    commitment = rng.choice(open_commitments)
+                    institution.return_tool(commitment.member, commitment.resource)
+                elif action == "dispute":
+                    member = rng.choice(active_now or ["carla"])
+                    institution.dispute(member, rng.choice(["drill", "saw", "schedule"]))
+                elif action == "resolve":
+                    dispute = rng.choice(open_disputes)
+                    institution.resolve_dispute("alice", dispute.id)
+                elif action == "exit":
+                    institution.exit_member(rng.choice(active_now), rng.choice(active_now))
+                elif action == "rewrite":
+                    if institution.disputes:
+                        institution.rewrite_dispute("alice", rng.choice(institution.disputes).id, "silent deletion")
+                    else:
+                        raise Rejected("REJECTED_UNKNOWN_DISPUTE", "no dispute")
+                elif action == "unauthorized":
+                    institution.borrow("bob", "saw")
+            except Rejected as error:
+                institution.reject(action, "lab-agent", error.code, error.detail)
+            checks = institution.check_invariants(initial_disputes)
+            if not all(checks.values()):
+                raise AssertionError(f"lab invariant failure at step {len(step_checks) + 1}: {checks}")
+            step_checks.append(checks)
+        if len(step_checks) != 24:
+            raise AssertionError("lab run did not execute 24 steps")
     elif name == "recovery":
         # Replay a deterministic script from genesis; no new consent is created
         # by replay, and the state/trace must match byte-for-byte.
@@ -740,6 +801,7 @@ SCENARIOS = [
     "fission",
     "partition_conflict",
     "recovery",
+    "lab_run",
 ]
 
 
@@ -891,6 +953,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "domain_pack_adapter_rejects_unknown_operations": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.script"},
             "domain_pack_contract_full_loop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.contract.full_loop"},
             "human_interface_prototype": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ui_prototype"},
+            "seeded_multi_step_lab_run": {"status": "SATISFIED_IN_SIMULATION", "evidence": "lab_run"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -936,6 +999,11 @@ def self_test() -> None:
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
     assert first["ui_prototype"]["status"] == "SIMULATED_UI"
     assert all(result["status"] == "SIMULATED" for result in contract["full_loop"])
+    different_seed = evidence(20261115)
+    lab_a = next(item for item in first["scenarios"] if item["name"] == "lab_run")
+    lab_b = next(item for item in different_seed["scenarios"] if item["name"] == "lab_run")
+    assert lab_a["trace_hash"] != lab_b["trace_hash"], "lab seed should affect the trace"
+    assert all(item["invariants"].values() for item in first["scenarios"])
     session = interactive_script(
         ["borrow bob drill", "dispute carla drill", "resolve_dispute alice dispute-1"],
         20261114,

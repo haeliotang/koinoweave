@@ -44,7 +44,7 @@ protocol evidence must not be cited as validation of an institution model.
 | B1 | Pure simulation compiler dry-run and finite checker | `scripts/ic-r0/ic_r0.py` |
 | A3 (partial) | TLA+ checked with TLC (safety + fairness-bounded exit liveness) and Alloy checked with Alloy 6.2.0; both include automatic counterexample runs | [models/](models/), [TLC positive](evidence/tlc-workshop.log), [TLC counterexample](evidence/tlc-counterexample.log), [Alloy positive](evidence/alloy-workshop.log), [Alloy counterexample](evidence/alloy-counterexample.log) |
 | B1 | Compiler dry-run and scenario plan | [scripts/ic-r0/ic_r0.py](../../../scripts/ic-r0/ic_r0.py) |
-| Lab design | First Commons Laboratory experiment and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
+| Lab design | First Commons Laboratory experiment, seeded 24-step run and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
 | Continuity matrix | Founder exit, fission, federation failure, recovery status | [continuity.md](continuity.md) |
 | Domain packs (B2/C1) | DP-COMMONS / DP-DIGNITY simulation adapter | [domain-packs.md](domain-packs.md) |
 | Domain contract (C1) | Routing, conformance vectors and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |

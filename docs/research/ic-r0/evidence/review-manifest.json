@@ -877,10 +877,10 @@
       "sha256": "sha256:793140ec8f43647bd989075033b8e934bd60456c70a80bf876d19403a7368767"
     },
     {
-      "bytes": 770,
+      "bytes": 853,
       "path": "docs/research/ic-r0/path-hygiene.md",
       "role": "research document",
-      "sha256": "sha256:675faad97f2b113a9d49bdb2e1f134036bb8feccb8b1166e8ba17f991a87050b"
+      "sha256": "sha256:25ac68e2dd1dd3a17af147d140a7fbe1697c1ef5ff399f5a6a5880b1f8db68fa"
     },
     {
       "bytes": 1251,
@@ -1393,10 +1393,10 @@
       "sha256": "sha256:b82bde5d184a305b2a4bb2feb7bab89150e6397b1c6eadbdf7271b99565dfc57"
     },
     {
-      "bytes": 1830,
+      "bytes": 1907,
       "path": "scripts/ic-r0/check_path_hygiene.py",
       "role": "audit or test script",
-      "sha256": "sha256:0093fac788144064e30e6935e09ab8b12f2c798b43a39d731498202cadaf21f0"
+      "sha256": "sha256:95ae304bf67de7d9177d0241c2da244da9e14936aedcdc8bb4bb221bde88c708"
     },
     {
       "bytes": 1974,

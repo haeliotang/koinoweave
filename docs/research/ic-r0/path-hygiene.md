@@ -23,6 +23,8 @@ IC-R0 path hygiene OK: all evidence JSON files clean
 
 The artifact does not record a file count: adding the artifact itself would change it.
 
+Malformed evidence JSON is recorded as a violation (`invalid-json`), not skipped.
+
 Artifact: [evidence/path-hygiene.json](evidence/path-hygiene.json).
 
 ## Boundary

@@ -31,6 +31,7 @@ def main() -> int:
         try:
             document = json.loads(path.read_text())
         except json.JSONDecodeError:
+            violations.append({"file": path.name, "marker": "invalid-json"})
             continue
         for text in strings(document):
             for marker in FORBIDDEN:

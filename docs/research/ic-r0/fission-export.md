@@ -23,6 +23,8 @@ dispute, exports and imports the document, and checks:
 - successor ids are distinct;
 - an active collective grant is terminated and not inherited;
 - an open offline conflict record is retained;
+- a second case fissions an institution after its parent federation failed, keeping
+  `federation.status = failed` and the open obligation;
 - semantic audit passes;
 - compiler returns `SIMULATION_PLAN_ONLY`, `production_usable=false`.
 

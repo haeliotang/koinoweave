@@ -52,6 +52,26 @@ def main() -> int:
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
         "production_usable_false": plan["production_usable"] is False,
     }
+    federated = ic_r0.base_workshop(seed)
+    federated.join_federation(
+        "alice",
+        "parent-before-failure",
+        [{"id": "fed-before-failure", "holder": "bob", "action": "borrow", "resource": "drill"}],
+    )
+    federated.federation_failure()
+    federated.borrow("bob", "drill")
+    federated.fission("alice", {"drill": "successor-a", "saw": "successor-b"})
+    federated_document = ic_r0.export_ir(federated)
+    federated_errors = check_ir_semantics.check(federated_document)
+    checks["federated_fission_ok"] = (
+        federated_document["institution"]["lifecycle"] == "fissioned"
+        and federated_document["federation"]["status"] == "failed"
+        and len(federated_document["successors"]) == 2
+        and all(not item["authorities"] for item in federated_document["successors"])
+        and any(item["status"] == "open" for item in federated_document["commitments"])
+        and not federated_errors
+    )
+    errors = errors + federated_errors
     OUT.write_text(
         json.dumps(
             {

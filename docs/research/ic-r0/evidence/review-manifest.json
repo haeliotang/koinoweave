@@ -199,10 +199,10 @@
       "sha256": "sha256:02145e34915565195dd44c8aa45433fdb481359d4a5b68b7baa9854603f30ce7"
     },
     {
-      "bytes": 1401,
+      "bytes": 1541,
       "path": "docs/research/ic-r0/fission-export.md",
       "role": "fission successors export",
-      "sha256": "sha256:5217b10b690640ffb4ba13f71f69004a27b75ee82d1c538c93689eb90a22e81e"
+      "sha256": "sha256:82129388fd6cc927daf0930a13b69203c1517b86195fbcfe4d2ff0b09f1473da"
     },
     {
       "bytes": 1153,
@@ -523,10 +523,10 @@
       "sha256": "sha256:388152019aeb80d091a599c670b7d928726d27d83a291a9f11e4d37168d9e5f6"
     },
     {
-      "bytes": 749,
+      "bytes": 783,
       "path": "docs/research/ic-r0/evidence/fission-roundtrip.json",
       "role": "fission roundtrip artifact",
-      "sha256": "sha256:7e8b76558ee6b66dd110c67a92f47096b10fef895c07a16a7ed013504a3806c0"
+      "sha256": "sha256:f1d3a1ff059060c99b089cf1379d927a8d7fa9578a3fd43137536522949ccfaf"
     },
     {
       "bytes": 467,
@@ -763,10 +763,10 @@
       "sha256": "sha256:fcb75a68e687170fb9de854e2f83d1808a7411877fdce0863a5e785b5e005885"
     },
     {
-      "bytes": 3589,
+      "bytes": 4570,
       "path": "scripts/ic-r0/check_fission_roundtrip.py",
       "role": "fission roundtrip audit",
-      "sha256": "sha256:b5d029849c8b52feab93847efb56b79a9ea88466a0511d702cf38b722d3c3c4a"
+      "sha256": "sha256:6af024bdb52844bc70401778cbc4723318e833cb201977514c329c6e532c30cf"
     },
     {
       "bytes": 2587,

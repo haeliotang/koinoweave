@@ -5,6 +5,7 @@
     "collective_terminated": true,
     "compiler_plan_only": true,
     "dispute_retained": true,
+    "federated_fission_ok": true,
     "lifecycle_fissioned": true,
     "obligation_retained": true,
     "offline_conflict_retained": true,

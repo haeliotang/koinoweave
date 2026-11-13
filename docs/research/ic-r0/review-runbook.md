@@ -33,6 +33,17 @@ Expected headline:
 IC-R0 verification: 66/66 checks passed
 ```
 
+## Portability
+
+Two distribution shapes were tested and are recorded in
+[portability.md](portability.md):
+
+- clean clone with `.git`;
+- source archive without `.git`.
+
+A source archive has no base ref, so the branch-scope audit records `SKIPPED` rather
+than claiming a clean audit. Both shapes still require Python, Node and Chrome.
+
 ## Manual steps
 
 ```bash

@@ -1,7 +1,7 @@
 {
   "expected": {
     "bundle_entries": 252,
-    "docs_links": 160,
+    "docs_links": 161,
     "events": 507,
     "federation_fuzz_seeds": 10,
     "illegal_cases": 15,

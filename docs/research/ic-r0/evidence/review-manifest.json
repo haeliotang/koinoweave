@@ -97,10 +97,10 @@
       "sha256": "sha256:f75cf745070b44f702e1f3ebc6a0a7ab182de9be43cbe621e70abdda1c8692ad"
     },
     {
-      "bytes": 1433,
+      "bytes": 1767,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:c2b24dfdcdb08cbe0e0b6c9fc83e019ef73317af98c0c65ed33572bd3fb0fe26"
+      "sha256": "sha256:de22c69d3e5e46b010d30d93d534c3b224f0988234402cd4978e352e426f370d"
     },
     {
       "bytes": 1408,
@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:d47599dbb712a5af2963fdf18332f816a67c79dfabd80487d579e5bfb7571181"
+      "sha256": "sha256:d6b9079ccff43450116ddf1a92bff63715fda20d61ee1ff938ebb0c1ef5b61af"
     },
     {
       "bytes": 626,
@@ -1012,7 +1012,7 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:d1d9473e5a7ab7a80e5051073980617fd82133acb1efe93696a775c3fcdb7f73"
+      "sha256": "sha256:225e14baeaa71e4ea8b4336db84cbf625699db9b0ccb587c510aa17bda327eb0"
     },
     {
       "bytes": 171,
@@ -1024,7 +1024,7 @@
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:e6b75cff985351dca80deadb395b6ded01e5b606697e9920ac4d894fbba736bd"
+      "sha256": "sha256:8e52cffe2eba49b5eb0a52119aeaf45b3d825b96f0396a83269d42962c1e1dbd"
     },
     {
       "bytes": 136,

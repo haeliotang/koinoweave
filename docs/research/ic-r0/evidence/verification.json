@@ -282,7 +282,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 252 entries, sha256=sha256:24b1f69140d00...",
+      "last_line": "IC-R0 review bundle OK: 252 entries, sha256=sha256:0ce12168bb673...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
@@ -296,7 +296,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 160 local links resolve",
+      "last_line": "IC-R0 docs links OK: 161 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0

@@ -64,6 +64,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_export_coverage.py",
+      "last_line": "IC-R0 export coverage OK: 12 state fields mapped",
+      "name": "export-coverage",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_semantics.py",
       "last_line": "IC-R0 IR semantics OK: exported-workshop.ir.json",
       "name": "ir-semantics",
@@ -226,21 +233,21 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 99 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 102 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 99 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 102 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 100 entries, sha256=sha256:13b0a7715ab72...",
+      "last_line": "IC-R0 review bundle OK: 103 entries, sha256=sha256:7c77c10c2f96a...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

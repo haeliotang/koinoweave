@@ -41,6 +41,7 @@ real-world validation. It contains:
 - `federation-roundtrip.json`, failed federation through v1 IR;
 - `fission-roundtrip.json`, fission successors through v1 IR;
 - `exit-roundtrip.json`, retained obligations through v1 IR;
+- `export-coverage.json`, state-to-export field mapping;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

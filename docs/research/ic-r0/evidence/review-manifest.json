@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 9306,
+      "bytes": 9413,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:4eda4babccfe9d86a4713c9c23294b76f116fc38636c4bafb6f0c9896df9ab3b"
+      "sha256": "sha256:35d1fa87b84a584026c711fb547106eed9549061d2d4e87c1e725bf5d2e46105"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 12368,
+      "bytes": 12544,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:b5ef786cc67540ddd1d2d16f481326dfaeeca4759c21a4b1013691347600deb3"
+      "sha256": "sha256:2d63971de84686eec8b1f57de99a34778dd059ff80513f974abbd91b086f2820"
     },
     {
       "bytes": 5487,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2033,
+      "bytes": 2053,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:6f8fb38684715bd71d51236bc4444934500a0b7af9ac55a579c85dae300983cf"
+      "sha256": "sha256:cddcfb8bbb7a01aa55760187731ea7498f9699fde75f8dae9590fc3d24407f9b"
     },
     {
       "bytes": 2396,
@@ -185,6 +185,12 @@
       "path": "docs/research/ic-r0/exit-export.md",
       "role": "exit retained-obligation export",
       "sha256": "sha256:449700dfa600045dfc3e5e526399ff0a15191cdfdecb2a51b2a208def56fce9d"
+    },
+    {
+      "bytes": 1073,
+      "path": "docs/research/ic-r0/export-coverage.md",
+      "role": "state-to-export coverage",
+      "sha256": "sha256:84716ac30aa57ac2a64b69a8c1595d82fa6554fe6bb490bcc87ae03660aaaa2d"
     },
     {
       "bytes": 1772,
@@ -343,6 +349,12 @@
       "sha256": "sha256:45f3a149d95aa9f7cddb3698a6670687b376d2fad761486099e9402c21b2f875"
     },
     {
+      "bytes": 777,
+      "path": "docs/research/ic-r0/evidence/export-coverage.json",
+      "role": "state-to-export coverage artifact",
+      "sha256": "sha256:31282d584d1afbe533a83dd1e77d7fc0a3f92ec18beb033417364a1d81bfef95"
+    },
+    {
       "bytes": 712,
       "path": "docs/research/ic-r0/evidence/compiler-conflicts.json",
       "role": "compiler conflict plan artifact",
@@ -439,10 +451,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 11726,
+      "bytes": 11982,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:b3c47669349f623ad0ca98244dae5439306dc80ce01bf2cdf96b2a3136c31e66"
+      "sha256": "sha256:8eeb2af666537ecd74f84dbe3210dbab3ee49ea28b0a3743e988674e1faee976"
     },
     {
       "bytes": 10053,
@@ -457,10 +469,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 4628,
+      "bytes": 4713,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:762620eb3dbb16939967ab79404ff57292f01375c8b9d289b99842bde4c98590"
+      "sha256": "sha256:5f908d7c4ef45c74d9a5013a149f2bc8b4edbe24a2fabc0ad19e866b372abde4"
     },
     {
       "bytes": 3826,
@@ -571,6 +583,12 @@
       "sha256": "sha256:79078a80b7fab96ce9b57407b5c96f8510bc476bf1d65d3ca4e8fd39c300bc8d"
     },
     {
+      "bytes": 2737,
+      "path": "scripts/ic-r0/check_export_coverage.py",
+      "role": "state-to-export coverage",
+      "sha256": "sha256:5632750f7828058c6d22657dbd6d95c8434490f953e364dc729a57d7d26245e8"
+    },
+    {
       "bytes": 2354,
       "path": "scripts/ic-r0/check_compiler_conflicts.py",
       "role": "compiler conflict audit",
@@ -589,10 +607,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 9952,
+      "bytes": 10200,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:c1d6e525fbf298e0caf25b4c1f16f7f31aeee3f91c5cf00da85022e2449fa762"
+      "sha256": "sha256:4e6a83dda18e465d5c93510bd1237f5dfd3d168010a4ece03508ca540c775997"
     }
   ],
   "external_validation": "PENDING",

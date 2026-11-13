@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "all_state_fields_mapped": true,
+    "all_targets_present": true,
+    "export_consistency": true,
+    "mapping_count": 12,
+    "state_field_count": 12
+  },
+  "format": "ic-r0-export-coverage/0",
+  "mapping": {
+    "authorities": "authorities",
+    "collective_grants": "collective_grants",
+    "commitments": "commitments",
+    "conflicts": "conflicts",
+    "disputes": "disputes",
+    "federation": "federation",
+    "lifecycle": "institution.lifecycle",
+    "members": "membership",
+    "merge_decisions": "merge_decisions",
+    "resources": "resources",
+    "retained_commitments": "retained_commitments",
+    "successors": "successors"
+  },
+  "missing_state_fields": [],
+  "not_real_world_validation": true,
+  "status": "OK",
+  "unmapped_targets": []
+}

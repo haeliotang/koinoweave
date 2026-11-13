@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 118181,
+  "bytes": 119659,
   "entries": [
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
@@ -19,6 +19,7 @@
     "docs/research/ic-r0/evidence/conflict-roundtrip.json",
     "docs/research/ic-r0/evidence/conflict-trace.json",
     "docs/research/ic-r0/evidence/exit-roundtrip.json",
+    "docs/research/ic-r0/evidence/export-coverage.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
     "docs/research/ic-r0/evidence/federation-roundtrip.json",
     "docs/research/ic-r0/evidence/federation-trace.json",
@@ -46,6 +47,7 @@
     "docs/research/ic-r0/examples/conflict.ir.json",
     "docs/research/ic-r0/exit-export.md",
     "docs/research/ic-r0/experiment-plan.md",
+    "docs/research/ic-r0/export-coverage.md",
     "docs/research/ic-r0/external-contract.md",
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
@@ -82,6 +84,7 @@
     "scripts/ic-r0/check_conflict_roundtrip.py",
     "scripts/ic-r0/check_conflict_trace.py",
     "scripts/ic-r0/check_exit_roundtrip.py",
+    "scripts/ic-r0/check_export_coverage.py",
     "scripts/ic-r0/check_external_contract.py",
     "scripts/ic-r0/check_federation_roundtrip.py",
     "scripts/ic-r0/check_federation_trace.py",
@@ -103,9 +106,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 100,
+  "entry_count": 103,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:13b0a7715ab72bfcb1c44d23d59beb2c776450b28763117c972fbeb332210d99",
+  "sha256": "sha256:7c77c10c2f96ae20f55056a17d0e616cc7986ad4085e576a04dab204f6323670",
   "status": "OK"
 }

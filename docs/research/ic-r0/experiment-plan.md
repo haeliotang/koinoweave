@@ -250,6 +250,11 @@ obligations survive v1 IR export/import, and that the semantic audit and compile
 `check_exit_roundtrip.py` verifies retained obligation IDs survive export/import and
 remain linked to an open obligation after the member exits.
 
+## Export coverage
+
+`check_export_coverage.py` requires every `Institution.state()` field to have an
+explicit v1 export mapping and checks the resulting document consistency.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

@@ -20,6 +20,9 @@ Produces [evidence/review-manifest.json](evidence/review-manifest.json) with eac
 artifact's path, role, byte size and SHA-256. The manifest is deterministic for a
 fixed checkout.
 
+The manifest also includes the research CI workflow so a reviewer can see the exact
+checks and artifact upload step.
+
 ## Manifest integrity
 
 `check_review_manifest.py` independently rehashes every manifest entry, checks for

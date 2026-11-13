@@ -19,6 +19,7 @@ REQUIRED = {
     "docs/research/ic-r0/evidence/ic-r0-evidence.json",
     "docs/research/ic-r0/evidence/acceptance.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
+    ".github/workflows/research-ic-r0.yml",
 }
 
 

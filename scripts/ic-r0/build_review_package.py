@@ -25,6 +25,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/collective-grants.md", "collective grants"),
     ("docs/research/ic-r0/acceptance-report.md", "acceptance audit"),
     ("docs/research/ic-r0/verification.md", "verification runner"),
+    (".github/workflows/research-ic-r0.yml", "research CI workflow"),
     ("docs/research/ic-r0/review-package.md", "external review package"),
     ("docs/research/ic-r0/user-study-protocol.md", "user-study protocol"),
     ("docs/research/ic-r0/external-contract.md", "external implementer contract"),

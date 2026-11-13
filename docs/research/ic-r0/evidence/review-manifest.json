@@ -79,10 +79,16 @@
       "sha256": "sha256:cddcfb8bbb7a01aa55760187731ea7498f9699fde75f8dae9590fc3d24407f9b"
     },
     {
-      "bytes": 2396,
+      "bytes": 1371,
+      "path": ".github/workflows/research-ic-r0.yml",
+      "role": "research CI workflow",
+      "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
+    },
+    {
+      "bytes": 2514,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:4eb04d763cf1c3b2f1645ca1c81cfd2327ae48b503c597d150aab34e752dfc5a"
+      "sha256": "sha256:2b8d4b2a68962461c850511dff8bde4db175339b1bef14590aa5bdd3e5a25c28"
     },
     {
       "bytes": 2957,
@@ -625,10 +631,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 10438,
+      "bytes": 10508,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:e3a78532bac4286599427f30778270ea6cd4cbcb82260fce22cc16c17e70a594"
+      "sha256": "sha256:bfdd7ac7a1ba04205287a019e1a35c3cc8d409a54f88c4bfa3c2b81781a8564b"
     }
   ],
   "external_validation": "PENDING",

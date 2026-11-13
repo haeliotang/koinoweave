@@ -1,7 +1,8 @@
 {
   "bundle": null,
-  "bytes": 370609,
+  "bytes": 371115,
   "entries": [
+    ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
     "docs/research/ic-r0/collective-grants.md",
@@ -109,9 +110,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 106,
+  "entry_count": 107,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:3fa866d832a37bcc9d28b3f8a730c5c78eccf86978abaac3e936d3f635221fe3",
+  "sha256": "sha256:ec72dc5a048df3af051500898e9e35e4db709837e7f4e4454a99bfaaacad649e",
   "status": "OK"
 }

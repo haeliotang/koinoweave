@@ -14,7 +14,8 @@ The protocol now has an executable material set under
 - facilitator guide;
 - task sheet;
 - debrief;
-- anonymous session-record JSON Schema.
+- anonymous session-record JSON Schema;
+- [pre-registered analysis plan](user-study-materials/analysis-plan.md).
 
 `check_user_study_materials.py` requires all six files, validates the schema (three-level completion and typed critical errors), rejects
 PII property names, checks the protocol and task sheet both have seven tasks, checks the

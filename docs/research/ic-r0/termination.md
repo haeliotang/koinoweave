@@ -18,6 +18,8 @@ independent semantic audit and the compiler, and checks:
 - the collective grant is terminated;
 - private property (`ladder`, owned by `dan`) is not transferred;
 - no authority remains active;
+- a second case dissolves an institution after its parent federation failed, keeping
+  `federation.status = failed` and its open obligation;
 - semantic audit passes;
 - compiler returns `SIMULATION_PLAN_ONLY` with `production_usable=false`.
 

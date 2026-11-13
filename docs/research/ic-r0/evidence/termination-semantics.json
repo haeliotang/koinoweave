@@ -2,6 +2,7 @@
   "checks": {
     "collective_terminated": true,
     "compiler_plan_only": true,
+    "federated_dissolution_ok": true,
     "lifecycle_dissolved": true,
     "no_active_authorities": true,
     "offline_conflict_retained": true,

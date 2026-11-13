@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "compiler_plan_only": true,
+    "dissolve_blocked": true,
+    "fission_blocked": true,
+    "founder_exited": true,
+    "grant_blocked": true,
+    "institution_still_active": true,
+    "normal_borrow_still_works": true,
+    "semantic_audit_ok": true
+  },
+  "format": "ic-r0-founder-exit-gap/0",
+  "known_limitation": "After the founder exits, no member holds grant/dissolve/fission authority. The simulator blocks those operations instead of inventing a successor; there is no recovery path to create new authority without an external governance decision.",
+  "not_external_validation": true,
+  "rejection_codes": {
+    "dissolve": "REJECTED_NO_AUTHORITY",
+    "fission": "REJECTED_NO_AUTHORITY",
+    "grant": "REJECTED_NO_AUTHORITY"
+  },
+  "status": "OK"
+}

@@ -71,6 +71,7 @@ CHECKS = [
     ("status-vocabulary", [sys.executable, "scripts/ic-r0/check_status_vocabulary.py"]),
     ("merge-conflicts", [sys.executable, "scripts/ic-r0/check_merge_conflicts.py"]),
     ("merge-federation-guard", [sys.executable, "scripts/ic-r0/check_merge_federation_guard.py"]),
+    ("founder-exit-gap", [sys.executable, "scripts/ic-r0/check_founder_exit_gap.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

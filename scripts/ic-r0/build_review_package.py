@@ -69,6 +69,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/rejection-codes.md", "rejection code registry"),
     ("docs/research/ic-r0/status-vocabulary.md", "evidence status vocabulary"),
     ("docs/research/ic-r0/merge-conflicts.md", "merge conflict preservation"),
+    ("docs/research/ic-r0/founder-exit-gap.md", "founder-exit authority gap"),
     ("docs/research/ic-r0/external-submissions/README.md", "external submission instructions"),
     ("docs/research/ic-r0/examples/external-compiler-submission.json", "compiler submission example data"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),

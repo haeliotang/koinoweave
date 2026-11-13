@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 444522,
+  "bytes": 446145,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -53,6 +53,7 @@
     "docs/research/ic-r0/evidence/federation-trace.json",
     "docs/research/ic-r0/evidence/fission-roundtrip.json",
     "docs/research/ic-r0/evidence/formal-evidence.json",
+    "docs/research/ic-r0/evidence/founder-exit-gap.json",
     "docs/research/ic-r0/evidence/fuzz-federation.json",
     "docs/research/ic-r0/evidence/fuzz-long.json",
     "docs/research/ic-r0/evidence/fuzz-multi.json",
@@ -107,6 +108,7 @@
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
     "docs/research/ic-r0/fission-export.md",
+    "docs/research/ic-r0/founder-exit-gap.md",
     "docs/research/ic-r0/fuzz-federation.md",
     "docs/research/ic-r0/fuzz-long.md",
     "docs/research/ic-r0/fuzz-multi.md",
@@ -197,6 +199,7 @@
     "scripts/ic-r0/check_federation_trace.py",
     "scripts/ic-r0/check_fission_roundtrip.py",
     "scripts/ic-r0/check_formal_evidence.py",
+    "scripts/ic-r0/check_founder_exit_gap.py",
     "scripts/ic-r0/check_fuzz.py",
     "scripts/ic-r0/check_fuzz_federation.py",
     "scripts/ic-r0/check_fuzz_long.py",
@@ -236,9 +239,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 233,
+  "entry_count": 236,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:6298cc6511a6166d24d6b85ece4ccaf65245c73ba11509c6c46e9d2374ae46e9",
+  "sha256": "sha256:a3e521dd6d914d9ad04bb02d5d117853e2d12217a581c46cbc902ba1fe0fb41f",
   "status": "OK"
 }

@@ -64,6 +64,7 @@ real-world validation. It contains:
 - `status-vocabulary.json`, evidence status vocabulary;
 - `merge-conflicts.json`, merge conflict preservation;
 - `merge-federation-guard.json`, explicit federated-merge rejection;
+- `founder-exit-gap.json`, recorded authority-creation limitation;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

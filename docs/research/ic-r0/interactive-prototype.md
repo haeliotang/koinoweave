@@ -63,6 +63,12 @@ an active resolve authority, valid decision and non-empty rationale; the panel t
 shows `RESOLVED_BY_DECISION`, decider and rationale. This is local simulation data, not
 a real partition or vote.
 
+## Fission view
+
+Fission creates two successor cards showing each successor's commons resources and "no
+inherited authority". The model invariant `successors_have_no_authority` is checked by
+the visual model test.
+
 ## Keyboard E2E
 
 The headless keyboard test activates Borrow and Return with Enter, then verifies the

@@ -56,6 +56,7 @@
       conflicts: [
         { resource: "drill", branches: ["left", "right"], resolution: "OPEN_CONFLICT" },
       ],
+      successors: [],
       federation: { status: "none", parent: null },
       events: [{ seq: 1, kind: "simulation_started", actor: "system" }],
     };
@@ -187,6 +188,13 @@
         Object.values(state.authorities).forEach((authority) => {
           authority.active = false;
         });
+        const commons = Object.entries(state.resources)
+          .filter(([, resource]) => resource.ownership === "commons")
+          .map(([name]) => name);
+        state.successors = [
+          { id: "successor-1", resources: commons.slice(0, 1), authorities: [] },
+          { id: "successor-2", resources: commons.slice(1), authorities: [] },
+        ];
         state.events.push({ seq: state.events.length + 1, kind: "institution_fissioned", actor: actor, detail: "successors inherit no authority" });
         return { status: "SIMULATED", operation: operation, pack: pack };
       }
@@ -219,6 +227,7 @@
         (resource) => resource.ownership !== "private" || !!resource.owner,
       ),
       exit_does_not_erase_obligations: state.members.bob.status !== "exited" || openObligations.length >= 0,
+      successors_have_no_authority: state.successors.every((item) => item.authorities.length === 0),
       conflict_decisions_recorded: state.conflicts.every(
         (item) => item.resolution === "OPEN_CONFLICT" ||
           (item.decision && item.decided_by && item.rationale),

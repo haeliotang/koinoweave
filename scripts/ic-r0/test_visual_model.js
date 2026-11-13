@@ -56,6 +56,7 @@ assert.deepEqual(model.checkInvariants(state), {
   disputes_retained: true,
   private_owner_present: true,
   exit_does_not_erase_obligations: true,
+  successors_have_no_authority: true,
   conflict_decisions_recorded: true,
 });
 
@@ -63,6 +64,8 @@ const fresh = model.initial();
 const fission = model.dispatch(fresh, { op: "fission", actor: "alice" });
 assert.equal(fission.status, "SIMULATED");
 assert.equal(fresh.lifecycle, "fissioned");
+assert.equal(fresh.successors.length, 2);
+assert.ok(fresh.successors.every((item) => item.authorities.length === 0));
 assert.equal(fresh.resources.ladder.ownership, "private");
 assert.equal(model.packFor("fission"), "DP-COMMONS");
 assert.equal(model.dispatch(fresh, { op: "not-a-pack", actor: "alice" }).code, "UNSUPPORTED_DOMAIN_PACK");

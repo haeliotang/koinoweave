@@ -22,6 +22,9 @@
     $("disputes").innerHTML = state.disputes.length
       ? state.disputes.map((item) => `<div class="card ${item.status}"><strong>${esc(item.id)}</strong><div class="meta">${esc(item.complainant)} · ${esc(item.subject)} · ${esc(item.status)}</div></div>`).join("")
       : `<div class="hint">No disputes recorded.</div>`;
+    $("successors-list").innerHTML = state.successors.length
+      ? state.successors.map((item) => `<div class="card" data-successor="${esc(item.id)}"><strong>${esc(item.id)}</strong><div class="meta">${esc(item.resources.join(", ") || "no resources")} · no inherited authority</div></div>`).join("")
+      : `<div class="hint">No successors recorded.</div>`;
     $("conflicts-list").innerHTML = state.conflicts.length
       ? state.conflicts.map((item) => `<div class="card ${item.resolution === "OPEN_CONFLICT" ? "open" : "resolved"}" data-conflict="${esc(item.resource)}"><strong>${esc(item.resource)}</strong><div class="meta">${esc(item.branches.join(" vs "))} · ${esc(item.resolution)}${item.decision ? " · " + esc(item.decision) + " · " + esc(item.rationale) : ""}</div></div>`).join("")
       : `<div class="hint">No conflicts recorded.</div>`;

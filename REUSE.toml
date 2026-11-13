@@ -122,3 +122,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/traceability.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 Institution IR v1 draft schema and migrated fixture (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/institution-ir-1-draft.schema.json", "docs/research/ic-r0/examples/workshop.ir.v1.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

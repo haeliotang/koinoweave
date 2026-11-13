@@ -15,7 +15,7 @@ not a Koinoweave gate.
 
 | ID | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| IC0-1 | Machine-readable five-person workshop | `SATISFIED_IN_SIMULATION` | IR example + JSON Schema + validator |
+| IC0-1 | Machine-readable five-person workshop | `SATISFIED_IN_SIMULATION` | IR example + JSON Schema + validator; [v1-draft migration](versioning.md) is a separate research fixture |
 | IC0-2 | Form, authorize, deliver, dispute, exit, dissolve | `SATISFIED_IN_SIMULATION` | `baseline`, `lifecycle_closure` |
 | IC0-3 | Operations traceable to rules/authorization assumptions | `PARTIAL_SIMULATION` | compiler plan with event/invariant/authorization metadata, event trace, authorization ids, [traceability.json](evidence/traceability.json) |
 | IC0-4 | Reject unauthorized transfer and forged consent | `SATISFIED_IN_SIMULATION` | `unauthorized_transfer`, `forged_consent` |

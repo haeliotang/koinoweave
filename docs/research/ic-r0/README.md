@@ -39,7 +39,7 @@ protocol evidence must not be cited as validation of an institution model.
 
 | ID | Deliverable | Where |
 | --- | --- | --- |
-| A1 | Institution IR minimal semantics, JSON Schema and version rules | [institution-ir-0.md](institution-ir-0.md), [schema](institution-ir.schema.json), [versioning](versioning.md) |
+| A1 | Institution IR minimal semantics, JSON Schema, version rules and v1-draft migration | [institution-ir-0.md](institution-ir-0.md), [schema](institution-ir.schema.json), [v1-draft](institution-ir-1-draft.schema.json), [versioning](versioning.md) |
 | A2 | Institutional invariants registry | [invariants.md](invariants.md) |
 | B1 | Pure simulation compiler dry-run and finite checker | `scripts/ic-r0/ic_r0.py` |
 | A3 (partial) | TLA+ checked with TLC (safety + fairness-bounded exit liveness) and Alloy checked with Alloy 6.2.0; both include automatic counterexample runs | [models/](models/), [TLC positive](evidence/tlc-workshop.log), [TLC counterexample](evidence/tlc-counterexample.log), [Alloy positive](evidence/alloy-workshop.log), [Alloy counterexample](evidence/alloy-counterexample.log) |
@@ -65,6 +65,7 @@ python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.i
 python3 scripts/ic-r0/validate_ir.py
 python3 scripts/ic-r0/check_acceptance.py
 python3 scripts/ic-r0/check_traceability.py
+python3 scripts/ic-r0/migrate_ir.py
 ```
 
 The compiler command prints a simulation plan or an explicit

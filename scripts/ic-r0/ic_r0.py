@@ -1393,6 +1393,9 @@ def evidence(seed: int) -> dict[str, Any]:
             "path": "docs/research/ic-r0/institution-ir.schema.json",
             "validator": "scripts/ic-r0/validate_ir.py",
             "status": "VALIDATED_BY_SEPARATE_TEST",
+            "v1_draft": "docs/research/ic-r0/institution-ir-1-draft.schema.json",
+            "migration_test": "scripts/ic-r0/migrate_ir.py",
+            "migration_status": "PASS_LOCAL",
             "normative": False,
         },
         "ui_prototype": {
@@ -1503,6 +1506,7 @@ def self_test() -> None:
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
     assert first["ir_schema"]["normative"] is False
+    assert first["ir_schema"]["migration_status"] == "PASS_LOCAL"
     assert first["ui_prototype"]["status"] == "SIMULATED_UI"
     assert first["ui_prototype"]["accessibility_status"] == "STATIC_CHECKS_ONLY"
     assert first["ui_prototype"]["keyboard_status"] == "PASS_LOCAL_HEADLESS"

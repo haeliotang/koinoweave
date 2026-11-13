@@ -379,9 +379,12 @@
   },
   "format": "ic-r0-evidence/0",
   "ir_schema": {
+    "migration_status": "PASS_LOCAL",
+    "migration_test": "scripts/ic-r0/migrate_ir.py",
     "normative": false,
     "path": "docs/research/ic-r0/institution-ir.schema.json",
     "status": "VALIDATED_BY_SEPARATE_TEST",
+    "v1_draft": "docs/research/ic-r0/institution-ir-1-draft.schema.json",
     "validator": "scripts/ic-r0/validate_ir.py"
   },
   "limitations": [

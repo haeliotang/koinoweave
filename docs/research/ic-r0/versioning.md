@@ -41,6 +41,25 @@ python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.i
 compiler rejects unknown `research_status`/`lifecycle` and malformed membership,
 ownership and authority references.
 
+## v1-draft migration experiment
+
+`institution-ir-1-draft` is an **additive research schema** for authority use/expiry
+metadata. It requires `remaining_uses` and `expires_at` on each authority, so a v0
+body cannot be passed off as v1 without migration.
+
+```bash
+python3 scripts/ic-r0/migrate_ir.py
+```
+
+The migration adds `remaining_uses: null` and `expires_at: null`, validates the result
+against the v1-draft schema, and checks that member ids, consent records, resource ids,
+commitments, disputes and authority ids are preserved. The generated fixture is
+`examples/workshop.ir.v1.json`.
+
+`institution-ir/1-draft` is **not accepted by the simulator or compiler**; it is a
+schema/migration experiment only. Its digest is not a signed or externally validated
+artifact.
+
 ## Future migration checklist
 
 1. Add a new schema with a new `$id` and `ir_version`.

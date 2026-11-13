@@ -24,7 +24,7 @@ IC-R0 verification: 52/52 checks passed
 
 1. deterministic self-test
 2. IR migration
-3. v0 schema validation
+3. v0/v1 schema validation (examples + invalid fixtures)
 4. simulator-to-v1 export schema
 5. independent IR semantic audit
 6. cross-runtime IR semantic comparison

@@ -73,10 +73,10 @@
       "sha256": "sha256:5c50434e61271608ac721cf7bfdb772ad18f58fea53c049899b5d1206b26f3a7"
     },
     {
-      "bytes": 2485,
+      "bytes": 2518,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:a3933691f3b90efb6935013af866031c74202b0afd5a85c23e5a127ebc9ead8d"
+      "sha256": "sha256:02797500753636a5cd61b9c315e8511840de60ca7f8eac3cb8a37cc8a1f72854"
     },
     {
       "bytes": 1371,
@@ -1243,10 +1243,10 @@
       "sha256": "sha256:8a1e05dbef2385787c7d33b8e4ee045b13a155ace1e7a3b32d12be2849833652"
     },
     {
-      "bytes": 1868,
+      "bytes": 2514,
       "path": "scripts/ic-r0/validate_ir.py",
       "role": "audit or test script",
-      "sha256": "sha256:591567e541af0334742d5c8235e100ea5577f3e0ad4ae59d2993fbf99c9b9b35"
+      "sha256": "sha256:9955fcaf37660dfd9d0e5919057699cd761469f7fcabb156c5ff5fe13545b6c8"
     }
   ],
   "external_validation": "PENDING",

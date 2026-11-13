@@ -32,6 +32,7 @@ FEDERATION_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/federation-roundtrip
 FISSION_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/fission-roundtrip.json"
 EXIT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/exit-roundtrip.json"
 EXPORT_COVERAGE = ROOT / "docs/research/ic-r0/evidence/export-coverage.json"
+EXPORT_MUTATIONS = ROOT / "docs/research/ic-r0/evidence/export-consistency-mutations.json"
 FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 REVIEW_BUNDLE_CHECK = ROOT / "docs/research/ic-r0/evidence/review-bundle-check.json"
@@ -119,6 +120,9 @@ def main() -> int:
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
     assert len(formal_evidence["results"]) == 14
+    export_mutations = json.loads(EXPORT_MUTATIONS.read_text())
+    assert export_mutations["status"] == "OK"
+    assert export_mutations["mutations"] == 12
     export_coverage = json.loads(EXPORT_COVERAGE.read_text())
     assert export_coverage["status"] == "OK"
     assert export_coverage["checks"]["all_state_fields_mapped"] is True

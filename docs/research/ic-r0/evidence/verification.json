@@ -71,6 +71,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_export_mutations.py",
+      "last_line": "IC-R0 export mutation audit OK: 12 mutations detected",
+      "name": "export-mutations",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_semantics.py",
       "last_line": "IC-R0 IR semantics OK: exported-workshop.ir.json",
       "name": "ir-semantics",
@@ -233,28 +240,28 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 119 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 121 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 119 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 121 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 120 entries, sha256=sha256:e9489bdcbe541...",
+      "last_line": "IC-R0 review bundle OK: 122 entries, sha256=sha256:8a139abab7b0f...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 120 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 122 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0

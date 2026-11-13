@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmphoop6z2a/review.tar.gz",
-  "bytes": 376224,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmppk9l1ou5/review.tar.gz",
+  "bytes": 376860,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -27,6 +27,7 @@
     "docs/research/ic-r0/evidence/conflict-trace.json",
     "docs/research/ic-r0/evidence/domain-pack-conformance.json",
     "docs/research/ic-r0/evidence/exit-roundtrip.json",
+    "docs/research/ic-r0/evidence/export-consistency-mutations.json",
     "docs/research/ic-r0/evidence/export-coverage.json",
     "docs/research/ic-r0/evidence/exported-workshop.ir.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
@@ -63,6 +64,7 @@
     "docs/research/ic-r0/exit-export.md",
     "docs/research/ic-r0/experiment-plan.md",
     "docs/research/ic-r0/export-coverage.md",
+    "docs/research/ic-r0/export-mutations.md",
     "docs/research/ic-r0/external-contract.md",
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
@@ -123,9 +125,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 120,
+  "entry_count": 122,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:e9489bdcbe541d53c1af5548eef592daa25338c6d2c0a32f74265fa249ae1d61",
+  "sha256": "sha256:8a139abab7b0f0e54798949310ec91d3b8f4311b727f4a14869129da917a02a4",
   "status": "OK"
 }

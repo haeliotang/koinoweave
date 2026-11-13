@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "baseline_consistent": true,
+    "detects_authorities": true,
+    "detects_collective_grants": true,
+    "detects_commitments": true,
+    "detects_conflicts": true,
+    "detects_disputes": true,
+    "detects_federation": true,
+    "detects_lifecycle": true,
+    "detects_membership": true,
+    "detects_merge_decisions": true,
+    "detects_resources": true,
+    "detects_retained_commitments": true,
+    "detects_successors": true
+  },
+  "format": "ic-r0-export-consistency-mutations/0",
+  "mutations": 12,
+  "not_real_world_validation": true,
+  "status": "OK"
+}

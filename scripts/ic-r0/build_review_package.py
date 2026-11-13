@@ -45,6 +45,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/fission-export.md", "fission successors export"),
     ("docs/research/ic-r0/exit-export.md", "exit retained-obligation export"),
     ("docs/research/ic-r0/export-coverage.md", "state-to-export coverage"),
+    ("docs/research/ic-r0/export-mutations.md", "export consistency mutations"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),
     ("docs/research/ic-r0/visual-prototype.md", "visual prototype"),
     ("docs/research/ic-r0/compiler.md", "Commons Compiler dry-run"),

@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 9413,
+      "bytes": 9523,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:35d1fa87b84a584026c711fb547106eed9549061d2d4e87c1e725bf5d2e46105"
+      "sha256": "sha256:4e7822ef1ed0ddb6c40dc749bef3d32da933153034deff1ac6a20ec0ab2dff3d"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2077,
+      "bytes": 2098,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:c98589ea074ec38f5d69c3ebbce03bfc8bf2f0d4cf8e6e2cdad046aaa182516e"
+      "sha256": "sha256:1042e46ef65575e0af5295c3eea6b9f81bf315be5dc7aeab616768e6029036f7"
     },
     {
       "bytes": 1371,
@@ -197,6 +197,12 @@
       "path": "docs/research/ic-r0/export-coverage.md",
       "role": "state-to-export coverage",
       "sha256": "sha256:89c94638271718e7a9bea485d308b061c63a70a03237a6c0800bbcbbfaad2bd2"
+    },
+    {
+      "bytes": 840,
+      "path": "docs/research/ic-r0/export-mutations.md",
+      "role": "export consistency mutations",
+      "sha256": "sha256:34f7ae210ddc7812b6f6165e45f18da6614ef9721fddc006ec7ecee0e891d42d"
     },
     {
       "bytes": 3865,
@@ -487,10 +493,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 12186,
+      "bytes": 12434,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:e3667fe509a5ca787da82ec6ec0d8bb7e1d83051fd608ee29ebeae0e71099a96"
+      "sha256": "sha256:179d54f584c93a4c5f8116ff69cbd4984cdd901a47580d077368d54c590e790f"
     },
     {
       "bytes": 10053,
@@ -505,10 +511,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 4800,
+      "bytes": 4887,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:7441efda470a359f34f38a11654b96f9139173ffd9a719b41a4e1f0176a893eb"
+      "sha256": "sha256:f5a7b1e2ec37f3e19782ac7f4984fdbfb15265a7c806b1adcc5c59092908bf15"
     },
     {
       "bytes": 3826,
@@ -643,16 +649,16 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 11194,
+      "bytes": 11275,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:ec58e00cd0e7a9b3498dc25535bfaabd15c3a0c0ef32f6305352de6d4091bb2b"
+      "sha256": "sha256:7a476285167eae9b6dc25293a51ca6d649160591b04bac42de27185c4508876e"
     },
     {
-      "bytes": 3576,
+      "bytes": 3647,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "evidence artifact",
-      "sha256": "sha256:37bf249013e54c7d878cc3d38a00e46b0d60e21920f53f3ce74af031ea7cab19"
+      "sha256": "sha256:8da40fcd89a1383f0a6e32d313288519f978ef25367e337b0981b9a3c90c7dd4"
     },
     {
       "bytes": 890,
@@ -683,6 +689,12 @@
       "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
       "role": "evidence artifact",
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
+    },
+    {
+      "bytes": 583,
+      "path": "docs/research/ic-r0/evidence/export-consistency-mutations.json",
+      "role": "evidence artifact",
+      "sha256": "sha256:624a3f9dffaeb9dcf2b31f2e6fc3cfbcc7c6d4a6a4b96fc11baf4610fd5aefa3"
     },
     {
       "bytes": 4031,

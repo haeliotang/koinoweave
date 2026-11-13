@@ -21,11 +21,17 @@ requires the independent semantic checker to reject each one.
 7. merge decision with blank rationale
 8. conflict referencing a missing resource
 9. resolved conflict without a valid member decision/rationale
+10. successor referencing a missing resource
+11. successor inheriting authority
+12. duplicate successor id
+13. active federation without a parent
+14. failed federation with a missing delegated authority
+15. retained commitment that does not exist
 
 ## Result
 
 ```text
-IC-R0 illegal-state fixtures OK: 9 cases rejected
+IC-R0 illegal-state fixtures OK: 15 cases rejected
 ```
 
 Artifact: [evidence/illegal-ir-cases.json](evidence/illegal-ir-cases.json).

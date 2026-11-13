@@ -229,10 +229,10 @@
       "sha256": "sha256:49e706f76223b472c1bacfc05763d77c4fc5ee91d5e6cefaba983d52fb9a99ab"
     },
     {
-      "bytes": 1040,
+      "bytes": 1288,
       "path": "docs/research/ic-r0/illegal-states.md",
       "role": "illegal IR fixtures",
-      "sha256": "sha256:fedff6361f0aa5d91070080ac3f3279ab63271e637f0eb6cc0074f7e6e6092fe"
+      "sha256": "sha256:c6c25bb5937df8d050dc1e19f268afa1719b771c1736e860469d83c1c25cab1c"
     },
     {
       "bytes": 478162,
@@ -427,10 +427,10 @@
       "sha256": "sha256:730e1d62c72339b1c4898acf4a72ffbd713ec2616e4c16fea1fa8ba95d6af68e"
     },
     {
-      "bytes": 2132,
+      "bytes": 3120,
       "path": "docs/research/ic-r0/evidence/illegal-ir-cases.json",
       "role": "illegal IR fixture results",
-      "sha256": "sha256:280b40c8301375250c60fc31f0c91e86bae6112b0f22731d7848257a9cd67586"
+      "sha256": "sha256:81868b2144d0464eb8bac4c7102eb93b1cf6fa61c4578623fa59d750fc0f2324"
     },
     {
       "bytes": 1393,
@@ -643,10 +643,10 @@
       "sha256": "sha256:b10d85661b78687db77cd07de33cde57ab1dd67e2a49e825f4eeead796038b0c"
     },
     {
-      "bytes": 3929,
+      "bytes": 5219,
       "path": "scripts/ic-r0/check_illegal_states.py",
       "role": "illegal IR fixtures",
-      "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
+      "sha256": "sha256:54e28bb6eed0a7c009283dc412e0c52f83cfcabf8525b31b505555f467e0b64a"
     },
     {
       "bytes": 11275,

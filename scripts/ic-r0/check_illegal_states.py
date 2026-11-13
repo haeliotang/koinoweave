@@ -75,6 +75,33 @@ def main() -> int:
     ]
     cases["resolved-conflict-without-valid-decision"] = bad_decision
 
+    bad_successor = copy.deepcopy(base)
+    bad_successor["successors"] = [{"id": "successor-x", "resources": ["missing"], "authorities": []}]
+    cases["successor-references-missing-resource"] = bad_successor
+
+    inherited = copy.deepcopy(base)
+    inherited["successors"] = [{"id": "successor-x", "resources": [], "authorities": ["auth-borrow-bob"]}]
+    cases["successor-inherits-authority"] = inherited
+
+    duplicate_successor = copy.deepcopy(base)
+    duplicate_successor["successors"] = [
+        {"id": "successor-x", "resources": [], "authorities": []},
+        {"id": "successor-x", "resources": [], "authorities": []},
+    ]
+    cases["duplicate-successor-id"] = duplicate_successor
+
+    bad_federation = copy.deepcopy(base)
+    bad_federation["federation"] = {"status": "active", "parent": None, "delegated_authorities": []}
+    cases["active-federation-without-parent"] = bad_federation
+
+    failed_federation = copy.deepcopy(base)
+    failed_federation["federation"] = {"status": "failed", "parent": "p", "delegated_authorities": ["missing"]}
+    cases["failed-federation-missing-delegated"] = failed_federation
+
+    bad_retained = copy.deepcopy(base)
+    bad_retained["retained_commitments"] = ["missing-commitment"]
+    cases["retained-commitment-missing"] = bad_retained
+
     decision = copy.deepcopy(base)
     decision["merge_decisions"][0]["rationale"] = " "
     cases["merge-decision-without-rationale"] = decision

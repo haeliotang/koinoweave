@@ -1,5 +1,5 @@
 {
-  "case_count": 9,
+  "case_count": 15,
   "cases": [
     {
       "case": "active-member-without-consent",
@@ -61,6 +61,48 @@
       "errors": [
         "conflict decision needs a member: drill",
         "conflict decision needs a rationale: drill"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "successor-references-missing-resource",
+      "errors": [
+        "successor references missing resource: successor-x"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "successor-inherits-authority",
+      "errors": [
+        "successor inherited authorities: successor-x"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "duplicate-successor-id",
+      "errors": [
+        "duplicate successor id: successor-x"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "active-federation-without-parent",
+      "errors": [
+        "active federation has no parent"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "failed-federation-missing-delegated",
+      "errors": [
+        "federation delegated authority missing: missing"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "retained-commitment-missing",
+      "errors": [
+        "retained commitment missing: missing-commitment"
       ],
       "rejected": true
     },

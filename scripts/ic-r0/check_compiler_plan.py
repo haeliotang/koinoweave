@@ -58,6 +58,14 @@ def main() -> int:
         if errors:
             print(f"{name}: {errors}", file=sys.stderr)
             return 1
+        steps = plan.get("plan", [])
+        names = [step.get("step") for step in steps]
+        if len(names) != len(set(names)):
+            print(f"{name}: duplicate plan step names", file=sys.stderr)
+            return 1
+        if plan["status"] == "SIMULATION_PLAN_ONLY" and not steps:
+            print(f"{name}: plan-only result has no steps", file=sys.stderr)
+            return 1
         for step in plan.get("plan", []):
             if not step.get("authorization"):
                 print(f"{name}: plan step missing authorization: {step.get('step')}", file=sys.stderr)

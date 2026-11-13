@@ -769,10 +769,10 @@
       "sha256": "sha256:b1c70a755277d45c545afdd6b38ae8d259c017c565c2ad16e15b7a9dc7d4e09a"
     },
     {
-      "bytes": 3665,
+      "bytes": 4056,
       "path": "scripts/ic-r0/check_compiler_plan.py",
       "role": "compiler plan schema audit",
-      "sha256": "sha256:1a94d8461ec8dd5f8e13dab2d03bff8d359166d79f1b733395cb1f437198e421"
+      "sha256": "sha256:b980037b5ee11bd33e901b0b69893fa1f96d8ef5417aeda2917c7caf72596c19"
     },
     {
       "bytes": 5306,

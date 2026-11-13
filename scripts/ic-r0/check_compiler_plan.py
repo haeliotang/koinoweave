@@ -32,6 +32,7 @@ def main() -> int:
     unknown_version["ir_version"] = "institution-ir/999"
     missing_section = copy.deepcopy(ir)
     del missing_section["rules"]
+    migrated_v1 = json.loads((ROOT / "docs/research/ic-r0/examples/workshop.ir.v1.json").read_text())
     cases = {
         "complete": ir,
         "missing_exit": missing,
@@ -40,6 +41,7 @@ def main() -> int:
         "decided_conflict": v1,
         "unknown_version": unknown_version,
         "missing_section": missing_section,
+        "migrated_v1": migrated_v1,
     }
     expected_status = {
         "complete": "SIMULATION_PLAN_ONLY",
@@ -49,6 +51,7 @@ def main() -> int:
         "decided_conflict": "SIMULATION_PLAN_ONLY",
         "unknown_version": "REQUIRES_HUMAN_DECISION",
         "missing_section": "REQUIRES_HUMAN_DECISION",
+        "migrated_v1": "SIMULATION_PLAN_ONLY",
     }
     validator = Draft202012Validator(SCHEMA)
     results = []

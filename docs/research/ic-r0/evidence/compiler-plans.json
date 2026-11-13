@@ -34,6 +34,11 @@
       "case": "missing_section",
       "plan_steps": 0,
       "status": "REQUIRES_HUMAN_DECISION"
+    },
+    {
+      "case": "migrated_v1",
+      "plan_steps": 8,
+      "status": "SIMULATION_PLAN_ONLY"
     }
   ],
   "format": "ic-r0-compiler-plan-check/0",

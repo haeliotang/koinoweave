@@ -128,7 +128,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_compiler_plan.py",
-      "last_line": "IC-R0 compiler plan schema OK: 7 outcomes",
+      "last_line": "IC-R0 compiler plan schema OK: 8 outcomes",
       "name": "compiler-plan-schema",
       "ok": true,
       "returncode": 0
@@ -282,7 +282,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 222 entries, sha256=sha256:53bf8ef294ee5...",
+      "last_line": "IC-R0 review bundle OK: 222 entries, sha256=sha256:5dd61f59193af...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

@@ -53,7 +53,6 @@ def main() -> int:
         document = {
             "format": "ic-r0-branch-scope/0",
             "status": "FAILED",
-            "base": base,
             "merge_base": merge_base,
             "outside_allowed": [],
             "error": diff.stderr.strip() or "git diff failed",
@@ -67,7 +66,6 @@ def main() -> int:
     document = {
         "format": "ic-r0-branch-scope/0",
         "status": "OK" if not outside else "FAILED",
-        "base": base,
         "merge_base": merge_base,
         "outside_allowed": outside,
         "allowed_prefixes": list(ALLOWED),

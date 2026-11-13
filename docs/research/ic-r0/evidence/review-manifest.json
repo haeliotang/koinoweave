@@ -205,10 +205,10 @@
       "sha256": "sha256:d4ca03ad99581c124b5407edbb481bd50a8a5ee979dc5b30bf63cdd1d84dcd42"
     },
     {
-      "bytes": 1122,
+      "bytes": 1153,
       "path": "docs/research/ic-r0/exit-export.md",
       "role": "exit retained-obligation export",
-      "sha256": "sha256:74152bbf16bc483f1f773f777386ce20952e1cbbb494ad376df90a7fa7f27610"
+      "sha256": "sha256:63063099a8b1629ac78c59585e113e725ef3d232ae1fa0a17e62993d45185181"
     },
     {
       "bytes": 1135,
@@ -523,10 +523,10 @@
       "sha256": "sha256:b618353cc7464bf45cd96bf61b5003ec4a7eb3a19959278a61086472111b041b"
     },
     {
-      "bytes": 428,
+      "bytes": 467,
       "path": "docs/research/ic-r0/evidence/exit-roundtrip.json",
       "role": "exit roundtrip artifact",
-      "sha256": "sha256:eba55c275e8ccc25387bb0a217858313937f446472539083af30a1e0748a2ac4"
+      "sha256": "sha256:0ba42903ed8bed70fb2d62ce2a1f6d8f880862d01cbd062655bda3a830083f9e"
     },
     {
       "bytes": 832,
@@ -763,10 +763,10 @@
       "sha256": "sha256:9de336cbbc86eb7d181471fe26121c248a0a4d36d02153796dda77b6c94c7252"
     },
     {
-      "bytes": 2263,
+      "bytes": 2587,
       "path": "scripts/ic-r0/check_exit_roundtrip.py",
       "role": "exit roundtrip audit",
-      "sha256": "sha256:94911173edd7c641a9efa6f68e48037826d25222256df9c12786cefbb31a94aa"
+      "sha256": "sha256:45602fce2cb01297710ed3d6f79974d43f1aea7a4d5e586e60f85f0a959a47b1"
     },
     {
       "bytes": 2954,

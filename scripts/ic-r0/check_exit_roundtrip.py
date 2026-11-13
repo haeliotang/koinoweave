@@ -21,6 +21,9 @@ def main() -> int:
     institution = ic_r0.base_workshop(seed)
     institution.borrow("bob", "drill")
     institution.dispute("bob", "drill")
+    offline_conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+    institution.conflicts.append(offline_conflict)
+    institution.emit("partition_merged", "system", conflict=dict(offline_conflict))
     institution.exit_member("bob", "bob")
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -33,6 +36,7 @@ def main() -> int:
         "obligation_still_open": any(item.status == "open" for item in restored.commitments),
         "member_exited": restored.members["bob"].status == "exited",
         "open_dispute_retained": any(item.status == "open" for item in restored.disputes),
+        "offline_conflict_retained": document["conflicts"] == [offline_conflict],
         "member_authority_inactive": restored.authorities["auth-borrow-bob"].active is False,
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
         "production_usable_false": plan["production_usable"] is False,

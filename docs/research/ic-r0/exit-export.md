@@ -16,8 +16,8 @@ simulator state and the v1-draft document:
 
 `check_exit_roundtrip.py` borrows, records an open dispute, exits the borrower, exports
 and imports the document, and checks retained IDs, the still-open obligation, the
-retained dispute, inactive member authority, member status, semantic audit and compiler
-outcome.
+retained dispute, the retained offline conflict, inactive member authority, member
+status, semantic audit and compiler outcome.
 
 Result:
 

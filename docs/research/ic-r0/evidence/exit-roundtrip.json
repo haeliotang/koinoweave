@@ -4,6 +4,7 @@
     "member_authority_inactive": true,
     "member_exited": true,
     "obligation_still_open": true,
+    "offline_conflict_retained": true,
     "open_dispute_retained": true,
     "production_usable_false": true,
     "retained_exported": true,

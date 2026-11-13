@@ -4,6 +4,7 @@
     "compiler_plan_only": true,
     "lifecycle_dissolved": true,
     "no_active_authorities": true,
+    "offline_conflict_retained": true,
     "open_dispute_retained": true,
     "open_obligation_retained": true,
     "private_property_unchanged": true,

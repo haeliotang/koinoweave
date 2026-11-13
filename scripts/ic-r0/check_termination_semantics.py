@@ -20,6 +20,9 @@ def main() -> int:
     institution = ic_r0.base_workshop(20261114)
     institution.borrow("bob", "drill")
     institution.dispute("carla", "drill")
+    offline_conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+    institution.conflicts.append(offline_conflict)
+    institution.emit("partition_merged", "system", conflict=dict(offline_conflict))
     institution.propose_collective("alice", "cg-dissolve", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
     institution.approve_collective("alice", "cg-dissolve")
     institution.approve_collective("bob", "cg-dissolve")
@@ -32,6 +35,7 @@ def main() -> int:
         "lifecycle_dissolved": document["institution"]["lifecycle"] == "dissolved",
         "open_obligation_retained": any(item["status"] == "open" for item in document["commitments"]),
         "open_dispute_retained": any(item["status"] == "open" for item in document["disputes"]),
+        "offline_conflict_retained": document["conflicts"] == [offline_conflict],
         "collective_terminated": document["collective_grants"][0]["status"] == "terminated",
         "private_property_unchanged": (
             document["resources"][2]["ownership"],

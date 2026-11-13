@@ -27,6 +27,7 @@ real-world validation. It contains:
 - `acceptance.json`, the generated IC-R0 acceptance audit;
 - `traceability.json`, the operation/event/authorization mapping audit;
 - `ir-semantics.json`, an independent data-only audit of the exported IR;
+- `verification.json`, the full research-check summary;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

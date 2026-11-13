@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/ic_r0.py --self-test",
+      "last_line": "IC-R0 SELF-TEST OK: 30 scenarios; deterministic seed evidence",
+      "name": "self-test",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/migrate_ir.py",
+      "last_line": "IC-R0 IR migration OK: institution-ir/0 -> institution-ir/1-draft; 5 members, 2 authorities preserved",
+      "name": "ir-migration",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/validate_ir.py",
+      "last_line": "IC-R0 IR schema validation OK: example valid; invalid fixtures rejected",
+      "name": "ir-schema",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/validate_export.py",
+      "last_line": "IC-R0 export schema OK: 5 members, 3 resources, 1 collective, 1 decisions",
+      "name": "ir-export",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_semantics.py",
+      "last_line": "IC-R0 IR semantics OK: exported-workshop.ir.json",
+      "name": "ir-semantics",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_traceability.py",
+      "last_line": "IC-R0 traceability OK: 23 operations, 21 observed event kinds, 26 borrow auth refs",
+      "name": "traceability",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
+      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 30 scenarios, external_validation=PENDING",
+      "name": "acceptance",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_domain_conformance.py",
+      "last_line": "domain conformance: 8 vectors, match=True",
+      "name": "domain-conformance",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/test_ui_accessibility.py",
+      "last_line": "IC-R0 accessibility checks OK: 3 controls, 9 buttons",
+      "name": "ui-accessibility",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "node scripts/ic-r0/test_ui_keyboard.js",
+      "last_line": "IC-R0 keyboard E2E OK: borrow -> Tab -> return",
+      "name": "ui-keyboard",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "node scripts/ic-r0/test_visual_model.js",
+      "last_line": "IC-R0 visual model test OK",
+      "name": "ui-model",
+      "ok": true,
+      "returncode": 0
+    }
+  ],
+  "external_validation": "PENDING",
+  "format": "ic-r0-verification/0",
+  "scope": "SIMULATION_ONLY; local research checks",
+  "status": "OK"
+}

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Run every IC-R0 research check and write a machine-readable summary."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "docs/research/ic-r0/evidence/verification.json"
+CHECKS = [
+    ("self-test", [sys.executable, "scripts/ic-r0/ic_r0.py", "--self-test"]),
+    ("ir-migration", [sys.executable, "scripts/ic-r0/migrate_ir.py"]),
+    ("ir-schema", [sys.executable, "scripts/ic-r0/validate_ir.py"]),
+    ("ir-export", [sys.executable, "scripts/ic-r0/validate_export.py"]),
+    ("ir-semantics", [sys.executable, "scripts/ic-r0/check_ir_semantics.py"]),
+    ("traceability", [sys.executable, "scripts/ic-r0/check_traceability.py"]),
+    ("acceptance", [sys.executable, "scripts/ic-r0/check_acceptance.py"]),
+    ("domain-conformance", [sys.executable, "scripts/ic-r0/check_domain_conformance.py"]),
+    ("ui-accessibility", [sys.executable, "scripts/ic-r0/test_ui_accessibility.py"]),
+    ("ui-keyboard", ["node", "scripts/ic-r0/test_ui_keyboard.js"]),
+    ("ui-model", ["node", "scripts/ic-r0/test_visual_model.js"]),
+]
+
+
+def main() -> int:
+    results = []
+    for name, command in CHECKS:
+        process = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        output = (process.stdout + process.stderr).strip().splitlines()
+        results.append(
+            {
+                "name": name,
+                "command": " ".join(command),
+                "ok": process.returncode == 0,
+                "returncode": process.returncode,
+                "last_line": output[-1][:500] if output else "",
+            }
+        )
+    failed = [item for item in results if not item["ok"]]
+    document = {
+        "format": "ic-r0-verification/0",
+        "status": "OK" if not failed else "FAILED",
+        "checks": results,
+        "scope": "SIMULATION_ONLY; local research checks",
+        "external_validation": "PENDING",
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(f"IC-R0 verification: {len(results) - len(failed)}/{len(results)} checks passed")
+    for item in failed:
+        print(f"- FAILED {item['name']}: {item['last_line']}", file=sys.stderr)
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,6 +10,8 @@
     "offline_conflict_retained": true,
     "production_usable_false": true,
     "restored_collective_terminated": true,
+    "retained_commitment_exported": true,
+    "retained_commitment_imported": true,
     "semantic_audit_ok": true,
     "successor_ids_distinct": true,
     "successors_exported": true,

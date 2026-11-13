@@ -19,7 +19,7 @@ dispute, exports and imports the document, and checks:
 - lifecycle `fissioned`;
 - two successors exported/imported;
 - successors carry no inherited authorities;
-- the open obligation and the open dissent are retained;
+- the open obligation, retained exit id and open dissent are retained;
 - successor ids are distinct;
 - an active collective grant is terminated and not inherited;
 - an open offline conflict record is retained;

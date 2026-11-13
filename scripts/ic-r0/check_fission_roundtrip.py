@@ -27,6 +27,7 @@ def main() -> int:
     institution.propose_collective("alice", "cg-fission", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
     institution.approve_collective("alice", "cg-fission")
     institution.approve_collective("bob", "cg-fission")
+    institution.exit_member("bob", "bob")
     institution.fission("alice", {"drill": "successor-a", "saw": "successor-b"})
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -39,6 +40,8 @@ def main() -> int:
         "semantic_audit_ok": not errors,
         "successors_imported": restored.successors == institution.successors,
         "obligation_retained": any(item.status == "open" for item in restored.commitments),
+        "retained_commitment_exported": document["retained_commitments"] == ["commitment-1"],
+        "retained_commitment_imported": restored.retained_commitments == ["commitment-1"],
         "dispute_retained": any(item.status == "open" for item in restored.disputes),
         "offline_conflict_retained": document["conflicts"] == [offline_conflict],
         "successor_ids_distinct": len({item["id"] for item in document["successors"]}) == 2,

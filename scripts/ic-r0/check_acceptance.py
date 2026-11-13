@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Audit the IC-R0 evidence package against the research acceptance conditions."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import ic_r0  # noqa: E402
+
+OUT = ROOT / "docs/research/ic-r0/evidence/acceptance.json"
+SEED = 20261114
+
+
+def digest(value: object) -> str:
+    return "sha256:" + hashlib.sha256(ic_r0.canonical(value).encode()).hexdigest()
+
+
+def main() -> int:
+    first = ic_r0.evidence(SEED)
+    second = ic_r0.evidence(SEED)
+    assert ic_r0.canonical(first) == ic_r0.canonical(second), "same seed must be deterministic"
+    scenarios = {item["name"]: item for item in first["scenarios"]}
+    required_scenarios = {
+        "machine-readable": "baseline",
+        "lifecycle": "lifecycle_closure",
+        "unauthorized": "unauthorized_transfer",
+        "forged-consent": "forged_consent",
+        "exit-obligation": "exit_with_obligation",
+        "founder-exit": "founder_exit",
+        "partition": "partition_conflict",
+        "recovery": "recovery",
+        "corrupt-recovery": "recovery_corrupt",
+        "portability": "portability_migration",
+        "merge": "merge_communities",
+        "lab": "lab_run",
+    }
+    for label, name in required_scenarios.items():
+        assert name in scenarios, f"missing scenario for {label}: {name}"
+    assert all(all(item["invariants"].values()) for item in first["scenarios"]), "invariant failure"
+    rejection_codes = {
+        rejection["code"] for item in first["scenarios"] for rejection in item["rejections"]
+    }
+    for code in [
+        "REJECTED_UNAUTHORIZED",
+        "REJECTED_FORGED_CONSENT",
+        "REJECTED_HISTORY_REWRITE",
+        "BLOCKED_CORRUPT_HISTORY",
+        "BLOCKED_CORRUPT_IMPORT",
+    ]:
+        assert code in rejection_codes, f"missing rejection evidence: {code}"
+    compiler = first["compiler"]
+    assert compiler["complete"]["status"] == "SIMULATION_PLAN_ONLY"
+    assert compiler["complete"]["production_usable"] is False
+    assert compiler["missing_exit"]["status"] == "REQUIRES_HUMAN_DECISION"
+    assert compiler["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
+    assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
+
+    criteria = [
+        {
+            "id": "IC0-1",
+            "requirement": "machine-readable five-person workshop",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["examples/workshop.ir.json", "institution-ir.schema.json", "validate_ir.py"],
+        },
+        {
+            "id": "IC0-2",
+            "requirement": "form, authorize, deliver, dispute, exit and dissolve in simulation",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["lifecycle_closure", "baseline"],
+        },
+        {
+            "id": "IC0-3",
+            "requirement": "operations traceable to rules and authorization assumptions",
+            "status": "PARTIAL_SIMULATION",
+            "evidence": ["compiler.complete.plan", "event trace", "authorization ids"],
+            "limit": "traceability is by recorded references, not cryptographic proof",
+        },
+        {
+            "id": "IC0-4",
+            "requirement": "explicitly reject unauthorized transfer and forged consent",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["unauthorized_transfer", "forged_consent"],
+        },
+        {
+            "id": "IC0-5",
+            "requirement": "preserve obligations without blocking exit indefinitely",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["exit_with_obligation", "TLA+ ExitLiveness under WF_vars(ExitAction)"],
+        },
+        {
+            "id": "IC0-6",
+            "requirement": "explainable state after founder exit or partition; blocked reasons",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["founder_exit", "partition_conflict", "recovery_corrupt"],
+        },
+        {
+            "id": "IC0-7",
+            "requirement": "same seed reproduces the same trace",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["self-test canonical evidence equality", "lab_run seed check"],
+        },
+        {
+            "id": "IC0-8",
+            "requirement": "explicitly list model-only limits",
+            "status": "SATISFIED_IN_SIMULATION",
+            "evidence": ["scope", "limitations", "not_real_world_validation"],
+        },
+    ]
+    document = {
+        "format": "ic-r0-acceptance/0",
+        "seed": SEED,
+        "status": "SIMULATED",
+        "external_validation": "PENDING",
+        "evidence_digest": digest(first),
+        "criteria": criteria,
+        "scenario_count": len(first["scenarios"]),
+        "scenario_names": sorted(scenarios),
+        "non_claims": [
+            "not a formal Koinoweave gate",
+            "not real-world validation",
+            "not a legal or ethical proof",
+        ],
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(
+        f"IC-R0 acceptance audit OK: {len(criteria)} criteria, "
+        f"{len(first['scenarios'])} scenarios, external_validation=PENDING"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -52,6 +52,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Domain contract (C1) | Routing, shared vectors, cross-language check and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |
 | Interactive prototype (C2) | Terminal walkthrough, visual browser prototype, static accessibility and headless keyboard E2E | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |
 | IC-R0 | Deterministic evidence package | [evidence/ic-r0-evidence.json](evidence/ic-r0-evidence.json) |
+| Acceptance audit | Executable mapping of the eight IC-R0 conditions | [acceptance-report.md](acceptance-report.md), [acceptance.json](evidence/acceptance.json) |
 
 ## Reproduce
 
@@ -60,6 +61,7 @@ python3 scripts/ic-r0/ic_r0.py --self-test
 python3 scripts/ic-r0/ic_r0.py --run --out docs/research/ic-r0/evidence/ic-r0-evidence.json
 python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.ir.json
 python3 scripts/ic-r0/validate_ir.py
+python3 scripts/ic-r0/check_acceptance.py
 ```
 
 The compiler command prints a simulation plan or an explicit

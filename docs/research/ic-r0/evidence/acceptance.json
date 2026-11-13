@@ -1,0 +1,111 @@
+{
+  "criteria": [
+    {
+      "evidence": [
+        "examples/workshop.ir.json",
+        "institution-ir.schema.json",
+        "validate_ir.py"
+      ],
+      "id": "IC0-1",
+      "requirement": "machine-readable five-person workshop",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "lifecycle_closure",
+        "baseline"
+      ],
+      "id": "IC0-2",
+      "requirement": "form, authorize, deliver, dispute, exit and dissolve in simulation",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "compiler.complete.plan",
+        "event trace",
+        "authorization ids"
+      ],
+      "id": "IC0-3",
+      "limit": "traceability is by recorded references, not cryptographic proof",
+      "requirement": "operations traceable to rules and authorization assumptions",
+      "status": "PARTIAL_SIMULATION"
+    },
+    {
+      "evidence": [
+        "unauthorized_transfer",
+        "forged_consent"
+      ],
+      "id": "IC0-4",
+      "requirement": "explicitly reject unauthorized transfer and forged consent",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "exit_with_obligation",
+        "TLA+ ExitLiveness under WF_vars(ExitAction)"
+      ],
+      "id": "IC0-5",
+      "requirement": "preserve obligations without blocking exit indefinitely",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "founder_exit",
+        "partition_conflict",
+        "recovery_corrupt"
+      ],
+      "id": "IC0-6",
+      "requirement": "explainable state after founder exit or partition; blocked reasons",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "self-test canonical evidence equality",
+        "lab_run seed check"
+      ],
+      "id": "IC0-7",
+      "requirement": "same seed reproduces the same trace",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
+    {
+      "evidence": [
+        "scope",
+        "limitations",
+        "not_real_world_validation"
+      ],
+      "id": "IC0-8",
+      "requirement": "explicitly list model-only limits",
+      "status": "SATISFIED_IN_SIMULATION"
+    }
+  ],
+  "evidence_digest": "sha256:99b80d85a46e76b00967d92de47c8e1d3550deb3ab0b7e00ee0a8fc33d34db1f",
+  "external_validation": "PENDING",
+  "format": "ic-r0-acceptance/0",
+  "non_claims": [
+    "not a formal Koinoweave gate",
+    "not real-world validation",
+    "not a legal or ethical proof"
+  ],
+  "scenario_count": 17,
+  "scenario_names": [
+    "baseline",
+    "dissolution_private_property",
+    "exit_with_obligation",
+    "federation_failure",
+    "fission",
+    "forged_consent",
+    "founder_exit",
+    "lab_run",
+    "lifecycle_closure",
+    "majority_erases_dissent",
+    "merge_communities",
+    "partition_conflict",
+    "portability_migration",
+    "recovery",
+    "recovery_corrupt",
+    "revocation_prospective",
+    "unauthorized_transfer"
+  ],
+  "seed": 20261114,
+  "status": "SIMULATED"
+}

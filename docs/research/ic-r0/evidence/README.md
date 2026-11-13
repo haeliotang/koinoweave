@@ -24,6 +24,7 @@ real-world validation. It contains:
 - 17 deterministic scenarios, including event-trace replay, corrupt-history blocking, portability import, explicit-consent merge and a 24-step seeded lab run;
 - `visual-prototype.png`, a headless-browser screenshot of the local visual prototype;
 - `domain-pack-conformance.json`, shared vectors executed against Python and JavaScript;
+- `acceptance.json`, the generated IC-R0 acceptance audit;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

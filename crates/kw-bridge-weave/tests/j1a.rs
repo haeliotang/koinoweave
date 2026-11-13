@@ -747,11 +747,18 @@ fn all_bytes(dir: &Path) -> Vec<u8> {
 
 #[derive(Debug, Default)]
 struct L9Audit {
-    raw_wr_event_id_hits: usize,
+    raw_koinoweave_event_id_hits: usize,
     unauthorized_wr_digest_hits: usize,
     unauthorized_authorization_ref_hits: usize,
     allowed_derived_from_count: usize,
     schema_violations: usize,
+}
+
+#[derive(Clone, Debug)]
+struct EventIdentity {
+    origin: Value,
+    digest: String,
+    kind: String,
 }
 
 fn count(bytes: &[u8], needle: &[u8]) -> usize {
@@ -766,7 +773,7 @@ fn audit_l9(
     extra_bytes: &[u8],
     event_ids: &std::collections::BTreeSet<String>,
     event_wr: &std::collections::BTreeSet<String>,
-    event_opaque: &std::collections::BTreeSet<String>,
+    events: &std::collections::BTreeMap<String, EventIdentity>,
     unreferenced: &[(String, String, String)],
 ) -> L9Audit {
     let mut audit = L9Audit::default();
@@ -796,13 +803,24 @@ fn audit_l9(
                         .unwrap_or(false);
                     let id = reference["ref"]["id"].as_str().unwrap_or("");
                     let digest = reference["ref"]["digest"].as_str().unwrap_or("");
+                    let origin = &reference["ref"]["origin"];
                     let kind_ok = reference["ref"].get("kind").is_none()
                         || reference["ref"]["kind"].as_str() == Some(KIND_LEDGER_EVENT);
+                    let identity = events.get(id);
+                    let tuple_ok = identity
+                        .map(|event| {
+                            origin == &event.origin
+                                && digest == event.digest
+                                && (reference["ref"].get("kind").is_none()
+                                    || reference["ref"]["kind"].as_str()
+                                        == Some(event.kind.as_str()))
+                        })
+                        .unwrap_or(false);
                     if !allowed_keys
                         || !ref_keys
                         || !kind_ok
-                        || !event_opaque.contains(id)
                         || !event_wr.contains(digest)
+                        || !tuple_ok
                     {
                         valid = false;
                         audit.schema_violations += 1;
@@ -819,7 +837,7 @@ fn audit_l9(
         sanitized.extend(serde_json::to_vec(&clean).unwrap());
     }
     for event_id in event_ids {
-        audit.raw_wr_event_id_hits += count(&raw, event_id.as_bytes());
+        audit.raw_koinoweave_event_id_hits += count(&raw, event_id.as_bytes());
     }
     for digest in event_wr {
         audit.unauthorized_wr_digest_hits += count(&sanitized, digest.as_bytes());
@@ -837,19 +855,27 @@ fn event_sets(
 ) -> (
     std::collections::BTreeSet<String>,
     std::collections::BTreeSet<String>,
-    std::collections::BTreeSet<String>,
+    std::collections::BTreeMap<String, EventIdentity>,
 ) {
     let mut ids = std::collections::BTreeSet::new();
     let mut wr = std::collections::BTreeSet::new();
-    let mut opaque = std::collections::BTreeSet::new();
+    let mut events = std::collections::BTreeMap::new();
     for (kind, value) in ledger {
         if kind == KIND_LEDGER_EVENT {
             ids.insert(value["body"]["event_id"].as_str().unwrap().to_owned());
-            wr.insert(kw_bridge_weave::wr::record_digest(value).unwrap());
-            opaque.insert(value["id"].as_str().unwrap().to_owned());
+            let digest = kw_bridge_weave::wr::record_digest(value).unwrap();
+            wr.insert(digest.clone());
+            events.insert(
+                value["id"].as_str().unwrap().to_owned(),
+                EventIdentity {
+                    origin: value["origin"].clone(),
+                    digest,
+                    kind: value["kind"].as_str().unwrap().to_owned(),
+                },
+            );
         }
     }
-    (ids, wr, opaque)
+    (ids, wr, events)
 }
 
 fn unreferenced_capabilities(ledger: &[(String, Value)]) -> Vec<(String, String, String)> {
@@ -889,7 +915,7 @@ fn l9_controlled_provenance_metrics() {
     let ledger = root.path().join("ledger");
     kw_bridge_weave::export_container(&mut device, &ledger, &ExportOptions::default()).unwrap();
     let ledger_records = record_values(&ledger);
-    let (event_ids, event_wr, event_opaque) = event_sets(&ledger_records);
+    let (event_ids, event_wr, events) = event_sets(&ledger_records);
     let unreferenced = unreferenced_capabilities(&ledger_records);
     assert!(
         !unreferenced.is_empty(),
@@ -920,10 +946,10 @@ fn l9_controlled_provenance_metrics() {
         &extra_bytes,
         &event_ids,
         &event_wr,
-        &event_opaque,
+        &events,
         &unreferenced,
     );
-    assert_eq!(audit.raw_wr_event_id_hits, 0, "{audit:?}");
+    assert_eq!(audit.raw_koinoweave_event_id_hits, 0, "{audit:?}");
     assert_eq!(audit.unauthorized_wr_digest_hits, 0, "{audit:?}");
     assert_eq!(audit.unauthorized_authorization_ref_hits, 0, "{audit:?}");
     assert_eq!(audit.schema_violations, 0, "{audit:?}");
@@ -947,15 +973,22 @@ fn l9_controlled_provenance_metrics() {
     );
 
     // Structural negative cases for the controlled exception.
+    let mut identities = events.iter();
+    let (first_id, first) = identities.next().unwrap();
+    let (second_id, second) = identities.next().unwrap();
+    assert_ne!(first_id, second_id);
     let synthetic = vec![(
         KIND_RECEIPT.to_owned(),
         serde_json::json!({
             "kind": KIND_RECEIPT,
             "refs": [
-                {"rel": "derived_from", "ref": {"origin": {"project": "koinoweave", "instance": "i"}, "id": event_opaque.iter().next().unwrap(), "digest": event_wr.iter().next().unwrap(), "kind": KIND_LEDGER_EVENT}},
-                {"rel": "derived_from", "ref": {"origin": {"project": "koinoweave", "instance": "i"}, "id": event_ids.iter().next().unwrap(), "digest": event_wr.iter().next().unwrap(), "kind": KIND_LEDGER_EVENT}},
-                {"rel": "derived_from", "ref": {"origin": {"project": "koinoweave", "instance": "i"}, "id": event_opaque.iter().next().unwrap(), "digest": event_wr.iter().next().unwrap(), "kind": KIND_LEDGER_EVENT, "extra": "x"}},
-                {"rel": "related", "ref": {"origin": {"project": "koinoweave", "instance": "i"}, "id": event_opaque.iter().next().unwrap(), "digest": event_wr.iter().next().unwrap(), "kind": KIND_LEDGER_EVENT}}
+                {"rel": "derived_from", "ref": {"origin": first.origin, "id": first_id, "digest": first.digest, "kind": first.kind}},
+                {"rel": "derived_from", "ref": {"origin": first.origin, "id": first_id, "digest": second.digest, "kind": first.kind}},
+                {"rel": "derived_from", "ref": {"origin": {"project": "other", "instance": "other"}, "id": first_id, "digest": first.digest, "kind": first.kind}},
+                {"rel": "derived_from", "ref": {"origin": first.origin, "id": first_id, "digest": first.digest, "kind": KIND_RECEIPT}},
+                {"rel": "derived_from", "ref": {"origin": first.origin, "id": first_id, "digest": first.digest, "kind": first.kind, "extra": "x"}},
+                {"rel": "derived_from", "ref": {"origin": first.origin, "id": event_ids.iter().next().unwrap(), "digest": first.digest, "kind": first.kind}},
+                {"rel": "related", "ref": {"origin": first.origin, "id": first_id, "digest": first.digest, "kind": first.kind}}
             ]
         }),
     )];
@@ -964,12 +997,12 @@ fn l9_controlled_provenance_metrics() {
         b"",
         &event_ids,
         &event_wr,
-        &event_opaque,
+        &events,
         &unreferenced,
     );
     assert_eq!(negative.allowed_derived_from_count, 1, "{negative:?}");
-    assert!(negative.schema_violations >= 2, "{negative:?}");
-    assert_eq!(negative.raw_wr_event_id_hits, 1, "{negative:?}");
+    assert!(negative.schema_violations >= 5, "{negative:?}");
+    assert_eq!(negative.raw_koinoweave_event_id_hits, 1, "{negative:?}");
     assert!(negative.unauthorized_wr_digest_hits >= 1, "{negative:?}");
 }
 
@@ -981,12 +1014,16 @@ fn l9_allowed_derived_from_is_auditable() {
     let ledger = root.path().join("ledger");
     kw_bridge_weave::export_container(&mut device, &ledger, &ExportOptions::default()).unwrap();
     let ledger_records = record_values(&ledger);
-    let (event_ids, event_wr, event_opaque) = event_sets(&ledger_records);
+    let (event_ids, event_wr, events) = event_sets(&ledger_records);
     assert!(!event_ids.is_empty());
     assert!(!event_wr.is_empty());
-    assert!(!event_opaque.is_empty());
-    assert!(event_ids.iter().all(|id| !event_opaque.contains(id)));
+    assert!(!events.is_empty());
+    assert!(event_ids.iter().all(|id| !events.contains_key(id)));
     assert!(event_wr.iter().all(|digest| digest.starts_with("sha256:")));
+    for identity in events.values() {
+        assert_eq!(identity.kind, KIND_LEDGER_EVENT);
+        assert_eq!(identity.origin["project"], "koinoweave");
+    }
 }
 
 #[test]

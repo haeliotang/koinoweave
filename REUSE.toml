@@ -380,3 +380,14 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/examples/external-compiler-submission.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 external submissions intake (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/external-submissions/README.md"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/external-submissions.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

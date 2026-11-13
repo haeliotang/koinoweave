@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpgngfnobl/review.tar.gz",
-  "bytes": 380832,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpsuu_aolj/review.tar.gz",
+  "bytes": 381622,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -32,6 +32,7 @@
     "docs/research/ic-r0/evidence/export-coverage.json",
     "docs/research/ic-r0/evidence/exported-workshop.ir.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
+    "docs/research/ic-r0/evidence/external-submissions.json",
     "docs/research/ic-r0/evidence/federation-roundtrip.json",
     "docs/research/ic-r0/evidence/federation-trace.json",
     "docs/research/ic-r0/evidence/fission-roundtrip.json",
@@ -70,6 +71,8 @@
     "docs/research/ic-r0/export-mutations.md",
     "docs/research/ic-r0/external-contract.md",
     "docs/research/ic-r0/external-submission-example.md",
+    "docs/research/ic-r0/external-submissions.md",
+    "docs/research/ic-r0/external-submissions/README.md",
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
     "docs/research/ic-r0/fission-export.md",
@@ -133,9 +136,9 @@
     "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 130,
+  "entry_count": 133,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:f636d3138a8b5b97c3474cc960355998fe2fe4aac851d76cd95e2e410b386c21",
+  "sha256": "sha256:a0c7e8e91f8efab0cabec6cb040eaa60e77155268bf633ccd3355525bc6adec0",
   "status": "OK"
 }

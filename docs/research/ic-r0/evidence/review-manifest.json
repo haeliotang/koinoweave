@@ -811,10 +811,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 14488,
+      "bytes": 14643,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:616fffd2a0da5405cba8ccf36586721387e2c7e0c34efa2ee25e997400124a99"
+      "sha256": "sha256:f67a683e469506b0d139fbd3e700629e23ce4596f1005f1cbfe1621fcf950cba"
     },
     {
       "bytes": 958,
@@ -1526,7 +1526,8 @@
     "Is refusing automatic authority inheritance after fission/merge too strict or too weak?",
     "Do collective thresholds mean anything without signatures or identity verification?",
     "Is source-namespacing a sufficient answer to local-id collisions?",
-    "What evidence would an independent reviewer require before calling this validated in the real world?"
+    "Is collective-threshold founder-exit recovery an acceptable substitute for a pre-exit succession grant, and who bears the risk if the threshold cannot be reached?",
+    "Which claims are only SIMULATED, and what would count as external validation?"
   ],
   "scope": "research artifacts only; no deployment authorization",
   "status": "SIMULATED"

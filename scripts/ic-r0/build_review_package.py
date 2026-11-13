@@ -232,7 +232,8 @@ def main() -> int:
             "Is refusing automatic authority inheritance after fission/merge too strict or too weak?",
             "Do collective thresholds mean anything without signatures or identity verification?",
             "Is source-namespacing a sufficient answer to local-id collisions?",
-            "What evidence would an independent reviewer require before calling this validated in the real world?",
+            "Is collective-threshold founder-exit recovery an acceptable substitute for a pre-exit succession grant, and who bears the risk if the threshold cannot be reached?",
+            "Which claims are only SIMULATED, and what would count as external validation?",
         ],
         "not_claimed": [
             "real-world validation",

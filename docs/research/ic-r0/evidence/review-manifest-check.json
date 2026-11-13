@@ -1,7 +1,7 @@
 {
   "checks": {
     "all_hashes_match": true,
-    "artifact_count": 87,
+    "artifact_count": 90,
     "external_validation_pending": true,
     "no_missing_files": true,
     "required_artifacts_present": true,

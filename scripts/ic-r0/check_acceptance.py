@@ -27,6 +27,7 @@ FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
 TERMINATION = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
 USER_STUDY = ROOT / "docs/research/ic-r0/evidence/user-study-protocol.json"
+FEDERATION_TRACE = ROOT / "docs/research/ic-r0/evidence/federation-trace.json"
 FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
@@ -111,6 +112,9 @@ def main() -> int:
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
     assert len(formal_evidence["results"]) == 14
+    federation_trace = json.loads(FEDERATION_TRACE.read_text())
+    assert federation_trace["status"] == "OK"
+    assert federation_trace["negative_fixture_rejected"] is True
     user_study = json.loads(USER_STUDY.read_text())
     assert user_study["status"] == "OK"
     assert user_study["not_a_study_result"] is True

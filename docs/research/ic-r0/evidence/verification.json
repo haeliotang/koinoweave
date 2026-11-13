@@ -134,6 +134,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_federation_trace.py",
+      "last_line": "IC-R0 federation trace OK: 1 scenarios, 1 failures",
+      "name": "federation-trace",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_conflict_trace.py",
       "last_line": "IC-R0 conflict trace OK: 2 conflicts, 1 decisions",
       "name": "conflict-trace",
@@ -198,21 +205,21 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 87 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 90 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 87 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 90 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 88 entries, sha256=sha256:1b027af1fdddc...",
+      "last_line": "IC-R0 review bundle OK: 91 entries, sha256=sha256:a6a9029c21e5e...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

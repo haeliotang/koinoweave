@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 113601,
+  "bytes": 114816,
   "entries": [
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
@@ -19,6 +19,7 @@
     "docs/research/ic-r0/evidence/conflict-roundtrip.json",
     "docs/research/ic-r0/evidence/conflict-trace.json",
     "docs/research/ic-r0/evidence/external-contract-self-test.json",
+    "docs/research/ic-r0/evidence/federation-trace.json",
     "docs/research/ic-r0/evidence/formal-evidence.json",
     "docs/research/ic-r0/evidence/fuzz-long.json",
     "docs/research/ic-r0/evidence/fuzz-multi.json",
@@ -42,6 +43,7 @@
     "docs/research/ic-r0/examples/conflict.ir.json",
     "docs/research/ic-r0/experiment-plan.md",
     "docs/research/ic-r0/external-contract.md",
+    "docs/research/ic-r0/federation-trace.md",
     "docs/research/ic-r0/fuzz-long.md",
     "docs/research/ic-r0/fuzz-multi.md",
     "docs/research/ic-r0/fuzz-recovery.md",
@@ -74,6 +76,7 @@
     "scripts/ic-r0/check_conflict_roundtrip.py",
     "scripts/ic-r0/check_conflict_trace.py",
     "scripts/ic-r0/check_external_contract.py",
+    "scripts/ic-r0/check_federation_trace.py",
     "scripts/ic-r0/check_formal_evidence.py",
     "scripts/ic-r0/check_fuzz.py",
     "scripts/ic-r0/check_fuzz_long.py",
@@ -91,9 +94,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 88,
+  "entry_count": 91,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:1b027af1fdddc08a60bb6d5b9b8b29a343c23a1e4cbbbd5532832cc57bd5a28b",
+  "sha256": "sha256:a6a9029c21e5eab5e00ad8fe30354169bf548b3779ef64f4b692dca8584f7430",
   "status": "OK"
 }

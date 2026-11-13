@@ -37,6 +37,7 @@ real-world validation. It contains:
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;
+- `federation-trace.json`, delegated shutdown replay;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

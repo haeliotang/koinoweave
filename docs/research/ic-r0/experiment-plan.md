@@ -229,6 +229,11 @@ checking invariants, replay and compiler-plan validity for each final state.
 `federation.tla` checks that parent failure removes delegated authority while retaining
 local authority; a mutation erasing local authority violates `Inv_LocalAlwaysPresent`.
 
+## Federation trace
+
+`check_federation_trace.py` verifies the recorded failure deactivates exactly the
+delegated authority set and leaves no `federation:` authority active.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

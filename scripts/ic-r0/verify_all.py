@@ -31,6 +31,7 @@ CHECKS = [
     ("tla-trace", [sys.executable, "scripts/ic-r0/check_tla_trace.py"]),
     ("formal-evidence", [sys.executable, "scripts/ic-r0/check_formal_evidence.py"]),
     ("tla-workshop-trace", [sys.executable, "scripts/ic-r0/check_tla_workshop_trace.py"]),
+    ("federation-trace", [sys.executable, "scripts/ic-r0/check_federation_trace.py"]),
     ("conflict-trace", [sys.executable, "scripts/ic-r0/check_conflict_trace.py"]),
     ("termination-semantics", [sys.executable, "scripts/ic-r0/check_termination_semantics.py"]),
     ("acceptance", [sys.executable, "scripts/ic-r0/check_acceptance.py"]),

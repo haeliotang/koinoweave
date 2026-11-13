@@ -1,0 +1,9 @@
+{
+  "errors": [],
+  "failures_seen": 1,
+  "format": "ic-r0-federation-trace/0",
+  "negative_fixture_rejected": true,
+  "not_a_full_tla_history_proof": true,
+  "scenarios_with_federation": 1,
+  "status": "OK"
+}

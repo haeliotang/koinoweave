@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 6967,
+      "bytes": 7106,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:7b9519bd85c55eaff553cc7a1e12a074afc66dff6e6e3cdbe1b604b00a2ac269"
+      "sha256": "sha256:2051e03085480bc118463de580ace3746369ef0a6ec888fedca5dae8eb2630bd"
     },
     {
       "bytes": 7814,
@@ -31,10 +31,10 @@
       "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
     },
     {
-      "bytes": 7290,
+      "bytes": 7587,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:f8346fae36492e955cb9c89f1427e2f7a9b1538066db10fd8033cc4c3b72e47b"
+      "sha256": "sha256:b33a1fe89a16fe26924a26007f0eb7da1e5d0471929d9473a31291ef3a6f526d"
     },
     {
       "bytes": 5228,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1435,
+      "bytes": 1450,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:2c16cc33b83f883f9ece23bf646d89193d8190cb0be3e6342a855d7936479927"
+      "sha256": "sha256:61a8303d0a004140c0bea4fb1c28c92579b36492d98bc37963c51bad703328b6"
     },
     {
       "bytes": 1797,
@@ -95,6 +95,12 @@
       "path": "docs/research/ic-r0/tla-workshop-trace.md",
       "role": "workshop TLA trace conformance",
       "sha256": "sha256:25c1c8e7bb3f2b8e739f66208b49853edd8d0b477dcbb797a7b07473255048c5"
+    },
+    {
+      "bytes": 817,
+      "path": "docs/research/ic-r0/seed-sweep.md",
+      "role": "multi-seed property sweep",
+      "sha256": "sha256:4973e2e48852a041bb1509cd087c67eba5e50a55017aaafde93c65ce53323ecf"
     },
     {
       "bytes": 443641,
@@ -145,6 +151,12 @@
       "sha256": "sha256:998883a73386b4fdedb3838fafa59be819191e5a94a0b2132dc735dd60be23a7"
     },
     {
+      "bytes": 343,
+      "path": "docs/research/ic-r0/evidence/seed-sweep.json",
+      "role": "multi-seed sweep artifact",
+      "sha256": "sha256:3c68a30eb4e77c15bc72a7e226a6235bcc22f117af04e542bb3e2afe36d32ad4"
+    },
+    {
       "bytes": 1393,
       "path": "docs/research/ic-r0/evidence/tlc-collective.log",
       "role": "TLA+ collective log",
@@ -187,10 +199,10 @@
       "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
     },
     {
-      "bytes": 7157,
+      "bytes": 7364,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:f1a9b7717e24d05f382356e96fd7d5496d925579ef6cf9530167829803070862"
+      "sha256": "sha256:81a07396da73a5aff06bf24022e35d4b05036cdcaf3729fb743b2525bc6ce23b"
     },
     {
       "bytes": 7315,
@@ -199,10 +211,10 @@
       "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
     },
     {
-      "bytes": 2907,
+      "bytes": 2982,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:b0b4574a1d781c64952cdb0d158d6e83e234d6b030e7f013d1e0a65dbf31a613"
+      "sha256": "sha256:d62874566554349983013836e4834d8561efde10dd837553572a00c27a715c80"
     },
     {
       "bytes": 3826,
@@ -223,10 +235,16 @@
       "sha256": "sha256:70664303f5e29de1833a330da7b8ae3aaa0456ee32b2d4e749a97225a178c976"
     },
     {
-      "bytes": 5150,
+      "bytes": 2033,
+      "path": "scripts/ic-r0/check_seed_sweep.py",
+      "role": "multi-seed sweep",
+      "sha256": "sha256:422697259500c210eb69185ddfbcc1849968e436ef61d14df76b81e05ef70f00"
+    },
+    {
+      "bytes": 5368,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:edff46ae3dde815caefe78472cb5a7b8b8bfca7bd5ca108b80d770643978c3d8"
+      "sha256": "sha256:d446ec8bf5d04d8ad0623e5a45c63487ffa0dfe5a75b3d495a0646ed9105c586"
     }
   ],
   "external_validation": "PENDING",

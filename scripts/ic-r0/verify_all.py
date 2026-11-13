@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/research/ic-r0/evidence/verification.json"
 CHECKS = [
     ("self-test", [sys.executable, "scripts/ic-r0/ic_r0.py", "--self-test"]),
+    ("seed-sweep", [sys.executable, "scripts/ic-r0/check_seed_sweep.py"]),
     ("ir-migration", [sys.executable, "scripts/ic-r0/migrate_ir.py"]),
     ("ir-schema", [sys.executable, "scripts/ic-r0/validate_ir.py"]),
     ("ir-export", [sys.executable, "scripts/ic-r0/validate_export.py"]),

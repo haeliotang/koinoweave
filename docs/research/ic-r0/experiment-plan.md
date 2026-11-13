@@ -126,6 +126,13 @@ This checks recorded traces against action semantics, not a full TLA history pro
 `check_tla_workshop_trace.py` additionally replays borrow/return/dispute/exit/dissolve
 events against `workshop.tla` preconditions; current evidence covers 227 events.
 
+## Seed sweep
+
+`check_seed_sweep.py` runs all 30 scenarios under 21 seeds (20 fixed sweep seeds plus
+the default). Result: 630 scenario runs, all invariants true, 21 unique lab traces;
+the same seed reproduces the same lab trace. This exercises deterministic behaviour,
+not real-world variation.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

@@ -53,6 +53,7 @@ protocol evidence must not be cited as validation of an institution model.
 | IR roundtrip | Export/import structural equality | [ir-roundtrip.md](ir-roundtrip.md) |
 | IR semantic audit | Independent Python + JavaScript validation of exported IR | [ir-semantics.md](ir-semantics.md) |
 | Verification runner | All research checks with machine-readable summary | [verification.md](verification.md) |
+| Seed sweep | 21 seeds x 30 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
 | External-review package | Manifest, reproduction and reviewer questions | [review-package.md](review-package.md) |
 | External implementer contract | Language-neutral submission format and validator | [external-contract.md](external-contract.md) |
 | TLA trace conformance | Collective and workshop events replayed against TLA action order | [tla-trace.md](tla-trace.md), [tla-workshop-trace.md](tla-workshop-trace.md) |
@@ -86,6 +87,7 @@ python3 scripts/ic-r0/build_review_package.py
 python3 scripts/ic-r0/check_external_contract.py --self-test
 python3 scripts/ic-r0/check_tla_trace.py
 python3 scripts/ic-r0/check_tla_workshop_trace.py
+python3 scripts/ic-r0/check_seed_sweep.py
 ```
 
 The compiler command prints a simulation plan or an explicit

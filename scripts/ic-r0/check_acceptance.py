@@ -20,6 +20,7 @@ IR_CROSS_RUNTIME = ROOT / "docs/research/ic-r0/evidence/ir-cross-runtime.json"
 EXTERNAL_SELFTEST = ROOT / "docs/research/ic-r0/evidence/external-contract-self-test.json"
 TLA_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-trace-conformance.json"
 TLA_WORKSHOP_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-workshop-trace.json"
+SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 SEED = 20261114
 
 
@@ -72,6 +73,9 @@ def main() -> int:
     ir_semantics = json.loads(IR_SEMANTICS.read_text())
     assert ir_semantics["status"] == "OK"
     assert ir_semantics["not_real_world_validation"] is True
+    seed_sweep = json.loads(SEED_SWEEP.read_text())
+    assert seed_sweep["status"] == "OK"
+    assert seed_sweep["unique_lab_traces"] >= 2
     tla_workshop_trace = json.loads(TLA_WORKSHOP_TRACE.read_text())
     assert tla_workshop_trace["status"] == "OK"
     assert tla_workshop_trace["negative_fixture_rejected"] is True

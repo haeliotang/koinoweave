@@ -33,6 +33,7 @@ real-world validation. It contains:
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;
+- `seed-sweep.json`, multi-seed invariant/replay sweep;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

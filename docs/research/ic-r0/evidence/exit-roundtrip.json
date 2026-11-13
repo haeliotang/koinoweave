@@ -1,0 +1,15 @@
+{
+  "checks": {
+    "compiler_plan_only": true,
+    "member_exited": true,
+    "obligation_still_open": true,
+    "production_usable_false": true,
+    "retained_exported": true,
+    "retained_imported": true,
+    "semantic_audit_ok": true
+  },
+  "errors": [],
+  "format": "ic-r0-exit-roundtrip/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

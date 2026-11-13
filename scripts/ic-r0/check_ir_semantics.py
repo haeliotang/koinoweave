@@ -98,6 +98,9 @@ def check(document: dict) -> list[str]:
     if document.get("institution", {}).get("lifecycle") in {"dissolved", "fissioned"}:
         if any(authority["active"] for authority in authorities.values()):
             errors.append("terminated institution has active authorities")
+    for commitment_id in document.get("retained_commitments", []):
+        if commitment_id not in commitments:
+            errors.append(f"retained commitment missing: {commitment_id}")
     successor_ids = set()
     for successor in document.get("successors", []):
         if successor["id"] in successor_ids:

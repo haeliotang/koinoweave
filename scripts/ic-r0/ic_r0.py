@@ -588,6 +588,7 @@ class Institution:
             "resources": {key: asdict(value) for key, value in sorted(self.resources.items())},
             "authorities": {key: asdict(value) for key, value in sorted(self.authorities.items())},
             "commitments": [asdict(value) for value in self.commitments],
+            "retained_commitments": list(self.retained_commitments),
             "disputes": [asdict(value) for value in self.disputes],
             "conflicts": self.conflicts,
             "successors": self.successors,
@@ -1096,6 +1097,7 @@ def import_ir(document: dict[str, Any], seed: int = 20261114) -> Institution:
     institution.merge_decisions = copy.deepcopy(document.get("merge_decisions", []))
     institution.conflicts = copy.deepcopy(document.get("conflicts", []))
     institution.successors = copy.deepcopy(document.get("successors", []))
+    institution.retained_commitments = list(document.get("retained_commitments", []))
     federation = document.get("federation", {})
     parent = federation.get("parent")
     institution.federation = {
@@ -1173,6 +1175,8 @@ def export_consistency(institution: Institution, document: dict[str, Any]) -> bo
     if document.get("conflicts", []) != institution.conflicts:
         return False
     if document.get("successors", []) != institution.successors:
+        return False
+    if document.get("retained_commitments", []) != institution.retained_commitments:
         return False
     for key in ("parent", "status", "delegated_authorities"):
         if document.get("federation", {}).get(key) != institution.federation.get(key):
@@ -1269,6 +1273,7 @@ def export_ir(institution: Institution, institution_id: str = "simulated-worksho
         "merge_decisions": copy.deepcopy(institution.merge_decisions),
         "conflicts": copy.deepcopy(institution.conflicts),
         "successors": copy.deepcopy(institution.successors),
+        "retained_commitments": list(institution.retained_commitments),
     }
 
 

@@ -245,6 +245,11 @@ inactive.
 `check_fission_roundtrip.py` verifies successors, no inherited authority and retained
 obligations survive v1 IR export/import, and that the semantic audit and compiler agree.
 
+## Exit export
+
+`check_exit_roundtrip.py` verifies retained obligation IDs survive export/import and
+remain linked to an open obligation after the member exits.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

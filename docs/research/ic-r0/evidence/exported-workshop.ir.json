@@ -236,6 +236,7 @@
       "status": "available"
     }
   ],
+  "retained_commitments": [],
   "rules": {
     "amendment_procedure": "member_consent",
     "dissolution_procedure": "steward_decision_with_record",

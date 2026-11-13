@@ -20,6 +20,10 @@
       "evidence": "federation_failure",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "grant_expiry": {
+      "evidence": "grant_expiry",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "human_interface_prototype": {
       "evidence": "ui_prototype",
       "status": "SATISFIED_IN_SIMULATION"
@@ -242,7 +246,7 @@
           "status": "SIMULATED"
         }
       ],
-      "full_loop_state_hash": "sha256:2b07799c63c237fe2513651cc78b432d4c7afb8f808ccab9880f51bd58b38ef2",
+      "full_loop_state_hash": "sha256:72a29133a2c7e4410fee675deb03dcd054ae63cb72e0e12f1813d2b4fbb51880",
       "invalid_resource": "UNSUPPORTED_INVARIANT",
       "routing": {
         "borrow": [
@@ -398,6 +402,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -407,6 +412,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -416,6 +422,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -425,6 +432,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -543,6 +551,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -552,6 +561,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -561,6 +571,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -570,6 +581,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -579,6 +591,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -624,6 +637,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -637,6 +651,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -646,6 +661,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -655,6 +671,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -664,6 +681,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -673,6 +691,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -682,6 +701,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -691,6 +711,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -700,6 +721,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -709,6 +731,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -802,9 +825,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:676352cc9c98886cb15c6af66b1b57444ac252d5a9a7900d384444f64214bdd5",
+      "state_hash": "sha256:3cc3e5b12be9ba08421d8911b62aad3d95e911b68d0c76d43a1c4eacf18c63ce",
       "status": "SIMULATED",
-      "trace_hash": "sha256:37c7a0c340ad89ef8f34daaed115f337fa3dba80d05cad78e1cd5eade3c56f8e"
+      "trace_hash": "sha256:46d97e94d8bc8823a129f1c6cefeacca562df629b2ab70eb75bc2a645104ee17"
     },
     {
       "events": [
@@ -814,6 +837,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -823,6 +847,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -832,6 +857,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -841,6 +867,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -959,6 +986,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -968,6 +996,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -977,6 +1006,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -986,6 +1016,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -995,6 +1026,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -1047,6 +1079,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -1060,6 +1093,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -1069,6 +1103,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -1078,6 +1113,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -1087,6 +1123,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -1096,6 +1133,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -1105,6 +1143,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -1114,6 +1153,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -1123,6 +1163,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -1132,6 +1173,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -1225,9 +1267,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:751035ab5222cfb14150254f224090547be3edff9191bd5ccdb8d1a60f2fe9d5",
+      "state_hash": "sha256:6a19d799c3b56b12b1be0fdef10cf407dd94fa88de4493474d543baddb896ced",
       "status": "SIMULATED",
-      "trace_hash": "sha256:c9db42459774c889fa480ad5120e68712b7c91577a24f1149bbbe2deee5669c0"
+      "trace_hash": "sha256:e8975187d6f10ba36fc26a5cde6f0ba371f02587aa86db69342832b3f891c806"
     },
     {
       "events": [
@@ -1237,6 +1279,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -1246,6 +1289,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -1255,6 +1299,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -1264,6 +1309,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -1382,6 +1428,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -1391,6 +1438,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -1400,6 +1448,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -1409,6 +1458,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -1418,6 +1468,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -1449,6 +1500,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -1469,6 +1521,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -1478,6 +1531,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -1487,6 +1541,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -1496,6 +1551,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -1505,6 +1561,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -1514,6 +1571,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -1523,6 +1581,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -1532,6 +1591,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -1541,6 +1601,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -1626,9 +1687,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:99b9a98795c281155ae25ced098817199f1878615aef0552a90f2a6fdc604464",
+      "state_hash": "sha256:c9948b5f1ffcbd45136f038969d256cd1d13328ff54b19b1ca9457789c41cad5",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:18a3b5268fdbe9b2fe75e0f574340ee0a89e5d5d817357ab732ba8dbafd3510a"
+      "trace_hash": "sha256:1d8cdd66018b43307042668b205ecac9a3a1afab63a339dd4f55fc50a9d0cb03"
     },
     {
       "events": [
@@ -1638,6 +1699,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -1647,6 +1709,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -1656,6 +1719,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -1665,6 +1729,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -1783,6 +1848,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -1792,6 +1858,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -1801,6 +1868,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -1810,6 +1878,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -1819,6 +1888,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -1879,6 +1949,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -1899,6 +1970,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -1908,6 +1980,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -1917,6 +1990,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -1926,6 +2000,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -1935,6 +2010,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -1944,6 +2020,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -1953,6 +2030,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -1962,6 +2040,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -1971,6 +2050,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -1980,6 +2060,7 @@
           "fed-dan-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "dan",
             "id": "fed-dan-drill",
             "remaining_uses": null,
@@ -2075,9 +2156,458 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:453ae61a8ffbcdd93813c26629e310f20e5f1c6b4634a2392823da3c44c1a555",
+      "state_hash": "sha256:3bcdf3300853910fcb4973574413bb09af753e0443429dce9e2e5f39b64f1415",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:edb52559953260dc39ccc7e5e339963de2b9ef6ad5bba785e33ef81ec63df183"
+      "trace_hash": "sha256:510765dad8d5c690f139df0ab6175b182b0b8fffa5f9b5cc6ab3a433271ff7d8"
+    },
+    {
+      "events": [
+        {
+          "actor": "system",
+          "authorities": {
+            "auth-founder-dissolve": {
+              "action": "dissolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-dissolve",
+              "remaining_uses": null,
+              "resource": null,
+              "source": "consent"
+            },
+            "auth-founder-fission": {
+              "action": "fission",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-fission",
+              "remaining_uses": null,
+              "resource": null,
+              "source": "consent"
+            },
+            "auth-founder-grant": {
+              "action": "grant",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-grant",
+              "remaining_uses": null,
+              "resource": null,
+              "source": "consent"
+            },
+            "auth-founder-resolve": {
+              "action": "resolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-resolve",
+              "remaining_uses": null,
+              "resource": null,
+              "source": "consent"
+            }
+          },
+          "commitments": [],
+          "conflicts": [],
+          "disputes": [],
+          "federation": {
+            "delegated_authorities": [],
+            "parent": null,
+            "status": "none"
+          },
+          "kind": "genesis",
+          "members": {
+            "alice": {
+              "consent_record": "consent-alice",
+              "id": "alice",
+              "roles": [],
+              "status": "active"
+            },
+            "bob": {
+              "consent_record": "consent-bob",
+              "id": "bob",
+              "roles": [],
+              "status": "active"
+            },
+            "carla": {
+              "consent_record": "consent-carla",
+              "id": "carla",
+              "roles": [],
+              "status": "active"
+            },
+            "dan": {
+              "consent_record": "consent-dan",
+              "id": "dan",
+              "roles": [],
+              "status": "active"
+            },
+            "eve": {
+              "consent_record": "consent-eve",
+              "id": "eve",
+              "roles": [],
+              "status": "active"
+            }
+          },
+          "resources": {
+            "drill": {
+              "custodian": null,
+              "id": "drill",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            },
+            "ladder": {
+              "custodian": null,
+              "id": "ladder",
+              "kind": "tool",
+              "owner_member": "dan",
+              "ownership": "private",
+              "status": "available"
+            },
+            "saw": {
+              "custodian": null,
+              "id": "saw",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            }
+          },
+          "retained_commitments": [],
+          "seq": 1,
+          "successors": []
+        },
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 6
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "expires_at": null,
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 10
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "expires_at": null,
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "seq": 11
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "expires_at": null,
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "seq": 12
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-temp-dan-saw",
+          "expires_at": 15,
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "seq": 13
+        },
+        {
+          "actor": "carla",
+          "dispute": "dispute-1",
+          "kind": "dispute_opened",
+          "seq": 14,
+          "subject": "timing check"
+        },
+        {
+          "actor": "dan",
+          "authorization": "auth-temp-dan-saw",
+          "commitment": "commitment-1",
+          "kind": "resource_borrowed",
+          "resource": "saw",
+          "seq": 15
+        },
+        {
+          "actor": "dan",
+          "commitment": "commitment-1",
+          "kind": "resource_returned",
+          "resource": "saw",
+          "seq": 16
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "bootstrap_use_budget_respected": true,
+        "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "grant_expiry",
+      "rejections": [
+        {
+          "actor": "dan",
+          "code": "REJECTED_UNAUTHORIZED",
+          "detail": "dan has no borrow authority for saw",
+          "operation": "expired grant"
+        }
+      ],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "remaining_uses": null,
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "remaining_uses": null,
+            "resource": "saw",
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "remaining_uses": null,
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "remaining_uses": null,
+            "resource": "ladder",
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "remaining_uses": null,
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "remaining_uses": null,
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "remaining_uses": null,
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "remaining_uses": null,
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "remaining_uses": null,
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-temp-dan-saw": {
+            "action": "borrow",
+            "active": false,
+            "expires_at": 15,
+            "holder": "dan",
+            "id": "auth-temp-dan-saw",
+            "remaining_uses": null,
+            "resource": "saw",
+            "source": "consent"
+          }
+        },
+        "commitments": [
+          {
+            "authorization_id": "auth-temp-dan-saw",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-1",
+            "member": "dan",
+            "resource": "saw",
+            "status": "fulfilled"
+          }
+        ],
+        "conflicts": [],
+        "disputes": [
+          {
+            "complainant": "carla",
+            "id": "dispute-1",
+            "resolution": null,
+            "status": "open",
+            "subject": "timing check"
+          }
+        ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
+        "lifecycle": "active",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "active"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": null,
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:0636aeb102ffac052bee499976033af389e572d6e768268b0b8fb8aac1fe0163",
+      "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
+      "trace_hash": "sha256:ca4c5675bb303486e57a0f4850b8c46892057051a1575de6aee815a88228a104"
     },
     {
       "events": [
@@ -2087,6 +2617,7 @@
             "auth-borrow-bob": {
               "action": "borrow",
               "active": false,
+              "expires_at": null,
               "holder": "bob",
               "id": "auth-borrow-bob",
               "remaining_uses": null,
@@ -2096,6 +2627,7 @@
             "auth-borrow-carla": {
               "action": "borrow",
               "active": false,
+              "expires_at": null,
               "holder": "carla",
               "id": "auth-borrow-carla",
               "remaining_uses": null,
@@ -2105,6 +2637,7 @@
             "auth-borrow-carla-drill": {
               "action": "borrow",
               "active": false,
+              "expires_at": null,
               "holder": "carla",
               "id": "auth-borrow-carla-drill",
               "remaining_uses": null,
@@ -2114,6 +2647,7 @@
             "auth-borrow-dan": {
               "action": "borrow",
               "active": false,
+              "expires_at": null,
               "holder": "dan",
               "id": "auth-borrow-dan",
               "remaining_uses": null,
@@ -2123,6 +2657,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": false,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -2132,6 +2667,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": false,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -2141,6 +2677,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": false,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -2150,6 +2687,7 @@
             "auth-founder-merge": {
               "action": "grant",
               "active": false,
+              "expires_at": null,
               "holder": "frank",
               "id": "auth-founder-merge",
               "remaining_uses": null,
@@ -2159,6 +2697,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": false,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -2168,6 +2707,7 @@
             "auth-frank-kiln": {
               "action": "borrow",
               "active": false,
+              "expires_at": null,
               "holder": "frank",
               "id": "auth-frank-kiln",
               "remaining_uses": null,
@@ -2177,6 +2717,7 @@
             "auth-revoke-alice": {
               "action": "revoke",
               "active": false,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-revoke-alice",
               "remaining_uses": null,
@@ -2186,6 +2727,7 @@
             "merge-auth-bob-saw": {
               "action": "borrow",
               "active": true,
+              "expires_at": null,
               "holder": "bob",
               "id": "merge-auth-bob-saw",
               "remaining_uses": 1,
@@ -2297,8 +2839,8 @@
             }
           },
           "merged_from": [
-            "sha256:9413b74f290b6826803e2fedf07a7903686d020302dd6f73982e61e9b72f4e6c",
-            "sha256:01cf96c834b4a0c659284993814f4a9183caaa442dff15d452b2bf358eec4dae"
+            "sha256:66c340f55f40e2aacf509824eae85fafc79af4d8454ccdb43308f29b27e19dce",
+            "sha256:d469221c00568afdfe863974683d27e6f74b7647deb8c31fe2f1b834ad34d2b9"
           ],
           "resources": {
             "drill": {
@@ -2395,8 +2937,8 @@
           ],
           "seq": 2,
           "source_traces": [
-            "sha256:9413b74f290b6826803e2fedf07a7903686d020302dd6f73982e61e9b72f4e6c",
-            "sha256:01cf96c834b4a0c659284993814f4a9183caaa442dff15d452b2bf358eec4dae"
+            "sha256:66c340f55f40e2aacf509824eae85fafc79af4d8454ccdb43308f29b27e19dce",
+            "sha256:d469221c00568afdfe863974683d27e6f74b7647deb8c31fe2f1b834ad34d2b9"
           ]
         },
         {
@@ -2419,6 +2961,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -2445,6 +2988,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -2454,6 +2998,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -2463,6 +3008,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -2472,6 +3018,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -2481,6 +3028,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -2490,6 +3038,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -2499,6 +3048,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -2508,6 +3058,7 @@
           "auth-founder-merge": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "frank",
             "id": "auth-founder-merge",
             "remaining_uses": null,
@@ -2517,6 +3068,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -2526,6 +3078,7 @@
           "auth-frank-kiln": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "frank",
             "id": "auth-frank-kiln",
             "remaining_uses": null,
@@ -2535,6 +3088,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -2544,6 +3098,7 @@
           "merge-auth-bob-saw": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "merge-auth-bob-saw",
             "remaining_uses": 0,
@@ -2714,9 +3269,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:90e82d92d26cda7ee7d55cf91ea84610fc1e352c65fc0f5f5e705173f7f5e57a",
+      "state_hash": "sha256:ae54796276202dcbe7adcf15cbd8164e4651aecacc4c83f4528a49df06e15479",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:52686eccdf966bc8f3d9e85508c3487ea78cb1192e1ee8aa7682a0dfa4303103"
+      "trace_hash": "sha256:5ece6881e2db1bc6c909b0ebbe73930d8534ab05fdb801a44e6649b2b32a8773"
     },
     {
       "events": [
@@ -2726,6 +3281,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -2735,6 +3291,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -2744,6 +3301,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -2753,6 +3311,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -2871,6 +3430,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -2880,6 +3440,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -2889,6 +3450,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -2898,6 +3460,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -2907,6 +3470,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -2938,6 +3502,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -2958,6 +3523,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -2967,6 +3533,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -2976,6 +3543,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -2985,6 +3553,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -2994,6 +3563,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -3003,6 +3573,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -3012,6 +3583,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -3021,6 +3593,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -3030,6 +3603,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -3123,9 +3697,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:05f2b9e16bf5c349fe54b803b03818743701367189c1cdd37574b1b3a62c6d10",
+      "state_hash": "sha256:07c873da92c22c454530dc5796148e4ab3c10048873f5cd342c6c7998a9d855f",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:22b55deeb278dd608fb571801b0f81a7ae1fda1d25fdb96fcf19edf0127af570"
+      "trace_hash": "sha256:26aae846cd68f78c3e3aaa6850b35291a11289c2502a99d648a94ff14a093813"
     },
     {
       "events": [
@@ -3135,6 +3709,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -3144,6 +3719,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -3153,6 +3729,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -3162,6 +3739,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -3280,6 +3858,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -3289,6 +3868,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -3298,6 +3878,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -3307,6 +3888,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -3316,6 +3898,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -3340,6 +3923,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -3360,6 +3944,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -3369,6 +3954,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -3378,6 +3964,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -3387,6 +3974,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -3396,6 +3984,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -3405,6 +3994,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -3414,6 +4004,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -3423,6 +4014,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -3432,6 +4024,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -3517,9 +4110,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:283089ca5a15718d1250cd4a50ecf6129117d7583aee0284b5bb369b52299ca9",
+      "state_hash": "sha256:1a70d7add86f75d1dd5fb46fec5bf9c8f6c5c503b527468afc45b9789649778d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:26867d4719b85ef45bbd293b8fd41580bc25ce629cc3ebca1d43ba255f2a1b71"
+      "trace_hash": "sha256:3505e2a4d9feb7069802939db35df8f84f9f92ef3399393dd6591e51490a2b9a"
     },
     {
       "events": [
@@ -3529,6 +4122,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -3538,6 +4132,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -3547,6 +4142,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -3556,6 +4152,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -3674,6 +4271,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -3683,6 +4281,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -3692,6 +4291,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -3701,6 +4301,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -3710,6 +4311,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -3748,6 +4350,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -3761,6 +4364,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -3770,6 +4374,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -3779,6 +4384,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -3788,6 +4394,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -3797,6 +4404,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -3806,6 +4414,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -3815,6 +4424,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -3824,6 +4434,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -3833,6 +4444,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -3926,9 +4538,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:36078d41cde79d201243325f5c9453cbeb4c823e6ab5e2fb005fdaf6bdd5a640",
+      "state_hash": "sha256:68df3cfd76b38d4da1df99e6c8c132a984d50c547c2a83ae48e11ea5047eb63a",
       "status": "SIMULATED",
-      "trace_hash": "sha256:f5a6100623603bda12e4023600cd5a6f78b8e7a5ac862732258eab8e4d12e40b"
+      "trace_hash": "sha256:4a9548b2198e611529c6f252edb5e2dadc7b509151f681276ae4e5ae1bf9e0ed"
     },
     {
       "events": [
@@ -3938,6 +4550,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -3947,6 +4560,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -3956,6 +4570,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -3965,6 +4580,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -4083,6 +4699,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4092,6 +4709,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -4101,6 +4719,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4110,6 +4729,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -4119,6 +4739,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -4129,6 +4750,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -4149,6 +4771,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -4158,6 +4781,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -4167,6 +4791,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -4176,6 +4801,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -4185,6 +4811,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -4194,6 +4821,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -4203,6 +4831,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -4212,6 +4841,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -4221,6 +4851,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -4297,9 +4928,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:c70427d0d83ef85ab6612466b3b3298ce4d672ff9b01b76a59d06e4c4c9637e7",
+      "state_hash": "sha256:026b4942b48e90be6ddb15f0db7690f934cc65c3581f623a5d38e21674c57820",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:9505a3dadd5ae9c6093e12fde1e7ed71e74b0437167e4458c30af8da466399d3"
+      "trace_hash": "sha256:ad38d9fd5564d6a199cdb36487bd9b6563c29ebb50f2171df3259b9d104b6c0c"
     },
     {
       "events": [
@@ -4309,6 +4940,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -4318,6 +4950,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -4327,6 +4960,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -4336,6 +4970,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -4454,6 +5089,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4463,6 +5099,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -4472,6 +5109,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4481,6 +5119,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -4490,6 +5129,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -4506,6 +5146,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -4526,6 +5167,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -4535,6 +5177,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -4544,6 +5187,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -4553,6 +5197,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -4562,6 +5207,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -4571,6 +5217,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -4580,6 +5227,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -4589,6 +5237,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -4598,6 +5247,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -4680,9 +5330,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:ccf725fe337d07dcbb70efd0fa8511362b92fe2f1e71ed9332f93de6e5a7733f",
+      "state_hash": "sha256:f76031525371ff941f4fad67de0cdc8ca9ef5c69b2428d8ffeeea22731402911",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:dc3e15833181e4569ae92fdb60158ac71564754f9e14890fef862430f30172db"
+      "trace_hash": "sha256:e3332e5fa266594f2c881b1b801f9014f6b90eda27f5ff4ddf93dcaba6b90b19"
     },
     {
       "events": [
@@ -4692,6 +5342,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -4701,6 +5352,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -4710,6 +5362,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -4719,6 +5372,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -4837,6 +5491,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4846,6 +5501,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -4855,6 +5511,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -4864,6 +5521,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -4873,6 +5531,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -4890,6 +5549,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -4910,6 +5570,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -4919,6 +5580,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -4928,6 +5590,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -4937,6 +5600,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -4946,6 +5610,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -4955,6 +5620,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -4964,6 +5630,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -4973,6 +5640,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -4982,6 +5650,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -5066,9 +5735,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:30a56693d3c24d26f1bac96efe013723c214b5912cdb5f2017d9387fd8ed2aa3",
+      "state_hash": "sha256:8a7142566f6368e2b43140814d3a13b3b4fa48fbd7540f83d424ba4ecc74b22f",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:2b4211c789bc4986cfd9abd059fa20899137b1baffccca8b7316ad776cbe00b9"
+      "trace_hash": "sha256:84a3f82497dc36100286d1ef2e6e7f14d4ab7ccbdb56f282da391838d99695d5"
     },
     {
       "events": [
@@ -5078,6 +5747,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -5087,6 +5757,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -5096,6 +5767,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -5105,6 +5777,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -5223,6 +5896,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -5232,6 +5906,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -5241,6 +5916,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -5250,6 +5926,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -5259,6 +5936,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -5284,6 +5962,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -5304,6 +5983,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -5313,6 +5993,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -5322,6 +6003,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -5331,6 +6013,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -5340,6 +6023,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -5349,6 +6033,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -5358,6 +6043,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -5367,6 +6053,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -5376,6 +6063,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -5461,9 +6149,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:a9e37b41225103f3741a85ce9183e325fb9f417455e4ccb9e2316c58d22c2a22",
+      "state_hash": "sha256:1c6f576a91fdb87b7c38f90cc4fe30b1c9c23d55067cb5270dc1b77c1d9fb018",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:aabc87bb89551ff5be578803e1ad239aa29bff89cdf54f8e57acf826fc184b2c"
+      "trace_hash": "sha256:9f494337ddad36d90603ea3abb38ac91e6d7eed99011fd96e2e82cf13d2f3ef6"
     },
     {
       "events": [
@@ -5473,6 +6161,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -5482,6 +6171,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -5491,6 +6181,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -5500,6 +6191,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -5618,6 +6310,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -5627,6 +6320,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -5636,6 +6330,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -5645,6 +6340,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -5654,6 +6350,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -5694,6 +6391,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -5707,6 +6405,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -5716,6 +6415,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -5725,6 +6425,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -5734,6 +6435,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -5743,6 +6445,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -5752,6 +6455,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -5761,6 +6465,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -5770,6 +6475,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -5779,6 +6485,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": false,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -5887,9 +6594,9 @@
           }
         ]
       },
-      "state_hash": "sha256:ff465c4295f646919969a6253d699980c55ffd106f6f45031e9836e889f551fa",
+      "state_hash": "sha256:fa1f56d30faeb122596a267a2c7bb1cbf15ebd62de73d0a3181e19de7bd6ee93",
       "status": "SIMULATED",
-      "trace_hash": "sha256:78c7e3b766d2d37cc9926649256d36dfa708ffc9443e46da01a84fe3e011380f"
+      "trace_hash": "sha256:d2cf6f0826b570f87a164b80cc4b3bd27509df3985c560f3098a4e713c816f22"
     },
     {
       "events": [
@@ -5899,6 +6606,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -5908,6 +6616,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -5917,6 +6626,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -5926,6 +6636,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -6053,6 +6764,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6062,6 +6774,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -6071,6 +6784,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6080,6 +6794,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -6089,6 +6804,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -6120,6 +6836,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -6133,6 +6850,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -6142,6 +6860,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -6151,6 +6870,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -6160,6 +6880,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -6169,6 +6890,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -6178,6 +6900,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -6187,6 +6910,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -6196,6 +6920,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -6205,6 +6930,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -6299,9 +7025,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:65122362dedd17ffbbb35a5e0a2f6297934e778d7f54086d36e56313f2002527",
+      "state_hash": "sha256:3e5eca64020face732a8e69ce27b46487a11abb5ba1316efa819a2b85c896757",
       "status": "SIMULATED",
-      "trace_hash": "sha256:c1f7de59dda4584ba4b9bea611351fdaa84c75a6b4463fee2ac0fc46340320ad"
+      "trace_hash": "sha256:ea978df12939495931801cce545f2dc6629334d851a521b7ba7068a45b934ef4"
     },
     {
       "events": [
@@ -6311,6 +7037,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -6320,6 +7047,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -6329,6 +7057,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -6338,6 +7067,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -6456,6 +7186,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6465,6 +7196,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -6474,6 +7206,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6483,6 +7216,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -6492,6 +7226,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -6523,6 +7258,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -6536,6 +7272,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": false,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -6545,6 +7282,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -6554,6 +7292,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -6563,6 +7302,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -6572,6 +7312,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -6581,6 +7322,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -6590,6 +7332,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -6599,6 +7342,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -6608,6 +7352,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -6693,9 +7438,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:c8b1e38beec82fd498c334c045967efe8b897ced4821a1fdfdc07d4ac274fcf2",
+      "state_hash": "sha256:4c0c80b7ec3e84203a676ab3fa432672e8b3035f01cb436d4e8cfb263cdd8efe",
       "status": "SIMULATED",
-      "trace_hash": "sha256:9a677e3be5ce166e04ad6ea0344572bfc2732498e3f3e59575dd5300ecef3e04"
+      "trace_hash": "sha256:a374ce95b630c8dce65b2e1a4e26a1057617d8f57add31a707f4e965b85fbeef"
     },
     {
       "events": [
@@ -6705,6 +7450,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -6714,6 +7460,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -6723,6 +7470,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -6732,6 +7480,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -6850,6 +7599,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6859,6 +7609,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -6868,6 +7619,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -6877,6 +7629,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -6886,6 +7639,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -6904,6 +7658,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -6924,6 +7679,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -6933,6 +7689,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -6942,6 +7699,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -6951,6 +7709,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -6960,6 +7719,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -6969,6 +7729,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -6978,6 +7739,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -6987,6 +7749,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -6996,6 +7759,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -7081,9 +7845,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:2f31319a31eb898501d490d8d9eafbc45c4a35e8aab9da27caa7d6a28aad1430",
+      "state_hash": "sha256:3fb2fb110560c5f062eee032c0116b1d63974dad96278d619804e6daabdcb70d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:78e6a511b3c498739cc6f3dd0eefbd69379570b3fe27442e6bbf589d7e147d62"
+      "trace_hash": "sha256:b58bc22efd69a0f9c45054c2fde91dd53f9fe2c69f17a30d17f3565941fa0e72"
     },
     {
       "events": [
@@ -7093,6 +7857,7 @@
             "auth-founder-dissolve": {
               "action": "dissolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-dissolve",
               "remaining_uses": null,
@@ -7102,6 +7867,7 @@
             "auth-founder-fission": {
               "action": "fission",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-fission",
               "remaining_uses": null,
@@ -7111,6 +7877,7 @@
             "auth-founder-grant": {
               "action": "grant",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-grant",
               "remaining_uses": null,
@@ -7120,6 +7887,7 @@
             "auth-founder-resolve": {
               "action": "resolve",
               "active": true,
+              "expires_at": null,
               "holder": "alice",
               "id": "auth-founder-resolve",
               "remaining_uses": null,
@@ -7238,6 +8006,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-bob",
+          "expires_at": null,
           "holder": "bob",
           "kind": "authority_granted",
           "resource": "drill",
@@ -7247,6 +8016,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "saw",
@@ -7256,6 +8026,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
           "holder": "carla",
           "kind": "authority_granted",
           "resource": "drill",
@@ -7265,6 +8036,7 @@
           "action": "borrow",
           "actor": "alice",
           "authority": "auth-borrow-dan",
+          "expires_at": null,
           "holder": "dan",
           "kind": "authority_granted",
           "resource": "ladder",
@@ -7274,6 +8046,7 @@
           "action": "revoke",
           "actor": "alice",
           "authority": "auth-revoke-alice",
+          "expires_at": null,
           "holder": "alice",
           "kind": "authority_granted",
           "resource": null,
@@ -7368,6 +8141,7 @@
         "active_members_have_consent": true,
         "bootstrap_use_budget_respected": true,
         "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
@@ -7454,6 +8228,7 @@
           "auth-borrow-bob": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "bob",
             "id": "auth-borrow-bob",
             "remaining_uses": null,
@@ -7463,6 +8238,7 @@
           "auth-borrow-carla": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla",
             "remaining_uses": null,
@@ -7472,6 +8248,7 @@
           "auth-borrow-carla-drill": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "carla",
             "id": "auth-borrow-carla-drill",
             "remaining_uses": null,
@@ -7481,6 +8258,7 @@
           "auth-borrow-dan": {
             "action": "borrow",
             "active": true,
+            "expires_at": null,
             "holder": "dan",
             "id": "auth-borrow-dan",
             "remaining_uses": null,
@@ -7490,6 +8268,7 @@
           "auth-founder-dissolve": {
             "action": "dissolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-dissolve",
             "remaining_uses": null,
@@ -7499,6 +8278,7 @@
           "auth-founder-fission": {
             "action": "fission",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-fission",
             "remaining_uses": null,
@@ -7508,6 +8288,7 @@
           "auth-founder-grant": {
             "action": "grant",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-grant",
             "remaining_uses": null,
@@ -7517,6 +8298,7 @@
           "auth-founder-resolve": {
             "action": "resolve",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-founder-resolve",
             "remaining_uses": null,
@@ -7526,6 +8308,7 @@
           "auth-revoke-alice": {
             "action": "revoke",
             "active": true,
+            "expires_at": null,
             "holder": "alice",
             "id": "auth-revoke-alice",
             "remaining_uses": null,
@@ -7661,9 +8444,9 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:8c358c7e6c78c05ac7be68225d81f1dac4a5a7d1ac9e5c44d7f988d0168d8639",
+      "state_hash": "sha256:6512dabf543407525baa51aac2891017d5d9216beead2dee80c6bfc0445a332b",
       "status": "SIMULATED",
-      "trace_hash": "sha256:9526144cc09ff59731afadc37b1ac72cc3c7e3334a90d33883c58764ba257f9c"
+      "trace_hash": "sha256:cddd3a9d0b015bdf709269e9b62545c94a047cd63335d1cbe0503c56c1a83d58"
     }
   ],
   "scope": "SIMULATION_ONLY",

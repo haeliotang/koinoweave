@@ -65,6 +65,7 @@ class Authority:
     active: bool = True
     source: str = "consent"
     remaining_uses: int | None = None
+    expires_at: int | None = None
 
 
 @dataclass
@@ -109,6 +110,9 @@ class Institution:
         self._next += 1
         event = {"seq": self._next, "kind": kind, "actor": actor, **fields}
         self.events.append(event)
+        for authority in self.authorities.values():
+            if authority.expires_at is not None and authority.expires_at <= event["seq"]:
+                authority.active = False
         return event
 
     def reject(self, operation: str, actor: str, code: str, detail: str) -> None:
@@ -204,7 +208,15 @@ class Institution:
         raise Rejected("REQUIRES_HUMAN_DECISION", "exit has no administrator approval primitive")
 
     # -- authority and resources -----------------------------------------
-    def grant(self, actor: str, authority_id: str, holder: str, action: str, resource: str | None = None) -> None:
+    def grant(
+        self,
+        actor: str,
+        authority_id: str,
+        holder: str,
+        action: str,
+        resource: str | None = None,
+        expires_at: int | None = None,
+    ) -> None:
         self.require_active()
         self.member(holder)
         if not self.active_holder(holder):
@@ -213,8 +225,16 @@ class Institution:
             raise Rejected("REJECTED_NO_AUTHORITY", "grant requires an active grant authority")
         if authority_id in self.authorities:
             raise Rejected("REJECTED_DUPLICATE_AUTHORITY", authority_id)
-        self.authorities[authority_id] = Authority(authority_id, holder, action, resource)
-        self.emit("authority_granted", actor, authority=authority_id, holder=holder, action=action, resource=resource)
+        self.authorities[authority_id] = Authority(authority_id, holder, action, resource, expires_at=expires_at)
+        self.emit(
+            "authority_granted",
+            actor,
+            authority=authority_id,
+            holder=holder,
+            action=action,
+            resource=resource,
+            expires_at=expires_at,
+        )
 
     def revoke(self, actor: str, authority_id: str) -> None:
         self.require_active()
@@ -434,6 +454,12 @@ class Institution:
             "private_ownership_present": private_owner_ok,
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
+            "expired_authorities_inactive": all(
+                authority.expires_at is None
+                or authority.expires_at > self._next
+                or not authority.active
+                for authority in self.authorities.values()
+            ),
             "bootstrap_use_budget_respected": all(
                 authority.remaining_uses is None or not authority.active or authority.remaining_uses > 0
                 for authority in self.authorities.values()
@@ -628,7 +654,8 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.lifecycle = "active"
         elif kind == "authority_granted":
             institution.authorities[event["authority"]] = Authority(
-                event["authority"], event["holder"], event["action"], event.get("resource")
+                event["authority"], event["holder"], event["action"], event.get("resource"),
+                expires_at=event.get("expires_at"),
             )
         elif kind == "authority_revoked":
             institution.authorities[event["authority"]].active = False
@@ -704,12 +731,16 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
                     item.get("resource"),
                     source="merge-compact",
                     remaining_uses=item.get("remaining_uses"),
+                    expires_at=item.get("expires_at"),
                 )
             institution.lifecycle = "active"
         else:
             raise Rejected("BLOCKED_CORRUPT_HISTORY", f"unknown event kind: {kind}")
         institution.events.append(event)
         institution._next = max(institution._next, int(event.get("seq", 0)))
+        for authority in institution.authorities.values():
+            if authority.expires_at is not None and authority.expires_at <= institution._next:
+                authority.active = False
     return institution
 
 
@@ -816,6 +847,7 @@ def merge_institutions(
             item.get("resource"),
             source="merge-compact",
             remaining_uses=item.get("remaining_uses"),
+            expires_at=item.get("expires_at"),
         )
         bootstrap_ids.append(authority_id)
     merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
@@ -1033,6 +1065,14 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             step_checks.append(checks)
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
+    elif name == "grant_expiry":
+        expires_at = len(institution.events) + 3
+        institution.grant("alice", "auth-temp-dan-saw", "dan", "borrow", "saw", expires_at=expires_at)
+        institution.dispute("carla", "timing check")
+        institution.borrow("dan", "saw")
+        assert not institution.authorities["auth-temp-dan-saw"].active
+        institution.return_tool("dan", "saw")
+        expect_reject("REJECTED_UNAUTHORIZED", "expired grant", "dan", lambda: institution.borrow("dan", "saw"))
     elif name == "merge_communities":
         peer = peer_workshop(seed)
         peer.borrow("frank", "kiln")
@@ -1144,6 +1184,7 @@ SCENARIOS = [
     "lifecycle_closure",
     "revocation_prospective",
     "federation_failure",
+    "grant_expiry",
     "merge_communities",
     "portability_migration",
     "founder_exit",
@@ -1407,6 +1448,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "merge_without_authority_inheritance": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_communities"},
             "merge_explicit_bootstrap_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge community bootstrap grant"},
             "merge_bootstrap_use_limit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "one-time bootstrap grant"},
+            "grant_expiry": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_expiry"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1433,6 +1475,7 @@ def self_test() -> None:
         "recovery_corrupt": "BLOCKED_CORRUPT_HISTORY",
         "portability_migration": "BLOCKED_CORRUPT_IMPORT",
         "merge_communities": "REJECTED_UNAUTHORIZED",
+        "grant_expiry": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

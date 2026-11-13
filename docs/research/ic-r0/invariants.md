@@ -31,6 +31,7 @@ address.
 | IC0-S8 | A locked or partitioned conflict is retained, not overwritten. | MACHINE_ENFORCED | `partition_conflict` | both conflicting acts retained |
 | IC0-S9 | Revoking future authority does not invalidate a past valid commitment. | MACHINE_ENFORCED | `revocation_prospective` | past fulfilled commitment remains; new borrow rejected |
 | IC0-S10 | Federation failure deactivates delegated parent authority without creating inherited authority. | MACHINE_ENFORCED | `federation_failure` | delegated authority inactive; local authority still works |
+| IC0-S11 | An authority past its recorded event deadline is not active. | MACHINE_ENFORCED | `grant_expiry` | second borrow rejected after expiry |
 
 ## Liveness invariants (assumptions required)
 

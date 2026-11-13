@@ -75,4 +75,5 @@ runtime, and verifies replay equality. A tampered snapshot is rejected with
 `BLOCKED_CORRUPT_IMPORT`. This is model-level portability; the digest is integrity,
 not authenticity, and importing does not confer authority to act.
 
+| Authority expiry | `SIMULATED` (event sequence, not wall clock) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

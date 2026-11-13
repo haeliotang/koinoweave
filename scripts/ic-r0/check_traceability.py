@@ -50,7 +50,7 @@ OPERATIONS = {
     "grant": {
         "events": ["authority_granted"],
         "authorization": "actor holds active grant authority",
-        "scenarios": ["baseline", "revocation_prospective"],
+        "scenarios": ["baseline", "revocation_prospective", "founder_exit_collective_recovery"],
         "assumptions": ["grant scope is a simple action/resource pair"],
     },
     "revoke": {
@@ -116,7 +116,7 @@ OPERATIONS = {
     "dissolve": {
         "events": ["institution_dissolved"],
         "authorization": "active dissolve authority",
-        "scenarios": ["dissolution_private_property", "lifecycle_closure"],
+        "scenarios": ["dissolution_private_property", "lifecycle_closure", "founder_exit_collective_recovery"],
         "assumptions": ["private ownership and obligations are retained"],
     },
     "fission": {
@@ -146,7 +146,7 @@ OPERATIONS = {
     "collective_grant": {
         "events": ["collective_proposed", "collective_approved", "collective_activated"],
         "authorization": "named holders reach the recorded threshold",
-        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit", "collective_beneficiary_exit", "multi_community_cycle"],
+        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit", "collective_beneficiary_exit", "multi_community_cycle", "founder_exit_collective_recovery"],
         "assumptions": ["threshold approval is model-level, not a signature"],
     },
     "merge_preflight": {

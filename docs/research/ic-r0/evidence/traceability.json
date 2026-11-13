@@ -130,7 +130,8 @@
         "collective_founder_exit",
         "collective_pending_founder_exit",
         "collective_beneficiary_exit",
-        "multi_community_cycle"
+        "multi_community_cycle",
+        "founder_exit_collective_recovery"
       ]
     },
     "consent": {
@@ -168,7 +169,8 @@
       ],
       "scenarios": [
         "dissolution_private_property",
-        "lifecycle_closure"
+        "lifecycle_closure",
+        "founder_exit_collective_recovery"
       ]
     },
     "exit_member": {
@@ -235,7 +237,8 @@
       ],
       "scenarios": [
         "baseline",
-        "revocation_prospective"
+        "revocation_prospective",
+        "founder_exit_collective_recovery"
       ]
     },
     "invite": {

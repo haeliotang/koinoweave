@@ -86,7 +86,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_traceability.py",
-      "last_line": "IC-R0 traceability OK: 24 operations, 22 observed event kinds, 27 borrow auth refs",
+      "last_line": "IC-R0 traceability OK: 25 operations, 22 observed event kinds, 27 borrow auth refs",
       "name": "traceability",
       "ok": true,
       "returncode": 0

@@ -71,6 +71,12 @@ OPERATIONS = {
         "scenarios": ["baseline", "lifecycle_closure"],
         "assumptions": ["resolution content is an input, not a fairness judgment"],
     },
+    "record_conflict": {
+        "events": ["partition_merged"],
+        "authorization": "active institution; conflict is recorded, never auto-resolved",
+        "scenarios": ["partition_conflict", "conflict_decision"],
+        "assumptions": ["branches are recorded as data; no automatic merge"],
+    },
     "resolve_conflict": {
         "events": ["conflict_decision_recorded"],
         "authorization": "active resolve authority",

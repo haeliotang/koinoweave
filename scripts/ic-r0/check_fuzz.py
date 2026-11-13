@@ -30,7 +30,10 @@ def run_seed(seed: int) -> dict:
         active = [m for m, member in institution.members.items() if member.status == "active"]
         open_commitments = [c for c in institution.commitments if c.status == "open"]
         open_disputes = [d for d in institution.disputes if d.status == "open"]
-        options = ["borrow", "dispute", "collective", "grant"]
+        open_conflicts = [c for c in institution.conflicts if c["resolution"] == "OPEN_CONFLICT"]
+        options = ["borrow", "dispute", "collective", "grant", "record_conflict"]
+        if open_conflicts:
+            options.append("decide_conflict")
         if open_commitments:
             options.append("return")
         if open_disputes:
@@ -60,6 +63,16 @@ def run_seed(seed: int) -> dict:
                 resource = rng.choice(list(institution.resources))
                 authority_id = f"fuzz-auth-{seed}-{executed}"
                 institution.grant("alice", authority_id, member, "borrow", resource)
+            elif action == "record_conflict":
+                available = [r for r in institution.resources if not any(c["resource"] == r for c in institution.conflicts)]
+                if available:
+                    institution.record_conflict("system", rng.choice(available), ["left", "right"])
+            elif action == "decide_conflict":
+                conflict = rng.choice(open_conflicts)
+                institution.resolve_conflict(
+                    "alice", conflict["resource"], rng.choice(["adopt_left", "adopt_right", "split"]),
+                    "fuzz conflict decision",
+                )
             elif action == "collective":
                 holders = rng.sample(active, min(3, len(active))) if active else ["alice"]
                 threshold = 1 if len(holders) == 1 else rng.randint(1, len(holders))

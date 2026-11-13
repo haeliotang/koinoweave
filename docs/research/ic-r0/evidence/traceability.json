@@ -51,7 +51,7 @@
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 24,
+    "operations": 25,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -300,6 +300,19 @@
       "events": [],
       "scenarios": [
         "portability_migration"
+      ]
+    },
+    "record_conflict": {
+      "assumptions": [
+        "branches are recorded as data; no automatic merge"
+      ],
+      "authorization": "active institution; conflict is recorded, never auto-resolved",
+      "events": [
+        "partition_merged"
+      ],
+      "scenarios": [
+        "partition_conflict",
+        "conflict_decision"
       ]
     },
     "recovery": {

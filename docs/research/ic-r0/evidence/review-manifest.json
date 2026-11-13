@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 9746,
+      "bytes": 9776,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:b7a44ea92efcfba664df62bd4027e1f7b19599407f1d052c0726f3738493d3b1"
+      "sha256": "sha256:539bf383fd89d6ecf362a4abd1ede8f5211c4815df46e0055459aba8e8ec0a29"
     },
     {
       "bytes": 5228,
@@ -109,10 +109,10 @@
       "sha256": "sha256:4973e2e48852a041bb1509cd087c67eba5e50a55017aaafde93c65ce53323ecf"
     },
     {
-      "bytes": 909,
+      "bytes": 938,
       "path": "docs/research/ic-r0/fuzz.md",
       "role": "randomized adversarial sweep",
-      "sha256": "sha256:f0d416eae2271453acfcabeaf011d9e91bb8cecc3ed365a566987c518e281b0a"
+      "sha256": "sha256:1f404e6ba412536b58a47ccfb297dee1a9ef4e41a1c2e0a0ae8538c11582f3fc"
     },
     {
       "bytes": 1219,
@@ -157,10 +157,10 @@
       "sha256": "sha256:f23a572e2375ab62105cfd30a2de04f6450ccf007b5667620868d54f91b5f598"
     },
     {
-      "bytes": 9334,
+      "bytes": 9687,
       "path": "docs/research/ic-r0/evidence/traceability.json",
       "role": "traceability artifact",
-      "sha256": "sha256:23c83893e9287d2afc1e773d1d332b382562729166a7808393b2ced6333a05a7"
+      "sha256": "sha256:bfb9e5053cac8e5179478adcee806b4704593c09340028721c2fdabd1b06f9ea"
     },
     {
       "bytes": 440,
@@ -199,10 +199,10 @@
       "sha256": "sha256:2339bf7cd07c9bd0a47b4a23e706735157717449d6c635037426a579e2a0a9fc"
     },
     {
-      "bytes": 4880,
+      "bytes": 4885,
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
-      "sha256": "sha256:d3ec8db1e0c3286633a8696add1a22a22139a48b760118cc2d7a7cc804c0b311"
+      "sha256": "sha256:33ec77cd5bc107ed8b458eeea5a2019275d9786f6613b03a366bd610fb8020b6"
     },
     {
       "bytes": 2009,
@@ -277,16 +277,16 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 124830,
+      "bytes": 125590,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:81775ad8638a37637bd978ddbf09401483ebb64ceab9d38adc1c1094425cd55a"
+      "sha256": "sha256:6793d2d7e8a519a3c8363b8703411fc738622157e918fb746ea434385a985bbd"
     },
     {
-      "bytes": 10188,
+      "bytes": 10494,
       "path": "scripts/ic-r0/check_traceability.py",
       "role": "traceability audit",
-      "sha256": "sha256:edad2a1766cff5f1527531dce0603a4c32b8a2baf248fe40867477009760160b"
+      "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
       "bytes": 8737,
@@ -337,10 +337,10 @@
       "sha256": "sha256:422697259500c210eb69185ddfbcc1849968e436ef61d14df76b81e05ef70f00"
     },
     {
-      "bytes": 4425,
+      "bytes": 5229,
       "path": "scripts/ic-r0/check_fuzz.py",
       "role": "randomized fuzz",
-      "sha256": "sha256:d35e3028bda0eecabbbc50098298c49294be0ee49fc64ff6516f74439988d934"
+      "sha256": "sha256:75434abfdd9d9d27d8c80fd6ae1240d47cb3f6912a37a4b042a30a49e2bb2447"
     },
     {
       "bytes": 5971,

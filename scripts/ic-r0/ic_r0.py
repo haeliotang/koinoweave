@@ -347,6 +347,18 @@ class Institution:
         dispute.resolution = f"resolution-{dispute.id}"
         self.emit("dispute_resolved", actor, dispute=dispute.id, resolution=dispute.resolution)
 
+    def record_conflict(self, actor: str, resource: str, branches: list[str]) -> None:
+        self.require_active()
+        if resource not in self.resources:
+            raise Rejected("REJECTED_UNKNOWN_RESOURCE", resource)
+        if any(item["resource"] == resource for item in self.conflicts):
+            raise Rejected("REJECTED_CONFLICT_EXISTS", resource)
+        if len(branches) < 2 or len(set(branches)) != len(branches):
+            raise Rejected("REQUIRES_HUMAN_DECISION", "conflict needs at least two distinct branches")
+        conflict = {"resource": resource, "branches": list(branches), "resolution": "OPEN_CONFLICT"}
+        self.conflicts.append(conflict)
+        self.emit("partition_merged", "system", conflict=copy.deepcopy(conflict))
+
     def resolve_conflict(
         self, actor: str, resource: str, decision: str, rationale: str
     ) -> None:

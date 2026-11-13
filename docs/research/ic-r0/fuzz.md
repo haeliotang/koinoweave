@@ -8,8 +8,8 @@ SPDX-License-Identifier: CC-BY-4.0
 **Status:** `SIMULATION_ONLY`.
 
 `scripts/ic-r0/check_fuzz.py` runs 20 seeds with 40 random adversarial steps each.
-Actions include borrow/return, dispute/resolve, exit, grant, collective proposal and
-dissolution. Rejections are counted but not required; every step checks all machine
+Actions include borrow/return, dispute/resolve, exit, grant, collective proposal,
+conflict recording/decision and dissolution. Rejections are counted but not required; every step checks all machine
 invariants, and every completed run is replayed with a state-hash comparison.
 
 ## Current result

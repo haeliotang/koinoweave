@@ -136,8 +136,8 @@ not real-world variation.
 ## Fuzz sweep
 
 `check_fuzz.py` runs 20 seeds with 40 random adversarial steps each, mixing granted
-and unauthorized borrows, returns, disputes, exits, grants, collective proposals and
-dissolution. Every step checks all invariants; every run is replayed and state-hashed.
+and unauthorized borrows, returns, disputes, exits, grants, collective proposals,
+conflict recording/decisions and dissolution. Every step checks all invariants; every run is replayed and state-hashed.
 Current result: 20 seeds × 40 steps, no invariant or replay failure.
 
 ## Illegal-state fixtures

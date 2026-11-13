@@ -178,9 +178,44 @@ def run_founder_exit(seed: int) -> dict:
     }
 
 
+def run_founder_exit_after_failure(seed: int) -> dict:
+    institution = ic_r0.base_workshop(seed)
+    institution.join_federation(
+        "alice",
+        f"parent-{seed}",
+        [{"id": f"fed-founder-{seed}", "holder": "bob", "action": "borrow", "resource": "drill"}],
+    )
+    institution.federation_failure()
+    institution.borrow("bob", "drill")
+    institution.exit_member("alice", "alice")
+    if institution.members["alice"].status != "exited":
+        raise AssertionError(f"seed={seed} founder still active after failure")
+    if institution.lifecycle != "active":
+        raise AssertionError(f"seed={seed} founder exit terminated institution")
+    if institution.federation["status"] != "failed":
+        raise AssertionError(f"seed={seed} federation history lost")
+    if not institution.authorities["auth-borrow-bob"].active:
+        raise AssertionError(f"seed={seed} non-founder authority lost")
+    document = ic_r0.export_ir(institution)
+    if check_ir_semantics.check(document):
+        raise AssertionError(f"seed={seed} founder-after-failure IR errors")
+    restored = ic_r0.import_snapshot(ic_r0.export_snapshot(institution), seed)
+    if restored.state_hash() != institution.state_hash():
+        raise AssertionError(f"seed={seed} founder-after-failure snapshot mismatch")
+    return {
+        "seed": seed,
+        "founder_exited_after_failure": True,
+        "institution_still_active": True,
+        "federation_failed": True,
+        "non_founder_authority_active": True,
+        "snapshot_import": True,
+    }
+
+
 def main() -> int:
     runs = [run_seed(seed) for seed in SEEDS]
     founder_runs = [run_founder_exit(seed) for seed in SEEDS]
+    founder_after_failure_runs = [run_founder_exit_after_failure(seed) for seed in SEEDS]
     document = {
         "format": "ic-r0-fuzz-recovery/0",
         "status": "OK",
@@ -188,6 +223,7 @@ def main() -> int:
         "steps_per_seed": STEPS,
         "runs": runs,
         "founder_exit_runs": founder_runs,
+        "founder_exit_after_failure_runs": founder_after_failure_runs,
         "scope": "SIMULATION_ONLY; random portability/recovery checks",
         "not_real_world_validation": True,
     }

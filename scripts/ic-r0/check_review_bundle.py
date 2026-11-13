@@ -80,6 +80,9 @@ def main() -> int:
     for doc in docs_to_check:
         if f"{len(names)} entries" not in doc.read_text():
             errors.append(f"{doc.name}: entry count is stale")
+    runbook = (ROOT / "docs/research/ic-r0/review-runbook.md").read_text()
+    if f"{len(manifest['artifacts'])} artifacts" not in runbook:
+        errors.append("review-runbook.md: manifest artifact count is stale")
     document = {
         "format": "ic-r0-review-bundle-check/0",
         "status": "OK" if not errors else "FAILED",

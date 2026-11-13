@@ -1423,10 +1423,10 @@
       "sha256": "sha256:69c0ebbac93c113c27ddfc98498160c6fe4792e44348f61b6d1b8612f8d414b0"
     },
     {
-      "bytes": 4070,
+      "bytes": 4287,
       "path": "scripts/ic-r0/check_review_bundle.py",
       "role": "audit or test script",
-      "sha256": "sha256:e5937574ba5c1e8c2847bbb122b42e4727cd1fbe09509a4ab4d1846a9db4790e"
+      "sha256": "sha256:bcd248a6329c719d7d5a9b073446a39426d3c6c3388f832b4d3f351159edff08"
     },
     {
       "bytes": 5382,

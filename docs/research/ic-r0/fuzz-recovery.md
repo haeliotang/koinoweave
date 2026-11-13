@@ -12,6 +12,7 @@ checks:
 
 - snapshot export/import preserves the state hash;
 - v1 IR export/import/re-export is canonical-equal;
+- member exit, including founder (alice) exit, keeps the state recoverable;
 - dissolution/fission does not drop open obligations;
 - the exported IR passes the independent semantic audit and compiles to
   `SIMULATION_PLAN_ONLY`;

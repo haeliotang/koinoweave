@@ -37,6 +37,8 @@ def random_state(seed: int) -> ic_r0.Institution:
             options.append("resolve")
         if active:
             options.append("exit")
+        if "alice" in active:
+            options.append("founder_exit")
         options.extend(["dissolve", "fission"])
         action = rng.choice(options)
         try:
@@ -53,6 +55,8 @@ def random_state(seed: int) -> ic_r0.Institution:
                 member = rng.choice(active)
                 if member != "alice":
                     institution.exit_member(member, member)
+            elif action == "founder_exit":
+                institution.exit_member("alice", "alice")
             elif action == "dissolve":
                 before = {c.id for c in institution.commitments if c.status == "open"}
                 institution.dissolve("alice")

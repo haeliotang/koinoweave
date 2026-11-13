@@ -149,6 +149,21 @@
           "step": "validate_authority_scope_and_exit_rules"
         },
         {
+          "authorization": "named active holders; no authority before threshold",
+          "event_kinds": [
+            "collective_proposed",
+            "collective_approved",
+            "collective_activated"
+          ],
+          "invariants": [
+            "IC0-S13",
+            "IC0-S14",
+            "IC0-S15"
+          ],
+          "simulation_only": true,
+          "step": "validate_collective_proposals_and_thresholds"
+        },
+        {
           "authorization": "explicit remaining_uses, expires_at and revocable_by metadata",
           "event_kinds": [
             "authority_granted",
@@ -261,6 +276,21 @@
           ],
           "simulation_only": true,
           "step": "validate_authority_scope_and_exit_rules"
+        },
+        {
+          "authorization": "named active holders; no authority before threshold",
+          "event_kinds": [
+            "collective_proposed",
+            "collective_approved",
+            "collective_activated"
+          ],
+          "invariants": [
+            "IC0-S13",
+            "IC0-S14",
+            "IC0-S15"
+          ],
+          "simulation_only": true,
+          "step": "validate_collective_proposals_and_thresholds"
         },
         {
           "authorization": "explicit remaining_uses, expires_at and revocable_by metadata",

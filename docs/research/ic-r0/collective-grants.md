@@ -52,6 +52,13 @@ blocks nor automatically completes an unfinished collective decision.
 and Dan can borrow. This tests that a completed collective decision does not depend on
 the founder's continued presence.
 
+## v1 schema
+
+The v1-draft schema declares `collective_grants[]` with holders, threshold, approvals
+and status. The compiler validates beneficiary/holder membership and threshold range,
+and emits a simulation step for collective threshold checks. This is schema/plan
+support, not a real voting implementation.
+
 ## Invariant
 
 `collective_threshold_respected`: a **pending** collective grant has no authority; an

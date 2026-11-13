@@ -1475,6 +1475,21 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             if value is not None and (not isinstance(value, int) or value < 1):
                 result["status"] = "REQUIRES_HUMAN_DECISION"
                 result["requires_human_decision"].append(f"invalid authority {limit}: {authority.get('id')}")
+    for collective in ir.get("collective_grants", []):
+        if collective.get("beneficiary") not in member_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"collective beneficiary is not a member: {collective.get('beneficiary')}")
+        holders = collective.get("holders", [])
+        if not holders or len(set(holders)) != len(holders):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"invalid collective holders: {collective.get('id')}")
+        if any(holder not in member_ids for holder in holders):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"collective holder is not a member: {collective.get('id')}")
+        threshold = collective.get("threshold")
+        if not isinstance(threshold, int) or not 1 <= threshold <= len(holders):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"invalid collective threshold: {collective.get('id')}")
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
@@ -1498,6 +1513,13 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             "event_kinds": ["authority_granted", "authority_revoked", "member_exited"],
             "invariants": ["IC0-S6", "IC0-S8", "IC0-S9"],
             "authorization": "scoped grant/revoke authority; self-exit has no admin gate",
+        },
+        {
+            "step": "validate_collective_proposals_and_thresholds",
+            "simulation_only": True,
+            "event_kinds": ["collective_proposed", "collective_approved", "collective_activated"],
+            "invariants": ["IC0-S13", "IC0-S14", "IC0-S15"],
+            "authorization": "named active holders; no authority before threshold",
         },
         {
             "step": "validate_authority_use_expiry_and_revocation_limits",

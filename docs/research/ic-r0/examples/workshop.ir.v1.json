@@ -98,5 +98,6 @@
     "dissolution_procedure": "steward_decision_with_record",
     "minimum_notice_hours": 24
   },
-  "federation": {}
+  "federation": {},
+  "collective_grants": []
 }

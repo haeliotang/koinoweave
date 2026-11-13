@@ -36,6 +36,12 @@ A separate temporary mutation removed the Borrow authority precondition;
 `../evidence/tlc-counterexample.log` records TLC finding
 `Inv_ActiveOpenObligationAuthorized` violated. The checked-in model was not changed.
 
+`conflict.als` adds a static conflict-decision check with Alloy 6.2.0:
+`NoResolvedWithoutDecision` and `NoOpenWithDecision` are UNSAT within bounds; a
+temporary mutation removing `one c.decision` produces SAT. Logs:
+`../evidence/alloy-conflict.log` and
+`../evidence/alloy-conflict-counterexample.log`.
+
 `workshop.als` **was checked with Alloy 6.2.0**: see
 `../evidence/alloy-workshop.log` (all three `check ... for 5` commands are UNSAT).
 A temporary mutation without `EveryCommitmentHasAuthorization` produced SAT and a

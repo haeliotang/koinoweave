@@ -290,3 +290,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/user-study-protocol.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 Alloy conflict model and logs (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/models/conflict.als", "docs/research/ic-r0/evidence/alloy-conflict.log", "docs/research/ic-r0/evidence/alloy-conflict-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

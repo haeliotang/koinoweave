@@ -151,10 +151,10 @@
       "sha256": "sha256:38c72f997b06635b1daad543f78ea685745a577ef2de2cc5703b258116c39acf"
     },
     {
-      "bytes": 1270,
+      "bytes": 1523,
       "path": "docs/research/ic-r0/conflict-trace.md",
       "role": "conflict TLA trace conformance",
-      "sha256": "sha256:9f21218ad04e87f3e8eab82608624f782add1f72466405f6a27474dcb36c814b"
+      "sha256": "sha256:3f37d8621c2b0dd4a40c8d32f593ead344b3325e07f9d3a023af741c1886359c"
     },
     {
       "bytes": 1772,
@@ -175,16 +175,16 @@
       "sha256": "sha256:fedff6361f0aa5d91070080ac3f3279ab63271e637f0eb6cc0074f7e6e6092fe"
     },
     {
-      "bytes": 478070,
+      "bytes": 478115,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:d1a3c70bcdacd2d939c297b1f05e7ca1d109d2fc359f7dabebababbe73b4980f"
+      "sha256": "sha256:b082aac86ee5899e98105b73f6452ab6da60b2468a32804ce10e4252dbce6a2a"
     },
     {
       "bytes": 3453,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:8a923680e066fc060b5ca811c2c8b9ce4bc707598faa6280e9935482f38f977f"
+      "sha256": "sha256:55cc63ddabdf20255deec755bb4724b6d8ac96219699e9a8a42d7a6747ee3edf"
     },
     {
       "bytes": 9687,
@@ -295,6 +295,12 @@
       "sha256": "sha256:c6438cf67712a04795080c7654c82a31f67b437c1cb90069e9ffa32e19d726af"
     },
     {
+      "bytes": 617,
+      "path": "docs/research/ic-r0/evidence/alloy-conflict.log",
+      "role": "conflict Alloy log",
+      "sha256": "sha256:730e1d62c72339b1c4898acf4a72ffbd713ec2616e4c16fea1fa8ba95d6af68e"
+    },
+    {
       "bytes": 2132,
       "path": "docs/research/ic-r0/evidence/illegal-ir-cases.json",
       "role": "illegal IR fixture results",
@@ -337,10 +343,16 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 126889,
+      "bytes": 1014,
+      "path": "docs/research/ic-r0/models/conflict.als",
+      "role": "conflict Alloy model",
+      "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
+    },
+    {
+      "bytes": 126942,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:53fd2ebf7f95d47c68439c93d2c5f329e8854dba38d75744bf93e44d01d21eb3"
+      "sha256": "sha256:dc58f9a33020acdfaba3b9177efbf9904461bd9e82f02d51fcd349a54c745774"
     },
     {
       "bytes": 10494,
@@ -463,10 +475,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 8300,
+      "bytes": 8452,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:ded702acf00c1d32fc175b3a1b7917c5580b87f31e979d133e5b9c309ac1e72f"
+      "sha256": "sha256:7e3b2765ad37cd3fbda5c92d97e43c65506619b2657b99a941630b01391a5124"
     }
   ],
   "external_validation": "PENDING",

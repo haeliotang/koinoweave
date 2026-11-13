@@ -184,14 +184,14 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 78 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 80 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 78 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 80 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0

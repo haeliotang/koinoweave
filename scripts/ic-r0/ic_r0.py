@@ -2391,6 +2391,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "tla_collective_liveness": True,
             "alloy_workshop": "models/workshop.als",
             "alloy_collective": "models/collective.als",
+            "alloy_conflict": "models/conflict.als",
             "bounded_checks": True,
             "not_a_real_world_proof": True,
         },

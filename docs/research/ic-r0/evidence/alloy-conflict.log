@@ -1,0 +1,21 @@
+IC-R0 Alloy static conflict check
+=================================
+
+Tool:
+  Alloy 6.2.0 (org.alloytools.alloy.dist.jar), Java 17.
+
+Command:
+  java -jar alloy.jar exec conflict.als
+
+Model:
+  docs/research/ic-r0/models/conflict.als
+  bounds: check ... for 4
+
+Result:
+  00. check NoResolvedWithoutDecision     0       UNSAT
+  01. check NoOpenWithDecision            0       UNSAT
+
+Interpretation:
+  Within the stated bounds, the static facts entail that resolved conflicts have a
+  decision, decider and rationale, while open conflicts have none. This is a
+  relational consistency check, not a temporal history proof.

@@ -1,0 +1,13 @@
+IC-R0 Alloy conflict counterexample
+===================================
+
+Mutation (temporary copy only):
+  Removed `one c.decision` from the ResolvedHasDecision fact.
+
+Result:
+  00. check NoResolvedWithoutDecision     0       1/1     SAT
+  01. check NoOpenWithDecision            0       UNSAT
+
+Interpretation:
+  Alloy finds a resolved conflict with no decision. The checked-in model is
+  unchanged; this demonstrates the check, not a deployed institution.

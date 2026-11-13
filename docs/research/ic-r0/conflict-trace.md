@@ -39,6 +39,12 @@ Artifact: [evidence/conflict-trace.json](evidence/conflict-trace.json).
 Logs: [tlc-conflict.log](evidence/tlc-conflict.log) and
 [tlc-conflict-counterexample.log](evidence/tlc-conflict-counterexample.log).
 
+## Alloy static check
+
+`models/conflict.als` checks the same decision constraint relationally:
+`NoResolvedWithoutDecision` and `NoOpenWithDecision` are UNSAT within 4-object bounds;
+a temporary mutation produces SAT. See `evidence/alloy-conflict.log`.
+
 ## Boundary
 
 - Tiny bounded state machine; not a real-world decision proof.

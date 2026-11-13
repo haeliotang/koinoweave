@@ -725,6 +725,7 @@
   },
   "formal_models": {
     "alloy_collective": "models/collective.als",
+    "alloy_conflict": "models/conflict.als",
     "alloy_workshop": "models/workshop.als",
     "bounded_checks": true,
     "not_a_real_world_proof": true,

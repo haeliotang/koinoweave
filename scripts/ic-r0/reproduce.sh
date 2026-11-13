@@ -6,7 +6,27 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 echo "== IC-R0 reproduction =="
+for command in python3 node; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    echo "missing required command: $command" >&2
+    exit 2
+  fi
+done
+if [[ -z "${REA_CHROME:-}" ]]; then
+  for candidate in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" /usr/bin/google-chrome /usr/bin/chromium /usr/bin/chromium-browser; do
+    if [[ -x "$candidate" ]]; then
+      export REA_CHROME="$candidate"
+      break
+    fi
+  done
+fi
+if [[ -z "${REA_CHROME:-}" ]]; then
+  echo "missing Chrome/Chromium; set REA_CHROME to a Chromium executable" >&2
+  exit 2
+fi
 python3 --version
+node --version
+echo "chrome: $REA_CHROME"
 echo
 python3 scripts/ic-r0/verify_all.py
 echo

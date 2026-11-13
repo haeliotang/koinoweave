@@ -97,16 +97,16 @@
       "sha256": "sha256:2de3c32f8e47362a1fff5e9c851df1078b5fb627d6d3f26b1dadad71e78b22f5"
     },
     {
-      "bytes": 1134,
+      "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:e067d7ea9bab220b2112015698a2e4ae8840f03ddacd3af783786e818a51c1fa"
+      "sha256": "sha256:4ce97a40112f49f14bf3d06527e220ab5cf25fd9adeb6665829a24f078157461"
     },
     {
-      "bytes": 683,
+      "bytes": 1295,
       "path": "scripts/ic-r0/reproduce.sh",
       "role": "one-command reproduction",
-      "sha256": "sha256:782f071141abc675b32bab16f8b3b234e4b5cefbb10a0750e52ee5350c46fde1"
+      "sha256": "sha256:0b2e446c56de239276aec69e68df7f56c2b7e6e4c63b3540d4abbfb9ae8c876a"
     },
     {
       "bytes": 2957,

@@ -7,6 +7,15 @@ SPDX-License-Identifier: CC-BY-4.0
 
 **Status:** `PACKAGE_ONLY`. This is a reproducibility aid, not validation.
 
+## Prerequisites
+
+- Python 3 and Node.js 24;
+- Chrome or Chromium for the keyboard E2E, selected by `REA_CHROME` or a standard path;
+- optional: `reuse` for license lint.
+
+`reproduce.sh` checks Python, Node and Chrome before running and fails with a clear
+message instead of a downstream UI error.
+
 ## One command
 
 From the repository root:

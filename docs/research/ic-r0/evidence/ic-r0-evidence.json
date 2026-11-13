@@ -81,18 +81,54 @@
     "complete": {
       "plan": [
         {
+          "authorization": "explicit consent records; no inferred consent",
+          "event_kinds": [
+            "genesis",
+            "member_consented",
+            "institution_formed"
+          ],
+          "invariants": [
+            "IC0-S1",
+            "IC0-S2"
+          ],
           "simulation_only": true,
           "step": "validate_membership_and_consent_records"
         },
         {
+          "authorization": "matching active authority recorded on each commitment",
+          "event_kinds": [
+            "resource_borrowed",
+            "resource_returned"
+          ],
+          "invariants": [
+            "IC0-S3",
+            "IC0-S4",
+            "IC0-S5"
+          ],
           "simulation_only": true,
           "step": "validate_resource_ownership_and_custody"
         },
         {
+          "authorization": "scoped grant/revoke authority; self-exit has no admin gate",
+          "event_kinds": [
+            "authority_granted",
+            "authority_revoked",
+            "member_exited"
+          ],
+          "invariants": [
+            "IC0-S6",
+            "IC0-S8",
+            "IC0-S9"
+          ],
           "simulation_only": true,
           "step": "validate_authority_scope_and_exit_rules"
         },
         {
+          "authorization": "none; production_usable is always false",
+          "event_kinds": [],
+          "invariants": [
+            "IC0-S10"
+          ],
           "simulation_only": true,
           "step": "emit_simulation_plan_without_authorization"
         }

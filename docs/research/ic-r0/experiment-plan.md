@@ -70,7 +70,8 @@ member request / consent
 
 ## Compiler checks
 
-`compile_institution` and the `--compile` CLI reject: unknown `ir_version`,
+`compile_institution` emits simulation steps with event kinds, invariant references and
+authorization assumptions. The `--compile` CLI and compiler reject: unknown `ir_version`,
 unknown `research_status`, empty membership, active member without consent,
 unknown lifecycle, private resource without an owner, private owner not in
 membership, authority holder not in membership, missing rules and explicit

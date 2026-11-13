@@ -82,7 +82,7 @@ def main() -> int:
             "id": "IC0-3",
             "requirement": "operations traceable to rules and authorization assumptions",
             "status": "PARTIAL_SIMULATION",
-            "evidence": ["compiler.complete.plan", "event trace", "authorization ids", "evidence/traceability.json"],
+            "evidence": ["compiler.complete.plan (event/authorization metadata)", "event trace", "authorization ids", "evidence/traceability.json"],
             "limit": "traceability is by recorded references, not cryptographic proof",
         },
         {

@@ -1216,10 +1216,34 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
-        {"step": "validate_membership_and_consent_records", "simulation_only": True},
-        {"step": "validate_resource_ownership_and_custody", "simulation_only": True},
-        {"step": "validate_authority_scope_and_exit_rules", "simulation_only": True},
-        {"step": "emit_simulation_plan_without_authorization", "simulation_only": True},
+        {
+            "step": "validate_membership_and_consent_records",
+            "simulation_only": True,
+            "event_kinds": ["genesis", "member_consented", "institution_formed"],
+            "invariants": ["IC0-S1", "IC0-S2"],
+            "authorization": "explicit consent records; no inferred consent",
+        },
+        {
+            "step": "validate_resource_ownership_and_custody",
+            "simulation_only": True,
+            "event_kinds": ["resource_borrowed", "resource_returned"],
+            "invariants": ["IC0-S3", "IC0-S4", "IC0-S5"],
+            "authorization": "matching active authority recorded on each commitment",
+        },
+        {
+            "step": "validate_authority_scope_and_exit_rules",
+            "simulation_only": True,
+            "event_kinds": ["authority_granted", "authority_revoked", "member_exited"],
+            "invariants": ["IC0-S6", "IC0-S8", "IC0-S9"],
+            "authorization": "scoped grant/revoke authority; self-exit has no admin gate",
+        },
+        {
+            "step": "emit_simulation_plan_without_authorization",
+            "simulation_only": True,
+            "event_kinds": [],
+            "invariants": ["IC0-S10"],
+            "authorization": "none; production_usable is always false",
+        },
     ]
     return result
 

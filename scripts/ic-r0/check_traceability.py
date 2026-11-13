@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import ic_r0  # noqa: E402
 EVIDENCE = ROOT / "docs/research/ic-r0/evidence/ic-r0-evidence.json"
 OUT = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 
@@ -156,6 +158,13 @@ def main() -> int:
     if any(not event.get("authorization") for event in borrow_events):
         raise SystemExit("a resource_borrowed event has no authorization reference")
 
+    ir_example = ROOT / "docs/research/ic-r0/examples/workshop.ir.json"
+    compiler = ic_r0.compile_institution(json.loads(ir_example.read_text()))
+    assert compiler["status"] == "SIMULATION_PLAN_ONLY"
+    assert compiler["production_usable"] is False
+    plan_events = {kind for step in compiler["plan"] for kind in step["event_kinds"]}
+    assert plan_events <= (mapped_events | META_EVENTS), plan_events - (mapped_events | META_EVENTS)
+    assert all(step.get("authorization") for step in compiler["plan"])
     document = {
         "format": "ic-r0-traceability/0",
         "status": "PARTIAL_SIMULATION",
@@ -165,6 +174,8 @@ def main() -> int:
             "mapped_event_kinds": sorted(mapped_events | META_EVENTS),
             "unmapped_event_kinds": unmapped,
             "borrow_events_with_authorization": len(borrow_events),
+            "compiler_plan_steps": len(compiler["plan"]),
+            "compiler_plan_events_mapped": True,
         },
         "operations": OPERATIONS,
         "not_claimed": [

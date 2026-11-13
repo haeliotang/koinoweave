@@ -21,7 +21,7 @@
     },
     {
       "evidence": [
-        "compiler.complete.plan",
+        "compiler.complete.plan (event/authorization metadata)",
         "event trace",
         "authorization ids",
         "evidence/traceability.json"
@@ -79,7 +79,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     }
   ],
-  "evidence_digest": "sha256:99b80d85a46e76b00967d92de47c8e1d3550deb3ab0b7e00ee0a8fc33d34db1f",
+  "evidence_digest": "sha256:cf670cfeef942d7ca5f7a578895b19a032d23e0e352a1f3974ed9fc6bb5877dc",
   "external_validation": "PENDING",
   "format": "ic-r0-acceptance/0",
   "non_claims": [

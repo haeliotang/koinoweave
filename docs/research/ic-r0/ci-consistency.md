@@ -10,6 +10,7 @@ SPDX-License-Identifier: CC-BY-4.0
 `check_ci_consistency.py` requires:
 
 - `verification.md` headline count equals the real `verify_all.CHECKS` count;
+- `README.md` describes the CI step with the same count;
 - the research workflow invokes `verify_all.py`;
 - the workflow contains no deployment step.
 

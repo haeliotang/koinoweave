@@ -4,7 +4,7 @@
       "bytes": 10020,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:f385456a1e058e3181d4018ba29b9dd6e6adb204a51657a150db8904e09e7894"
+      "sha256": "sha256:7e5ef1cdc862a2a90c139aa1512875ac73361729c9a0e73dac992fe0088331f5"
     },
     {
       "bytes": 7814,
@@ -277,10 +277,10 @@
       "sha256": "sha256:d8ddd245994323a914b2f32a01cd114501d68a8f21635989708dd42f79d2ebb1"
     },
     {
-      "bytes": 684,
+      "bytes": 741,
       "path": "docs/research/ic-r0/ci-consistency.md",
       "role": "CI/document consistency",
-      "sha256": "sha256:3d8a4e22931f117b664d307a154820fbed48ee45426bf3b7796a390a97747e72"
+      "sha256": "sha256:904c18e9d204f33412b64b613c240b0fd02685f326e38bbb64d9373f921f3e7e"
     },
     {
       "bytes": 671,
@@ -859,10 +859,10 @@
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
     },
     {
-      "bytes": 254,
+      "bytes": 288,
       "path": "docs/research/ic-r0/evidence/ci-consistency.json",
       "role": "research artifact",
-      "sha256": "sha256:8f4850c9b756852afd01311c319bbd90d136583554017c16182e8ad13c843be1"
+      "sha256": "sha256:7137e6cadacea5bdaded8793f976bf4123b3d324abd57b7eef1e99bf51813b3d"
     },
     {
       "bytes": 266,
@@ -880,7 +880,7 @@
       "bytes": 96,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:e9e5b91b3638c108e0fe76c9a7a9ec8e8293ec82cf2a16cf80fa3c6e18160a3c"
+      "sha256": "sha256:a1475ee90c6780b9eff84ae4a025cad87615e6c21530641b8382a8c9d69f5daf"
     },
     {
       "bytes": 136,
@@ -1033,10 +1033,10 @@
       "sha256": "sha256:2c59fd28762656bbb193e24b308850ece876148afa7c05fb44279a0067a09ee6"
     },
     {
-      "bytes": 1720,
+      "bytes": 1868,
       "path": "scripts/ic-r0/check_ci_consistency.py",
       "role": "audit or test script",
-      "sha256": "sha256:f7b14b6482ab3cf67043f9f9fb097da021455f9b4c13a2d75f937f997d85d9fd"
+      "sha256": "sha256:2ade1facaa55ba2189d2a4e89da95d45173641d9f1bef4381722f49a87b96cbe"
     },
     {
       "bytes": 1792,

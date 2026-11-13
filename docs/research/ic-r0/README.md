@@ -78,7 +78,7 @@ protocol evidence must not be cited as validation of an institution model.
 | User-study protocol | Planned comprehension/usability study; no participants yet | [user-study-protocol.md](user-study-protocol.md) |
 | External implementer contract | Adapter and compiler-plan submission formats | [external-contract.md](external-contract.md) |
 | TLA trace conformance | Collective and workshop events replayed against TLA action order | [tla-trace.md](tla-trace.md), [tla-workshop-trace.md](tla-workshop-trace.md) |
-| Research CI | Isolated GitHub Actions workflow for 13 checks | `.github/workflows/research-ic-r0.yml` |
+| Research CI | Isolated GitHub Actions workflow for 49 checks | `.github/workflows/research-ic-r0.yml` |
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |

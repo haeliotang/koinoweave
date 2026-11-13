@@ -2,6 +2,7 @@
   "checks": {
     "check_count": 49,
     "documented_count_matches": true,
+    "readme_count_matches": true,
     "workflow_is_research_only": true,
     "workflow_runs_verify_all": true
   },

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
 import verify_all  # noqa: E402
 
 DOC = ROOT / "docs/research/ic-r0/verification.md"
+README = ROOT / "docs/research/ic-r0/README.md"
 WORKFLOW = ROOT / ".github/workflows/research-ic-r0.yml"
 OUT = ROOT / "docs/research/ic-r0/evidence/ci-consistency.json"
 
@@ -23,8 +24,10 @@ def main() -> int:
     text = DOC.read_text()
     claimed = re.findall(r"IC-R0 verification: (\d+)/\d+ checks passed", text)
     workflow = WORKFLOW.read_text()
+    readme = README.read_text()
     checks = {
         "documented_count_matches": bool(claimed) and all(int(value) == expected for value in claimed),
+        "readme_count_matches": f"for {expected} checks" in readme,
         "workflow_runs_verify_all": "scripts/ic-r0/verify_all.py" in workflow,
         "workflow_is_research_only": "deploy" not in workflow.lower(),
         "check_count": expected,

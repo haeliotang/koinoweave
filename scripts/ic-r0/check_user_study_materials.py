@@ -20,6 +20,7 @@ REQUIRED = {
     "task-sheet.md",
     "debrief.md",
     "session-record.schema.json",
+    "analysis-plan.md",
 }
 PII = {"name", "email", "phone", "address", "employer", "location"}
 
@@ -44,6 +45,7 @@ def main() -> int:
     consent = (DIRECTORY / "consent-script.md").read_text()
     tasks = (DIRECTORY / "task-sheet.md").read_text()
     debrief = (DIRECTORY / "debrief.md").read_text()
+    analysis = (DIRECTORY / "analysis-plan.md").read_text()
     task_lines = [line for line in tasks.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
     protocol_tasks = [line for line in protocol.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
     checks = {
@@ -58,6 +60,16 @@ def main() -> int:
             phrase in consent for phrase in ("voluntary", "stop at any time", "anonymous session ID")
         ),
         "debrief_has_nonclaim": "does not validate" in debrief,
+        "analysis_plan_preregistered": all(
+            phrase in analysis
+            for phrase in (
+                "pre-registered",
+                "critical errors",
+                "no names, emails",
+                "raw notes stay",
+                "Negative results",
+            )
+        ),
     }
     OUT.write_text(
         json.dumps(
@@ -77,7 +89,7 @@ def main() -> int:
     if not all(checks.values()):
         print(json.dumps(checks, indent=2), file=sys.stderr)
         return 1
-    print("IC-R0 user-study materials OK: 5 files, no PII fields, no results")
+    print("IC-R0 user-study materials OK: 6 files, no PII fields, no results")
     return 0
 
 

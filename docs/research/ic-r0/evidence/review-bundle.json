@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 453737,
+  "bytes": 454561,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -171,6 +171,7 @@
     "docs/research/ic-r0/tla-workshop-trace.md",
     "docs/research/ic-r0/traceability.md",
     "docs/research/ic-r0/user-study-materials.md",
+    "docs/research/ic-r0/user-study-materials/analysis-plan.md",
     "docs/research/ic-r0/user-study-materials/consent-script.md",
     "docs/research/ic-r0/user-study-materials/debrief.md",
     "docs/research/ic-r0/user-study-materials/facilitator-guide.md",
@@ -250,9 +251,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 247,
+  "entry_count": 248,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:07fac01581f9589f91ce3719a3555ef5e5de8a5f124a90e8a2d77aa1fc070dc4",
+  "sha256": "sha256:4b5ef6af7acc1569d6b0898a807ca5f003d89f5f60af5d9fe6d5d9d090413ead",
   "status": "OK"
 }

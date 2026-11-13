@@ -16,7 +16,7 @@ The protocol now has an executable material set under
 - debrief;
 - anonymous session-record JSON Schema.
 
-`check_user_study_materials.py` requires all five files, validates the schema, rejects
+`check_user_study_materials.py` requires all six files, validates the schema, rejects
 PII property names, checks the protocol and task sheet both have seven tasks, checks the
 consent script contains voluntariness/stop/anonymity language, checks the debrief keeps
 its non-claim, and confirms the protocol still says no participants were recruited.
@@ -24,7 +24,7 @@ its non-claim, and confirms the protocol still says no participants were recruit
 Result:
 
 ```text
-IC-R0 user-study materials OK: 5 files, no PII fields, no results
+IC-R0 user-study materials OK: 6 files, no PII fields, no results
 ```
 
 Artifact: [evidence/user-study-materials.json](evidence/user-study-materials.json).

@@ -1,6 +1,7 @@
 {
   "checks": {
     "all_materials_present": true,
+    "analysis_plan_preregistered": true,
     "consent_phrases_present": true,
     "debrief_has_nonclaim": true,
     "materials_not_results": true,
@@ -12,6 +13,7 @@
   },
   "external_validation": "PENDING",
   "files": [
+    "analysis-plan.md",
     "consent-script.md",
     "debrief.md",
     "facilitator-guide.md",

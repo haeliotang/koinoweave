@@ -31,10 +31,10 @@
       "sha256": "sha256:282f8889b275cfbecd89b4df2091084a07a70720a57a4cc35cd97e3752786029"
     },
     {
-      "bytes": 8090,
+      "bytes": 8365,
       "path": "docs/research/ic-r0/invariants.md",
       "role": "invariant registry",
-      "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
+      "sha256": "sha256:29da5b425893477a8c8878184f9db2c41be891fecc93bada98f1a740013b7182"
     },
     {
       "bytes": 12544,
@@ -403,10 +403,10 @@
       "sha256": "sha256:280f4766739dfe9b2039fe12171ca1792e67e8513f2c46ca390f225b9790ce85"
     },
     {
-      "bytes": 10879,
+      "bytes": 11008,
       "path": "docs/research/ic-r0/evidence/traceability.json",
       "role": "traceability artifact",
-      "sha256": "sha256:99f317090ae7dde094d88fa02ebf4e444236c23b1a2e1191dcfedf75e10cb677"
+      "sha256": "sha256:a705975b45d383d8314ebc9064086acf0070d4187a2dc002d779e01f011a0f85"
     },
     {
       "bytes": 440,
@@ -643,10 +643,10 @@
       "sha256": "sha256:866a3b252eb78356a0621f2f1074b5990441afd71f5c2bdfcbfd804c53e3a929"
     },
     {
-      "bytes": 12826,
+      "bytes": 12958,
       "path": "scripts/ic-r0/check_traceability.py",
       "role": "traceability audit",
-      "sha256": "sha256:6dbcaec8c96d62633c333caaae13f04762cdb059de7d6ac8760e33c413bba2d3"
+      "sha256": "sha256:29cc980c6e901f5174d6f5fcf3fe9199c1504d332b9552f647c37f6858d438ab"
     },
     {
       "bytes": 17827,
@@ -886,7 +886,7 @@
       "bytes": 1787,
       "path": "docs/research/ic-r0/traceability.md",
       "role": "research document",
-      "sha256": "sha256:d7c5fabe6e90da0146053e54d656b9d13e6a15c28e78461e8695b811f653cec9"
+      "sha256": "sha256:dc2618ec034176e9e9d3097875e6d2273554e93aaf348c019fcc4224a51b1b10"
     },
     {
       "bytes": 805,
@@ -1015,10 +1015,10 @@
       "sha256": "sha256:a1aca8256096d576b9b0b01ad0cd3e5b431069de8ca0ea204f96f784e0f7c511"
     },
     {
-      "bytes": 901,
+      "bytes": 927,
       "path": "docs/research/ic-r0/evidence/founder-exit-gap.json",
       "role": "research artifact",
-      "sha256": "sha256:3b0ee882de331999e9daa4747d0ed309e9dcf26ea02ed94ecd05e4a697e79174"
+      "sha256": "sha256:6bfa3b79fc6b10cd6a022c0e67b7bd082be6dcd85187ef9ddec68507d20a3fc9"
     },
     {
       "bytes": 1662,
@@ -1273,10 +1273,10 @@
       "sha256": "sha256:b9d03ed0420445d64f39d11a68760c0f305ae465b187518dff79d24d9d3eb3a2"
     },
     {
-      "bytes": 4245,
+      "bytes": 4285,
       "path": "scripts/ic-r0/check_founder_exit_gap.py",
       "role": "audit or test script",
-      "sha256": "sha256:0335ebe6e2349a890db7f0d9273c374b68370452628e0bda60d91b2436679016"
+      "sha256": "sha256:a1d6fb48aad8903050abd926fef498947757c96857ca94c90fabbf9f4b21f6f8"
     },
     {
       "bytes": 4148,

@@ -23,7 +23,10 @@ NON_PLAN_SCENARIOS = {
     "IC0-S21": ["baseline"],
     "IC0-S23": ["collective_beneficiary_exit"],
 }
-NON_PLAN_ARTIFACTS = {"IC0-S25": "termination-semantics.json"}
+NON_PLAN_ARTIFACTS = {
+    "IC0-S25": "termination-semantics.json",
+    "IC0-S26": "founder-exit-gap.json",
+}
 NON_PLAN_INVARIANTS = {
     "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected",
     "IC0-S16": "merge collision scenarios: overlapping ids rejected",
@@ -32,6 +35,7 @@ NON_PLAN_INVARIANTS = {
     "IC0-S21": "export consistency: every grant/decision appears in v1 IR",
     "IC0-S23": "collective beneficiary exit scenario",
     "IC0-S25": "termination semantics: obligations retained, plan-only",
+    "IC0-S26": "founder exit: direct succession blocked, collective recovery works",
 }
 
 # Every operation states the event kinds, authorization source, scenarios and

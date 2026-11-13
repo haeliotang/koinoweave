@@ -12,6 +12,7 @@
     "semantic_audit_ok": true
   },
   "format": "ic-r0-founder-exit-gap/0",
+  "invariant": "IC0-S26",
   "known_limitation": "After the founder exits, no member holds grant/dissolve/fission authority, so direct succession is blocked and no successor is invented. Recovery is possible only through an explicit collective threshold action by active members; there is no unilateral or automatic recovery path.",
   "not_external_validation": true,
   "rejection_codes": {

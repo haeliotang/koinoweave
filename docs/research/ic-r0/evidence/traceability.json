@@ -3,8 +3,8 @@
     "borrow_events_with_authorization": 27,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 8,
-    "invariant_registry": 25,
-    "invariants_non_plan_mapped": 7,
+    "invariant_registry": 26,
+    "invariants_non_plan_mapped": 8,
     "invariants_plan_mapped": 18,
     "invariants_uncovered": [],
     "mapped_event_kinds": [
@@ -32,7 +32,8 @@
       "resource_returned"
     ],
     "non_plan_artifacts": {
-      "IC0-S25": "termination-semantics.json"
+      "IC0-S25": "termination-semantics.json",
+      "IC0-S26": "founder-exit-gap.json"
     },
     "non_plan_invariants": {
       "IC0-S16": "merge collision scenarios: overlapping ids rejected",
@@ -41,6 +42,7 @@
       "IC0-S21": "export consistency: every grant/decision appears in v1 IR",
       "IC0-S23": "collective beneficiary exit scenario",
       "IC0-S25": "termination semantics: obligations retained, plan-only",
+      "IC0-S26": "founder exit: direct succession blocked, collective recovery works",
       "IC0-S7": "dissolution postcondition: post-dissolution mutations rejected"
     },
     "non_plan_scenarios": {

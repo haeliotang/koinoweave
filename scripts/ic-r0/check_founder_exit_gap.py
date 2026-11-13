@@ -90,6 +90,7 @@ def main() -> int:
                     "fission": code_fission,
                     "grant": code_grant,
                 },
+                "invariant": "IC0-S26",
                 "not_external_validation": True,
             },
             indent=2,

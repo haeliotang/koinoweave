@@ -17,12 +17,13 @@ preconditions of `models/workshop.tla`:
 - `resource_returned` requires an open obligation;
 - dispute/resolve require active context;
 - exit requires active member and removes held authorities;
-- dissolve requires active lifecycle.
+- dissolve requires active lifecycle, clears active authorities and must not change the
+  obligation set (matching the termination TLA properties).
 
 Current evidence:
 
 ```text
-IC-R0 workshop trace conformance OK: 227 events
+IC-R0 workshop trace conformance OK: 240 events
 ```
 
 Artifact: [evidence/tla-workshop-trace.json](evidence/tla-workshop-trace.json).

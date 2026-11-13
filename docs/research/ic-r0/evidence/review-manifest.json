@@ -40,7 +40,7 @@
       "bytes": 11040,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:8ee554fafce22662025b3865a2d5b9a79e83d01feb2d0cd4dc4065ad82b0f111"
+      "sha256": "sha256:ec652c4931e875e90734a6b345a868ea879ebb29a92cced975b1d79c0c7bbd09"
     },
     {
       "bytes": 5228,
@@ -103,10 +103,10 @@
       "sha256": "sha256:fee9662122a7213804e8f1e223151fad263223da9f118d240380462ce58aa0f0"
     },
     {
-      "bytes": 1271,
+      "bytes": 1381,
       "path": "docs/research/ic-r0/tla-workshop-trace.md",
       "role": "workshop TLA trace conformance",
-      "sha256": "sha256:25c1c8e7bb3f2b8e739f66208b49853edd8d0b477dcbb797a7b07473255048c5"
+      "sha256": "sha256:2486353819d0dce32a2ac6c35452e37e252fc927aa6ba1ec63f9de334f9c1621"
     },
     {
       "bytes": 817,
@@ -367,10 +367,10 @@
       "sha256": "sha256:89ccea0968ca7b4a64da2d46112ab015085cbfa10e2e3e209ef87329e5f7fa44"
     },
     {
-      "bytes": 6890,
+      "bytes": 7178,
       "path": "scripts/ic-r0/check_tla_workshop_trace.py",
       "role": "workshop trace audit",
-      "sha256": "sha256:c5793c7f0be94d590822749ce0717d541261033b24f74177fb81e6fd37b26db2"
+      "sha256": "sha256:35f27be9ba2c79095b46e5e87b2d6eb2b174d16fd16acb28cac7d1d1cc27805b"
     },
     {
       "bytes": 4886,

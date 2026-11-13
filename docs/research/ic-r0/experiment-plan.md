@@ -124,7 +124,7 @@ Propose/Approve/Activate ordering as the TLA model. Current evidence: 6 grants a
 activations, no ordering errors; a synthetic below-threshold activation is rejected.
 This checks recorded traces against action semantics, not a full TLA history proof.
 `check_tla_workshop_trace.py` additionally replays borrow/return/dispute/exit/dissolve
-events against `workshop.tla` preconditions; current evidence covers 227 events.
+events against `workshop.tla` preconditions; current evidence covers 240 events.
 
 ## Seed sweep
 

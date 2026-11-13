@@ -113,7 +113,13 @@ def check_trace(events: list[dict]) -> tuple[list[str], int]:
             checked += 1
             if lifecycle != "active":
                 errors.append(f"dissolve while lifecycle={lifecycle}")
+            before_obligations = set(obligations)
+            authorities.clear()
             lifecycle = "dissolved"
+            if obligations != before_obligations:
+                errors.append("dissolve changed obligations")
+            if authorities:
+                errors.append("dissolve left active authorities")
         # Other events (federation, merge, collective proposal/approval, fission,
         # partition, decisions) are not part of the small workshop TLA model.
     return errors, checked

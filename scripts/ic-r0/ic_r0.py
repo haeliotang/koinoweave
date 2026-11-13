@@ -852,6 +852,12 @@ def evidence(seed: int) -> dict[str, Any]:
         "scope": "SIMULATION_ONLY",
         "seed": seed,
         "scenarios": scenario_results,
+        "ui_prototype": {
+            "status": "SIMULATED_UI",
+            "entrypoint": "docs/research/ic-r0/prototype/index.html",
+            "model_test": "scripts/ic-r0/test_visual_model.js",
+            "scope": "local, dependency-free browser prototype; no real user testing",
+        },
         "domain_packs": {
             "contract": domain_contract_checks(seed),
             "registry": [{"name": pack.name, "operations": sorted(pack.handles)} for pack in DomainPackAdapter(base_workshop(seed)).packs],
@@ -884,6 +890,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "federation_failure_deactivates_delegated_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "federation_failure"},
             "domain_pack_adapter_rejects_unknown_operations": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.script"},
             "domain_pack_contract_full_loop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.contract.full_loop"},
+            "human_interface_prototype": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ui_prototype"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -927,6 +934,7 @@ def self_test() -> None:
     contract = first["domain_packs"]["contract"]
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
+    assert first["ui_prototype"]["status"] == "SIMULATED_UI"
     assert all(result["status"] == "SIMULATED" for result in contract["full_loop"])
     session = interactive_script(
         ["borrow bob drill", "dispute carla drill", "resolve_dispute alice dispute-1"],

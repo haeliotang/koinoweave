@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IC-R0 Commons Lab — Simulation Only</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">IC-R0 · Commons Lab</p>
+      <h1>Shared Workshop</h1>
+    </div>
+    <p class="warning" role="status">SIMULATION_ONLY · no production authorization</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel members" aria-labelledby="members-title">
+      <h2 id="members-title">Members</h2>
+      <div id="members-list" class="card-list"></div>
+      <h2>Resources</h2>
+      <div id="resources-list" class="card-list"></div>
+    </section>
+
+    <section class="panel controls" aria-labelledby="actions-title">
+      <h2 id="actions-title">Actions</h2>
+      <p class="hint">Every command is routed through DP-COMMONS or DP-DIGNITY. The model never signs or persists a real capability.</p>
+
+      <div class="control-grid">
+        <label for="actor">Actor
+          <select id="actor"></select>
+        </label>
+        <label for="resource">Resource
+          <select id="resource"></select>
+        </label>
+      </div>
+
+      <div class="button-row">
+        <button id="borrow" type="button">Borrow</button>
+        <button id="return" type="button">Return</button>
+        <button id="dispute" type="button">Open dispute</button>
+        <button id="exit" type="button">Self-exit</button>
+        <button id="dissolve" type="button">Dissolve</button>
+        <button id="fission" type="button">Fission</button>
+        <button id="rewrite" type="button" class="danger">Try rewrite</button>
+      </div>
+
+      <div class="control-grid">
+        <label for="dispute-select">Dispute
+          <select id="dispute-select"></select>
+        </label>
+        <button id="resolve" type="button">Resolve as Alice</button>
+      </div>
+
+      <div id="result" class="result" role="status" aria-live="polite">Ready. Choose an action.</div>
+      <div id="pack-routing" class="pack-routing"></div>
+      <div id="invariants" class="invariants"></div>
+      <button id="reset" type="button" class="secondary">Reset simulation</button>
+    </section>
+
+    <section class="panel log-panel" aria-labelledby="log-title">
+      <h2 id="log-title">Event log</h2>
+      <ol id="event-log" class="event-log" aria-live="polite"></ol>
+      <h2>Obligations</h2>
+      <div id="obligations" class="card-list"></div>
+      <h2>Disputes</h2>
+      <div id="disputes" class="card-list"></div>
+      <p class="hint">This is a research prototype. It does not represent a real community, legal title, fairness or consent.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span id="lifecycle">lifecycle: active</span>
+    <span>IC-R0 · EXPERIMENTAL_NON_NORMATIVE</span>
+  </footer>
+
+  <script src="model.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

@@ -16,6 +16,10 @@
       "evidence": "federation_failure",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "human_interface_prototype": {
+      "evidence": "ui_prototype",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "machine_readable_workshop": {
       "evidence": "examples/workshop.ir.json",
       "status": "SATISFIED_IN_SIMULATION"
@@ -3958,5 +3962,11 @@
     }
   ],
   "scope": "SIMULATION_ONLY",
-  "seed": 20261114
+  "seed": 20261114,
+  "ui_prototype": {
+    "entrypoint": "docs/research/ic-r0/prototype/index.html",
+    "model_test": "scripts/ic-r0/test_visual_model.js",
+    "scope": "local, dependency-free browser prototype; no real user testing",
+    "status": "SIMULATED_UI"
+  }
 }

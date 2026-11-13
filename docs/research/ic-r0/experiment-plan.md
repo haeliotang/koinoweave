@@ -72,8 +72,8 @@ member request / consent
 
 - DP-COMMONS and DP-DIGNITY are simulation adapters in `scripts/ic-r0/ic_r0.py`;
   unknown operations and pack-boundary violations are rejected.
-- The terminal prototype is documented in `interactive-prototype.md`; it is not a
-  visual or production UI.
+- The terminal prototype is documented in `interactive-prototype.md`; the visual
+  browser prototype is documented in `visual-prototype.md`. Neither is a production UI.
 - No real Koinoweave capability, identity or database is used.
 - C1 conformance vectors and the full B2 loop are recorded in
   `domain_packs.contract` in the evidence package.

@@ -48,7 +48,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Continuity matrix | Founder exit, fission, federation failure, recovery status | [continuity.md](continuity.md) |
 | Domain packs (B2/C1) | DP-COMMONS / DP-DIGNITY simulation adapter | [domain-packs.md](domain-packs.md) |
 | Domain contract (C1) | Routing, conformance vectors and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |
-| Interactive prototype (C2) | Terminal state/command walkthrough and transcript | [interactive-prototype.md](interactive-prototype.md) |
+| Interactive prototype (C2) | Terminal walkthrough and visual browser prototype | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |
 | IC-R0 | Deterministic evidence package | [evidence/ic-r0-evidence.json](evidence/ic-r0-evidence.json) |
 
 ## Reproduce

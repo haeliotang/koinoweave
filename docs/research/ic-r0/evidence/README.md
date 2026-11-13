@@ -21,6 +21,7 @@ real-world validation. It contains:
 - the domain-pack adapter registry, C1 contract vectors, full B2 loop and
   scripted prototype results;
 - `interactive-session.jsonl`, a deterministic terminal-prototype transcript;
+- `visual-prototype.png`, a headless-browser screenshot of the local visual prototype;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

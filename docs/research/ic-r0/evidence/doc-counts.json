@@ -1,7 +1,7 @@
 {
   "errors": [],
   "expected": {
-    "checks": 64,
+    "checks": 65,
     "events": 507,
     "invariants": 26,
     "scenarios": 33

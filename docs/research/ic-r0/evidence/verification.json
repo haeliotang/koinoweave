@@ -268,35 +268,35 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 243 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 246 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 243 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 246 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 244 entries, sha256=sha256:d6d7732d2e19a...",
+      "last_line": "IC-R0 review bundle OK: 247 entries, sha256=sha256:3c14c46b3f713...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 244 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 247 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 153 local links resolve",
+      "last_line": "IC-R0 docs links OK: 155 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0
@@ -331,7 +331,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ci_consistency.py",
-      "last_line": "IC-R0 CI consistency OK: docs and workflow match 64 checks",
+      "last_line": "IC-R0 CI consistency OK: docs and workflow match 65 checks",
       "name": "ci-consistency",
       "ok": true,
       "returncode": 0
@@ -366,7 +366,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_research_isolation.py",
-      "last_line": "IC-R0 research isolation OK: 68 scripts, no remote/baseline access",
+      "last_line": "IC-R0 research isolation OK: 69 scripts, no remote/baseline access",
       "name": "research-isolation",
       "ok": true,
       "returncode": 0
@@ -394,7 +394,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_status_vocabulary.py",
-      "last_line": "IC-R0 status vocabulary OK: 59 evidence files, no validation claims",
+      "last_line": "IC-R0 status vocabulary OK: 60 evidence files, no validation claims",
       "name": "status-vocabulary",
       "ok": true,
       "returncode": 0
@@ -436,8 +436,15 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_doc_counts.py",
-      "last_line": "IC-R0 doc counts OK: 33 scenarios, 507 events, 64 checks",
+      "last_line": "IC-R0 doc counts OK: 33 scenarios, 507 events, 65 checks",
       "name": "doc-counts",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_branch_scope.py",
+      "last_line": "IC-R0 branch scope OK: 250 changed files inside research paths",
+      "name": "branch-scope",
       "ok": true,
       "returncode": 0
     },

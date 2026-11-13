@@ -14,7 +14,7 @@ external URLs and anchors, requires every local link target to exist, and valida
 Result:
 
 ```text
-IC-R0 docs links OK: 153 local links resolve
+IC-R0 docs links OK: 155 local links resolve
 ```
 
 Artifact: [evidence/docs-links.json](evidence/docs-links.json).

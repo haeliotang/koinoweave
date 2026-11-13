@@ -61,6 +61,7 @@ FOUNDER_EXIT_GAP = ROOT / "docs/research/ic-r0/evidence/founder-exit-gap.json"
 SUCCESSION_DESIGN = ROOT / "docs/research/ic-r0/evidence/succession-design.json"
 S26_STATE_SPACE = ROOT / "docs/research/ic-r0/evidence/s26-state-space.json"
 DOC_COUNTS = ROOT / "docs/research/ic-r0/evidence/doc-counts.json"
+BRANCH_SCOPE = ROOT / "docs/research/ic-r0/evidence/branch-scope.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -138,6 +139,9 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    branch_scope = json.loads(BRANCH_SCOPE.read_text())
+    assert branch_scope["status"] in {"OK", "SKIPPED"}
+    assert not branch_scope.get("outside_allowed")
     doc_counts = json.loads(DOC_COUNTS.read_text())
     assert doc_counts["status"] == "OK"
     s26_state_space = json.loads(S26_STATE_SPACE.read_text())

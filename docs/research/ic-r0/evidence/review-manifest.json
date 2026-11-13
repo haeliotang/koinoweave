@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 10660,
+      "bytes": 10768,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:62e32012bd98bb26f4511d5b40a72fc487cf5be401321bd157e6d0d49dddbc10"
+      "sha256": "sha256:db04d36bdbc6ae6476c517d154695c1ed00e01c43df28af6cba7ae7fd23c8e96"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:681dedf2cba743320b9a35a6b722b799a5c47bad91a251e78a7b43009e9d8b79"
     },
     {
-      "bytes": 2855,
+      "bytes": 2882,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:1084760dc55cb443445052c5922bcf44f7aa2885011ad2aa2ce9ba8657a8cb7a"
+      "sha256": "sha256:fd19ea61c76fbbfee8d7a8f6bd8cff6dcb217aa789d94c2c590c8e6d76ab111f"
     },
     {
       "bytes": 1371,
@@ -88,19 +88,19 @@
       "bytes": 2894,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:fbb7e9113743bc5055f309a789cf304fc8a68060c96bc176fe3069c0d02443c3"
+      "sha256": "sha256:fcb5fb65a76ced1c3f2fb1b53a68a1b72e453ced443d09e6479ebb33cd7dfb5e"
     },
     {
       "bytes": 1084,
       "path": "docs/research/ic-r0/review-bundle-check.md",
       "role": "review bundle content check",
-      "sha256": "sha256:eb5d04865528bb511b5ff9ed97d0e8354fdcb5d64f3ec66390e0a287ad98bddf"
+      "sha256": "sha256:1553253c9f33b6fa9375883e77695c1969dbdd2affc8fbdf2044d5e780ff2241"
     },
     {
       "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:03b0ed75a24ffa2ab225705a8d54bacbd5d4c250de80e1b5b25796aac60c7842"
+      "sha256": "sha256:c1be3f81fbe900dc5d5c9f9b40ae5458700530ee44f1f0c95b02f8d6a01ce6fa"
     },
     {
       "bytes": 1295,
@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:c1c317ee91b3f559314d1e34c807a1451bf24b6279793bdf115afbaa2a21f018"
+      "sha256": "sha256:c32de1855508f694cde1efbda6e96889ec2d9ffa422b1cd8efd027e021541928"
     },
     {
       "bytes": 626,
@@ -649,10 +649,10 @@
       "sha256": "sha256:e7af8a37ec83b9e813a574aeb6a6ad5875ded5d09ccb2c1d387ee170bb8530dc"
     },
     {
-      "bytes": 18479,
+      "bytes": 18712,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:114d81a1899e9b9f20a16b89a1164467451ef9b44c2f34c1a0c42b340815254d"
+      "sha256": "sha256:28eb02d673178bc66de833fec36017b82bd3d2bd9293ee0d75fa2b2f6e2edaf5"
     },
     {
       "bytes": 10053,
@@ -667,10 +667,10 @@
       "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 7081,
+      "bytes": 7160,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:13163dbbbfd29c41c702697d93f74f39a838bc0d72f64e03ca53af9d6243af1f"
+      "sha256": "sha256:c074c73ca45554a8a5ba7d68422ed0de270e0cd7aca3565b244477934ee73080"
     },
     {
       "bytes": 3826,
@@ -811,6 +811,12 @@
       "sha256": "sha256:d492c41a7f7faeaa0c724387eb3b6237b2c398268cecb14ae78f75ef4323c82b"
     },
     {
+      "bytes": 676,
+      "path": "docs/research/ic-r0/branch-scope.md",
+      "role": "research document",
+      "sha256": "sha256:8b7b542a01a06d256040658910feeca35a897aa2548a1b0d9dd72af56510faa2"
+    },
+    {
       "bytes": 2834,
       "path": "docs/research/ic-r0/domain-pack-contract.md",
       "role": "research document",
@@ -823,10 +829,10 @@
       "sha256": "sha256:7e4ea8874c3886589cc6f7b90bab8f480868c7f7a0bbdade17a61871a895a87e"
     },
     {
-      "bytes": 5127,
+      "bytes": 5182,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "research document",
-      "sha256": "sha256:82e83061658e943d62f1c2dfaa607660ce3156d05c67dd90a27ba8ccfc4e07e4"
+      "sha256": "sha256:ad2c4c0db7abbb435112b74d193fdbcae49ae18353b3ca4c3e9b973eaebc2590"
     },
     {
       "bytes": 1325,
@@ -967,10 +973,16 @@
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
     },
     {
+      "bytes": 318,
+      "path": "docs/research/ic-r0/evidence/branch-scope.json",
+      "role": "research artifact",
+      "sha256": "sha256:474131991a67fd8305543c6f7660ca818c2a629834c3939c7a564acae32f4694"
+    },
+    {
       "bytes": 288,
       "path": "docs/research/ic-r0/evidence/ci-consistency.json",
       "role": "research artifact",
-      "sha256": "sha256:8990f5c566b82f848f1c3887a620e9cc3389c7414a2f0ba968a761246177158b"
+      "sha256": "sha256:81463e6324dbbbd13335e8a9a7ec0202294bfdad363523d9fba6bf3ed6b57cc1"
     },
     {
       "bytes": 266,
@@ -988,19 +1000,19 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:32eed18f5dc14e6c39a4e0dd10bf4ce455140c10c77844aea049e59ffad8b45b"
+      "sha256": "sha256:3c1a542cfb0d04736ba009ae358015efe8d94f37c0ef1d1a26719c2ff6ab1d2a"
     },
     {
       "bytes": 171,
       "path": "docs/research/ic-r0/evidence/doc-counts.json",
       "role": "research artifact",
-      "sha256": "sha256:9f2ee2896669baaf2db4eeb530999064d398a931485d6057ef2ac4d9f99dc229"
+      "sha256": "sha256:b3f9068c3cdf94bed49b127109d4a40333baead6a3d2a8d27424a77a77334c76"
     },
     {
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:5824072d9e7e32375552fb4da588618c0125dbef08269fa1f1c5a2a42007061c"
+      "sha256": "sha256:1cee2f19013afccc62490d07af83a7359a5735256753a73616068ad753a2f5c2"
     },
     {
       "bytes": 136,
@@ -1090,7 +1102,7 @@
       "bytes": 257,
       "path": "docs/research/ic-r0/evidence/research-isolation.json",
       "role": "research artifact",
-      "sha256": "sha256:34447d034bc91d641c622accf241fac5a4858e1e2ae8414badc8a49bdff0930f"
+      "sha256": "sha256:822881df0cffe62ca14206b84a13373b538133fdb22e0308f9c9707e3d15b862"
     },
     {
       "bytes": 301,
@@ -1114,7 +1126,7 @@
       "bytes": 231,
       "path": "docs/research/ic-r0/evidence/status-vocabulary.json",
       "role": "research artifact",
-      "sha256": "sha256:2b3e8e64041d19efa7b25377754c228f8298e9fa686537a6b82deb1e0cb62493"
+      "sha256": "sha256:5972b47c93cff71e9401234707ba99cfe17de026f8f38289774ff134569fa28a"
     },
     {
       "bytes": 280,
@@ -1235,6 +1247,12 @@
       "path": "scripts/ic-r0/build_review_bundle.py",
       "role": "audit or test script",
       "sha256": "sha256:3a6800c1bd6482841dda5906854274cee6409830783a84e4d0deecdd6d5c30a3"
+    },
+    {
+      "bytes": 2312,
+      "path": "scripts/ic-r0/check_branch_scope.py",
+      "role": "audit or test script",
+      "sha256": "sha256:a0597667a8e12031f7e746551a627a602d1ea956cb9bd9618838b91c7dc702ac"
     },
     {
       "bytes": 1868,

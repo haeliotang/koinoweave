@@ -53,6 +53,7 @@ COMPILER_PLANS = ROOT / "docs/research/ic-r0/evidence/compiler-plans.json"
 COMPILER_CONTRACT = ROOT / "docs/research/ic-r0/evidence/compiler-contract-self-test.json"
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
+ACCEPTANCE_REPORT = ROOT / "docs/research/ic-r0/acceptance-report.md"
 
 
 def digest(value: object) -> str:
@@ -257,6 +258,8 @@ def main() -> int:
             "evidence": ["scope", "limitations", "not_real_world_validation"],
         },
     ]
+    report = ACCEPTANCE_REPORT.read_text()
+    assert f"scenario_count = {len(first['scenarios'])}" in report, "acceptance report scenario count is stale"
     document = {
         "format": "ic-r0-acceptance/0",
         "seed": SEED,

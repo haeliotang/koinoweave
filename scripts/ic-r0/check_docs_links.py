@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/research/ic-r0"
 OUT = ROOT / "docs/research/ic-r0/evidence/docs-links.json"
+DOC = ROOT / "docs/research/ic-r0/docs-links.md"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -33,6 +34,8 @@ def main() -> int:
         "missing": missing,
     }
     OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    if f"{checked} local links resolve" not in DOC.read_text():
+        missing.append({"source": "docs-links.md", "target": f"stale count (expected {checked})"})
     if missing:
         for item in missing:
             print(f"{item['source']}: {item['target']}", file=sys.stderr)

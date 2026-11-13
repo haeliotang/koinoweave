@@ -13,7 +13,7 @@ external URLs and anchors, and requires every local link target to exist.
 Result:
 
 ```text
-IC-R0 docs links OK: 107 local links resolve
+IC-R0 docs links OK: 112 local links resolve
 ```
 
 Artifact: [evidence/docs-links.json](evidence/docs-links.json).

@@ -250,7 +250,7 @@
       "bytes": 627,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:5b646fd8dc031aa98a21fe284467944e1051cc8adc782e2c5b9806e53920918b"
+      "sha256": "sha256:2530784fea5126345990b3fa1d463ff986352785891ee1d6035c6563948d9f07"
     },
     {
       "bytes": 626,
@@ -1051,10 +1051,10 @@
       "sha256": "sha256:b3024f2d12a0f58378ab780850a72946fd595edc131e15c6823d752fec347a48"
     },
     {
-      "bytes": 1488,
+      "bytes": 1700,
       "path": "scripts/ic-r0/check_docs_links.py",
       "role": "audit or test script",
-      "sha256": "sha256:7161f17fdb89432622a1e4379f63f89373a30e22b4eae511fcd701911b9ccfa2"
+      "sha256": "sha256:e18312b55b6b981d9c440337da44c0bc3a563dab2f9dc7973dd8613ea97d467a"
     },
     {
       "bytes": 1848,

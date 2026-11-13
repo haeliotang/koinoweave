@@ -49,7 +49,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Portability (B3) | Event-trace snapshot export/import and corrupt-import refusal | [portability.md](portability.md) |
 | Domain packs (B2/C1) | DP-COMMONS / DP-DIGNITY simulation adapter | [domain-packs.md](domain-packs.md) |
 | Domain contract (C1) | Routing, shared vectors, cross-language check and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |
-| Interactive prototype (C2) | Terminal walkthrough and visual browser prototype | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |
+| Interactive prototype (C2) | Terminal walkthrough, visual browser prototype and static accessibility checks | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |
 | IC-R0 | Deterministic evidence package | [evidence/ic-r0-evidence.json](evidence/ic-r0-evidence.json) |
 
 ## Reproduce

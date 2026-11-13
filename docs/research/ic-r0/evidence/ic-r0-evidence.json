@@ -6644,6 +6644,8 @@
   "scope": "SIMULATION_ONLY",
   "seed": 20261114,
   "ui_prototype": {
+    "accessibility_status": "STATIC_CHECKS_ONLY",
+    "accessibility_test": "scripts/ic-r0/test_ui_accessibility.py",
     "entrypoint": "docs/research/ic-r0/prototype/index.html",
     "model_test": "scripts/ic-r0/test_visual_model.js",
     "scope": "local, dependency-free browser prototype; no real user testing",

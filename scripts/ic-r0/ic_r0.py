@@ -1115,6 +1115,8 @@ def evidence(seed: int) -> dict[str, Any]:
             "status": "SIMULATED_UI",
             "entrypoint": "docs/research/ic-r0/prototype/index.html",
             "model_test": "scripts/ic-r0/test_visual_model.js",
+            "accessibility_test": "scripts/ic-r0/test_ui_accessibility.py",
+            "accessibility_status": "STATIC_CHECKS_ONLY",
             "scope": "local, dependency-free browser prototype; no real user testing",
         },
         "domain_packs": {
@@ -1205,6 +1207,7 @@ def self_test() -> None:
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
     assert first["ui_prototype"]["status"] == "SIMULATED_UI"
+    assert first["ui_prototype"]["accessibility_status"] == "STATIC_CHECKS_ONLY"
     assert all(result["status"] == "SIMULATED" for result in contract["full_loop"])
     different_seed = evidence(20261115)
     lab_a = next(item for item in first["scenarios"] if item["name"] == "lab_run")

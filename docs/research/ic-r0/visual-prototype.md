@@ -32,10 +32,15 @@ rewrite. Every result is rendered as a JSON status; nothing is signed or persist
 node --check docs/research/ic-r0/prototype/model.js
 node --check docs/research/ic-r0/prototype/ui.js
 node scripts/ic-r0/test_visual_model.js
+python3 scripts/ic-r0/test_ui_accessibility.py
 ```
 
 The model test covers routing, unauthorized borrow, dispute/resolution, exit with an
 open obligation, history-rewrite rejection, dissolution and post-dissolution refusal.
+The accessibility script checks structure only: language/title/headings, labelled
+controls, button type/text, live regions and absence of external resources or positive
+tabindex. It is **not** a WCAG audit and does not replace keyboard/screen-reader or
+participant testing.
 
 Headless Chrome was used to render the checked-in screenshot; the browser is not a
 dependency of the prototype.

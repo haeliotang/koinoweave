@@ -17,6 +17,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 It also checks lifecycle and collective-grant state equality.
 
+Every scenario invariant now includes `state_exportable_to_v1_ir`, which requires every
+collective grant and merge decision in state to appear in the exported v1 document.
+
 ## Why this matters
 
 The export and import paths exercise the same schema from both directions. This

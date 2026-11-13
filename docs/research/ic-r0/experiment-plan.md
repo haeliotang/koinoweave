@@ -103,6 +103,12 @@ while the same seed reproduces exactly.
 This is a **multi-step deterministic experiment**, not a longitudinal real-world
 study. It does not add an LLM agent or a judge.
 
+## Export consistency invariant
+
+Every scenario checks `state_exportable_to_v1_ir`: active/terminated collective grants
+and merge decisions must appear in the v1 export, with matching status and count. This
+is a structural consistency check, not a claim that exported facts are true.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

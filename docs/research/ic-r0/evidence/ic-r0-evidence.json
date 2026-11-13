@@ -857,7 +857,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "baseline",
       "rejections": [],
@@ -1323,7 +1324,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "lifecycle_closure",
       "rejections": [],
@@ -1768,7 +1770,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "revocation_prospective",
       "rejections": [
@@ -2241,7 +2244,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "federation_failure",
       "rejections": [
@@ -2744,7 +2748,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "collective_grant",
       "rejections": [
@@ -3267,7 +3272,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "collective_founder_exit",
       "rejections": [],
@@ -3788,7 +3794,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "collective_pending_founder_exit",
       "rejections": [
@@ -4317,7 +4324,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "collective_holder_exit",
       "rejections": [
@@ -4837,7 +4845,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "ir_roundtrip",
       "rejections": [],
@@ -5313,7 +5322,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "ir_export",
       "rejections": [],
@@ -5745,7 +5755,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "merge_semantic_preflight",
       "rejections": [
@@ -6176,7 +6187,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "merge_semantic_decision_record",
       "rejections": [
@@ -6604,7 +6616,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "merge_member_collision",
       "rejections": [
@@ -7020,7 +7033,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "merge_resource_collision",
       "rejections": [
@@ -7672,7 +7686,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "multi_community_cycle",
       "rejections": [],
@@ -8308,7 +8323,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "grant_revoke",
       "rejections": [
@@ -8781,7 +8797,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "grant_expiry",
       "rejections": [
@@ -9370,7 +9387,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "merge_communities",
       "rejections": [
@@ -9938,7 +9956,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "portability_migration",
       "rejections": [
@@ -10383,7 +10402,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "founder_exit",
       "rejections": [
@@ -10834,7 +10854,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "exit_with_obligation",
       "rejections": [],
@@ -11258,7 +11279,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "unauthorized_transfer",
       "rejections": [
@@ -11678,7 +11700,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "forged_consent",
       "rejections": [
@@ -12105,7 +12128,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "majority_erases_dissent",
       "rejections": [
@@ -12542,7 +12566,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "dissolution_private_property",
       "rejections": [
@@ -12995,7 +13020,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "fission",
       "rejections": [],
@@ -13464,7 +13490,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "partition_conflict",
       "rejections": [],
@@ -13910,7 +13937,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "recovery",
       "rejections": [],
@@ -14334,7 +14362,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "recovery_corrupt",
       "rejections": [
@@ -14841,7 +14870,8 @@
         "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
-        "recorded_disputes_retained": true
+        "recorded_disputes_retained": true,
+        "state_exportable_to_v1_ir": true
       },
       "name": "lab_run",
       "rejections": [

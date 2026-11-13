@@ -586,6 +586,15 @@ class Institution:
             not self.authorities[authority_id].active
             for authority_id in self.federation["delegated_authorities"]
         )
+        try:
+            exported = export_ir(self)
+            exported_grants = {item["id"]: item for item in exported.get("collective_grants", [])}
+            export_ok = all(
+                grant.id in exported_grants and exported_grants[grant.id]["status"] == grant.status
+                for grant in self.collective_grants.values()
+            ) and len(exported.get("merge_decisions", [])) == len(self.merge_decisions)
+        except Exception:
+            export_ok = False
         return {
             "no_unauthorized_commitments": not unauthorized,
             "recorded_disputes_retained": not deleted_disputes,
@@ -593,6 +602,7 @@ class Institution:
             "private_ownership_present": private_owner_ok,
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
+            "state_exportable_to_v1_ir": export_ok,
             "collective_threshold_respected": all(
                 (
                     grant.status == "active"

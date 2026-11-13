@@ -41,6 +41,7 @@ address.
 | IC0-S18 | Semantic merge candidates require explicit human decisions; no auto-merge. | GOVERNANCE_GUARANTEE | `merge_semantic_preflight` | preflight returns REQUIRES_HUMAN_DECISION |
 | IC0-S19 | Recorded merge decisions have a valid decision and non-empty rationale. | MACHINE_ENFORCED | `merge_semantic_decision_record` | invalid/blank decisions rejected |
 | IC0-S20 | Simulator state includes collective grants and merge decisions for hashing/replay. | MACHINE_ENFORCED | `ir_roundtrip` | state/export equality includes both |
+| IC0-S21 | Every collective grant and merge decision in state appears in the v1 IR export. | MACHINE_ENFORCED | every scenario invariant | check_invariants runs export_ir consistency |
 
 ## Liveness invariants (assumptions required)
 

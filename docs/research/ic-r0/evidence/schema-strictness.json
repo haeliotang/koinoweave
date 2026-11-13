@@ -1,0 +1,11 @@
+{
+  "format": "ic-r0-schema-strictness/0",
+  "open_objects": {},
+  "schemas": [
+    "institution-ir.schema.json",
+    "institution-ir-1-draft.schema.json",
+    "compiler-plan.schema.json",
+    "external-contract-submission.schema.json"
+  ],
+  "status": "OK"
+}

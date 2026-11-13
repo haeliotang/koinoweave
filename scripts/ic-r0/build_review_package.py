@@ -61,6 +61,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/ci-consistency.md", "CI/document consistency"),
     ("docs/research/ic-r0/doc-claims.md", "documentation numeric claims"),
     ("docs/research/ic-r0/user-study-materials.md", "user-study materials"),
+    ("docs/research/ic-r0/schema-strictness.md", "schema strictness"),
     ("docs/research/ic-r0/external-submissions/README.md", "external submission instructions"),
     ("docs/research/ic-r0/examples/external-compiler-submission.json", "compiler submission example data"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),

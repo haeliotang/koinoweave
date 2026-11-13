@@ -55,6 +55,7 @@ real-world validation. It contains:
 - `ci-consistency.json`, CI/document check-count agreement;
 - `doc-claims.json`, numeric documentation claims vs evidence;
 - `user-study-materials.json`, study kit completeness/PII audit;
+- `schema-strictness.json`, closed core contract schemas;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

@@ -19,30 +19,72 @@
     "federation"
   ],
   "properties": {
-    "ir_version": {"const": "institution-ir/0"},
-    "research_status": {"const": "EXPERIMENTAL_NON_NORMATIVE"},
+    "ir_version": {
+      "const": "institution-ir/0"
+    },
+    "research_status": {
+      "const": "EXPERIMENTAL_NON_NORMATIVE"
+    },
     "unsupported_invariants": {
       "type": "array",
-      "items": {"type": "string", "minLength": 1}
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "institution": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "lifecycle", "rules_version"],
+      "required": [
+        "id",
+        "name",
+        "lifecycle",
+        "rules_version"
+      ],
       "properties": {
-        "id": {"type": "string", "minLength": 1},
-        "name": {"type": "string", "minLength": 1},
-        "lifecycle": {"enum": ["forming", "active", "suspended", "dissolved", "fissioned"]},
-        "rules_version": {"type": "string", "minLength": 1}
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle": {
+          "enum": [
+            "forming",
+            "active",
+            "suspended",
+            "dissolved",
+            "fissioned"
+          ]
+        },
+        "rules_version": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "identity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["boundary_statement", "root_authority_ids"],
+      "required": [
+        "boundary_statement",
+        "root_authority_ids"
+      ],
       "properties": {
-        "boundary_statement": {"type": "string", "minLength": 1},
-        "root_authority_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        "boundary_statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root_authority_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
       }
     },
     "membership": {
@@ -51,12 +93,36 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "status", "consent_record", "roles"],
+        "required": [
+          "id",
+          "status",
+          "consent_record",
+          "roles"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "status": {"enum": ["invited", "active", "exited", "expelled"]},
-          "consent_record": {"type": "string", "minLength": 1},
-          "roles": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "exited",
+              "expelled"
+            ]
+          },
+          "consent_record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
         }
       }
     },
@@ -65,19 +131,60 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "ownership", "status"],
+        "required": [
+          "id",
+          "kind",
+          "ownership",
+          "status"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "kind": {"type": "string", "minLength": 1},
-          "ownership": {"enum": ["commons", "private"]},
-          "owner_member": {"type": "string", "minLength": 1},
-          "custodian": {"type": ["string", "null"]},
-          "status": {"enum": ["available", "borrowed", "disputed", "retired"]}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ownership": {
+            "enum": [
+              "commons",
+              "private"
+            ]
+          },
+          "owner_member": {
+            "type": "string",
+            "minLength": 1
+          },
+          "custodian": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "available",
+              "borrowed",
+              "disputed",
+              "retired"
+            ]
+          }
         },
         "allOf": [
           {
-            "if": {"properties": {"ownership": {"const": "private"}}},
-            "then": {"required": ["owner_member"]}
+            "if": {
+              "properties": {
+                "ownership": {
+                  "const": "private"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "owner_member"
+              ]
+            }
           }
         ]
       }
@@ -87,14 +194,39 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "holder", "action", "source", "active"],
+        "required": [
+          "id",
+          "holder",
+          "action",
+          "source",
+          "active"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "holder": {"type": "string", "minLength": 1},
-          "action": {"type": "string", "minLength": 1},
-          "resource": {"type": ["string", "null"]},
-          "source": {"type": "string", "minLength": 1},
-          "active": {"type": "boolean"}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "holder": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "active": {
+            "type": "boolean"
+          }
         }
       }
     },
@@ -103,15 +235,47 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "member", "resource", "kind", "status"],
+        "required": [
+          "id",
+          "member",
+          "resource",
+          "kind",
+          "status"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "member": {"type": "string", "minLength": 1},
-          "resource": {"type": "string", "minLength": 1},
-          "kind": {"type": "string", "minLength": 1},
-          "status": {"enum": ["open", "fulfilled", "disputed", "written_off"]},
-          "created_by": {"type": "string"},
-          "authorization": {"type": ["string", "null"]}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "member": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resource": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "open",
+              "fulfilled",
+              "disputed",
+              "written_off"
+            ]
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "authorization": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
@@ -120,34 +284,85 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "complainant", "subject", "status"],
+        "required": [
+          "id",
+          "complainant",
+          "subject",
+          "status"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "complainant": {"type": "string", "minLength": 1},
-          "subject": {"type": "string", "minLength": 1},
-          "status": {"enum": ["open", "resolved", "withdrawn"]},
-          "resolution": {"type": ["string", "null"]}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "complainant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "withdrawn"
+            ]
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
     "rules": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["exit_procedure", "amendment_procedure", "dissolution_procedure"],
+      "required": [
+        "exit_procedure",
+        "amendment_procedure",
+        "dissolution_procedure"
+      ],
       "properties": {
-        "exit_procedure": {"type": "string", "minLength": 1},
-        "amendment_procedure": {"type": "string", "minLength": 1},
-        "dissolution_procedure": {"type": "string", "minLength": 1},
-        "minimum_notice_hours": {"type": "integer", "minimum": 0}
+        "exit_procedure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "amendment_procedure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dissolution_procedure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minimum_notice_hours": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "federation": {
       "type": "object",
       "properties": {
-        "parent": {"type": ["string", "null"]},
-        "exit_terms": {"type": ["string", "null"]}
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exit_terms": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     }
   }
 }

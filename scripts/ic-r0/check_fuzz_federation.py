@@ -27,6 +27,9 @@ def main() -> int:
             {"id": f"fed-borrow-carla-{seed}", "holder": "carla", "action": "borrow", "resource": "saw"},
             {"id": f"fed-grant-bob-{seed}", "holder": "bob", "action": "grant", "resource": None},
         ]
+        offline_conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+        institution.conflicts.append(offline_conflict)
+        institution.emit("partition_merged", "system", conflict=dict(offline_conflict))
         institution.join_federation("alice", f"parent-{seed}", delegated)
         if seed % 2 == 1:
             institution.borrow("bob", "drill")
@@ -37,6 +40,7 @@ def main() -> int:
         assert all(institution.authorities[item["id"]].active is False for item in delegated)
         assert institution.authorities["auth-borrow-bob"].active is True
         assert institution.authority_for("bob", "grant") is None
+        assert institution.conflicts == [offline_conflict]
         assert not [
             authority for authority in institution.authorities.values()
             if authority.source.startswith("federation:") and authority.active
@@ -49,6 +53,7 @@ def main() -> int:
         assert restored.federation["status"] == "failed"
         assert restored.federation["delegated_authorities"] == [item["id"] for item in delegated]
         assert all(restored.authorities[item["id"]].active is False for item in delegated)
+        assert restored.conflicts == [offline_conflict]
         assert restored.state_hash() == institution.state_hash()
         plan = ic_r0.compile_institution(document)
         assert plan["status"] in {"SIMULATION_PLAN_ONLY", "REQUIRES_HUMAN_DECISION"}

@@ -117,6 +117,13 @@ the simulator. `check_ir_cross_runtime.py` compares that Python audit with an
 independent JavaScript audit of the same document. It checks references, collective/authority status consistency and
 decision rationale, and rejects a negative in-memory fixture.
 
+## TLA trace conformance
+
+`check_tla_trace.py` replays the recorded collective events with the same
+Propose/Approve/Activate ordering as the TLA model. Current evidence: 6 grants and 6
+activations, no ordering errors; a synthetic below-threshold activation is rejected.
+This checks recorded traces against action semantics, not a full TLA history proof.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

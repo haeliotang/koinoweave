@@ -50,6 +50,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_trace.py",
+      "last_line": "IC-R0 TLA trace conformance OK: 6 grants, 6 activations",
+      "name": "tla-trace",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
       "last_line": "IC-R0 acceptance audit OK: 8 criteria, 30 scenarios, external_validation=PENDING",
       "name": "acceptance",

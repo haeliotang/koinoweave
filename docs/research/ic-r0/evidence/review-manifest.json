@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 6704,
+      "bytes": 6866,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:63cd296572c36cd0f4f3ad514d2526128b48af4e73beb23aeaf03f60ceca3e88"
+      "sha256": "sha256:90f3bc535ffae92db861b119a806f2c9c60ab40962be7f0e786e8cd3f4dd20e8"
     },
     {
       "bytes": 7814,
@@ -31,10 +31,10 @@
       "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
     },
     {
-      "bytes": 6767,
+      "bytes": 7122,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:16c8ab5b7674b6b60785d93a040195ebc2c4110153d91a0915f7b6be32c62863"
+      "sha256": "sha256:1eec83f2d759a77ddbb5a52a09020d6a50c92fbff3949c71167b0a65f7163841"
     },
     {
       "bytes": 5228,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1374,
+      "bytes": 1400,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:4399298c6373d2e87ccf289f4f6362637c7295bbb336686fa6f2750f1b674b3c"
+      "sha256": "sha256:66b315cc6cd55e72a86ab7287b54614676ccbd64b0f53d8936e9532aadd7ecb9"
     },
     {
       "bytes": 443641,
@@ -145,10 +145,10 @@
       "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
     },
     {
-      "bytes": 6667,
+      "bytes": 6891,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:17e2caf7c0568e3e0c610225bd4d1cbb4dad68b31090349e2f8e93a520b13c8e"
+      "sha256": "sha256:3f21ac76d3c721521a4863b7d7b088b93cf03d957582dd99877b59bb1897619e"
     },
     {
       "bytes": 7315,
@@ -157,10 +157,10 @@
       "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
     },
     {
-      "bytes": 2743,
+      "bytes": 2816,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:b1a8f1477ef54f4c1d2e4e4833af1c0df2a0930295f22f268128631c06ea07b0"
+      "sha256": "sha256:2c3d5ca73a04f5710db55d6f1f66018e8f946fd270ccb7752ee4c7b7f3de09b6"
     }
   ],
   "external_validation": "PENDING",

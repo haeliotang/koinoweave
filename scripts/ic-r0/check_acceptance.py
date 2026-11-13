@@ -18,6 +18,7 @@ TRACEABILITY = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 IR_SEMANTICS = ROOT / "docs/research/ic-r0/evidence/ir-semantics.json"
 IR_CROSS_RUNTIME = ROOT / "docs/research/ic-r0/evidence/ir-cross-runtime.json"
 EXTERNAL_SELFTEST = ROOT / "docs/research/ic-r0/evidence/external-contract-self-test.json"
+TLA_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-trace-conformance.json"
 SEED = 20261114
 
 
@@ -70,6 +71,9 @@ def main() -> int:
     ir_semantics = json.loads(IR_SEMANTICS.read_text())
     assert ir_semantics["status"] == "OK"
     assert ir_semantics["not_real_world_validation"] is True
+    tla_trace = json.loads(TLA_TRACE.read_text())
+    assert tla_trace["status"] == "OK"
+    assert tla_trace["negative_fixture_rejected"] is True
     external_selftest = json.loads(EXTERNAL_SELFTEST.read_text())
     assert external_selftest["status"] == "OK"
     assert external_selftest["not_external_validation"] is True

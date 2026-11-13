@@ -71,6 +71,7 @@ COMPILER_CONTRACT = ROOT / "docs/research/ic-r0/evidence/compiler-contract-self-
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 ACCEPTANCE_REPORT = ROOT / "docs/research/ic-r0/acceptance-report.md"
+EXTERNAL_PLAN = ROOT / "docs/research/ic-r0/external-validation-plan.md"
 
 
 def digest(value: object) -> str:
@@ -325,6 +326,18 @@ def main() -> int:
         criterion["status"] in {"SATISFIED_IN_SIMULATION", "PARTIAL_SIMULATION"}
         for criterion in criteria
     ), "criteria may not claim real-world validation"
+    external_plan = EXTERNAL_PLAN.read_text()
+    assert all(
+        phrase in external_plan
+        for phrase in (
+            "Independent reproduction",
+            "Independent implementation signal",
+            "Reviewer answers",
+            "User study",
+            "What does not count",
+            "EXTERNAL_VALIDATION_PENDING",
+        )
+    ), "external-validation exit criteria are incomplete"
     report = ACCEPTANCE_REPORT.read_text()
     assert f"scenario_count = {len(first['scenarios'])}" in report, "acceptance report scenario count is stale"
     report_rows = {

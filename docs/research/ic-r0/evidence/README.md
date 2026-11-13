@@ -67,6 +67,7 @@ real-world validation. It contains:
 - `founder-exit-gap.json`, recorded authority-creation limitation;
 - `succession-design.json`, hypothesis-boundary audit;
 - `s26-state-space.json`, bounded founder-exit recovery model;
+- `doc-counts.json`, cross-document numeric consistency;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

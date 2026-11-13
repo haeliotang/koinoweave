@@ -74,6 +74,7 @@ CHECKS = [
     ("founder-exit-gap", [sys.executable, "scripts/ic-r0/check_founder_exit_gap.py"]),
     ("succession-design", [sys.executable, "scripts/ic-r0/check_succession_design.py"]),
     ("s26-state-space", [sys.executable, "scripts/ic-r0/check_s26_state_space.py"]),
+    ("doc-counts", [sys.executable, "scripts/ic-r0/check_doc_counts.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

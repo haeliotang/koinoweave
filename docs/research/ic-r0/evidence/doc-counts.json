@@ -1,0 +1,11 @@
+{
+  "errors": [],
+  "expected": {
+    "checks": 64,
+    "events": 507,
+    "invariants": 26,
+    "scenarios": 33
+  },
+  "format": "ic-r0-doc-counts/0",
+  "status": "OK"
+}

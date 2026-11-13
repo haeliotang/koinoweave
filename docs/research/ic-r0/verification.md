@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 63/63 checks passed
+IC-R0 verification: 64/64 checks passed
 ```
 
 ## Checks
@@ -85,6 +85,7 @@ IC-R0 verification: 63/63 checks passed
 61. founder-exit authority gap
 62. succession design hypothesis
 63. S26 bounded state space
+64. cross-document counts
 
 ## CI
 

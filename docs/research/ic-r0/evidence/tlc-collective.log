@@ -1,5 +1,5 @@
-IC-R0 TLA+ collective threshold check
-=====================================
+IC-R0 TLA+ collective threshold/liveness check
+==============================================
 
 Tool:
   TLC2 Version 2026.11.06.222357, Java 17.
@@ -13,14 +13,27 @@ Model:
   docs/research/ic-r0/models/collective.tla
   Members = {alice, bob, carla}; Threshold = 2
   actions: Propose, Approve(m), Activate, stutter
+  SPECIFICATION FairSpec
+  PROPERTY EventualActivation
   INVARIANTS Inv_ActiveThreshold, Inv_AuthorityMatchesActive,
              Inv_NoAuthorityBeforeProposal
 
+Fairness assumptions:
+  \A m \in Members : WF_vars(Approve(m))
+  WF_vars(Activate)
+
 Result (sanitized):
   Finished computing initial states: 1 distinct state generated.
+  Progress: 31 states generated, 13 distinct states found, 0 left on queue.
+  Checking temporal properties for the complete state space with 13 total states.
+  Finished checking temporal properties in 00s.
   Model checking completed. No error has been found.
   31 states generated, 13 distinct states found, 0 states left on queue.
 
-Interpretation:
-  Within this tiny bounded model, activation cannot create an authority below the
-  recorded threshold. This is not a real-world voting or signature proof.
+Assumption:
+  EventualActivation == proposed => <>active is checked only under the stated weak
+  fairness. It does not claim real members will approve or that a real institution
+  will activate.
+
+Scope:
+  Bounded TLA+ transition model; not a real-world voting, signature or history proof.

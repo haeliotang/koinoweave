@@ -68,9 +68,11 @@ counterexample.
 
 `models/collective.tla` checks the transition model with TLC: 31 states generated,
 13 distinct, no error for `Inv_ActiveThreshold`, `Inv_AuthorityMatchesActive` and
-`Inv_NoAuthorityBeforeProposal`. A temporary mutation removing the threshold
-precondition produces an invariant violation. Both checks are bounded; neither is a
-history proof or a real-world voting proof.
+`Inv_NoAuthorityBeforeProposal`. It also checks
+`EventualActivation == proposed => <>active` under per-member and activation weak
+fairness. A temporary mutation removing the threshold precondition produces an
+invariant violation. Both checks are bounded; liveness is conditional on fairness and
+neither is a history proof or a real-world voting proof.
 
 ## Invariant
 

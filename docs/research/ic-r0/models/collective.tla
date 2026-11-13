@@ -44,6 +44,14 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 Inv_ActiveThreshold ==
     active => Cardinality(approvals) >= Threshold
 
+FairSpec ==
+    Spec
+    /\ (\A m \in Members : WF_vars(Approve(m)))
+    /\ WF_vars(Activate)
+
+EventualActivation ==
+    proposed => <>active
+
 Inv_AuthorityMatchesActive ==
     authority = active
 

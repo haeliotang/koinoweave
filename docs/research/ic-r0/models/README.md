@@ -15,8 +15,11 @@ error; temporal properties checked for the complete bounded state space.
 
 `collective.tla` adds a small TLA+ transition model (Propose, Approve, Activate,
 stutter) with invariants `Inv_ActiveThreshold`, `Inv_AuthorityMatchesActive` and
-`Inv_NoAuthorityBeforeProposal`; TLC checked 31 states / 13 distinct with no error.
-A temporary mutation removing the threshold precondition produces a violation.
+`Inv_NoAuthorityBeforeProposal`, plus `EventualActivation == proposed => <>active`
+under per-member and activation weak fairness. TLC checked 31 states / 13 distinct
+and the temporal property with no error. A temporary mutation removing the threshold
+precondition produces a violation. Liveness is conditional on the fairness
+assumptions, not a claim about real members.
 Logs: `../evidence/tlc-collective.log` and
 `../evidence/tlc-collective-counterexample.log`.
 

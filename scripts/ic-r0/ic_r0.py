@@ -2138,6 +2138,7 @@ def evidence(seed: int) -> dict[str, Any]:
         "formal_models": {
             "tla_workshop": "models/workshop.tla",
             "tla_collective": "models/collective.tla",
+            "tla_collective_liveness": True,
             "alloy_workshop": "models/workshop.als",
             "alloy_collective": "models/collective.als",
             "bounded_checks": True,
@@ -2284,6 +2285,7 @@ def self_test() -> None:
     assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
     assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
     assert first["formal_models"]["bounded_checks"] is True
+    assert first["formal_models"]["tla_collective_liveness"] is True
     assert first["formal_models"]["not_a_real_world_proof"] is True
     assert first["ir_schema"]["normative"] is False
     assert first["ir_schema"]["migration_status"] == "PASS_LOCAL"

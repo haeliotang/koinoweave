@@ -106,7 +106,7 @@ study. It does not add an LLM agent or a judge.
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under
-  `WF_vars(ExitAction)` and a separate collective transition model; logs are in
+  `WF_vars(ExitAction)` and a separate collective threshold/liveness transition model; logs are in
   `evidence/tlc-workshop.log`, `evidence/tlc-counterexample.log`,
   `evidence/tlc-collective.log` and `evidence/tlc-collective-counterexample.log`.
 - Alloy static model: checked with Alloy 6.2.0; logs are in

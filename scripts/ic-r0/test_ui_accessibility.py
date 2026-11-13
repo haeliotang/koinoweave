@@ -106,6 +106,12 @@ def main() -> int:
             button_names.append(name)
     assert len(button_names) == len(set(button_names)), "button names should be unique"
 
+    radios = [attrs for attrs in by_tag.get("input", []) if attrs.get("type") == "radio"]
+    assert radios, "radio group required for conflict decision"
+    assert len({attrs.get("name") for attrs in radios}) == 1, "radios must share one name"
+    assert sum(1 for attrs in radios if "checked" in attrs) == 1, "exactly one radio checked"
+    assert by_tag.get("fieldset"), "radio group needs fieldset"
+    assert by_tag.get("legend"), "radio group needs legend"
     live = {attrs.get("id"): attrs for _, attrs in tags if attrs.get("aria-live")}
     assert live.get("result", {}).get("aria-live") == "polite", "result must be an aria-live region"
     assert live.get("event-log", {}).get("aria-live") == "polite", "event log must be an aria-live region"

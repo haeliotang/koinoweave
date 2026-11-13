@@ -47,7 +47,8 @@ capability or consent is created for a real deployment. A checked-in transcript 
 labelled controls, unique element IDs, one main/header/footer landmark, button
 `type=button`, unique button names, `role=status`/`aria-live` for result and event log,
 no positive tabindex, no autofocus and no external scripts/links. CSS must provide a
-`:focus-visible` outline and must not suppress it. Key text/background pairs are
+`:focus-visible` outline and must not suppress it, and the conflict-decision radio group
+must share one name, have exactly one checked option, and use `fieldset`/`legend`. Key text/background pairs are
 checked for a WCAG contrast ratio of at least 4.5:1. These are structural checks only; no
 screen-reader or disabled-user session has been run.
 - real identity, signature or consent;

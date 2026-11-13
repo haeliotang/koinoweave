@@ -2,7 +2,7 @@
   "coverage": {
     "borrow_events_with_authorization": 19,
     "compiler_plan_events_mapped": true,
-    "compiler_plan_steps": 4,
+    "compiler_plan_steps": 5,
     "mapped_event_kinds": [
       "authority_granted",
       "authority_revoked",

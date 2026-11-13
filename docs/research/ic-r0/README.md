@@ -64,6 +64,7 @@ protocol evidence must not be cited as validation of an institution model.
 python3 scripts/ic-r0/ic_r0.py --self-test
 python3 scripts/ic-r0/ic_r0.py --run --out docs/research/ic-r0/evidence/ic-r0-evidence.json
 python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.ir.json
+python3 scripts/ic-r0/ic_r0.py --compile docs/research/ic-r0/examples/workshop.ir.v1.json
 python3 scripts/ic-r0/validate_ir.py
 python3 scripts/ic-r0/check_acceptance.py
 python3 scripts/ic-r0/check_traceability.py

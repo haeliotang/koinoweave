@@ -74,8 +74,9 @@ member request / consent
 authorization assumptions. The `--compile` CLI and compiler reject: unknown `ir_version`,
 unknown `research_status`, empty membership, active member without consent,
 unknown lifecycle, private resource without an owner, private owner not in
-membership, authority holder not in membership, missing rules and explicit
-`unsupported_invariants`. The evidence records complete, missing-rule, missing-consent,
+membership, authority holder not in membership, invalid `revocable_by`, invalid
+remaining-use/expiry limits, missing rules and explicit `unsupported_invariants`.
+The v1-draft fixture compiles to a simulation plan with an extra authority-limit step. The evidence records complete, missing-rule, missing-consent,
 unknown-owner and unsupported-invariant outcomes.
 
 ## Domain-pack / prototype status

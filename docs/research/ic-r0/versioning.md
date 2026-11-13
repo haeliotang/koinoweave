@@ -56,9 +56,11 @@ against the v1-draft schema, and checks that member ids, consent records, resour
 commitments, disputes and authority ids are preserved. The generated fixture is
 `examples/workshop.ir.v1.json`.
 
-`institution-ir/1-draft` is **not accepted by the simulator or compiler**; it is a
-schema/migration experiment only. Its digest is not a signed or externally validated
-artifact.
+`institution-ir/1-draft` is accepted by the **compiler** as a research input: it emits
+a simulation plan with a separate `validate_authority_use_expiry_and_revocation_limits`
+step. The richer simulator still uses its own v0-shaped internal state. The v1 draft
+is not a signed or externally validated artifact, and it never creates production
+authorization.
 
 ## Future migration checklist
 

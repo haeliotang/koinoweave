@@ -18,9 +18,11 @@ from pathlib import Path
 from typing import Any
 
 MODEL_VERSION = "institution-ir/0"
+SUPPORTED_IR_VERSIONS = {MODEL_VERSION, "institution-ir/1-draft"}
 EVIDENCE_FORMAT = "ic-r0-evidence/0"
 ROOT = Path(__file__).resolve().parents[2]
 IR_EXAMPLE = ROOT / "docs/research/ic-r0/examples/workshop.ir.json"
+IR_V1_EXAMPLE = ROOT / "docs/research/ic-r0/examples/workshop.ir.v1.json"
 
 
 class Rejected(Exception):
@@ -1378,10 +1380,12 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         "unsupported_invariants": [],
         "plan": [],
     }
-    if ir.get("ir_version") != MODEL_VERSION:
+    version = ir.get("ir_version")
+    if version not in SUPPORTED_IR_VERSIONS:
         result["status"] = "REQUIRES_HUMAN_DECISION"
         result["requires_human_decision"].append("unknown ir_version")
         return result
+    result["ir_version"] = version
     required = ["institution", "identity", "membership", "resources", "authorities", "rules"]
     for key in required:
         if key not in ir:
@@ -1423,6 +1427,14 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if authority.get("holder") not in member_ids:
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"authority holder is not a member: {authority.get('holder')}")
+        if authority.get("revocable_by") is not None and authority.get("revocable_by") not in member_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"revocable_by is not a member: {authority.get('revocable_by')}")
+        for limit in ("remaining_uses", "expires_at"):
+            value = authority.get(limit)
+            if value is not None and (not isinstance(value, int) or value < 1):
+                result["status"] = "REQUIRES_HUMAN_DECISION"
+                result["requires_human_decision"].append(f"invalid authority {limit}: {authority.get('id')}")
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
@@ -1446,6 +1458,13 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             "event_kinds": ["authority_granted", "authority_revoked", "member_exited"],
             "invariants": ["IC0-S6", "IC0-S8", "IC0-S9"],
             "authorization": "scoped grant/revoke authority; self-exit has no admin gate",
+        },
+        {
+            "step": "validate_authority_use_expiry_and_revocation_limits",
+            "simulation_only": True,
+            "event_kinds": ["authority_granted", "authority_revoked"],
+            "invariants": ["IC0-S11", "IC0-S12"],
+            "authorization": "explicit remaining_uses, expires_at and revocable_by metadata",
         },
         {
             "step": "emit_simulation_plan_without_authorization",
@@ -1551,6 +1570,7 @@ def evidence(seed: int) -> dict[str, Any]:
     bad_owner = copy.deepcopy(ir)
     bad_owner["resources"][2]["owner_member"] = "absent-member"
     compiler_bad_owner = compile_institution(bad_owner)
+    compiler_v1 = compile_institution(json.loads(IR_V1_EXAMPLE.read_text()))
     return {
         "format": EVIDENCE_FORMAT,
         "model_version": MODEL_VERSION,
@@ -1600,7 +1620,9 @@ def evidence(seed: int) -> dict[str, Any]:
             "unsupported_invariant": compiler_unsupported,
             "missing_consent": compiler_no_consent,
             "unknown_owner": compiler_bad_owner,
+            "v1_draft": compiler_v1,
         },
+        "supported_ir_versions": sorted(SUPPORTED_IR_VERSIONS),
         "acceptance": {
             "machine_readable_workshop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "examples/workshop.ir.json"},
             "run_form_authorize_deliver_dispute_exit_dissolve": {"status": "SATISFIED_IN_SIMULATION", "evidence": "baseline, lifecycle_closure, exit_with_obligation, dissolution_private_property"},
@@ -1667,6 +1689,9 @@ def self_test() -> None:
     assert first["compiler"]["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
     assert first["compiler"]["missing_consent"]["status"] == "REQUIRES_HUMAN_DECISION"
     assert first["compiler"]["unknown_owner"]["status"] == "REQUIRES_HUMAN_DECISION"
+    assert first["compiler"]["v1_draft"]["status"] == "SIMULATION_PLAN_ONLY"
+    assert first["compiler"]["v1_draft"]["ir_version"] == "institution-ir/1-draft"
+    assert first["compiler"]["v1_draft"]["production_usable"] is False
     assert first["scope"] == "SIMULATION_ONLY"
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"

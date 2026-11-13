@@ -60,6 +60,8 @@ def main() -> int:
     assert compiler["complete"]["production_usable"] is False
     assert compiler["missing_exit"]["status"] == "REQUIRES_HUMAN_DECISION"
     assert compiler["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
+    assert compiler["v1_draft"]["status"] == "SIMULATION_PLAN_ONLY"
+    assert compiler["v1_draft"]["production_usable"] is False
     assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
 
     traceability = json.loads(TRACEABILITY.read_text())

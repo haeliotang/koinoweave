@@ -21,14 +21,16 @@ def main() -> int:
     runs = []
     for seed in seeds:
         institution = ic_r0.base_workshop(seed)
-        institution.join_federation(
-            "alice",
-            f"parent-{seed}",
-            [{"id": f"fed-{seed}", "holder": "bob", "action": "borrow", "resource": "drill"}],
-        )
+        delegated = [
+            {"id": f"fed-borrow-{seed}", "holder": "bob", "action": "borrow", "resource": "drill"},
+            {"id": f"fed-return-{seed}", "holder": "bob", "action": "return", "resource": "drill"},
+            {"id": f"fed-borrow-carla-{seed}", "holder": "carla", "action": "borrow", "resource": "saw"},
+        ]
+        institution.join_federation("alice", f"parent-{seed}", delegated)
         institution.federation_failure()
         assert institution.federation["status"] == "failed"
-        assert institution.authorities[f"fed-{seed}"].active is False
+        assert all(institution.authorities[item["id"]].active is False for item in delegated)
+        assert institution.authorities["auth-borrow-bob"].active is True
         assert not [
             authority for authority in institution.authorities.values()
             if authority.source.startswith("federation:") and authority.active
@@ -39,8 +41,8 @@ def main() -> int:
             raise AssertionError(f"seed={seed} federation semantic errors: {errors}")
         restored = ic_r0.import_ir(document, seed)
         assert restored.federation["status"] == "failed"
-        assert restored.federation["delegated_authorities"] == [f"fed-{seed}"]
-        assert restored.authorities[f"fed-{seed}"].active is False
+        assert restored.federation["delegated_authorities"] == [item["id"] for item in delegated]
+        assert all(restored.authorities[item["id"]].active is False for item in delegated)
         assert restored.state_hash() == institution.state_hash()
         plan = ic_r0.compile_institution(document)
         assert plan["status"] in {"SIMULATION_PLAN_ONLY", "REQUIRES_HUMAN_DECISION"}

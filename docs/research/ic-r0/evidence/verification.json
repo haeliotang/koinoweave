@@ -268,35 +268,35 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 140 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 142 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 140 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 142 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 141 entries, sha256=sha256:01ce56bbc27ca...",
+      "last_line": "IC-R0 review bundle OK: 143 entries, sha256=sha256:47ef777aa0b26...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 141 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 143 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 109 local links resolve",
+      "last_line": "IC-R0 docs links OK: 110 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0
@@ -312,6 +312,13 @@
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_evidence_replay.py",
       "last_line": "IC-R0 evidence replay OK: 32 scenarios match",
       "name": "evidence-replay",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_digest_links.py",
+      "last_line": "IC-R0 digest links OK: acceptance references current evidence",
+      "name": "digest-links",
       "ok": true,
       "returncode": 0
     },

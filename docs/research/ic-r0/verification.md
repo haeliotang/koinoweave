@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 46/46 checks passed
+IC-R0 verification: 47/47 checks passed
 ```
 
 ## Checks
@@ -68,6 +68,7 @@ IC-R0 verification: 46/46 checks passed
 44. documentation local links
 45. event trace structure
 46. evidence replay
+47. derived-artifact digest links
 
 ## CI
 

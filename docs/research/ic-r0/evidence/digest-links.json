@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "acceptance_digest_current": true,
+    "external_validation_pending": true,
+    "scenario_count_matches": true,
+    "seed_matches": true
+  },
+  "evidence_digest": "sha256:599734fe0e34653fb9318ecebcb7b088057f0c83d96200662d8621af6f961065",
+  "format": "ic-r0-digest-links/0",
+  "status": "OK"
+}

@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp4ae9netb/review.tar.gz",
-  "bytes": 383936,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmprkmc388w/review.tar.gz",
+  "bytes": 384463,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -12,6 +12,7 @@
     "docs/research/ic-r0/conflict-export.md",
     "docs/research/ic-r0/conflict-trace.md",
     "docs/research/ic-r0/continuity.md",
+    "docs/research/ic-r0/digest-links.md",
     "docs/research/ic-r0/docs-links.md",
     "docs/research/ic-r0/event-schema.md",
     "docs/research/ic-r0/evidence-replay.md",
@@ -29,6 +30,7 @@
     "docs/research/ic-r0/evidence/compiler-submission-reference.json",
     "docs/research/ic-r0/evidence/conflict-roundtrip.json",
     "docs/research/ic-r0/evidence/conflict-trace.json",
+    "docs/research/ic-r0/evidence/digest-links.json",
     "docs/research/ic-r0/evidence/docs-links.json",
     "docs/research/ic-r0/evidence/domain-pack-conformance.json",
     "docs/research/ic-r0/evidence/event-schema.json",
@@ -144,9 +146,9 @@
     "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 141,
+  "entry_count": 143,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:ff6f6833d1502284dc2499f4db2d76a53f8eb024682621455b1874bd97b818b5",
+  "sha256": "sha256:0febac30c55763ed2ba2fc743711eba3032aa020597b387e00f4151549f070b3",
   "status": "OK"
 }

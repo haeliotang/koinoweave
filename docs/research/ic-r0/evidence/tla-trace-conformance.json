@@ -1,10 +1,10 @@
 {
-  "activations_seen": 7,
-  "collective_grants_seen": 7,
+  "activations_seen": 9,
+  "collective_grants_seen": 9,
   "errors": [],
   "format": "ic-r0-tla-trace/0",
   "negative_fixture_rejected": true,
   "not_a_full_tla_proof": true,
-  "scenarios": 32,
+  "scenarios": 33,
   "status": "OK"
 }

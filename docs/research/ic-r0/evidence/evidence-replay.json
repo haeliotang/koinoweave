@@ -1,7 +1,7 @@
 {
   "errors": [],
   "format": "ic-r0-evidence-replay/0",
-  "scenarios": 32,
+  "scenarios": 33,
   "seed": 20261114,
   "status": "OK"
 }

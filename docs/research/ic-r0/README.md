@@ -57,7 +57,7 @@ protocol evidence must not be cited as validation of an institution model.
 | IR semantic audit | Independent Python + JavaScript validation of exported IR | [ir-semantics.md](ir-semantics.md) |
 | Verification runner | All research checks with machine-readable summary | [verification.md](verification.md) |
 | Formal evidence audit | Model/log/metadata consistency for TLA and Alloy | `evidence/formal-evidence.json` |
-| Seed sweep | 21 seeds x 32 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
+| Seed sweep | 21 seeds x 33 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
 | Fuzz sweep | 20 seeds x 40 random adversarial steps | [fuzz.md](fuzz.md) |
 | Extended fuzz | 100 additional seeds of the same random policy | [fuzz-long.md](fuzz-long.md) |
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |

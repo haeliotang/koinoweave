@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 **Status:** `SIMULATION_ONLY`.
 
-Every observed rejection or blocking code in the 32 scenarios is listed here.
+Every observed rejection or blocking code in the 33 scenarios is listed here.
 
 | Code | Meaning |
 |---|---|

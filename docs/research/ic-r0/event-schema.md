@@ -17,7 +17,7 @@ SPDX-License-Identifier: CC-BY-4.0
 Result:
 
 ```text
-IC-R0 event schema OK: 484 events across 32 scenarios
+IC-R0 event schema OK: 507 events across 33 scenarios
 ```
 
 Artifact: [evidence/event-schema.json](evidence/event-schema.json).

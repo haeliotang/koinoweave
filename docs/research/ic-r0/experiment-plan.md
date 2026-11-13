@@ -128,8 +128,8 @@ events against `workshop.tla` preconditions; current evidence covers 240 events.
 
 ## Seed sweep
 
-`check_seed_sweep.py` runs all 32 scenarios under 21 seeds (20 fixed sweep seeds plus
-the default). Result: 672 scenario runs, all invariants true, 21 unique lab traces;
+`check_seed_sweep.py` runs all 33 scenarios under 21 seeds (20 fixed sweep seeds plus
+the default). Result: 693 scenario runs, all invariants true, 21 unique lab traces;
 the same seed reproduces the same lab trace. This exercises deterministic behaviour,
 not real-world variation.
 

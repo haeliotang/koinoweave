@@ -1579,6 +1579,20 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         institution.exit_member("alice", "alice")
         expect_reject("REJECTED_NO_AUTHORITY", "alice resolves after exit", "alice", lambda: institution.resolve_dispute("alice", "dispute-x"))
         institution.borrow("bob", "drill")
+    elif name == "founder_exit_collective_recovery":
+        institution.exit_member("alice", "alice")
+        expect_reject("REJECTED_NO_AUTHORITY", "bob dissolves after founder exit", "bob", lambda: institution.dissolve("bob"))
+        institution.propose_collective("bob", "cg-recovery", "bob", ["bob", "carla", "dan"], 2, "grant", None)
+        institution.approve_collective("bob", "cg-recovery")
+        institution.approve_collective("carla", "cg-recovery")
+        assert institution.collective_grants["cg-recovery"].status == "active"
+        institution.grant("bob", "succession-borrow", "dan", "borrow", "saw")
+        assert institution.authorities["succession-borrow"].active
+        institution.propose_collective("bob", "cg-dissolve-recovery", "bob", ["bob", "carla", "dan"], 2, "dissolve", None)
+        institution.approve_collective("bob", "cg-dissolve-recovery")
+        institution.approve_collective("carla", "cg-dissolve-recovery")
+        institution.dissolve("bob")
+        assert institution.lifecycle == "dissolved"
     elif name == "exit_with_obligation":
         institution.borrow("carla", "saw")
         dispute = institution.dispute("carla", "saw condition")
@@ -2095,6 +2109,7 @@ SCENARIOS = [
     "merge_communities",
     "portability_migration",
     "founder_exit",
+    "founder_exit_collective_recovery",
     "exit_with_obligation",
     "unauthorized_transfer",
     "forged_consent",

@@ -2,14 +2,14 @@
   "checks": [
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/ic_r0.py --self-test",
-      "last_line": "IC-R0 SELF-TEST OK: 32 scenarios; deterministic seed evidence",
+      "last_line": "IC-R0 SELF-TEST OK: 33 scenarios; deterministic seed evidence",
       "name": "self-test",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_seed_sweep.py",
-      "last_line": "IC-R0 seed sweep OK: 21 seeds, 672 scenario runs, 21 unique lab traces",
+      "last_line": "IC-R0 seed sweep OK: 21 seeds, 693 scenario runs, 21 unique lab traces",
       "name": "seed-sweep",
       "ok": true,
       "returncode": 0
@@ -156,7 +156,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_trace.py",
-      "last_line": "IC-R0 TLA trace conformance OK: 7 grants, 7 activations",
+      "last_line": "IC-R0 TLA trace conformance OK: 9 grants, 9 activations",
       "name": "tla-trace",
       "ok": true,
       "returncode": 0
@@ -170,7 +170,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_workshop_trace.py",
-      "last_line": "IC-R0 workshop trace conformance OK: 240 events",
+      "last_line": "IC-R0 workshop trace conformance OK: 250 events",
       "name": "tla-workshop-trace",
       "ok": true,
       "returncode": 0
@@ -198,7 +198,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
-      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 32 scenarios, external_validation=PENDING",
+      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 33 scenarios, external_validation=PENDING",
       "name": "acceptance",
       "ok": true,
       "returncode": 0
@@ -282,7 +282,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 236 entries, sha256=sha256:f18d4dd19f7bc...",
+      "last_line": "IC-R0 review bundle OK: 236 entries, sha256=sha256:d73e690b81dc4...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
@@ -303,14 +303,14 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_event_schema.py",
-      "last_line": "IC-R0 event schema OK: 484 events across 32 scenarios",
+      "last_line": "IC-R0 event schema OK: 507 events across 33 scenarios",
       "name": "event-schema",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_evidence_replay.py",
-      "last_line": "IC-R0 evidence replay OK: 32 scenarios match",
+      "last_line": "IC-R0 evidence replay OK: 33 scenarios match",
       "name": "evidence-replay",
       "ok": true,
       "returncode": 0

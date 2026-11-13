@@ -4,7 +4,7 @@
       "bytes": 10421,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:f2462bb56493417d60b65ca9ad9553a114df89b94afa6c258c6c838ecd785598"
+      "sha256": "sha256:cc4757a5f0c09b12db497fed0b9c4d5e021eed6f0d8e702f23f3f12e08199dda"
     },
     {
       "bytes": 7814,
@@ -40,7 +40,7 @@
       "bytes": 12544,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:2d63971de84686eec8b1f57de99a34778dd059ff80513f974abbd91b086f2820"
+      "sha256": "sha256:fe7f478c06794a376dbc641bd68c45437ff3714497c64c06fa30783f8f60d2b5"
     },
     {
       "bytes": 5487,
@@ -70,7 +70,7 @@
       "bytes": 2195,
       "path": "docs/research/ic-r0/acceptance-report.md",
       "role": "acceptance audit",
-      "sha256": "sha256:5c50434e61271608ac721cf7bfdb772ad18f58fea53c049899b5d1206b26f3a7"
+      "sha256": "sha256:0c38a61b2914b6f9b26eb8ff910899efb8033e395c3e80d764a409f241d0725d"
     },
     {
       "bytes": 2768,
@@ -256,13 +256,13 @@
       "bytes": 626,
       "path": "docs/research/ic-r0/event-schema.md",
       "role": "event trace structure",
-      "sha256": "sha256:bd1216f572dced19227991433add880f515794a8eb6dcc510bf58f7bcfe996d9"
+      "sha256": "sha256:fbac524f9df225767d4523396c37803465928aa4aa05b10e117334d8fc293dd7"
     },
     {
       "bytes": 824,
       "path": "docs/research/ic-r0/evidence-replay.md",
       "role": "evidence replay",
-      "sha256": "sha256:569f32f1807b9fc09c6726753f6b14084306706b2bd658912ede02dd61f294a0"
+      "sha256": "sha256:d66e1d24cae5bfc380ce3753c8bafe56fe0a73185ea6544f200a83584fc9e518"
     },
     {
       "bytes": 705,
@@ -328,7 +328,7 @@
       "bytes": 1568,
       "path": "docs/research/ic-r0/rejection-codes.md",
       "role": "rejection code registry",
-      "sha256": "sha256:95cc3dfe6e1793149f0e31672f6a844108256d2995a74be20a4af58d30cc6237"
+      "sha256": "sha256:3bb660defde249e2e60c89308091112fd71f73f35d906fc998472d94a4bee487"
     },
     {
       "bytes": 655,
@@ -391,16 +391,16 @@
       "sha256": "sha256:c6c25bb5937df8d050dc1e19f268afa1719b771c1736e860469d83c1c25cab1c"
     },
     {
-      "bytes": 479634,
+      "bytes": 496611,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:3d2c775c913da20e6f3a4d99fb2f2ce8fdb44785c655516a1a09d93b458fe13f"
+      "sha256": "sha256:830ae082d6ac2aa316401fd1d009253c52115498e97ec9534c2fe5c3dc91f82a"
     },
     {
-      "bytes": 3453,
+      "bytes": 3493,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:280f4766739dfe9b2039fe12171ca1792e67e8513f2c46ca390f225b9790ce85"
+      "sha256": "sha256:a1451873f6171b17f896f433c62eb4fa6c8c8f9352ad6f7ab2b883b599bd4b68"
     },
     {
       "bytes": 11008,
@@ -436,7 +436,7 @@
       "bytes": 214,
       "path": "docs/research/ic-r0/evidence/tla-trace-conformance.json",
       "role": "collective trace conformance",
-      "sha256": "sha256:d27933c6f4be2642575da907417fd678cc6c1bc7d1ad77a994d64105979f9cb7"
+      "sha256": "sha256:88eba5207180b7f5d2e42e426af9d57ce2dc644fdf4e0026eaad5cbdb91dfccb"
     },
     {
       "bytes": 4848,
@@ -448,7 +448,7 @@
       "bytes": 181,
       "path": "docs/research/ic-r0/evidence/tla-workshop-trace.json",
       "role": "workshop trace conformance",
-      "sha256": "sha256:b084c44f25a29834510e38d9eaf467f90426a6034efe90f465314a971ba680c1"
+      "sha256": "sha256:f6c36892aa3ca4cb047a001363bb8e5265d70e06a5937c17ed36f4ae041d8e57"
     },
     {
       "bytes": 207,
@@ -466,7 +466,7 @@
       "bytes": 343,
       "path": "docs/research/ic-r0/evidence/seed-sweep.json",
       "role": "multi-seed sweep artifact",
-      "sha256": "sha256:2339bf7cd07c9bd0a47b4a23e706735157717449d6c635037426a579e2a0a9fc"
+      "sha256": "sha256:0ac7bab9ee6b64a5af5fd23f422ad0fa9b03ee903f2db23e0d887b82698bc241"
     },
     {
       "bytes": 6565,
@@ -637,10 +637,10 @@
       "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
     },
     {
-      "bytes": 128864,
+      "bytes": 129946,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:866a3b252eb78356a0621f2f1074b5990441afd71f5c2bdfcbfd804c53e3a929"
+      "sha256": "sha256:e8dc133b0b9dbc0c7ad9b47303005e1c43423ac6f75dfe9d87210151809eebaa"
     },
     {
       "bytes": 12958,
@@ -880,7 +880,7 @@
       "bytes": 3100,
       "path": "docs/research/ic-r0/status.md",
       "role": "research document",
-      "sha256": "sha256:242aa933d419bc35ea76f36c4fb9a9681e590381cd511eec7ff0714c7ae8d9ad"
+      "sha256": "sha256:3fc6cf7e6768893d83a97c34dd54bd4b76be9f2b65be0aa028e527350ad57f84"
     },
     {
       "bytes": 1787,
@@ -970,13 +970,13 @@
       "bytes": 313,
       "path": "docs/research/ic-r0/evidence/digest-links.json",
       "role": "research artifact",
-      "sha256": "sha256:b79444cbba954d1c6974a3996560f1bd34877c587e99fef31fa81c78b294ca85"
+      "sha256": "sha256:0427b049ffd800f869bacbaab44b5bbc6f9fc8c331ef16515565c0625e2cbec5"
     },
     {
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:88e079ab16c95d49216bb650103356b384de7548bf455c3679b0f2d612327989"
+      "sha256": "sha256:3710fee4ca7c69c22080a1592e8d27e70b9eb908e680e811b3e06e38401e8502"
     },
     {
       "bytes": 120,
@@ -988,13 +988,13 @@
       "bytes": 136,
       "path": "docs/research/ic-r0/evidence/event-schema.json",
       "role": "research artifact",
-      "sha256": "sha256:c31194dfef580167938b8fd65a0e3705a038004c0f0cdebd34f9cf469a8d300d"
+      "sha256": "sha256:2e78d1d2dfd01e6e50c79b734064a9b5da26d581b2e53bc0b3f24bf0d8c13737"
     },
     {
       "bytes": 115,
       "path": "docs/research/ic-r0/evidence/evidence-replay.json",
       "role": "research artifact",
-      "sha256": "sha256:11800dc87d504e49a812937822b39259e1cac0185fe8a5d7d17a4e03dcf9a2e6"
+      "sha256": "sha256:0a84dd75c1cb16e89871427e0dfe51f328939fa25697aa0a5039a19459fb0136"
     },
     {
       "bytes": 583,

@@ -27,7 +27,7 @@ not a Koinoweave gate.
 ## Generated artifact
 
 - [evidence/acceptance.json](evidence/acceptance.json)
-- `scenario_count = 32`
+- `scenario_count = 33`
 - `external_validation = PENDING`
 
 ## Non-claims

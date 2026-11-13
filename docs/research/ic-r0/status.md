@@ -17,7 +17,7 @@ deployment, legal opinion, or claim about real communities.
 | Institution IR | v0 + v1-draft, migration, roundtrip | [institution-ir-0.md](institution-ir-0.md), [versioning.md](versioning.md) |
 | Commons Compiler | dry-run only; never production | [compiler.md](compiler.md), [compiler-plan vectors](evidence/compiler-plans.json) |
 | Model checking | TLA+ and Alloy bounded logs | [models/README.md](models/README.md), [evidence/formal-evidence.json](evidence/formal-evidence.json) |
-| Commons Laboratory | 32 deterministic scenarios + seed lab | [experiment-plan.md](experiment-plan.md) |
+| Commons Laboratory | 33 deterministic scenarios + seed lab | [experiment-plan.md](experiment-plan.md) |
 | DP-COMMONS / DP-DIGNITY | simulated adapter and vectors | [domain-packs.md](domain-packs.md) |
 | Federation & Portability | merge/fission/federation/recovery fixtures | [continuity.md](continuity.md), [federation-export.md](federation-export.md) |
 

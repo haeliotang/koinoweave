@@ -35,6 +35,8 @@ authorization is recorded by reference, not cryptographically proven.
 - unauthorized transfer, forged consent and history rewrite rejection;
 - exit retains obligations; dissolution/fission retain obligations and stop authority;
 - federation failure stops delegated authority and preserves local authority;
+- founder exit blocks direct succession (no invented successor) while a collective
+  threshold can recreate grant/dissolve authority;
 - conflict retention and explicit member decision;
 - compiler dry-run statuses, plan-step authorization/invariants and external contract;
 - review manifest, bundle and digest guards;

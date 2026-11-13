@@ -877,10 +877,10 @@
       "sha256": "sha256:2d15de56007d0a643424783fc01faad5027483c40905f7c90a3696479c0f20d3"
     },
     {
-      "bytes": 3100,
+      "bytes": 3234,
       "path": "docs/research/ic-r0/status.md",
       "role": "research document",
-      "sha256": "sha256:3fc6cf7e6768893d83a97c34dd54bd4b76be9f2b65be0aa028e527350ad57f84"
+      "sha256": "sha256:d8a8718c79084a7f6684dfd422e8e60d59763a206f461dad1aa95aacb84cec4f"
     },
     {
       "bytes": 1787,

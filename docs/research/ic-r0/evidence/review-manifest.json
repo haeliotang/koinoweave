@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8772,
+      "bytes": 8883,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:a6c91c9026058d44491dc967e3c56e5a757450fb08618ff762d4b8a0556af0b6"
+      "sha256": "sha256:502401160a8288efae45df34dab7f74c2072a9ad0b0158f7defb1d9681cae3fa"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1902,
+      "bytes": 1928,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:e13e635f033d9f85876d1e349e78123f9abab946b08c916810370bad1497ee72"
+      "sha256": "sha256:c8bc9e1ed0a9b8c2907f237266554a94069a58683e8bbd2dfd999e2536d4cabf"
     },
     {
       "bytes": 2046,
@@ -215,6 +215,12 @@
       "path": "docs/research/ic-r0/evidence/tla-trace-conformance.json",
       "role": "collective trace conformance",
       "sha256": "sha256:d27933c6f4be2642575da907417fd678cc6c1bc7d1ad77a994d64105979f9cb7"
+    },
+    {
+      "bytes": 1886,
+      "path": "docs/research/ic-r0/evidence/formal-evidence.json",
+      "role": "formal model/log consistency",
+      "sha256": "sha256:27e4d809985099f92ff45b6ab22ac910c11b9712603abf2917aa72711030064a"
     },
     {
       "bytes": 181,
@@ -373,10 +379,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 10203,
+      "bytes": 10436,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:427b2dd5389730c38de5192c4c9f27fa440801d2e65595ada212747a3a0d3477"
+      "sha256": "sha256:8233e6f463cf8c1b697b7b46a71e038d1a94784fc90c78daac1522e3de0b323a"
     },
     {
       "bytes": 8747,
@@ -391,16 +397,22 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 4108,
+      "bytes": 4193,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:3c77081ba75a16fb1a1ae53f20f6cfa4c5282e386153b9d1d2f82c413fe1fccc"
+      "sha256": "sha256:65068679126dc1b6d2a2fed62d6df6de7621483dbabe8e9064d809a1517cfbe6"
     },
     {
       "bytes": 3826,
       "path": "scripts/ic-r0/check_tla_trace.py",
       "role": "collective trace audit",
       "sha256": "sha256:89ccea0968ca7b4a64da2d46112ab015085cbfa10e2e3e209ef87329e5f7fa44"
+    },
+    {
+      "bytes": 2991,
+      "path": "scripts/ic-r0/check_formal_evidence.py",
+      "role": "formal evidence audit",
+      "sha256": "sha256:3dbf22b1bf739853ae456058b51e62c4c02c7aa09a0686f958e12a883fca9e25"
     },
     {
       "bytes": 7178,
@@ -493,10 +505,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 8661,
+      "bytes": 8825,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:281b505e727954958fea081e6b34601c1526ad16fb4e148ce5631699e35dd65f"
+      "sha256": "sha256:9b4337c9756c2d11a5121c24b729328ca78a2acadcd2e2dd4935453f53bd76d3"
     }
   ],
   "external_validation": "PENDING",

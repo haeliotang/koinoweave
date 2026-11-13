@@ -120,6 +120,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_formal_evidence.py",
+      "last_line": "IC-R0 formal evidence OK: 12 model/log pairs",
+      "name": "formal-evidence",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_workshop_trace.py",
       "last_line": "IC-R0 workshop trace conformance OK: 240 events",
       "name": "tla-workshop-trace",
@@ -191,14 +198,14 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 83 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 85 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 83 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 85 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0

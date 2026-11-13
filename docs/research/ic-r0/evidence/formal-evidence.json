@@ -1,0 +1,79 @@
+{
+  "errors": [],
+  "format": "ic-r0-formal-evidence/0",
+  "metadata": {
+    "alloy_collective": "models/collective.als",
+    "alloy_conflict": "models/conflict.als",
+    "alloy_workshop": "models/workshop.als",
+    "bounded_checks": true,
+    "not_a_real_world_proof": true,
+    "tla_collective": "models/collective.tla",
+    "tla_collective_liveness": true,
+    "tla_workshop": "models/workshop.tla"
+  },
+  "not_a_recheck": true,
+  "note": "validates recorded model/log/metadata consistency; does not rerun TLC or Alloy",
+  "results": [
+    {
+      "log": "tlc-workshop.log",
+      "markers_ok": true,
+      "model": "workshop.tla"
+    },
+    {
+      "log": "tlc-counterexample.log",
+      "markers_ok": true,
+      "model": "workshop.tla"
+    },
+    {
+      "log": "tlc-collective.log",
+      "markers_ok": true,
+      "model": "collective.tla"
+    },
+    {
+      "log": "tlc-collective-counterexample.log",
+      "markers_ok": true,
+      "model": "collective.tla"
+    },
+    {
+      "log": "tlc-conflict.log",
+      "markers_ok": true,
+      "model": "conflict.tla"
+    },
+    {
+      "log": "tlc-conflict-counterexample.log",
+      "markers_ok": true,
+      "model": "conflict.tla"
+    },
+    {
+      "log": "alloy-workshop.log",
+      "markers_ok": true,
+      "model": "workshop.als"
+    },
+    {
+      "log": "alloy-counterexample.log",
+      "markers_ok": true,
+      "model": "workshop.als"
+    },
+    {
+      "log": "alloy-collective.log",
+      "markers_ok": true,
+      "model": "collective.als"
+    },
+    {
+      "log": "alloy-collective-counterexample.log",
+      "markers_ok": true,
+      "model": "collective.als"
+    },
+    {
+      "log": "alloy-conflict.log",
+      "markers_ok": true,
+      "model": "conflict.als"
+    },
+    {
+      "log": "alloy-conflict-counterexample.log",
+      "markers_ok": true,
+      "model": "conflict.als"
+    }
+  ],
+  "status": "OK"
+}

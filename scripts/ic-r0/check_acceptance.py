@@ -27,6 +27,7 @@ FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
 TERMINATION = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
 USER_STUDY = ROOT / "docs/research/ic-r0/evidence/user-study-protocol.json"
+FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -103,6 +104,9 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
+    assert formal_evidence["status"] == "OK"
+    assert len(formal_evidence["results"]) == 12
     user_study = json.loads(USER_STUDY.read_text())
     assert user_study["status"] == "OK"
     assert user_study["not_a_study_result"] is True

@@ -50,5 +50,8 @@ one-commitment counterexample, recorded in
 `scripts/ic-r0/ic_r0.py` remains the executable evidence for the richer
 32-scenario IC-R0 run.
 
+`check_formal_evidence.py` checks that the 12 model/log pairs and the
+`formal_models` metadata still agree; it does not rerun TLC or Alloy.
+
 Both the TLA+ and Alloy checks are bounded and cover their models only. They are not
 proofs of real-world fairness, legality or institutional correctness.

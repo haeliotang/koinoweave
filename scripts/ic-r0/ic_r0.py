@@ -149,6 +149,11 @@ class Institution:
             resources={key: asdict(value) for key, value in self.resources.items()},
             authorities={key: asdict(value) for key, value in self.authorities.items()},
             federation=self.federation,
+            commitments=[asdict(item) for item in self.commitments],
+            disputes=[asdict(item) for item in self.disputes],
+            conflicts=copy.deepcopy(self.conflicts),
+            successors=copy.deepcopy(self.successors),
+            retained_commitments=list(self.retained_commitments),
         )
         for member in self.members.values():
             if member.status != "active" or not member.consent_record:
@@ -598,6 +603,11 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
                 key: Authority(**value) for key, value in event["authorities"].items()
             }
             institution.federation = event["federation"]
+            institution.commitments = [Commitment(**item) for item in event.get("commitments", [])]
+            institution.disputes = [Dispute(**item) for item in event.get("disputes", [])]
+            institution.conflicts = event.get("conflicts", [])
+            institution.successors = event.get("successors", [])
+            institution.retained_commitments = list(event.get("retained_commitments", []))
             institution.lifecycle = "forming"
         elif kind == "member_invited":
             institution.members[event["member"]] = Member(event["member"], "invited")
@@ -671,6 +681,8 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.federation["status"] = "failed"
         elif kind == "partition_merged":
             institution.conflicts.append(event["conflict"])
+        elif kind == "institution_merged":
+            institution.lifecycle = "active"
         else:
             raise Rejected("BLOCKED_CORRUPT_HISTORY", f"unknown event kind: {kind}")
         institution.events.append(event)
@@ -708,6 +720,88 @@ def import_snapshot(snapshot: dict[str, Any], seed: int) -> Institution:
     if rebuilt.state_hash() != snapshot.get("state_digest"):
         raise Rejected("BLOCKED_CORRUPT_IMPORT", "replayed state does not match snapshot")
     return rebuilt
+
+
+def peer_workshop(seed: int) -> Institution:
+    """A second, disjoint research community used only for merge experiments."""
+    institution = Institution(seed + 1)
+    institution.members = {
+        "frank": Member("frank", "active", "consent-frank"),
+        "grace": Member("grace", "active", "consent-grace"),
+        "heidi": Member("heidi", "active", "consent-heidi"),
+        "ivan": Member("ivan", "active", "consent-ivan"),
+        "judy": Member("judy", "active", "consent-judy"),
+    }
+    institution.resources = {
+        "kiln": Resource("kiln", "tool", "commons"),
+        "loom": Resource("loom", "tool", "private", "judy"),
+        "press": Resource("press", "tool", "commons"),
+    }
+    institution.authorities = {
+        "auth-frank-kiln": Authority("auth-frank-kiln", "frank", "borrow", "kiln"),
+        "auth-founder-merge": Authority("auth-founder-merge", "frank", "grant"),
+    }
+    institution.form()
+    return institution
+
+
+def merge_institutions(
+    left: Institution,
+    right: Institution,
+    seed: int,
+    consents: set[str],
+) -> Institution:
+    if left.lifecycle != "active" or right.lifecycle != "active":
+        raise Rejected("REJECTED_NOT_ACTIVE", "both institutions must be active")
+    left_members = set(left.members)
+    right_members = set(right.members)
+    if left_members & right_members:
+        raise Rejected("REJECTED_DUPLICATE_MEMBER", sorted(left_members & right_members))
+    resources = set(left.resources) | set(right.resources)
+    if len(resources) != len(left.resources) + len(right.resources):
+        raise Rejected("REJECTED_DUPLICATE_RESOURCE", "resource ids collide")
+    active_members = {
+        member.id
+        for institution in (left, right)
+        for member in institution.members.values()
+        if member.status == "active"
+    }
+    if not active_members <= consents:
+        raise Rejected("REJECTED_MISSING_CONSENT", sorted(active_members - consents))
+    merged = Institution(seed + 2)
+    merged.members = {**copy.deepcopy(left.members), **copy.deepcopy(right.members)}
+    merged.resources = {**copy.deepcopy(left.resources), **copy.deepcopy(right.resources)}
+    merged.authorities = {**copy.deepcopy(left.authorities), **copy.deepcopy(right.authorities)}
+    for authority in merged.authorities.values():
+        authority.active = False
+    merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
+    merged.disputes = copy.deepcopy(left.disputes) + copy.deepcopy(right.disputes)
+    merged.retained_commitments = list(left.retained_commitments) + list(right.retained_commitments)
+    merged.lifecycle = "active"
+    merged.emit(
+        "genesis",
+        "system",
+        members={key: asdict(value) for key, value in merged.members.items()},
+        resources={key: asdict(value) for key, value in merged.resources.items()},
+        authorities={key: asdict(value) for key, value in merged.authorities.items()},
+        federation={"status": "none", "parent": None, "delegated_authorities": []},
+        commitments=[asdict(item) for item in merged.commitments],
+        disputes=[asdict(item) for item in merged.disputes],
+        conflicts=copy.deepcopy(merged.conflicts),
+        successors=copy.deepcopy(merged.successors),
+        retained_commitments=list(merged.retained_commitments),
+        merged_from=[left.trace_hash(), right.trace_hash()],
+    )
+    merged.emit(
+        "institution_merged",
+        "system",
+        left_members=sorted(left_members),
+        right_members=sorted(right_members),
+        consents=sorted(consents),
+        authority_inherited=False,
+        source_traces=[left.trace_hash(), right.trace_hash()],
+    )
+    return merged
 
 
 def base_workshop(seed: int) -> Institution:
@@ -894,6 +988,27 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             step_checks.append(checks)
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
+    elif name == "merge_communities":
+        peer = peer_workshop(seed)
+        peer.borrow("frank", "kiln")
+        peer.dispute("judy", "kiln schedule")
+        institution.borrow("bob", "drill")
+        institution.dispute("carla", "drill schedule")
+        consents = {
+            member.id
+            for source in (institution, peer)
+            for member in source.members.values()
+            if member.status == "active"
+        }
+        merged = merge_institutions(institution, peer, seed, consents)
+        assert len(merged.members) == 10
+        assert "kiln" in merged.resources
+        assert any(item.member == "bob" and item.status == "open" for item in merged.commitments)
+        assert any(item.complainant == "judy" for item in merged.disputes)
+        assert all(not authority.active for authority in merged.authorities.values())
+        assert merged.resources["loom"].owner_member == "judy"
+        institution = merged
+        expect_reject("REJECTED_UNAUTHORIZED", "merged borrow without explicit grant", "bob", lambda: institution.borrow("bob", "saw"))
     elif name == "portability_migration":
         institution.borrow("bob", "drill")
         institution.dispute("carla", "migration concern")
@@ -961,6 +1076,7 @@ SCENARIOS = [
     "lifecycle_closure",
     "revocation_prospective",
     "federation_failure",
+    "merge_communities",
     "portability_migration",
     "founder_exit",
     "exit_with_obligation",
@@ -1157,6 +1273,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "replay_from_event_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery + per-scenario replay equality"},
             "corrupt_history_blocked": {"status": "SATISFIED_IN_SIMULATION", "evidence": "recovery_corrupt -> BLOCKED_CORRUPT_HISTORY"},
             "portable_state_import": {"status": "SATISFIED_IN_SIMULATION", "evidence": "portability_migration"},
+            "merge_without_authority_inheritance": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_communities"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1182,6 +1299,7 @@ def self_test() -> None:
         "federation_failure": "REJECTED_UNAUTHORIZED",
         "recovery_corrupt": "BLOCKED_CORRUPT_HISTORY",
         "portability_migration": "BLOCKED_CORRUPT_IMPORT",
+        "merge_communities": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

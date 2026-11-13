@@ -58,6 +58,13 @@ federation are future work.
 | Partition conflict | `SIMULATED` (retained conflict, no global consistency) |
 | Federation failure | `SIMULATED` |
 | Recovery | `SIMULATED_MODEL` |
+## Community Merge
+
+`merge_communities` requires explicit consent from all active members, unions members
+and resources, retains obligations, disputes and private ownership, and marks all
+prior authorities inactive. A post-merge borrow without a new grant is rejected.
+This is a model-level merge, not legal succession or authority inheritance.
+
 ## Institutional Portability
 
 `portability_migration` exports the event trace + state, imports it into a fresh

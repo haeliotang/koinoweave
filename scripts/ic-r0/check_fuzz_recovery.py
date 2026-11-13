@@ -101,10 +101,13 @@ def random_state(seed: int) -> ic_r0.Institution:
 
 def run_seed(seed: int) -> dict:
     institution = random_state(seed)
+    retained_before = list(institution.retained_commitments)
     snapshot = ic_r0.export_snapshot(institution)
     imported = ic_r0.import_snapshot(snapshot, seed)
     if imported.state_hash() != institution.state_hash():
         raise AssertionError(f"seed={seed} snapshot import mismatch")
+    if imported.retained_commitments != retained_before:
+        raise AssertionError(f"seed={seed} snapshot dropped retained commitments")
     document = ic_r0.export_ir(institution)
     semantic_errors = check_ir_semantics.check(document)
     if semantic_errors:
@@ -115,6 +118,8 @@ def run_seed(seed: int) -> dict:
     back = ic_r0.import_ir(document, seed)
     if ic_r0.canonical(ic_r0.export_ir(back)) != ic_r0.canonical(document):
         raise AssertionError(f"seed={seed} IR roundtrip mismatch")
+    if back.retained_commitments != retained_before:
+        raise AssertionError(f"seed={seed} IR roundtrip dropped retained commitments")
     corrupt = copy.deepcopy(snapshot)
     corrupt["events"][-1]["kind"] = "corrupt"
     try:
@@ -128,6 +133,7 @@ def run_seed(seed: int) -> dict:
         "seed": seed,
         "state_hash": institution.state_hash(),
         "snapshot_import": True,
+        "retained_commitments_preserved": True,
         "ir_roundtrip": True,
         "corrupt_import_rejected": True,
         "semantic_audit_ok": True,
@@ -166,6 +172,7 @@ def run_founder_exit(seed: int) -> dict:
         "institution_still_active": True,
         "non_founder_completed_obligation": True,
         "snapshot_import": True,
+        "retained_commitments_preserved": True,
         "ir_semantic_audit_ok": True,
         "compiler_plan_only": True,
     }

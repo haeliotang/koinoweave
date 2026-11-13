@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC-BY-4.0
 `scripts/ic-r0/check_fuzz_recovery.py` builds 10 random states (20 actions each) and
 checks:
 
-- snapshot export/import preserves the state hash;
+- snapshot export/import preserves the state hash and retained exit ids;
 - v1 IR export/import/re-export is canonical-equal, including any open offline conflicts;
 - member exit, including founder (alice) exit, keeps the state recoverable;
 - a dedicated founder-exit run per seed: founder exits with an open obligation, the

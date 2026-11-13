@@ -31,6 +31,7 @@ def main() -> int:
     errors: list[str] = []
     with tempfile.TemporaryDirectory() as directory:
         bundle_path = Path(directory) / "review.tar.gz"
+        second_path = Path(directory) / "review-2.tar.gz"
         process = subprocess.run(
             [sys.executable, str(BUILD), "--output", str(bundle_path)],
             cwd=ROOT,
@@ -45,6 +46,16 @@ def main() -> int:
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
         if digest != metadata["sha256"]:
             errors.append("bundle digest does not match metadata")
+        second = subprocess.run(
+            [sys.executable, str(BUILD), "--output", str(second_path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if second.returncode != 0:
+            errors.append("second bundle build failed")
+        elif second_path.read_bytes() != data:
+            errors.append("bundle build is not deterministic")
         with tarfile.open(bundle_path, mode="r:gz") as archive:
             names = set()
             for member in archive.getmembers():

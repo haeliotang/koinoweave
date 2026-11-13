@@ -14,7 +14,8 @@ and verifies:
   present;
 - no absolute or `..` path appears;
 - every entry's bytes equal the current workspace file;
-- the `.tar.gz` SHA-256 equals `review-bundle.json` metadata.
+- the `.tar.gz` SHA-256 equals `review-bundle.json` metadata;
+- a second independent build is byte-identical (deterministic archive).
 
 The check itself (`review-bundle-check.json`) is excluded from the bundle and manifest to
 avoid a bundle-hash/check-hash cycle.

@@ -85,16 +85,16 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2848,
+      "bytes": 2849,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:3fc59d1f887cc9c573d5246f5c200b97fef8bc87242f8b644a580c692e278f30"
+      "sha256": "sha256:5de431a80db7ffb6db46b0165399f839750190b6a528b73771956d3eeec4050b"
     },
     {
       "bytes": 932,
       "path": "docs/research/ic-r0/review-bundle-check.md",
       "role": "review bundle content check",
-      "sha256": "sha256:2de3c32f8e47362a1fff5e9c851df1078b5fb627d6d3f26b1dadad71e78b22f5"
+      "sha256": "sha256:6a950ad4047af08987e1006671619095826a43a2177efeb711576f283bd6318d"
     },
     {
       "bytes": 1433,
@@ -1111,10 +1111,10 @@
       "sha256": "sha256:2e834f253ae1bcf2ec56b7761848a9a614dc129f874ec963ef5f1af33d73f901"
     },
     {
-      "bytes": 3152,
+      "bytes": 3449,
       "path": "scripts/ic-r0/check_review_bundle.py",
       "role": "audit or test script",
-      "sha256": "sha256:103c0c877746348caaa32b725252d6964f02fe1e7f2ba8b607e7ed0f40354472"
+      "sha256": "sha256:40d0efafde9dda5cd5e6f750f0012223aea2e292c16335a255e33c550f666ad3"
     },
     {
       "bytes": 5029,

@@ -60,6 +60,13 @@ def main() -> int:
                     errors.append(f"bundle bytes differ: {member.name}")
     if names != expected:
         errors.append(f"bundle entries differ: extra={sorted(names - expected)} missing={sorted(expected - names)}")
+    docs_to_check = [
+        ROOT / "docs/research/ic-r0/review-bundle-check.md",
+        ROOT / "docs/research/ic-r0/review-package.md",
+    ]
+    for doc in docs_to_check:
+        if f"{len(names)} entries" not in doc.read_text():
+            errors.append(f"{doc.name}: entry count is stale")
     document = {
         "format": "ic-r0-review-bundle-check/0",
         "status": "OK" if not errors else "FAILED",

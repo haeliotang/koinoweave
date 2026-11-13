@@ -44,6 +44,12 @@ authorization is recorded by reference, not cryptographically proven.
 
 Current runner: [verification.md](verification.md).
 
+## Leaving `EXTERNAL_VALIDATION_PENDING`
+
+The concrete exit criteria are in
+[external-validation-plan.md](external-validation-plan.md). A green local run or a
+self-clone does not satisfy them.
+
 ## What is not verified
 
 - no real community, device, deployment, legal or financial effect was observed;

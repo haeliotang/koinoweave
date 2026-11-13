@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 457122,
+  "bytes": 457957,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -111,6 +111,7 @@
     "docs/research/ic-r0/external-submission-example.md",
     "docs/research/ic-r0/external-submissions.md",
     "docs/research/ic-r0/external-submissions/README.md",
+    "docs/research/ic-r0/external-validation-plan.md",
     "docs/research/ic-r0/federation-export.md",
     "docs/research/ic-r0/federation-trace.md",
     "docs/research/ic-r0/fission-export.md",
@@ -255,9 +256,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 252,
+  "entry_count": 253,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:a51ccc139e14cc1f6c1ca9ebd67203402460eca5b268e74fb2020cc6a923cd69",
+  "sha256": "sha256:9d6fb4b8d0826bef0bc11df1f093e853b5fe9e800630f97cf6081af7a6fe828e",
   "status": "OK"
 }

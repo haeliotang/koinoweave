@@ -22,6 +22,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/continuity.md", "continuity matrix"),
     ("docs/research/ic-r0/merge-semantics.md", "merge semantic preflight"),
     ("docs/research/ic-r0/portability.md", "portability experiment"),
+    ("docs/research/ic-r0/external-validation-plan.md", "external-validation exit criteria"),
     ("docs/research/ic-r0/collective-grants.md", "collective grants"),
     ("docs/research/ic-r0/acceptance-report.md", "acceptance audit"),
     ("docs/research/ic-r0/verification.md", "verification runner"),

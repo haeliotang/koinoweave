@@ -90,6 +90,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Branch scope | Only research/REUSE/CI paths changed on this branch | [branch-scope.md](branch-scope.md) |
 | Path hygiene | Evidence JSON contains no host-specific absolute paths | [path-hygiene.md](path-hygiene.md) |
 | Portability | Clean clone and source archive both reproduce | [portability.md](portability.md) |
+| External validation | Exit criteria before leaving pending status | [external-validation-plan.md](external-validation-plan.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
 | Collective grants (B3) | Threshold approval, holder-exit and founder-exit continuity (active and pending) | [collective-grants.md](collective-grants.md) |

@@ -34,6 +34,14 @@ Next ==
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 
+FairSpec ==
+    Spec
+    /\ WF_vars(RecordConflict)
+    /\ WF_vars(\E m \in Members, d \in Decisions, r \in {"reason-a", "reason-b"} : Decide(m, d, r))
+
+EventualResolution ==
+    (status = "open") => (<> (status = "resolved"))
+
 Inv_NoDecisionBeforeOpen ==
     status = "none" => decision = "none" /\ decider = "none"
 

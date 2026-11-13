@@ -179,7 +179,8 @@ decisions force `REQUIRES_HUMAN_DECISION`.
 ## Conflict TLA+
 
 `models/conflict.tla` is checked by TLC (28 states, 14 distinct, no error) and replayed
-against recorded evidence. A mutation removing the recorded decision violates
+against recorded evidence. `EventualResolution` holds under weak fairness of conflict
+recording and decision. A mutation removing the recorded decision violates
 `Inv_ResolvedHasDecision`.
 
 ## Formal-check status

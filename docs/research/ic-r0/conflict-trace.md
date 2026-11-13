@@ -31,6 +31,8 @@ Artifact: [evidence/conflict-trace.json](evidence/conflict-trace.json).
 
 - 28 states generated, 14 distinct;
 - no invariant violation;
+- `EventualResolution == (status = "open") => (<> (status = "resolved"))` holds
+  under weak fairness of `RecordConflict` and `Decide`;
 - a temporary mutation setting `decision' = "none"` violates
   `Inv_ResolvedHasDecision`.
 

@@ -12,13 +12,25 @@ Command:
 Model:
   Members = {alice, bob}; Decisions = {adopt_left, adopt_right, split}
   actions: RecordConflict, Decide(m, d, r), stutter
+  SPECIFICATION FairSpec
+  PROPERTY EventualResolution
   INVARIANTS Inv_NoDecisionBeforeOpen, Inv_ResolvedHasDecision,
              Inv_OpenHasNoDecision
 
+Fairness assumptions:
+  WF_vars(RecordConflict)
+  WF_vars(\E m, d, r : Decide(m, d, r))
+
 Result:
   Finished computing initial states: 1 distinct state generated.
+  Progress: 28 states generated, 14 distinct states found.
+  Checking temporal properties for 14 distinct states.
   Model checking completed. No error has been found.
-  28 states generated, 14 distinct states found, 0 states left on queue.
+
+Assumption:
+  EventualResolution == (status = "open") => (<> (status = "resolved")) is
+  checked only under the stated weak fairness. It does not claim real people
+  will record or decide an actual conflict.
 
 Scope:
   Tiny bounded state machine; not a real-world decision proof.

@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 9663,
+      "bytes": 9746,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:56c359f8a721904b23c908f2d0f25f3ce5e6bf5122f58c219337d6ada4b4b562"
+      "sha256": "sha256:b7a44ea92efcfba664df62bd4027e1f7b19599407f1d052c0726f3738493d3b1"
     },
     {
       "bytes": 5228,
@@ -133,10 +133,10 @@
       "sha256": "sha256:38c72f997b06635b1daad543f78ea685745a577ef2de2cc5703b258116c39acf"
     },
     {
-      "bytes": 1134,
+      "bytes": 1270,
       "path": "docs/research/ic-r0/conflict-trace.md",
       "role": "conflict TLA trace conformance",
-      "sha256": "sha256:3f6ff5862898ce420dae2eef767262dc9ac6eba333dd20a2dd44f3a2371e5415"
+      "sha256": "sha256:9f21218ad04e87f3e8eab82608624f782add1f72466405f6a27474dcb36c814b"
     },
     {
       "bytes": 1040,
@@ -229,10 +229,10 @@
       "sha256": "sha256:a7a40b7f96d640be7a21606d0f20c046ca943403c433fe03f438339a225de246"
     },
     {
-      "bytes": 765,
+      "bytes": 1159,
       "path": "docs/research/ic-r0/evidence/tlc-conflict.log",
       "role": "conflict TLA log",
-      "sha256": "sha256:bb4c1256406a198b805298f520a6208aac4a40cd1fcdbe025c03a6e161847a7a"
+      "sha256": "sha256:c6438cf67712a04795080c7654c82a31f67b437c1cb90069e9ffa32e19d726af"
     },
     {
       "bytes": 2187,
@@ -265,10 +265,10 @@
       "sha256": "sha256:233e8eec528b16841407c577ee9ca0343ccbb3851c67ee564a85e3c11a827d50"
     },
     {
-      "bytes": 1230,
+      "bytes": 1458,
       "path": "docs/research/ic-r0/models/conflict.tla",
       "role": "conflict TLA+ model",
-      "sha256": "sha256:249e0a589f4397a8192a1395cc840e4b573770858e5925b9de3539f88a617381"
+      "sha256": "sha256:3d51d529fb9609840962506767aabf43b939e00a9fb35f252be11a0df644db60"
     },
     {
       "bytes": 1390,

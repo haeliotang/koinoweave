@@ -523,10 +523,10 @@
       "sha256": "sha256:ed87adb4fe213a5a3d330b45b2460a51488571ef9fca38e30bf191e6d6b33c5c"
     },
     {
-      "bytes": 689,
+      "bytes": 911,
       "path": "docs/research/ic-r0/evidence/compiler-plans.json",
       "role": "compiler plan schema audit",
-      "sha256": "sha256:221862496bc7527e245e122e4344a885728140a03eb9bf71d7753122d41dfa72"
+      "sha256": "sha256:ada90b4d2c0eb7915597d1f634732f9b46f978ff19a37271fef8c53942b941ae"
     },
     {
       "bytes": 1159,
@@ -757,10 +757,10 @@
       "sha256": "sha256:b1c70a755277d45c545afdd6b38ae8d259c017c565c2ad16e15b7a9dc7d4e09a"
     },
     {
-      "bytes": 2281,
+      "bytes": 2769,
       "path": "scripts/ic-r0/check_compiler_plan.py",
       "role": "compiler plan schema audit",
-      "sha256": "sha256:b10d85661b78687db77cd07de33cde57ab1dd67e2a49e825f4eeead796038b0c"
+      "sha256": "sha256:5c3ea00c22ae45e6c633c5f9891618e8cdad578a154f55406c4d0a8f85ff00ab"
     },
     {
       "bytes": 5306,

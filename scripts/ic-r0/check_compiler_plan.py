@@ -28,12 +28,18 @@ def main() -> int:
     v1 = json.loads((ROOT / "docs/research/ic-r0/examples/conflict.ir.json").read_text())
     open_doc = copy.deepcopy(v1)
     open_doc["conflicts"][0] = {"resource": "drill", "branches": ["a", "b"], "resolution": "OPEN_CONFLICT"}
+    unknown_version = copy.deepcopy(ir)
+    unknown_version["ir_version"] = "institution-ir/999"
+    missing_section = copy.deepcopy(ir)
+    del missing_section["rules"]
     cases = {
         "complete": ir,
         "missing_exit": missing,
         "unsupported": unsupported,
         "open_conflict": open_doc,
         "decided_conflict": v1,
+        "unknown_version": unknown_version,
+        "missing_section": missing_section,
     }
     validator = Draft202012Validator(SCHEMA)
     results = []
@@ -42,6 +48,9 @@ def main() -> int:
         errors = [error.message for error in validator.iter_errors(plan)]
         if errors:
             print(f"{name}: {errors}", file=sys.stderr)
+            return 1
+        if name in {"unknown_version", "missing_section"} and plan["status"] != "REQUIRES_HUMAN_DECISION":
+            print(f"{name}: expected REQUIRES_HUMAN_DECISION, got {plan['status']}", file=sys.stderr)
             return 1
         results.append({"case": name, "status": plan["status"], "plan_steps": len(plan.get("plan", []))})
     OUT.write_text(

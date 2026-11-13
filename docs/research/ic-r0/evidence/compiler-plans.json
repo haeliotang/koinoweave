@@ -24,6 +24,16 @@
       "case": "decided_conflict",
       "plan_steps": 8,
       "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "case": "unknown_version",
+      "plan_steps": 0,
+      "status": "REQUIRES_HUMAN_DECISION"
+    },
+    {
+      "case": "missing_section",
+      "plan_steps": 0,
+      "status": "REQUIRES_HUMAN_DECISION"
     }
   ],
   "format": "ic-r0-compiler-plan-check/0",

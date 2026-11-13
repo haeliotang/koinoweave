@@ -57,12 +57,19 @@ def main() -> int:
         for path in (ROOT / "docs/research/ic-r0/evidence").iterdir()
         if path.is_file()
     } - excluded
+    docs_files = {
+        str(path.relative_to(ROOT))
+        for path in (ROOT / "docs/research/ic-r0").rglob("*.md")
+    }
+    missing_docs = sorted(docs_files - set(paths))
     missing_evidence = sorted(evidence_files - set(paths))
     missing_required = REQUIRED - set(paths)
     if missing_required:
         errors.append(f"missing required artifacts: {sorted(missing_required)}")
     if missing_evidence:
         errors.append(f"missing evidence artifacts: {missing_evidence}")
+    if missing_docs:
+        errors.append(f"missing research documents: {missing_docs}")
     checks = {
         "status_simulated": document.get("status") == "SIMULATED",
         "external_validation_pending": document.get("external_validation") == "PENDING",
@@ -71,6 +78,7 @@ def main() -> int:
         "no_missing_files": not any(error.startswith("missing:") for error in errors),
         "required_artifacts_present": not missing_required,
         "all_evidence_included": not missing_evidence,
+        "all_docs_included": not missing_docs,
     }
     OUT.write_text(
         json.dumps(

@@ -27,8 +27,8 @@ domain-pack conformance artifacts, so a reviewer can see the exact checks and ev
 
 `check_review_manifest.py` independently rehashes every manifest entry, checks for
 duplicate/missing paths, required-artifact coverage, and that every evidence file
-(log, screenshot, JSONL, README or JSON; except the four circular review/verification
-files) is included. Artifact:
+(log, screenshot, JSONL, README or JSON; except the circular review/verification files)
+and every Markdown research document is included. Artifact:
 [evidence/review-manifest-check.json](evidence/review-manifest-check.json).
 
 ## Bundle

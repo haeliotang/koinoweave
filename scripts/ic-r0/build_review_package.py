@@ -138,6 +138,13 @@ ARTIFACTS = [
 ]
 
 
+DOCS_DIR = ROOT / "docs/research/ic-r0"
+for path in sorted(DOCS_DIR.rglob("*.md")):
+    relative = str(path.relative_to(ROOT))
+    if not any(item[0] == relative for item in ARTIFACTS):
+        ARTIFACTS.append((relative, "research document"))
+
+
 EVIDENCE_EXCLUDE = {
     "review-manifest.json",
     "review-manifest-check.json",

@@ -85,10 +85,10 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2697,
+      "bytes": 2729,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:df1100b92515d86caa042a1a85ca9c9aef6a2666c040a80ddd989a73be40493b"
+      "sha256": "sha256:e76ecae4b5ab7617052b8676c15b743d84338df31b3570a1693058d0592de018"
     },
     {
       "bytes": 932,
@@ -733,16 +733,88 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 12389,
+      "bytes": 12635,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:03dea90fabcd27abd17bdb96df633c7ba911cf49c0f0a58ad3d19e159c8fd11b"
+      "sha256": "sha256:b51e04da4bd028c3a9a8d518054ecbe2277f4025cd2ecdff1d9f49ecdf2f515f"
+    },
+    {
+      "bytes": 2834,
+      "path": "docs/research/ic-r0/domain-pack-contract.md",
+      "role": "research document",
+      "sha256": "sha256:ccb4cd12f79bc0c997f82b1f471b75c07e4e27f6b6fbc6efdfc79d87dba2f166"
+    },
+    {
+      "bytes": 1901,
+      "path": "docs/research/ic-r0/domain-packs.md",
+      "role": "research document",
+      "sha256": "sha256:7e4ea8874c3886589cc6f7b90bab8f480868c7f7a0bbdade17a61871a895a87e"
     },
     {
       "bytes": 4171,
       "path": "docs/research/ic-r0/evidence/README.md",
-      "role": "evidence artifact",
+      "role": "research document",
       "sha256": "sha256:5fc0736ca1e0e078887b75def75ec97099a7a2a111c661dc6b3c2a5ed792041c"
+    },
+    {
+      "bytes": 1325,
+      "path": "docs/research/ic-r0/grant-expiry.md",
+      "role": "research document",
+      "sha256": "sha256:72c7fe70fdc1d75bfabc242668363964ac0729726b6e2309ea4aa90a7479c017"
+    },
+    {
+      "bytes": 1214,
+      "path": "docs/research/ic-r0/ir-export.md",
+      "role": "research document",
+      "sha256": "sha256:db0dfdc02772220be28473c5266bcb3e8aeb32ee781a00fd0c1353a2aab2d6b8"
+    },
+    {
+      "bytes": 1245,
+      "path": "docs/research/ic-r0/ir-roundtrip.md",
+      "role": "research document",
+      "sha256": "sha256:1ec6732fd5548faab8f2d4f2602f3221612a7411e5a7e11b80afdbcf243d3abe"
+    },
+    {
+      "bytes": 2016,
+      "path": "docs/research/ic-r0/ir-semantics.md",
+      "role": "research document",
+      "sha256": "sha256:fba77fc0fe3226ba10b97c7c536fe331c95ea8c34c87633a52eb98b1332b0ef6"
+    },
+    {
+      "bytes": 3099,
+      "path": "docs/research/ic-r0/merge.md",
+      "role": "research document",
+      "sha256": "sha256:d3a2de3b418a0dd35a48929dcd0cd0b0fab67015c802112e4c807ee9414aeb0f"
+    },
+    {
+      "bytes": 3037,
+      "path": "docs/research/ic-r0/models/README.md",
+      "role": "research document",
+      "sha256": "sha256:73166bbec4e94d34e2fa78a006ae577788ec7e21db121b2830bd77e34875ab40"
+    },
+    {
+      "bytes": 1326,
+      "path": "docs/research/ic-r0/multi-community.md",
+      "role": "research document",
+      "sha256": "sha256:793140ec8f43647bd989075033b8e934bd60456c70a80bf876d19403a7368767"
+    },
+    {
+      "bytes": 1251,
+      "path": "docs/research/ic-r0/revocable-grants.md",
+      "role": "research document",
+      "sha256": "sha256:2d15de56007d0a643424783fc01faad5027483c40905f7c90a3696479c0f20d3"
+    },
+    {
+      "bytes": 1612,
+      "path": "docs/research/ic-r0/traceability.md",
+      "role": "research document",
+      "sha256": "sha256:7ea8cd29d8be1f9186ff671cc99f84cad238cb59165f450d6d6d6f146a911bd1"
+    },
+    {
+      "bytes": 3113,
+      "path": "docs/research/ic-r0/versioning.md",
+      "role": "research document",
+      "sha256": "sha256:f06efed4718aec07895f72ac49ec9f21564da408127912c2a166e40b573bb1cd"
     },
     {
       "bytes": 890,
@@ -790,7 +862,7 @@
       "bytes": 96,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "evidence artifact",
-      "sha256": "sha256:9cee32986e0450d43a029d2fd4a224830b7db00236824af1811bf01f0683c1d6"
+      "sha256": "sha256:e9e5b91b3638c108e0fe76c9a7a9ec8e8293ec82cf2a16cf80fa3c6e18160a3c"
     },
     {
       "bytes": 136,

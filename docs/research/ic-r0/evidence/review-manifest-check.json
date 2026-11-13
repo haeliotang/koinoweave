@@ -1,8 +1,9 @@
 {
   "checks": {
+    "all_docs_included": true,
     "all_evidence_included": true,
     "all_hashes_match": true,
-    "artifact_count": 144,
+    "artifact_count": 156,
     "external_validation_pending": true,
     "no_missing_files": true,
     "required_artifacts_present": true,

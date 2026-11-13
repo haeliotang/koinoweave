@@ -57,7 +57,6 @@ def main() -> int:
         "status": "OK" if not outside else "FAILED",
         "base": base,
         "merge_base": merge_base,
-        "changed_files": len(changed),
         "outside_allowed": outside,
         "allowed_prefixes": list(ALLOWED),
     }

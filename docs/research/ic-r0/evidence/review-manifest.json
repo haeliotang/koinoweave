@@ -811,10 +811,10 @@
       "sha256": "sha256:d492c41a7f7faeaa0c724387eb3b6237b2c398268cecb14ae78f75ef4323c82b"
     },
     {
-      "bytes": 676,
+      "bytes": 854,
       "path": "docs/research/ic-r0/branch-scope.md",
       "role": "research document",
-      "sha256": "sha256:8b7b542a01a06d256040658910feeca35a897aa2548a1b0d9dd72af56510faa2"
+      "sha256": "sha256:6e45ca71475730d74f52b583107acac08ba91b32e63b5a81542bc751e0e911ea"
     },
     {
       "bytes": 2834,
@@ -973,10 +973,10 @@
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
     },
     {
-      "bytes": 318,
+      "bytes": 294,
       "path": "docs/research/ic-r0/evidence/branch-scope.json",
       "role": "research artifact",
-      "sha256": "sha256:474131991a67fd8305543c6f7660ca818c2a629834c3939c7a564acae32f4694"
+      "sha256": "sha256:46aba584f59dda8eecb6f059e1c79d72b46ec0c18bcb100b26a26597e3efb8aa"
     },
     {
       "bytes": 288,
@@ -1249,10 +1249,10 @@
       "sha256": "sha256:3a6800c1bd6482841dda5906854274cee6409830783a84e4d0deecdd6d5c30a3"
     },
     {
-      "bytes": 2312,
+      "bytes": 2273,
       "path": "scripts/ic-r0/check_branch_scope.py",
       "role": "audit or test script",
-      "sha256": "sha256:a0597667a8e12031f7e746551a627a602d1ea956cb9bd9618838b91c7dc702ac"
+      "sha256": "sha256:270dbcb9d2b1dc96024fe3e2fd174af49eac77aa8cfe20bdc413cc683ce3518b"
     },
     {
       "bytes": 1868,

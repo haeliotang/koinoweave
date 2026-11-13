@@ -6,7 +6,6 @@
     ".github/workflows/research-ic-r0.yml"
   ],
   "base": "main",
-  "changed_files": 250,
   "format": "ic-r0-branch-scope/0",
   "merge_base": "2659e79dd626208091fe34563a1129e8575b95ff",
   "outside_allowed": [],

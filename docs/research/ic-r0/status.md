@@ -50,6 +50,8 @@ Current runner: [verification.md](verification.md).
 - no external implementation has submitted to
   [external-submissions/](external-submissions/);
 - no participant has run the [user-study protocol](user-study-protocol.md);
+- [succession design](succession-design.md) is a research hypothesis, not an
+  implemented or validated mechanism;
 - no TLC/Alloy rerun is performed by the verifier; logs and hashes are recorded;
 - the research CI workflow has not yet been executed on a GitHub runner in this
   session.

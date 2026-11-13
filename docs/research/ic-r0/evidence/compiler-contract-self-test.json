@@ -1,0 +1,74 @@
+{
+  "format": "ic-r0-compiler-contract-selftest/0",
+  "implementation": "synthetic-reference",
+  "negative_fixture_rejected": true,
+  "not_external_validation": true,
+  "status": "OK",
+  "vectors": [
+    {
+      "actual": {
+        "last_human_decision": false,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "expected": {
+        "last_human_decision": false,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "id": "complete"
+    },
+    {
+      "actual": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "expected": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "REQUIRES_HUMAN_DECISION"
+      },
+      "id": "missing-exit-rule"
+    },
+    {
+      "actual": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "UNSUPPORTED_INVARIANT"
+      },
+      "expected": {
+        "last_human_decision": null,
+        "production_usable": false,
+        "status": "UNSUPPORTED_INVARIANT"
+      },
+      "id": "unsupported-invariant"
+    },
+    {
+      "actual": {
+        "last_human_decision": true,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "expected": {
+        "last_human_decision": true,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "id": "open-conflict"
+    },
+    {
+      "actual": {
+        "last_human_decision": false,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "expected": {
+        "last_human_decision": false,
+        "production_usable": false,
+        "status": "SIMULATION_PLAN_ONLY"
+      },
+      "id": "decided-conflict"
+    }
+  ]
+}

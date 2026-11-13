@@ -28,6 +28,7 @@ CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.jso
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
 COMPILER_PLANS = ROOT / "docs/research/ic-r0/evidence/compiler-plans.json"
+COMPILER_CONTRACT = ROOT / "docs/research/ic-r0/evidence/compiler-contract-self-test.json"
 ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 
@@ -84,6 +85,9 @@ def main() -> int:
     illegal_ir = json.loads(ILLEGAL_IR.read_text())
     assert illegal_ir["status"] == "OK"
     assert illegal_ir["case_count"] == len(illegal_ir["cases"])
+    compiler_contract = json.loads(COMPILER_CONTRACT.read_text())
+    assert compiler_contract["status"] == "OK"
+    assert compiler_contract["negative_fixture_rejected"] is True
     compiler_plans = json.loads(COMPILER_PLANS.read_text())
     assert compiler_plans["status"] == "OK"
     assert compiler_plans["production_usable_always_false"] is True

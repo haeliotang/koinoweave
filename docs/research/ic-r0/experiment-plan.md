@@ -196,6 +196,11 @@ auto-resolves a conflict. `production_usable` remains false.
 conflict outcomes against `compiler-plan.schema.json`; `production_usable` must be
 false for all five outcomes.
 
+## Compiler contract
+
+`compiler-plan-vectors.json` exposes 5 compiler outcomes to external implementations;
+`check_compiler_contract.py` validates a submission or runs a synthetic self-test.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

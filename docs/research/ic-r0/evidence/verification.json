@@ -169,8 +169,15 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_compiler_contract.py --self-test",
+      "last_line": "IC-R0 compiler contract OK: 5 vectors",
+      "name": "compiler-contract-self-test",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 69 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 72 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

@@ -1,0 +1,35 @@
+{
+  "format": "ic-r0-compiler-vectors/0",
+  "vectors": [
+    {
+      "id": "complete",
+      "base": "examples/workshop.ir.json",
+      "mutation": "none",
+      "expected": {"status": "SIMULATION_PLAN_ONLY", "production_usable": false, "last_human_decision": false}
+    },
+    {
+      "id": "missing-exit-rule",
+      "base": "examples/workshop.ir.json",
+      "mutation": "delete rules.exit_procedure",
+      "expected": {"status": "REQUIRES_HUMAN_DECISION", "production_usable": false, "last_human_decision": null}
+    },
+    {
+      "id": "unsupported-invariant",
+      "base": "examples/workshop.ir.json",
+      "mutation": "add unsupported_invariants",
+      "expected": {"status": "UNSUPPORTED_INVARIANT", "production_usable": false, "last_human_decision": null}
+    },
+    {
+      "id": "open-conflict",
+      "base": "examples/conflict.ir.json",
+      "mutation": "set conflict resolution OPEN_CONFLICT",
+      "expected": {"status": "SIMULATION_PLAN_ONLY", "production_usable": false, "last_human_decision": true}
+    },
+    {
+      "id": "decided-conflict",
+      "base": "examples/conflict.ir.json",
+      "mutation": "none",
+      "expected": {"status": "SIMULATION_PLAN_ONLY", "production_usable": false, "last_human_decision": false}
+    }
+  ]
+}

@@ -62,7 +62,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, reproduction and reviewer questions | [review-package.md](review-package.md) |
-| External implementer contract | Language-neutral submission format and validator | [external-contract.md](external-contract.md) |
+| External implementer contract | Adapter and compiler-plan submission formats | [external-contract.md](external-contract.md) |
 | TLA trace conformance | Collective and workshop events replayed against TLA action order | [tla-trace.md](tla-trace.md), [tla-workshop-trace.md](tla-workshop-trace.md) |
 | Research CI | Isolated GitHub Actions workflow for 13 checks | `.github/workflows/research-ic-r0.yml` |
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
@@ -92,6 +92,7 @@ python3 scripts/ic-r0/check_ir_semantics.py
 python3 scripts/ic-r0/verify_all.py
 python3 scripts/ic-r0/build_review_package.py
 python3 scripts/ic-r0/check_external_contract.py --self-test
+python3 scripts/ic-r0/check_compiler_contract.py --self-test
 python3 scripts/ic-r0/check_tla_trace.py
 python3 scripts/ic-r0/check_tla_workshop_trace.py
 python3 scripts/ic-r0/check_seed_sweep.py

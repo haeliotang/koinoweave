@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 25/25 checks passed
+IC-R0 verification: 26/26 checks passed
 ```
 
 ## Checks
@@ -46,7 +46,8 @@ IC-R0 verification: 25/25 checks passed
 22. conflict trace
 23. compiler conflict audit
 24. compiler plan schema
-25. review manifest
+25. compiler contract self-test
+26. review manifest
 
 ## CI
 

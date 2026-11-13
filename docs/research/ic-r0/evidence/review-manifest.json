@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8298,
+      "bytes": 8355,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:c508c26777a8f804d28dce3d1a35a241adf9c397122521b25480ba5e0175ed7b"
+      "sha256": "sha256:58fdd14ca209cfda87eb571a8e22efabdc2bc70b1bebaaa5c7abaace9b16a842"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
     },
     {
-      "bytes": 10346,
+      "bytes": 10538,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:b34f7785c4dc733b84ff13c3abed05c53602861243bf26f3be75129d8f22d80d"
+      "sha256": "sha256:7abb20d5d3cab3f6a5d6ee45ddff5bdeec4bd95628c23524babf0d2499e01c45"
     },
     {
       "bytes": 5228,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1646,
+      "bytes": 1678,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:5bc0e78309d72ff155069c6a15bd242ffc69ab00b82eba4a169cd5ead62ff6d8"
+      "sha256": "sha256:b89e5d29e82bf5feb4b6dcc239ae96180f68ffd31c4b8f80dd54f98f2f6cbf05"
     },
     {
       "bytes": 1797,
@@ -85,10 +85,16 @@
       "sha256": "sha256:20a605929d41122354431a773b356be7ba7bef1f293a9100023ffb6bb8a5bdd1"
     },
     {
-      "bytes": 1911,
+      "bytes": 2530,
       "path": "docs/research/ic-r0/external-contract.md",
       "role": "external implementer contract",
-      "sha256": "sha256:bef6a6f0672bf487baba4527c42415448902ddd10f2c938b1d5a52d902a5ce2c"
+      "sha256": "sha256:0b504b43055405df60ed64523d8d1fe3d47cacd69316a99985277f78197fc100"
+    },
+    {
+      "bytes": 1261,
+      "path": "docs/research/ic-r0/compiler-plan-vectors.json",
+      "role": "compiler contract vectors",
+      "sha256": "sha256:935f24c008b0c5f337dfdcc45611fd5ebec68e9d82f1291f0241907d486859c8"
     },
     {
       "bytes": 990,
@@ -205,6 +211,12 @@
       "sha256": "sha256:998883a73386b4fdedb3838fafa59be819191e5a94a0b2132dc735dd60be23a7"
     },
     {
+      "bytes": 1852,
+      "path": "docs/research/ic-r0/evidence/compiler-contract-self-test.json",
+      "role": "compiler contract self-test",
+      "sha256": "sha256:d1360088374375ad5007d391a3d2f7abe74ee72be1833cbf6431386eb13e9c99"
+    },
+    {
       "bytes": 343,
       "path": "docs/research/ic-r0/evidence/seed-sweep.json",
       "role": "multi-seed sweep artifact",
@@ -313,10 +325,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 9258,
+      "bytes": 9528,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:a81705e12e7e454dc25d2cef1cbec0ecd3828b199bbe90ebaf81ae130a558738"
+      "sha256": "sha256:db4cbcef738ca255bbd9440f3cfd7cc88b69027bea3d6b69ce2653895d2da902"
     },
     {
       "bytes": 8907,
@@ -331,10 +343,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 3640,
+      "bytes": 3754,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:11842b3a91559889c203899f80ed48e771bb550b0aca10caeab16531f702a9b7"
+      "sha256": "sha256:b131c3d8bf11a3b111238c23b7323548915739b4dee123336bbbf2bf49f82799"
     },
     {
       "bytes": 3826,
@@ -353,6 +365,12 @@
       "path": "scripts/ic-r0/check_external_contract.py",
       "role": "external contract validator",
       "sha256": "sha256:70664303f5e29de1833a330da7b8ae3aaa0456ee32b2d4e749a97225a178c976"
+    },
+    {
+      "bytes": 5479,
+      "path": "scripts/ic-r0/check_compiler_contract.py",
+      "role": "compiler contract validator",
+      "sha256": "sha256:a66079b3852c995575ae61b7f551eb6afef5053e9630d9f72346ccc7eb51f58e"
     },
     {
       "bytes": 2033,
@@ -409,10 +427,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 7531,
+      "bytes": 7799,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:2e9d0999b8d88710f093e69ba0170b1f46cef71a2226721c3497e3fa63ff522a"
+      "sha256": "sha256:9343da53a46d90819cba5249c813defc0e848de1dec8ef5d4562d64b0524f384"
     }
   ],
   "external_validation": "PENDING",

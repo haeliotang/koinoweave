@@ -260,3 +260,15 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/compiler-plan.schema.json", "docs/research/ic-r0/evidence/compiler-plans.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 compiler contract vectors and self-test (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/compiler-plan-vectors.json", "docs/research/ic-r0/evidence/compiler-contract-self-test.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 compiler contract external result (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/compiler-contract-result.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

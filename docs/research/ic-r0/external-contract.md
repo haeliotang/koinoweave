@@ -52,6 +52,36 @@ python3 scripts/ic-r0/check_external_contract.py --self-test
 This builds a synthetic result set from the expected vectors and checks the validator.
 It is explicitly labeled `synthetic-reference`, not an external implementation.
 
+
+## Compiler-plan vectors
+
+`compiler-plan-vectors.json` defines 5 compiler outcomes (complete, missing rule,
+unsupported invariant, open conflict, decided conflict). An external implementation
+may submit:
+
+```json
+{
+  "format": "ic-r0-compiler-submission/0",
+  "implementation": "your-compiler",
+  "results": [
+    {"id": "complete", "status": "SIMULATION_PLAN_ONLY",
+     "production_usable": false, "last_human_decision": false}
+  ]
+}
+```
+
+Check with:
+
+```bash
+python3 scripts/ic-r0/check_compiler_contract.py --input compiler.json
+```
+
+The synthetic self-test is:
+
+```text
+IC-R0 compiler contract OK: 5 vectors
+```
+
 ## Non-claims
 
 - No third-party implementer has submitted results.

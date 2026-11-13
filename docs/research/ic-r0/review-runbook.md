@@ -59,6 +59,10 @@ python3 scripts/ic-r0/check_review_manifest.py
 python3 scripts/ic-r0/check_review_bundle.py
 ```
 
+These steps were run from a clean clone: `verify_all` passed 66/66, the manifest
+reported 252 artifacts, the bundle check reported 253 entries, REUSE passed, and the
+worktree stayed clean.
+
 ## Compare
 
 - `evidence/review-manifest.json` is the authoritative list and digest for every

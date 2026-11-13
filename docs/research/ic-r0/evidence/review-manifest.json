@@ -103,10 +103,10 @@
       "sha256": "sha256:cfc34ab69737e49472bd7ad7ab0d21dbdfb20249c431b7bb5cce6d9217a1f228"
     },
     {
-      "bytes": 1909,
+      "bytes": 2099,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:75a445e01052dc55322ae3c2bb2b111e8b21cb9295a60216157ddf6694620890"
+      "sha256": "sha256:94495ffd8c227aeb74d7c4c0e2342b84ac70cd0cf6c1a2e6c52a124f00e06be5"
     },
     {
       "bytes": 1729,

@@ -99,7 +99,7 @@ async function main() {
   }
   async function key(key, code, keyCode) {
     const down = {
-      type: "keyDown",
+      type: ["ArrowDown", "ArrowUp"].includes(key) ? "rawKeyDown" : "keyDown",
       key,
       code,
       windowsVirtualKeyCode: keyCode,
@@ -164,7 +164,20 @@ async function main() {
   if (JSON.stringify(observedTabOrder) !== JSON.stringify(expectedTabOrder)) {
     throw new Error("unexpected tab order: " + JSON.stringify(observedTabOrder));
   }
-  console.log("IC-R0 keyboard E2E OK: borrow -> return -> full tab order");
+
+  await evaluate("document.getElementById('decide-conflict').focus()");
+  const decisionFocus = await evaluate("document.activeElement && document.activeElement.id");
+  if (decisionFocus !== "decide-conflict") throw new Error("focus did not land on decide-conflict: " + decisionFocus);
+  await key("Enter", "Enter", 13);
+  await sleep(150);
+  const conflictState = JSON.parse(await evaluate(`JSON.stringify({
+    result: document.getElementById("result").textContent,
+    panel: document.querySelector('[data-conflict="drill"]').textContent
+  })`));
+  if (!conflictState.result.includes('"status": "SIMULATED"')) throw new Error("Enter did not record conflict decision: " + conflictState.result);
+  if (!conflictState.panel.includes("RESOLVED_BY_DECISION")) throw new Error("conflict not resolved: " + conflictState.panel);
+  if (!conflictState.panel.includes("adopt_left")) throw new Error("decision not shown: " + conflictState.panel);
+  console.log("IC-R0 keyboard E2E OK: borrow -> return -> tab order -> conflict decision");
   ws.close();
 }
 

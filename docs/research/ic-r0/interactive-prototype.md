@@ -67,4 +67,6 @@ a real partition or vote.
 
 The headless keyboard test activates Borrow and Return with Enter, then verifies the
 full Tab order from Return through dispute, exit, dissolve, fission, rewrite, dispute
-select, resolve and reset. It uses CDP key events, not DOM click().
+select, resolve, conflict select, decision select, record-decision and reset. It then
+records the default `adopt_left` conflict decision with Enter and checks the panel shows
+`RESOLVED_BY_DECISION`. It uses CDP key events, not DOM click().

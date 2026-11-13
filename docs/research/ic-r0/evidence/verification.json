@@ -205,7 +205,7 @@
     },
     {
       "command": "node scripts/ic-r0/test_ui_keyboard.js",
-      "last_line": "IC-R0 keyboard E2E OK: borrow -> return -> full tab order",
+      "last_line": "IC-R0 keyboard E2E OK: borrow -> return -> tab order -> conflict decision",
       "name": "ui-keyboard",
       "ok": true,
       "returncode": 0
@@ -247,7 +247,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:185f2be962836...",
+      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:af152dc22203a...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

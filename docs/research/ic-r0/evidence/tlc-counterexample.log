@@ -1,0 +1,45 @@
+IC-R0 TLA+ counterexample check
+================================
+
+Purpose:
+  Prove the bounded TLA+ model can automatically find a violation, not only
+  report "no error".
+
+Tool:
+  TLC2 Version 2026.11.06.222357 (rev: d8fb231), Java 17.
+  Same tla2tools.jar release as the positive run.
+
+Mutation:
+  In a temporary copy only, the Borrow action precondition
+  `<<m, t>> \in authorities` was removed. The checked-in model is unchanged.
+
+Command (in the temporary directory):
+  java -cp tla2tools.jar tlc2.TLC -config workshop.cfg workshop.tla
+
+Result (sanitized):
+  Finished computing initial states: 1 distinct state generated.
+  Error: Invariant Inv_ActiveOpenObligationAuthorized is violated.
+  Error: The behavior up to this point is:
+  State 1: Initial predicate
+    authorities = {}
+    obligations = {}
+    lifecycle = "active"
+    history = <<>>
+    borrowed = {}
+    active = {alice, bob, carla, dan, eve}
+    disputes = {}
+  State 2: Borrow(alice, drill)
+    authorities = {}
+    obligations = {<<alice, drill, "open">>}
+    lifecycle = "active"
+    history = <<"borrow", alice, drill>>
+    borrowed = {drill}
+    active = {alice, bob, carla, dan, eve}
+    disputes = {}
+  17 states generated, 17 distinct states found, 15 left on queue.
+  Finished in 00s.
+
+Interpretation:
+  The bounded checker detects an active member borrowing without an authority.
+  This is a model-checking capability demonstration, not a claim about a real
+  deployment. The positive run uses the unmodified checked-in model.

@@ -1,0 +1,29 @@
+IC-R0 Alloy counterexample check
+================================
+
+Purpose:
+  Prove the Alloy model can find an assertion violation, not only report UNSAT.
+
+Tool:
+  Alloy 6.2.0, Java 17.
+
+Mutation:
+  In a temporary copy only, the fact `EveryCommitmentHasAuthorization` was
+  removed. The checked-in model is unchanged.
+
+Command (temporary directory):
+  java -jar alloy.jar exec workshop.als
+
+Result:
+  00. check NoUnauthorizedTransfer     0       1/1     SAT
+  01. check PrivateResourceHasOwner     0       UNSAT
+  02. check DisputeHasComplainant       0       UNSAT
+
+Counterexample summary:
+  The solver produced a solution containing one Commitment without an
+  authorization (skolem: `$NoUnauthorizedTransfer_c = {Commitment$4}`), which
+  violates `NoUnauthorizedTransfer`.
+
+Interpretation:
+  The bounded Alloy checker detects the missing authorization relation. The
+  checked-in safe model passes; this is not a claim about deployed Koinoweave.

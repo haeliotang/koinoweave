@@ -1,0 +1,23 @@
+IC-R0 Alloy static check
+========================
+
+Tool:
+  Alloy 6.2.0 (org.alloytools.alloy.dist.jar, downloaded for this check only)
+  Java 17.
+
+Command:
+  java -jar alloy.jar exec workshop.als
+
+Model:
+  docs/research/ic-r0/models/workshop.als
+  bounds: check ... for 5
+
+Result:
+  00. check NoUnauthorizedTransfer     0       UNSAT
+  01. check PrivateResourceHasOwner     0       UNSAT
+  02. check DisputeHasComplainant       0       UNSAT
+
+Interpretation:
+  Within the stated finite bounds, the static facts entail all three assertions.
+  This is a relational consistency check, not a transition-system proof and not
+  a claim about real institutions.

@@ -61,3 +61,21 @@ SPDX-License-Identifier = "Apache-2.0"
 path = ["docs/research/ic-r0/examples/workshop.ir.json", "docs/research/ic-r0/evidence/ic-r0-evidence.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 TLC configuration and sanitized tool log (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/models/workshop.cfg", "docs/research/ic-r0/evidence/tlc-workshop.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 TLC counterexample evidence log (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/tlc-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 Alloy check and counterexample evidence logs (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/alloy-workshop.log", "docs/research/ic-r0/evidence/alloy-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

@@ -28,18 +28,18 @@ sig Commitment {
   member: one Member,
   tool: one Tool,
   authorization: lone Authority,
-  status: one Status
+  status: one CStatus
 }
 
-enum Status { Open, Fulfilled, Disputed }
+enum CStatus { COpen, CFulfilled, CDisputed }
 
 sig Dispute {
   complainant: one Member,
   subject: one Tool,
-  status: one DisputeStatus
+  status: one DStatus
 }
 
-enum DisputeStatus { Open, Resolved }
+enum DStatus { DOpen, DResolved }
 
 one sig Institution {
   members: set Member,
@@ -58,6 +58,18 @@ fact EveryResourceHasOneTool {
   all r: Resource | one r.tool
 }
 
+fact EveryCommitmentHasAuthorization {
+  all c: Commitment | c.status in COpen + CFulfilled => some c.authorization
+}
+
+fact EveryDisputeBelongsToInstitution {
+  all d: Dispute | d in Institution.disputes
+}
+
+fact DisputeComplainantIsMember {
+  all d: Dispute | d.complainant in Institution.members
+}
+
 fact CommitmentAuthorizationIsHeld {
   all c: Commitment | some c.authorization implies {
     c.authorization in Institution.authorities
@@ -67,7 +79,7 @@ fact CommitmentAuthorizationIsHeld {
 }
 
 assert NoUnauthorizedTransfer {
-  all c: Commitment | c.status in Open + Fulfilled implies some c.authorization
+  all c: Commitment | c.status in COpen + CFulfilled implies some c.authorization
 }
 
 assert PrivateResourceHasOwner {

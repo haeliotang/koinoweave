@@ -5,10 +5,24 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Model drafts
 
-`workshop.tla` and `workshop.als` are hand-written scaffolds for Alloy/TLA+
-translation. **Neither has been machine-checked in this round** and neither is cited
-as evidence. The executable finite checker in `scripts/ic-r0/ic_r0.py` is the current
-simulation evidence.
+`workshop.tla` is a bounded TLA+ model and **was checked with TLC** at this revision:
+see `../evidence/tlc-workshop.log`. It uses `Len(history) <= 5` as the state
+constraint and checks `Inv_NoUnauthorizedTransfer`,
+`Inv_ActiveOpenObligationAuthorized`, `Inv_DisputesRetained`, and the
+`Inv_ExitPreservesObligations` action property. Result: 10,192 states generated,
+427 distinct, no error.
 
-A later round must record exact tool versions, bounds, commands, and counterexample
-traces before claiming A3 completion.
+A separate temporary mutation removed the Borrow authority precondition;
+`../evidence/tlc-counterexample.log` records TLC finding
+`Inv_ActiveOpenObligationAuthorized` violated. The checked-in model was not changed.
+
+`workshop.als` **was checked with Alloy 6.2.0**: see
+`../evidence/alloy-workshop.log` (all three `check ... for 5` commands are UNSAT).
+A temporary mutation without `EveryCommitmentHasAuthorization` produced SAT and a
+one-commitment counterexample, recorded in
+`../evidence/alloy-counterexample.log`. The Python finite checker in
+`scripts/ic-r0/ic_r0.py` remains the executable evidence for the richer
+11-scenario IC-R0 run.
+
+Both the TLA+ and Alloy checks are bounded and cover their models only. They are not
+proofs of real-world fairness, legality or institutional correctness.

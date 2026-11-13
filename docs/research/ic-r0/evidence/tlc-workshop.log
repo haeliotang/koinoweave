@@ -1,0 +1,32 @@
+IC-R0 TLA+ check record
+=======================
+
+Tool:
+  TLC2 Version 2026.11.06.222357 (rev: d8fb231), Java 17
+  tla2tools.jar downloaded from tlaplus release v1.8.0 for this check only.
+
+Command:
+  java -cp tla2tools.jar tlc2.TLC \
+    -config docs/research/ic-r0/models/workshop.cfg \
+    docs/research/ic-r0/models/workshop.tla
+
+Model:
+  docs/research/ic-r0/models/workshop.tla
+  docs/research/ic-r0/models/workshop.cfg
+  CONSTRAINT StateConstraint == Len(history) <= 5
+  INVARIANTS Inv_NoUnauthorizedTransfer, Inv_ActiveOpenObligationAuthorized, Inv_DisputesRetained
+  PROPERTY Inv_ExitPreservesObligations
+
+Result (sanitized):
+  TLC2 Version 2026.11.06.222357
+  Running breadth-first search Model-Checking with 1 worker on 8 cores with 4096MB heap.
+  Finished computing initial states: 1 distinct state generated.
+  Model checking completed. No error has been found.
+  10192 states generated, 427 distinct states found, 0 states left on queue.
+  Finished in 00s.
+
+Scope:
+  This is a bounded TLA+ model check of the draft semantics. It does not prove
+  the institution fair, legally valid, or correct for real users. Alloy draft
+  remained un-checked at this revision; the Python IC-R0 simulator is the
+  separate executable evidence for the richer scenarios.

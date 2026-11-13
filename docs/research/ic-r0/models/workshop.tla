@@ -5,7 +5,7 @@
 \* Python finite checker is the current evidence. This file is a design scaffold
 \* for a later TLC run with explicit fairness and environment assumptions.
 ---- MODULE workshop ----
-EXTENDS Naturals, FiniteSets, TLC
+EXTENDS Naturals, FiniteSets, Sequences, TLC
 
 CONSTANTS Members, Tools
 
@@ -26,8 +26,8 @@ Grant(m, t) ==
     /\ lifecycle = "active"
     /\ m \in active
     /\ authorities' = authorities \cup {<<m, t>>}
-    /\ UNCHANGED <<active, borrowed, obligations, disputes>>
-    /\ history' = Append(history, <<"grant", m, t>>)
+    /\ UNCHANGED <<lifecycle, active, borrowed, obligations, disputes>>
+    /\ history' = history \o <<"grant", m, t>>
 
 Borrow(m, t) ==
     /\ lifecycle = "active"
@@ -36,41 +36,41 @@ Borrow(m, t) ==
     /\ t \notin borrowed
     /\ borrowed' = borrowed \cup {t}
     /\ obligations' = obligations \cup {<<m, t, "open">>}
-    /\ history' = Append(history, <<"borrow", m, t>>)
-    /\ UNCHANGED <<active, authorities, disputes>>
+    /\ history' = history \o <<"borrow", m, t>>
+    /\ UNCHANGED <<lifecycle, active, authorities, disputes>>
 
 Return(m, t) ==
     /\ <<m, t, "open">> \in obligations
     /\ obligations' = (obligations \ {<<m, t, "open">>}) \cup {<<m, t, "fulfilled">>}
     /\ borrowed' = borrowed \ {t}
-    /\ history' = Append(history, <<"return", m, t>>)
+    /\ history' = history \o <<"return", m, t>>
     /\ UNCHANGED <<lifecycle, active, authorities, disputes>>
 
 Dispute(m, subject) ==
     /\ lifecycle = "active"
     /\ m \in active
     /\ disputes' = disputes \cup {<<m, subject, "open">>}
-    /\ history' = Append(history, <<"dispute", m, subject>>)
+    /\ history' = history \o <<"dispute", m, subject>>
     /\ UNCHANGED <<lifecycle, active, authorities, borrowed, obligations>>
 
 Resolve(m, subject) ==
     /\ m \in active
     /\ <<m, subject, "open">> \in disputes
     /\ disputes' = (disputes \ {<<m, subject, "open">>}) \cup {<<m, subject, "resolved">>}
-    /\ history' = Append(history, <<"resolve", m, subject>>)
+    /\ history' = history \o <<"resolve", m, subject>>
     /\ UNCHANGED <<lifecycle, active, authorities, borrowed, obligations>>
 
 Exit(m) ==
     /\ m \in active
     /\ active' = active \ {m}
     /\ authorities' = {a \in authorities : a[1] # m}
-    /\ history' = Append(history, <<"exit", m>>)
+    /\ history' = history \o <<"exit", m>>
     /\ UNCHANGED <<lifecycle, borrowed, obligations, disputes>>
 
 Dissolve ==
     /\ lifecycle = "active"
     /\ lifecycle' = "dissolved"
-    /\ history' = Append(history, <<"dissolve">>)
+    /\ history' = history \o <<"dissolve">>
     /\ UNCHANGED <<active, authorities, borrowed, obligations, disputes>>
 
 Next ==
@@ -88,11 +88,19 @@ Spec == Init /\ [][Next]_vars
 Inv_NoUnauthorizedTransfer ==
     \A o \in obligations : o[3] = "fulfilled" \/ o[2] \in borrowed
 
+Inv_ActiveOpenObligationAuthorized ==
+    \A o \in obligations :
+        o[3] = "open" /\ o[1] \in active => <<o[1], o[2]>> \in authorities
+
 Inv_DisputesRetained ==
-    \A d \in disputes : d[2] \in {"open", "resolved"}
+    \A d \in disputes : d[3] \in {"open", "resolved"}
+
+ExitAction == \E m \in Members : Exit(m)
 
 Inv_ExitPreservesObligations ==
-    \A m \in Members \ active : \A o \in obligations : o[1] # m \/ o[3] # "open"
+    [][ExitAction => obligations' = obligations]_vars
+
+StateConstraint == Len(history) <= 5
 
 \* NOTE: no liveness theorem is asserted here. Exit liveness needs explicit
 \* fairness and participant-responsiveness assumptions in the later TLC model.

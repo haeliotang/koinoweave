@@ -22,4 +22,6 @@ real-world validation. It contains:
 - explicit limitations and `SIMULATION_ONLY` scope.
 
 Running the command twice with the same seed must produce identical bytes. The
-Alloy/TLA+ drafts are not checked by this command.
+Alloy/TLA+ drafts are not checked by this command. The TLA+ positive and
+counterexample checks are recorded separately in `tlc-workshop.log` and
+`tlc-counterexample.log`.

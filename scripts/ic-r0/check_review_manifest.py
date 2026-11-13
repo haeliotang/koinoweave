@@ -33,6 +33,11 @@ def main() -> int:
     document = json.loads(MANIFEST.read_text())
     artifacts = document.get("artifacts", [])
     errors = []
+    questions = document.get("review_questions", [])
+    if len(questions) != 6:
+        errors.append("review_questions must contain six entries")
+    if not any("founder-exit" in question for question in questions):
+        errors.append("review_questions must include founder-exit recovery")
     paths = [item.get("path") for item in artifacts]
     if len(paths) != len(set(paths)):
         errors.append("duplicate artifact paths")

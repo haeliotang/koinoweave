@@ -1429,10 +1429,10 @@
       "sha256": "sha256:bcd248a6329c719d7d5a9b073446a39426d3c6c3388f832b4d3f351159edff08"
     },
     {
-      "bytes": 5382,
+      "bytes": 5677,
       "path": "scripts/ic-r0/check_review_manifest.py",
       "role": "audit or test script",
-      "sha256": "sha256:b9e7a3e5c2021ad440f76c8fcfc61e19e2e5a7d41fbbe245fa2181f1d53156b3"
+      "sha256": "sha256:f60a05b97c90ccd892787b6cc914c87294f47ec90d88351186730199e12839ba"
     },
     {
       "bytes": 4576,

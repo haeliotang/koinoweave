@@ -46,8 +46,9 @@ capability or consent is created for a real deployment. A checked-in transcript 
 `test_ui_accessibility.py` checks: html lang, one h1, section headings, viewport,
 labelled controls, unique element IDs, one main/header/footer landmark, button
 `type=button`, unique button names, `role=status`/`aria-live` for result and event log,
-no positive tabindex, no autofocus and no external scripts/links. These are structural
-checks only; no screen-reader or disabled-user session has been run.
+no positive tabindex, no autofocus and no external scripts/links. CSS must provide a
+`:focus-visible` outline and must not suppress it. These are structural checks only; no
+screen-reader or disabled-user session has been run.
 - real identity, signature or consent;
 - persistence across device loss;
 - any production integration path.

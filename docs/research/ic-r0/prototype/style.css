@@ -93,7 +93,11 @@ select, button {
   font: inherit;
 }
 button { cursor: pointer; background: #263223; font-weight: 650; }
-button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
 button.danger { color: var(--danger); }
 button.secondary { background: transparent; color: var(--muted); }
 .button-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: .45rem; margin: .6rem 0; }

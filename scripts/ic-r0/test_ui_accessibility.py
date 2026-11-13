@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs/research/ic-r0/prototype/index.html"
+CSS = ROOT / "docs/research/ic-r0/prototype/style.css"
 
 
 class Audit(HTMLParser):
@@ -103,6 +104,10 @@ def main() -> int:
         if attrs.get("tabindex", "").isdigit() and int(attrs["tabindex"]) > 0:
             raise AssertionError(f"positive tabindex is discouraged: {attrs}")
         assert "autofocus" not in attrs, "autofocus is not allowed"
+    css = CSS.read_text()
+    assert ":focus-visible" in css, "focus-visible style required"
+    assert "outline: none" not in css, "focus outline must not be suppressed"
+    assert "outline-offset" in css, "focus outline needs offset"
     print(f"IC-R0 accessibility checks OK: {len(audit.controls)} controls, {len(audit.buttons)} buttons")
     return 0
 

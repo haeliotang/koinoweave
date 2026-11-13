@@ -219,6 +219,11 @@ alongside the existing safety and exit-liveness properties.
 consent, tasks, data handling and stop criteria. No participants have been recruited;
 it is a protocol, not a result.
 
+## Extended fuzz
+
+`check_fuzz_long.py` runs the randomized policy on 100 additional seeds (21–120),
+checking invariants, replay and compiler-plan validity for each final state.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8674,
+      "bytes": 8772,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:bae05553e1b4ad3b8924c2b29a545f09391848ca26b8d0558a9d3f8417d884f4"
+      "sha256": "sha256:a6c91c9026058d44491dc967e3c56e5a757450fb08618ff762d4b8a0556af0b6"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 11266,
+      "bytes": 11446,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:9d42c30f64b154ae1cd4d32fa229c61ac30a80b500efc8df9ef93593602827a9"
+      "sha256": "sha256:484545e19ae5ad31772b7e6d720acdf7fe512f2c12b8c5417b2122d2967e54cf"
     },
     {
       "bytes": 5228,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1884,
+      "bytes": 1902,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:9a66d7108d1036a27471ff281509fd2344d57fdafbf45037eb3e067a3bb616e0"
+      "sha256": "sha256:e13e635f033d9f85876d1e349e78123f9abab946b08c916810370bad1497ee72"
     },
     {
       "bytes": 2046,
@@ -125,6 +125,12 @@
       "path": "docs/research/ic-r0/fuzz.md",
       "role": "randomized adversarial sweep",
       "sha256": "sha256:f408a21dde2026cb0b98d694345c6f641127400bb2d554fb32fda238761b2179"
+    },
+    {
+      "bytes": 760,
+      "path": "docs/research/ic-r0/fuzz-long.md",
+      "role": "extended randomized sweep",
+      "sha256": "sha256:4cd929dc7a9243a00d81ddacc94115d20095087bdf1e228cee23900f9ee87db7"
     },
     {
       "bytes": 1358,
@@ -239,6 +245,12 @@
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
       "sha256": "sha256:4ee7e1d1e2030f702ddf840dd34ad2fc4877fc6c0a814b5da8543d2d9b5db348"
+    },
+    {
+      "bytes": 1078,
+      "path": "docs/research/ic-r0/evidence/fuzz-long.json",
+      "role": "extended fuzz artifact",
+      "sha256": "sha256:7f1c6c3d28681d5524ef8402c2fe9b0f86a65c0f613b81c4d9e41ecba735863f"
     },
     {
       "bytes": 2829,
@@ -361,10 +373,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 9991,
+      "bytes": 10203,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:e460ecba55e7f45ce50c4539a4902671be20ef9d0e89acd7f45cb1cb7557c7ee"
+      "sha256": "sha256:427b2dd5389730c38de5192c4c9f27fa440801d2e65595ada212747a3a0d3477"
     },
     {
       "bytes": 8747,
@@ -379,10 +391,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 4035,
+      "bytes": 4108,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:53ecdca5ecacd9c8fad7802faf3d5463ccf2e47675a9cf4d2eda4ea148a6f73a"
+      "sha256": "sha256:3c77081ba75a16fb1a1ae53f20f6cfa4c5282e386153b9d1d2f82c413fe1fccc"
     },
     {
       "bytes": 3826,
@@ -419,6 +431,12 @@
       "path": "scripts/ic-r0/check_fuzz.py",
       "role": "randomized fuzz",
       "sha256": "sha256:3846b52b1d4ee75c76c56a3e6b0615eb16aeb837265cb935090e1e7d3171bf1a"
+    },
+    {
+      "bytes": 1212,
+      "path": "scripts/ic-r0/check_fuzz_long.py",
+      "role": "extended fuzz",
+      "sha256": "sha256:3e194923f9764f1903ba57b117a3a614ef1ebdcc854d3cb400fb785985dabeae"
     },
     {
       "bytes": 6909,
@@ -475,10 +493,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 8452,
+      "bytes": 8661,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:7e3b2765ad37cd3fbda5c92d97e43c65506619b2657b99a941630b01391a5124"
+      "sha256": "sha256:281b505e727954958fea081e6b34601c1526ad16fb4e148ce5631699e35dd65f"
     }
   ],
   "external_validation": "PENDING",

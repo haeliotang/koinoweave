@@ -37,6 +37,7 @@ real-world validation. It contains:
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
+- `fuzz-long.json`, 100 additional fuzz seeds;
 - `fuzz-multi.json`, multi-community merge/fission fuzz;
 - `fuzz-recovery.json`, portability/recovery fuzz;
 - `termination-semantics.json`, retained obligations after dissolution;

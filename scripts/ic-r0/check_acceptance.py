@@ -22,6 +22,7 @@ TLA_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-trace-conformance.json"
 TLA_WORKSHOP_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-workshop-trace.json"
 SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 FUZZ = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
+FUZZ_LONG = ROOT / "docs/research/ic-r0/evidence/fuzz-long.json"
 FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
 TERMINATION = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
@@ -114,6 +115,9 @@ def main() -> int:
     fuzz_multi = json.loads(FUZZ_MULTI.read_text())
     assert fuzz_multi["status"] == "OK"
     assert fuzz_multi["not_real_world_validation"] is True
+    fuzz_long = json.loads(FUZZ_LONG.read_text())
+    assert fuzz_long["status"] == "OK"
+    assert fuzz_long["not_real_world_validation"] is True
     fuzz = json.loads(FUZZ.read_text())
     assert fuzz["status"] == "OK"
     assert fuzz["not_real_world_validation"] is True

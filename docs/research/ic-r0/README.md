@@ -55,6 +55,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Verification runner | All research checks with machine-readable summary | [verification.md](verification.md) |
 | Seed sweep | 21 seeds x 32 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
 | Fuzz sweep | 20 seeds x 40 random adversarial steps | [fuzz.md](fuzz.md) |
+| Extended fuzz | 100 additional seeds of the same random policy | [fuzz-long.md](fuzz-long.md) |
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |
 | Recovery fuzz | Random states through snapshot/IR roundtrip and corrupt import | [fuzz-recovery.md](fuzz-recovery.md) |
 | Termination | Dissolution retains obligations but deactivates authorities | [termination.md](termination.md) |

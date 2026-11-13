@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 29/29 checks passed
+IC-R0 verification: 30/30 checks passed
 ```
 
 ## Checks
@@ -51,6 +51,7 @@ IC-R0 verification: 29/29 checks passed
 27. review manifest
 28. review manifest integrity
 29. user-study protocol
+30. extended fuzz
 
 ## CI
 

@@ -188,6 +188,13 @@
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
+      "last_line": "IC-R0 review manifest OK: 75 artifacts, hashes match",
+      "name": "review-manifest-check",
+      "ok": true,
+      "returncode": 0
     }
   ],
   "external_validation": "PENDING",

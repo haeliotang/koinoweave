@@ -30,6 +30,7 @@ real-world validation. It contains:
 - `ir-cross-runtime.json`, Python/JavaScript comparison of that audit;
 - `verification.json`, the full research-check summary;
 - `review-manifest.json`, deterministic review-package manifest;
+- `review-manifest-check.json`, independent manifest hash/coverage check;
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;

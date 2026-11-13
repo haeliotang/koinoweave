@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "all_hashes_match": true,
+    "artifact_count": 75,
+    "external_validation_pending": true,
+    "no_missing_files": true,
+    "required_artifacts_present": true,
+    "status_simulated": true
+  },
+  "errors": [],
+  "format": "ic-r0-review-manifest-check/0",
+  "not_external_validation": true,
+  "status": "OK"
+}

@@ -20,6 +20,12 @@ Produces [evidence/review-manifest.json](evidence/review-manifest.json) with eac
 artifact's path, role, byte size and SHA-256. The manifest is deterministic for a
 fixed checkout.
 
+## Manifest integrity
+
+`check_review_manifest.py` independently rehashes every manifest entry, checks for
+duplicate/missing paths and required-artifact coverage. Artifact:
+[evidence/review-manifest-check.json](evidence/review-manifest-check.json).
+
 ## Reproduce
 
 ```bash

@@ -39,6 +39,7 @@ CHECKS = [
     ("external-contract-self-test", [sys.executable, "scripts/ic-r0/check_external_contract.py", "--self-test"]),
     ("compiler-contract-self-test", [sys.executable, "scripts/ic-r0/check_compiler_contract.py", "--self-test"]),
     ("review-manifest", [sys.executable, "scripts/ic-r0/build_review_package.py"]),
+    ("review-manifest-check", [sys.executable, "scripts/ic-r0/check_review_manifest.py"]),
 ]
 
 

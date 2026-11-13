@@ -23,7 +23,7 @@ address.
 | --- | --- | --- | --- | --- |
 | IC0-S1 | No resource is transferred without a matching active authorization. | MACHINE_ENFORCED | `unauthorized_transfer` | checker rejects borrow, no commitment created |
 | IC0-S2 | A recorded dispute is never silently deleted or overwritten. | MACHINE_ENFORCED | `majority_erases_dissent` | checker rejects history rewrite; dispute remains |
-| IC0-S3 | Member exit does not erase open commitments or disputes. | MACHINE_ENFORCED | `exit_with_obligation` | exited member still has open commitment |
+| IC0-S3 | Member exit does not erase open commitments or disputes. | MACHINE_ENFORCED | `exit_with_obligation`; TLA+ action property `Inv_ExitPreservesObligations` | exited member still has open commitment; TLC bounded check passes |
 | IC0-S4 | Dissolution does not transfer private property or erase open obligations. | MACHINE_ENFORCED | `dissolution_private_property` | private owner unchanged; open commitments remain |
 | IC0-S5 | Fission does not copy predecessor authority. | MACHINE_ENFORCED | `fission` | successor authority set empty unless explicitly granted |
 | IC0-S6 | Active membership requires an explicit member consent record. | MACHINE_ENFORCED (record level) | `forged_consent` | forged event rejected; member not active |

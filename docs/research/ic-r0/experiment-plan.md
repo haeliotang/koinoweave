@@ -68,6 +68,14 @@ member request / consent
 | Same seed reproduces trace | built-in determinism check |
 | List model-only limits | `limitations` in evidence |
 
+## Formal-check status
+
+- TLA+ bounded model: checked with TLC; logs are in `evidence/tlc-workshop.log` and
+  `evidence/tlc-counterexample.log`.
+- Alloy static model: checked with Alloy 6.2.0; logs are in
+  `evidence/alloy-workshop.log` and `evidence/alloy-counterexample.log`.
+- Both are bounded model checks of drafts, not proofs about real institutions.
+
 ## Non-claims
 
 - Large-language-model agents are not independent judges; this round uses no LLM

@@ -274,6 +274,12 @@ def main() -> int:
             "evidence": ["scope", "limitations", "not_real_world_validation"],
         },
     ]
+    by_id = {criterion["id"]: criterion for criterion in criteria}
+    assert by_id["IC0-3"]["status"] == "PARTIAL_SIMULATION", "IC0-3 must remain partial"
+    assert all(
+        criterion["status"] in {"SATISFIED_IN_SIMULATION", "PARTIAL_SIMULATION"}
+        for criterion in criteria
+    ), "criteria may not claim real-world validation"
     report = ACCEPTANCE_REPORT.read_text()
     assert f"scenario_count = {len(first['scenarios'])}" in report, "acceptance report scenario count is stale"
     report_rows = {

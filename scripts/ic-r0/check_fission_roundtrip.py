@@ -21,6 +21,9 @@ def main() -> int:
     institution = ic_r0.base_workshop(seed)
     institution.borrow("bob", "drill")
     institution.dispute("carla", "drill")
+    institution.propose_collective("alice", "cg-fission", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
+    institution.approve_collective("alice", "cg-fission")
+    institution.approve_collective("bob", "cg-fission")
     institution.fission("alice", {"drill": "successor-a", "saw": "successor-b"})
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -35,6 +38,9 @@ def main() -> int:
         "obligation_retained": any(item.status == "open" for item in restored.commitments),
         "dispute_retained": any(item.status == "open" for item in restored.disputes),
         "successor_ids_distinct": len({item["id"] for item in document["successors"]}) == 2,
+        "collective_terminated": document["collective_grants"][0]["status"] == "terminated",
+        "collective_not_inherited": all(not item["authorities"] for item in document["successors"]),
+        "restored_collective_terminated": restored.collective_grants["cg-fission"].status == "terminated",
         "authorities_inactive": all(not item.active for item in restored.authorities.values()),
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
         "production_usable_false": plan["production_usable"] is False,

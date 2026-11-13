@@ -1,11 +1,14 @@
 {
   "checks": {
     "authorities_inactive": true,
+    "collective_not_inherited": true,
+    "collective_terminated": true,
     "compiler_plan_only": true,
     "dispute_retained": true,
     "lifecycle_fissioned": true,
     "obligation_retained": true,
     "production_usable_false": true,
+    "restored_collective_terminated": true,
     "semantic_audit_ok": true,
     "successor_ids_distinct": true,
     "successors_exported": true,

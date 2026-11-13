@@ -21,6 +21,7 @@ dispute, exports and imports the document, and checks:
 - successors carry no inherited authorities;
 - the open obligation and the open dissent are retained;
 - successor ids are distinct;
+- an active collective grant is terminated and not inherited;
 - semantic audit passes;
 - compiler returns `SIMULATION_PLAN_ONLY`, `production_usable=false`.
 

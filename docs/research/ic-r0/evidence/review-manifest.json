@@ -133,10 +133,10 @@
       "sha256": "sha256:4cd929dc7a9243a00d81ddacc94115d20095087bdf1e228cee23900f9ee87db7"
     },
     {
-      "bytes": 1358,
+      "bytes": 1418,
       "path": "docs/research/ic-r0/fuzz-multi.md",
       "role": "multi-community merge/fission fuzz",
-      "sha256": "sha256:aea85897547a524ce3dd3dd63e12669b77c85676f2102262f5902a3d2b558c4e"
+      "sha256": "sha256:e1812c7dcae1452f20f8b015eb3fc46e26f2bbb13a6d7901219dabf972e04576"
     },
     {
       "bytes": 998,
@@ -259,10 +259,10 @@
       "sha256": "sha256:7f1c6c3d28681d5524ef8402c2fe9b0f86a65c0f613b81c4d9e41ecba735863f"
     },
     {
-      "bytes": 2829,
+      "bytes": 3159,
       "path": "docs/research/ic-r0/evidence/fuzz-multi.json",
       "role": "multi-community fuzz artifact",
-      "sha256": "sha256:41092814dba3dca2fe08192504c1d04da68d99e7720d422e5d5bbef365f5154b"
+      "sha256": "sha256:3873197fedb42e651450a79074aba8a441f83b8961323ea32438c8029472565d"
     },
     {
       "bytes": 3180,
@@ -451,10 +451,10 @@
       "sha256": "sha256:3e194923f9764f1903ba57b117a3a614ef1ebdcc854d3cb400fb785985dabeae"
     },
     {
-      "bytes": 6909,
+      "bytes": 7179,
       "path": "scripts/ic-r0/check_fuzz_multi.py",
       "role": "multi-community fuzz",
-      "sha256": "sha256:28bbe2ff3d3eef142aecffe69f2c5cc6cd1238371324e3931b514dd8ab5e264d"
+      "sha256": "sha256:9856c11446556e66f6bd40995392c7cf39be12f2e33926e8a9e51cdb7a875fad"
     },
     {
       "bytes": 6362,

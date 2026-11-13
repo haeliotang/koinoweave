@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import check_ir_semantics  # noqa: E402
 import ic_r0  # noqa: E402
 
 OUT = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
@@ -123,7 +124,11 @@ def run_seed(seed: int) -> dict:
     rebuilt = ic_r0.replay_trace(institution.events, seed)
     if rebuilt.state_hash() != institution.state_hash():
         raise AssertionError(f"seed={seed} replay mismatch")
-    plan = ic_r0.compile_institution(ic_r0.export_ir(institution))
+    document = ic_r0.export_ir(institution)
+    semantic_errors = check_ir_semantics.check(document)
+    if semantic_errors:
+        raise AssertionError(f"seed={seed} merged IR semantic errors: {semantic_errors}")
+    plan = ic_r0.compile_institution(document)
     if plan["status"] != "SIMULATION_PLAN_ONLY" or plan["production_usable"] is not False:
         raise AssertionError(f"seed={seed} merged state not compilable: {plan['status']}")
     return {
@@ -136,6 +141,7 @@ def run_seed(seed: int) -> dict:
         "replay_ok": True,
         "termination_obligations_retained": True,
         "compiler_plan_only": True,
+        "semantic_audit_ok": True,
     }
 
 

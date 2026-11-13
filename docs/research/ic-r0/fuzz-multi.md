@@ -17,6 +17,7 @@ For every seed it checks:
 - merged IDs are unique (a collective and its authority intentionally share one id);
 - dissolution/fission does not drop open obligations;
 - event replay reproduces the final state hash;
+- the final state passes the independent IR semantic audit;
 - the final state compiles to `SIMULATION_PLAN_ONLY` with `production_usable=false`.
 
 Current result:

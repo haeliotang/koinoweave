@@ -10,6 +10,7 @@
       "rejections": 2,
       "replay_ok": true,
       "seed": 1,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 21
     },
@@ -21,6 +22,7 @@
       "rejections": 13,
       "replay_ok": true,
       "seed": 2,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 22
     },
@@ -32,6 +34,7 @@
       "rejections": 9,
       "replay_ok": true,
       "seed": 3,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 23
     },
@@ -43,6 +46,7 @@
       "rejections": 8,
       "replay_ok": true,
       "seed": 4,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 25
     },
@@ -54,6 +58,7 @@
       "rejections": 2,
       "replay_ok": true,
       "seed": 5,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 21
     },
@@ -65,6 +70,7 @@
       "rejections": 4,
       "replay_ok": true,
       "seed": 6,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 21
     },
@@ -76,6 +82,7 @@
       "rejections": 2,
       "replay_ok": true,
       "seed": 7,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 20
     },
@@ -87,6 +94,7 @@
       "rejections": 2,
       "replay_ok": true,
       "seed": 8,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 19
     },
@@ -98,6 +106,7 @@
       "rejections": 0,
       "replay_ok": true,
       "seed": 9,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 17
     },
@@ -109,6 +118,7 @@
       "rejections": 0,
       "replay_ok": true,
       "seed": 10,
+      "semantic_audit_ok": true,
       "termination_obligations_retained": true,
       "unique_ids": 18
     }

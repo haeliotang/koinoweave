@@ -57,6 +57,7 @@ real-world validation. It contains:
 - `user-study-materials.json`, study kit completeness/PII audit;
 - `schema-strictness.json`, closed core contract schemas;
 - `migrated-roundtrip.json`, migrated v1 load/export/compile;
+- `research-isolation.json`, static isolation scan;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

@@ -1,0 +1,12 @@
+{
+  "files_scanned": 58,
+  "findings": [],
+  "format": "ic-r0-research-isolation/0",
+  "rules": [
+    "network-import",
+    "protocol-baseline",
+    "remote-command"
+  ],
+  "scope": "static scan of scripts/ic-r0; not a security sandbox",
+  "status": "OK"
+}

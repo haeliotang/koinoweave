@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmphff3svkf/review.tar.gz",
-  "bytes": 428585,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp0c9hmm0h/review.tar.gz",
+  "bytes": 429773,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -65,6 +65,7 @@
     "docs/research/ic-r0/evidence/ir-semantics-parity.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
     "docs/research/ic-r0/evidence/migrated-roundtrip.json",
+    "docs/research/ic-r0/evidence/research-isolation.json",
     "docs/research/ic-r0/evidence/review-manifest.json",
     "docs/research/ic-r0/evidence/schema-strictness.json",
     "docs/research/ic-r0/evidence/seed-sweep.json",
@@ -137,6 +138,7 @@
     "docs/research/ic-r0/prototype/model.js",
     "docs/research/ic-r0/prototype/style.css",
     "docs/research/ic-r0/prototype/ui.js",
+    "docs/research/ic-r0/research-isolation.md",
     "docs/research/ic-r0/review-bundle-check.md",
     "docs/research/ic-r0/review-package.md",
     "docs/research/ic-r0/review-runbook.md",
@@ -194,6 +196,7 @@
     "scripts/ic-r0/check_ir_semantics.py",
     "scripts/ic-r0/check_ir_semantics_parity.py",
     "scripts/ic-r0/check_migrated_roundtrip.py",
+    "scripts/ic-r0/check_research_isolation.py",
     "scripts/ic-r0/check_review_bundle.py",
     "scripts/ic-r0/check_review_manifest.py",
     "scripts/ic-r0/check_schema_strictness.py",
@@ -215,9 +218,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 212,
+  "entry_count": 215,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:c5357bdeab12a7f5b071dcea9e29427bfc4b65fb24dd300203b8c2add1d6c67c",
+  "sha256": "sha256:01dcbbd5ca237b2ebdd0fb2207b01a25ed00ff7b65f8afeb3cff8dd7a32f0253",
   "status": "OK"
 }

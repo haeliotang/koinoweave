@@ -56,7 +56,9 @@ IC-R0 verification: 29/29 checks passed
 
 `.github/workflows/research-ic-r0.yml` runs the same 13 checks on changes under
 `docs/research/ic-r0/**` or `scripts/ic-r0/**`. It installs Python `jsonschema`, Node
-24 and Chrome for the keyboard check, and sets `REA_CHROME` for the test script.
+24 and Chrome for the keyboard check, and sets `REA_CHROME` for the test script. It
+also installs `reuse`, runs `reuse lint`, and uploads `docs/research/ic-r0/evidence/`
+as the `ic-r0-evidence` CI artifact.
 
 The workflow is research-only: it has no deployment step, no secrets and no
 protocol-baseline paths.

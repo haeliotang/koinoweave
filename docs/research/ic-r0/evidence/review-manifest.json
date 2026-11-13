@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1758,
+      "bytes": 1884,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:0d428e0ab84e41ef5581324f282de2864433904ac5393b387c9e5c9cf52cdd7b"
+      "sha256": "sha256:9a66d7108d1036a27471ff281509fd2344d57fdafbf45037eb3e067a3bb616e0"
     },
     {
       "bytes": 2046,

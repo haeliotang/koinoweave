@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: "24"
       - name: Install research Python dependencies
-        run: python3 -m pip install --disable-pip-version-check jsonschema
+        run: python3 -m pip install --disable-pip-version-check jsonschema reuse
       - name: Install Chrome for keyboard E2E
         id: chrome
         uses: browser-actions/setup-chrome@v1
@@ -38,3 +38,11 @@ jobs:
         env:
           REA_CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: python3 scripts/ic-r0/verify_all.py
+      - name: Check REUSE compliance
+        run: reuse lint
+      - name: Upload IC-R0 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ic-r0-evidence
+          path: docs/research/ic-r0/evidence/
+          if-no-files-found: error

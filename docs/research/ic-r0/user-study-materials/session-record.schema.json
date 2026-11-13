@@ -3,20 +3,42 @@
   "title": "IC-R0 anonymous user-study session record",
   "type": "object",
   "additionalProperties": false,
-  "required": ["session_id", "consent", "tasks", "notes"],
+  "required": [
+    "session_id",
+    "consent",
+    "tasks",
+    "notes"
+  ],
   "properties": {
-    "session_id": {"type": "string", "pattern": "^anon-[0-9]+$"},
-    "consent": {"type": "boolean"},
+    "session_id": {
+      "type": "string",
+      "pattern": "^anon-[0-9]+$"
+    },
+    "consent": {
+      "type": "boolean"
+    },
     "tasks": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "completion", "critical_errors"],
+        "required": [
+          "id",
+          "completion",
+          "critical_errors"
+        ],
         "properties": {
-          "id": {"type": "integer", "minimum": 1, "maximum": 7},
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
           "completion": {
-            "enum": ["without_help", "with_help", "not_completed"]
+            "enum": [
+              "without_help",
+              "with_help",
+              "not_completed"
+            ]
           },
           "critical_errors": {
             "type": "array",
@@ -30,17 +52,36 @@
               ]
             }
           },
-          "confusion_points": {"type": "string", "maxLength": 1000},
-          "seconds_bucket": {"enum": ["<60", "60-180", ">180", "not-recorded"]}
+          "confusion_points": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "seconds_bucket": {
+            "enum": [
+              "<60",
+              "60-180",
+              ">180",
+              "not-recorded"
+            ]
+          }
         }
-      }
+      },
+      "minItems": 7,
+      "maxItems": 7
     },
-    "notes": {"type": "string", "maxLength": 2000},
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
     "ratings": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "seq_1_to_7": {"type": "integer", "minimum": 1, "maximum": 7}
+        "seq_1_to_7": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        }
       }
     }
   }

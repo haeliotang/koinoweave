@@ -1165,10 +1165,10 @@
       "sha256": "sha256:8306cbdf113191fa8675e7b5bd8949d0c8a87ba73ac9084a615dfabe094de79b"
     },
     {
-      "bytes": 857,
+      "bytes": 898,
       "path": "docs/research/ic-r0/evidence/user-study-materials.json",
       "role": "research artifact",
-      "sha256": "sha256:9afeb4540857d80ffa4687ce170331c78ba2354d4e391b6ac6d32cccf6888dcb"
+      "sha256": "sha256:aaf8b2d8cb99ed463a13c2735aa1d7b90e30cc8ee658126cbadc8dbccde78257"
     },
     {
       "bytes": 998,
@@ -1249,10 +1249,10 @@
       "sha256": "sha256:3433e48bcf2b238d1cdb375088b2622c96e68ea98463ccde33659060cda2c7a8"
     },
     {
-      "bytes": 1499,
+      "bytes": 1923,
       "path": "docs/research/ic-r0/user-study-materials/session-record.schema.json",
       "role": "research artifact",
-      "sha256": "sha256:8eed75526162a2f6409ba2c1bb0819154c2c5ed35481c38f4d6456ba3a39e747"
+      "sha256": "sha256:b71a8ffdaafb4b6a4204f515067bdca1392368ea752d93c4838fc9f712c7eddf"
     },
     {
       "bytes": 2553,
@@ -1441,10 +1441,10 @@
       "sha256": "sha256:f99b93f0c0abe3936ede3e71d5f5606a0cf579be9299a6ef45d25165c1aea373"
     },
     {
-      "bytes": 4164,
+      "bytes": 4334,
       "path": "scripts/ic-r0/check_user_study_materials.py",
       "role": "audit or test script",
-      "sha256": "sha256:47d317f295c9dcd2ad2e3265191bd56f0588f0af9a34904edfd9501aea0af148"
+      "sha256": "sha256:7fd906af28a6abb30c82d5539a7ba2b696f7b8581f68ce61252de67433455bcf"
     },
     {
       "bytes": 4004,

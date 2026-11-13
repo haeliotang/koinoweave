@@ -69,6 +69,10 @@ def main() -> int:
         "debrief_has_nonclaim": "does not validate" in debrief,
         "schema_has_critical_errors": "critical_errors"
         in schema["properties"]["tasks"]["items"]["properties"],
+        "schema_requires_seven_tasks": schema["properties"]["tasks"].get("minItems")
+        == 7
+        and schema["properties"]["tasks"].get("maxItems")
+        == 7,
         "schema_has_completion_levels": "with_help"
         in schema["properties"]["tasks"]["items"]["properties"]["completion"]["enum"],
         "analysis_plan_preregistered": all(

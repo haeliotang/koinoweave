@@ -163,7 +163,7 @@
     },
     {
       "command": "node scripts/ic-r0/test_ui_keyboard.js",
-      "last_line": "IC-R0 keyboard E2E OK: borrow -> Tab -> return",
+      "last_line": "IC-R0 keyboard E2E OK: borrow -> return -> full tab order",
       "name": "ui-keyboard",
       "ok": true,
       "returncode": 0

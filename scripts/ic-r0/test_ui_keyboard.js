@@ -150,7 +150,21 @@ async function main() {
   })`));
   if (!returnState.result.includes('"status": "SIMULATED"')) throw new Error("Enter did not activate return: " + returnState.result);
   if (!returnState.drillText.includes("available")) throw new Error("drill was not returned: " + returnState.drillText);
-  console.log("IC-R0 keyboard E2E OK: borrow -> Tab -> return");
+
+  const expectedTabOrder = [
+    "dispute", "exit", "dissolve", "fission", "rewrite",
+    "dispute-select", "resolve", "reset",
+  ];
+  const observedTabOrder = [];
+  for (let index = 0; index < expectedTabOrder.length; index += 1) {
+    await key("Tab", "Tab", 9);
+    await sleep(40);
+    observedTabOrder.push(await evaluate("document.activeElement && document.activeElement.id"));
+  }
+  if (JSON.stringify(observedTabOrder) !== JSON.stringify(expectedTabOrder)) {
+    throw new Error("unexpected tab order: " + JSON.stringify(observedTabOrder));
+  }
+  console.log("IC-R0 keyboard E2E OK: borrow -> return -> full tab order");
   ws.close();
 }
 

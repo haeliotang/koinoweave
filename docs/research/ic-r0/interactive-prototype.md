@@ -53,3 +53,9 @@ screen-reader or disabled-user session has been run.
 - real identity, signature or consent;
 - persistence across device loss;
 - any production integration path.
+
+## Keyboard E2E
+
+The headless keyboard test activates Borrow and Return with Enter, then verifies the
+full Tab order from Return through dispute, exit, dissolve, fission, rewrite, dispute
+select, resolve and reset. It uses CDP key events, not DOM click().

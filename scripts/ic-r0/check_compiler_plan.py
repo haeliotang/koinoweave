@@ -41,6 +41,15 @@ def main() -> int:
         "unknown_version": unknown_version,
         "missing_section": missing_section,
     }
+    expected_status = {
+        "complete": "SIMULATION_PLAN_ONLY",
+        "missing_exit": "REQUIRES_HUMAN_DECISION",
+        "unsupported": "UNSUPPORTED_INVARIANT",
+        "open_conflict": "SIMULATION_PLAN_ONLY",
+        "decided_conflict": "SIMULATION_PLAN_ONLY",
+        "unknown_version": "REQUIRES_HUMAN_DECISION",
+        "missing_section": "REQUIRES_HUMAN_DECISION",
+    }
     validator = Draft202012Validator(SCHEMA)
     results = []
     for name, document in cases.items():
@@ -59,8 +68,8 @@ def main() -> int:
             if step.get("simulation_only") is not True:
                 print(f"{name}: plan step is not simulation-only: {step.get('step')}", file=sys.stderr)
                 return 1
-        if name in {"unknown_version", "missing_section"} and plan["status"] != "REQUIRES_HUMAN_DECISION":
-            print(f"{name}: expected REQUIRES_HUMAN_DECISION, got {plan['status']}", file=sys.stderr)
+        if plan["status"] != expected_status[name]:
+            print(f"{name}: expected {expected_status[name]}, got {plan['status']}", file=sys.stderr)
             return 1
         results.append({"case": name, "status": plan["status"], "plan_steps": len(plan.get("plan", []))})
     OUT.write_text(

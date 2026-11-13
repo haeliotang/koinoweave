@@ -4,6 +4,10 @@
       "evidence": "founder_exit, partition_conflict",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "federation_failure_deactivates_delegated_authority": {
+      "evidence": "federation_failure",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "machine_readable_workshop": {
       "evidence": "examples/workshop.ir.json",
       "status": "SATISFIED_IN_SIMULATION"
@@ -21,7 +25,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     },
     "run_form_authorize_deliver_dispute_exit_dissolve": {
-      "evidence": "baseline, exit_with_obligation, dissolution_private_property",
+      "evidence": "baseline, lifecycle_closure, exit_with_obligation, dissolution_private_property",
       "status": "SATISFIED_IN_SIMULATION"
     },
     "same_seed_same_trace": {
@@ -210,6 +214,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -312,6 +317,11 @@
             "subject": "drill schedule"
           }
         ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -373,9 +383,311 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:973fcd855a8ff3f8d847292342c59720cd5fd09d44ec703d63b3c1baef7166f9",
+      "state_hash": "sha256:b265cca0d7030b5f4537251e83e139d38fb13f7cc460b8b38f3ab0f2b9ed176d",
       "status": "SIMULATED",
       "trace_hash": "sha256:a49e9a74fee1c11466e2ee0e1d35cbdb9d95d6009ca3cd3448abea0d2c51b52c"
+    },
+    {
+      "events": [
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 1
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 6
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "seq": 10
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "seq": 11
+        },
+        {
+          "actor": "bob",
+          "authorization": "auth-borrow-bob",
+          "commitment": "commitment-1",
+          "kind": "resource_borrowed",
+          "resource": "drill",
+          "seq": 12
+        },
+        {
+          "actor": "bob",
+          "commitment": "commitment-1",
+          "kind": "resource_returned",
+          "resource": "drill",
+          "seq": 13
+        },
+        {
+          "actor": "carla",
+          "dispute": "dispute-1",
+          "kind": "dispute_opened",
+          "seq": 14,
+          "subject": "closure dispute"
+        },
+        {
+          "actor": "alice",
+          "dispute": "dispute-1",
+          "kind": "dispute_resolved",
+          "resolution": "resolution-dispute-1",
+          "seq": 15
+        },
+        {
+          "actor": "bob",
+          "kind": "member_exited",
+          "obligations_retained": true,
+          "seq": 16
+        },
+        {
+          "actor": "alice",
+          "kind": "institution_dissolved",
+          "obligations_retained": true,
+          "private_property_unchanged": true,
+          "seq": 17
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "lifecycle_closure",
+      "rejections": [],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": false,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": false,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "resource": "saw",
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": false,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": false,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "resource": "ladder",
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": false,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": false,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": false,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": false,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": false,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "resource": null,
+            "source": "consent"
+          }
+        },
+        "commitments": [
+          {
+            "authorization_id": "auth-borrow-bob",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-1",
+            "member": "bob",
+            "resource": "drill",
+            "status": "fulfilled"
+          }
+        ],
+        "conflicts": [],
+        "disputes": [
+          {
+            "complainant": "carla",
+            "id": "dispute-1",
+            "resolution": "resolution-dispute-1",
+            "status": "resolved",
+            "subject": "closure dispute"
+          }
+        ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
+        "lifecycle": "dissolved",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "exited"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": null,
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:5f0d61441fc4796b744a180c34e923def7d13db16c646a004179334e02709379",
+      "status": "SIMULATED",
+      "trace_hash": "sha256:aa33db55a26a420b541e4ee4b6837e6baee8b73f6ab60a4317f53365f63f5641"
     },
     {
       "events": [
@@ -485,6 +797,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -586,6 +899,11 @@
         ],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -647,9 +965,328 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:9275fede3934627c4edd167c6fcb58631d9e74969471e057c31308ca811ef961",
+      "state_hash": "sha256:0f9b07da8c9fc00f4a712a31ec885416dae2762393f34d18dd16757396fed7f0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:6e3c66c5a2e4a334cda1d239ace612c8abfe80d978aa4d443ab643a29c84eb4d"
+    },
+    {
+      "events": [
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 1
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 6
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "seq": 10
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "seq": 11
+        },
+        {
+          "actor": "alice",
+          "delegated": [
+            "fed-dan-drill"
+          ],
+          "kind": "federation_joined",
+          "parent": "parent-federation",
+          "seq": 12
+        },
+        {
+          "actor": "dan",
+          "authorization": "fed-dan-drill",
+          "commitment": "commitment-1",
+          "kind": "resource_borrowed",
+          "resource": "drill",
+          "seq": 13
+        },
+        {
+          "actor": "dan",
+          "commitment": "commitment-1",
+          "kind": "resource_returned",
+          "resource": "drill",
+          "seq": 14
+        },
+        {
+          "actor": "system",
+          "delegated_deactivated": [
+            "fed-dan-drill"
+          ],
+          "kind": "federation_failed",
+          "local_authorities_preserved": true,
+          "parent": "parent-federation",
+          "seq": 15
+        },
+        {
+          "actor": "bob",
+          "authorization": "auth-borrow-bob",
+          "commitment": "commitment-2",
+          "kind": "resource_borrowed",
+          "resource": "drill",
+          "seq": 16
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "federation_failure",
+      "rejections": [
+        {
+          "actor": "dan",
+          "code": "REJECTED_UNAUTHORIZED",
+          "detail": "dan has no borrow authority for drill",
+          "operation": "dan borrows after federation failure"
+        }
+      ],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": true,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": true,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "resource": "saw",
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": true,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "resource": "drill",
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": true,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "resource": "ladder",
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": true,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": true,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": true,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": true,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "resource": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": true,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "resource": null,
+            "source": "consent"
+          },
+          "fed-dan-drill": {
+            "action": "borrow",
+            "active": false,
+            "holder": "dan",
+            "id": "fed-dan-drill",
+            "resource": "drill",
+            "source": "federation:parent-federation"
+          }
+        },
+        "commitments": [
+          {
+            "authorization_id": "fed-dan-drill",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-1",
+            "member": "dan",
+            "resource": "drill",
+            "status": "fulfilled"
+          },
+          {
+            "authorization_id": "auth-borrow-bob",
+            "authorization_valid_at_creation": true,
+            "id": "commitment-2",
+            "member": "bob",
+            "resource": "drill",
+            "status": "open"
+          }
+        ],
+        "conflicts": [],
+        "disputes": [],
+        "federation": {
+          "delegated_authorities": [
+            "fed-dan-drill"
+          ],
+          "parent": "parent-federation",
+          "status": "failed"
+        },
+        "lifecycle": "active",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "active"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": "bob",
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "borrowed"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:7870ad530ba150798718a3a947453c28b434323e8773298cbd62f10b7c72e33b",
+      "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
+      "trace_hash": "sha256:4bbf01b269ed803b912d6f684826ca03667c28acbc1a800cf7d3383ae5a292b6"
     },
     {
       "events": [
@@ -752,6 +1389,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -853,6 +1491,11 @@
         ],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -914,7 +1557,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:d38e4bb84a1bbe2627dd3079b6c2fd09ef82b170f929785ab778f8fd397e7cf8",
+      "state_hash": "sha256:0a68bb1a26cd619e4ff56c16ccf41e2ea5d0e2de99b60b5a8d5641e605d6d1aa",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:40bb0e3b816abac1b1b2035f4079e71e4bd0196cc0fa08849b14ba0e8803a022"
     },
@@ -1033,6 +1676,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -1135,6 +1779,11 @@
             "subject": "saw condition"
           }
         ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -1196,7 +1845,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:7893908e9de9be2fc9a92c37fe0b5be3f14634f9f8f76f9adc1fdcd5b652511b",
+      "state_hash": "sha256:d76c7d828048877245dcf76ecc3945638cbc0fc24c6a128fab45ef3f49fc057c",
       "status": "SIMULATED",
       "trace_hash": "sha256:cdb97f9f9c3e6954c60080063667faecfe67edf060eded05eddf45868260a94c"
     },
@@ -1287,6 +1936,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -1379,6 +2029,11 @@
         "commitments": [],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -1440,7 +2095,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:53e319adbddb7bd5fd955226fa884bbd577ea14bd8d67cc4d0566529e5272b09",
+      "state_hash": "sha256:d741f35771f151bb4fd31252a78fc48d8584819ae7e2c899e3b7fb8c9472ce9d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:ed6495151c8063b9209918613e192b5b14fa5d91e6c1222e5b66951376d19808"
     },
@@ -1537,6 +2192,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -1629,6 +2285,11 @@
         "commitments": [],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -1696,7 +2357,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:bf74dadeac2d3464a08681dea93263bc744999173bcbc1634525dc49e60663ac",
+      "state_hash": "sha256:241d27ebaf5e5c997a5fce2b8363255ffb57863a6b987dcdeb760a4d863f706e",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:3838f5101b5aa8c4d5ea224f4743ac9bcec381721111c85623b510241409f46b"
     },
@@ -1794,6 +2455,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -1894,6 +2556,11 @@
             "subject": "safety concern"
           }
         ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -1955,7 +2622,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:9f22938db3019bbf989bdbcc607e331b804afc139885d6b717c263690f164f34",
+      "state_hash": "sha256:54fc22a7bf9a1590345f8d745701acc8c5f7b690bb61721aa028ee9ed059f3dc",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:7701d3dd8b14f6eb061feaf52e2749c302be1382ed266d9e74033b53d68160ee"
     },
@@ -2061,6 +2728,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -2162,6 +2830,11 @@
         ],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "dissolved",
         "members": {
           "alice": {
@@ -2223,7 +2896,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:c1a4cf927c78efc389181f31c9a0722e1262a388b6648792903ecbf9d6a2112a",
+      "state_hash": "sha256:e239f489d1e7cb782ae421c333e118da34e79c80a17c671b5f0141d09d1c1b89",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:50eb889059989a44673ef2fbd331f09ec4465ae684bced29113b0abd418d891c"
     },
@@ -2340,6 +3013,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -2442,6 +3116,11 @@
             "subject": "allocation concern"
           }
         ],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "fissioned",
         "members": {
           "alice": {
@@ -2518,7 +3197,7 @@
           }
         ]
       },
-      "state_hash": "sha256:a933b5aa16667f3f2fe9588c2aaa48f85d25ac104d37bfd766388dbabec5d668",
+      "state_hash": "sha256:e60e935cde04bd8d22c6ce0e8c05c1e2c8485639ce5fd76754f7f3b35995e3e7",
       "status": "SIMULATED",
       "trace_hash": "sha256:98e9ea3bb3c8050183f9c0e42781196bf9292b6917db374e29488bb48abc9031"
     },
@@ -2624,6 +3303,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -2727,6 +3407,11 @@
           }
         ],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -2788,7 +3473,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:4016710b2fb719cc4b771824be52344595aef45cbd17ac4694671d34d30b13cd",
+      "state_hash": "sha256:209d3de0037d3c6ed707aa93e1d7640f71efe4500f1c50945b84af9ccead7b3d",
       "status": "SIMULATED",
       "trace_hash": "sha256:983e5ac6a4fa4fedcfbcb413d2ce1056187a4f14aee3eb3b1d8a295e6797fed2"
     },
@@ -2900,6 +3585,7 @@
       "invariants": {
         "active_members_have_consent": true,
         "exit_preserves_open_obligations": true,
+        "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
@@ -2994,6 +3680,11 @@
         ],
         "conflicts": [],
         "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
         "lifecycle": "active",
         "members": {
           "alice": {
@@ -3055,7 +3746,7 @@
         },
         "successors": []
       },
-      "state_hash": "sha256:74f7a9a14d004ececddc09b85c0e9d3650950e5ae3991717e8ec7306dfd7a41a",
+      "state_hash": "sha256:c01ff49c72772c34ebd60dc4b7a24c93de0d43c5956b9e077f7855f363485772",
       "status": "SIMULATED",
       "trace_hash": "sha256:653335bfce0ce9e22991d57efdf6c1c334f1a24d19e017ce1e2a33752fd0ef5b"
     }

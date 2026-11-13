@@ -98,6 +98,7 @@ class Institution:
         self.rejections: list[dict[str, Any]] = []
         self.conflicts: list[dict[str, Any]] = []
         self.successors: list[dict[str, Any]] = []
+        self.federation: dict[str, Any] = {"status": "none", "parent": None, "delegated_authorities": []}
         self.retained_commitments: list[str] = []
         self._next = 0
         self._dispute_ids_seen: set[str] = set()
@@ -314,6 +315,48 @@ class Institution:
             private_resources_unchanged=True,
         )
 
+    # -- federation -------------------------------------------------------
+    def join_federation(self, actor: str, parent: str, delegated: list[dict[str, Any]]) -> None:
+        self.require_active()
+        if self.federation["status"] != "none":
+            raise Rejected("REJECTED_ALREADY_FEDERATED", self.federation["status"])
+        if not self.active_holder(actor) or not self.authority_for(actor, "grant"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "federation entry requires an active grant authority")
+        ids = []
+        for item in delegated:
+            holder = item["holder"]
+            self.member(holder)
+            if not self.active_holder(holder):
+                raise Rejected("REJECTED_UNKNOWN_MEMBER", holder)
+            authority_id = item["id"]
+            if authority_id in self.authorities:
+                raise Rejected("REJECTED_DUPLICATE_AUTHORITY", authority_id)
+            self.authorities[authority_id] = Authority(
+                authority_id,
+                holder,
+                item["action"],
+                item.get("resource"),
+                source=f"federation:{parent}",
+            )
+            ids.append(authority_id)
+        self.federation = {"status": "active", "parent": parent, "delegated_authorities": ids}
+        self.emit("federation_joined", actor, parent=parent, delegated=ids)
+
+    def federation_failure(self) -> None:
+        if self.federation["status"] != "active":
+            raise Rejected("REJECTED_NO_ACTIVE_FEDERATION", self.federation["status"])
+        delegated = list(self.federation["delegated_authorities"])
+        for authority_id in delegated:
+            self.authorities[authority_id].active = False
+        self.federation["status"] = "failed"
+        self.emit(
+            "federation_failed",
+            "system",
+            parent=self.federation["parent"],
+            delegated_deactivated=delegated,
+            local_authorities_preserved=True,
+        )
+
     # -- state helpers ----------------------------------------------------
     def state(self) -> dict[str, Any]:
         return {
@@ -325,6 +368,7 @@ class Institution:
             "disputes": [asdict(value) for value in self.disputes],
             "conflicts": self.conflicts,
             "successors": self.successors,
+            "federation": self.federation,
         }
 
     def state_hash(self) -> str:
@@ -360,12 +404,17 @@ class Institution:
             for resource in self.resources.values()
         )
         fission_authority_ok = all(not successor["authorities"] for successor in self.successors)
+        federation_failure_ok = self.federation["status"] != "failed" or all(
+            not self.authorities[authority_id].active
+            for authority_id in self.federation["delegated_authorities"]
+        )
         return {
             "no_unauthorized_commitments": not unauthorized,
             "recorded_disputes_retained": not deleted_disputes,
             "active_members_have_consent": not active_without_consent,
             "private_ownership_present": private_owner_ok,
             "fission_does_not_copy_authority": fission_authority_ok,
+            "federation_failure_deactivates_delegated_authority": federation_failure_ok,
             "exit_preserves_open_obligations": all(
                 any(commitment.id == commitment_id for commitment in self.commitments)
                 for commitment_id in self.retained_commitments
@@ -417,6 +466,28 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         dispute = institution.dispute("carla", "drill schedule")
         institution.resolve_dispute("alice", dispute.id)
         institution.exit_member("bob", "bob")
+    elif name == "lifecycle_closure":
+        institution.borrow("bob", "drill")
+        institution.return_tool("bob", "drill")
+        dispute = institution.dispute("carla", "closure dispute")
+        institution.resolve_dispute("alice", dispute.id)
+        institution.exit_member("bob", "bob")
+        institution.dissolve("alice")
+        assert institution.lifecycle == "dissolved"
+        assert dispute.status == "resolved"
+    elif name == "federation_failure":
+        institution.join_federation(
+            "alice",
+            "parent-federation",
+            [{"id": "fed-dan-drill", "holder": "dan", "action": "borrow", "resource": "drill"}],
+        )
+        institution.borrow("dan", "drill")
+        institution.return_tool("dan", "drill")
+        institution.federation_failure()
+        assert institution.federation["status"] == "failed"
+        expect_reject("REJECTED_UNAUTHORIZED", "dan borrows after federation failure", "dan", lambda: institution.borrow("dan", "drill"))
+        institution.borrow("bob", "drill")
+        assert any(authority.source == "consent" and authority.active for authority in institution.authorities.values())
     elif name == "revocation_prospective":
         past = institution.borrow("bob", "drill")
         institution.return_tool("bob", "drill")
@@ -505,7 +576,9 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
 
 SCENARIOS = [
     "baseline",
+    "lifecycle_closure",
     "revocation_prospective",
+    "federation_failure",
     "founder_exit",
     "exit_with_obligation",
     "unauthorized_transfer",
@@ -583,11 +656,12 @@ def evidence(seed: int) -> dict[str, Any]:
         },
         "acceptance": {
             "machine_readable_workshop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "examples/workshop.ir.json"},
-            "run_form_authorize_deliver_dispute_exit_dissolve": {"status": "SATISFIED_IN_SIMULATION", "evidence": "baseline, exit_with_obligation, dissolution_private_property"},
+            "run_form_authorize_deliver_dispute_exit_dissolve": {"status": "SATISFIED_IN_SIMULATION", "evidence": "baseline, lifecycle_closure, exit_with_obligation, dissolution_private_property"},
             "traceable_to_rules_and_assumptions": {"status": "PARTIAL_SIMULATION", "evidence": "event traces + compiler plan; assumptions are listed, not proven"},
             "reject_unauthorized_transfer_and_forged_consent": {"status": "SATISFIED_IN_SIMULATION", "evidence": "unauthorized_transfer, forged_consent"},
             "preserve_obligations_without_blocking_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "exit_with_obligation"},
             "explainable_after_founder_exit_or_partition": {"status": "SATISFIED_IN_SIMULATION", "evidence": "founder_exit, partition_conflict"},
+            "federation_failure_deactivates_delegated_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "federation_failure"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -611,6 +685,7 @@ def self_test() -> None:
         "majority_erases_dissent": "REJECTED_HISTORY_REWRITE",
         "dissolution_private_property": "REJECTED_NOT_ACTIVE",
         "revocation_prospective": "REJECTED_UNAUTHORIZED",
+        "federation_failure": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

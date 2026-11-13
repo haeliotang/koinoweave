@@ -30,6 +30,7 @@ address.
 | IC0-S7 | No new authority or commitment exists after dissolution. | MACHINE_ENFORCED | `dissolution_private_property` | post-dissolution mutations rejected |
 | IC0-S8 | A locked or partitioned conflict is retained, not overwritten. | MACHINE_ENFORCED | `partition_conflict` | both conflicting acts retained |
 | IC0-S9 | Revoking future authority does not invalidate a past valid commitment. | MACHINE_ENFORCED | `revocation_prospective` | past fulfilled commitment remains; new borrow rejected |
+| IC0-S10 | Federation failure deactivates delegated parent authority without creating inherited authority. | MACHINE_ENFORCED | `federation_failure` | delegated authority inactive; local authority still works |
 
 ## Liveness invariants (assumptions required)
 

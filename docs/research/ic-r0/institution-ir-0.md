@@ -79,6 +79,8 @@ mutation path in the research prototype.
 | `dissolve` | lifecycle active; authorized by rules | lifecycle `dissolved`; authorities inactive; private ownership and obligations retained |
 | `fission` | lifecycle active; authorized; explicit allocation | lifecycle `fissioned`; successor resource allocation recorded; predecessor authority not copied; disputes retained for reference |
 | `recover` | replay same event history from genesis | no invented consent or authority; unreplayable operation reports a blocking reason |
+| `join_federation` | active grant authority; explicit delegated authority list | parent link and delegated authorities recorded with `source=federation:<parent>` |
+| `federation_failed` | external parent failure event | delegated parent authorities inactive; local authorities, obligations and disputes retained |
 
 ### Rejected / non-modeled transitions
 

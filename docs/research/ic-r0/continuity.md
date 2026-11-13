@@ -28,8 +28,16 @@ continuity remains `EXTERNAL_VALIDATION_PENDING`.
 
 ## Federation Failure
 
-Not implemented in the IC-R0 simulator. The IR has a `federation` placeholder, but no
-parent/child authority, exit terms or failure scenario. This is an open B3 item.
+| Question | Model result | Boundary |
+| --- | --- | --- |
+| Can a local community keep using self-held authority after the parent fails? | yes in `federation_failure`; Bob's local borrow authority still works | local authority must have been retained |
+| Are delegated parent authorities deactivated? | yes; all `source = federation:<parent>` authorities become inactive | model-level; real parent may fail silently |
+| Can the community inherit new parent authority? | no; no new authority is created on failure | explicit new grants would be required |
+| Are local obligations and disputes preserved? | unchanged model state | real storage durability is external |
+
+The federation is a model-level parent link with explicitly delegated authorities. The
+IR `federation` field remains intentionally minimal; exit terms and multi-parent
+federation are future work.
 
 ## Institutional Recovery
 
@@ -46,6 +54,6 @@ parent/child authority, exit terms or failure scenario. This is an open B3 item.
 | Founder exit | `SIMULATED` |
 | Fission | `SIMULATED` |
 | Partition conflict | `SIMULATED` (retained conflict, no global consistency) |
-| Federation failure | `DESIGN_ONLY` |
+| Federation failure | `SIMULATED` |
 | Recovery | `SIMULATED_MODEL` |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

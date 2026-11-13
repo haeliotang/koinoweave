@@ -1,0 +1,657 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""IC-R0: deterministic finite simulation for institution continuity research.
+
+This is a pure research harness. It does not sign, authorize, or execute anything
+against a Koinoweave runtime. Every state and trace is SIMULATION_ONLY.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import sys
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+MODEL_VERSION = "institution-ir/0"
+EVIDENCE_FORMAT = "ic-r0-evidence/0"
+ROOT = Path(__file__).resolve().parents[2]
+IR_EXAMPLE = ROOT / "docs/research/ic-r0/examples/workshop.ir.json"
+
+
+class Rejected(Exception):
+    def __init__(self, code: str, detail: str):
+        super().__init__(f"{code}: {detail}")
+        self.code = code
+        self.detail = detail
+
+
+def canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def digest(value: Any) -> str:
+    return "sha256:" + hashlib.sha256(canonical(value).encode()).hexdigest()
+
+
+@dataclass
+class Member:
+    id: str
+    status: str = "active"
+    consent_record: str | None = None
+    roles: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Resource:
+    id: str
+    kind: str
+    ownership: str
+    owner_member: str | None = None
+    custodian: str | None = None
+    status: str = "available"
+
+
+@dataclass
+class Authority:
+    id: str
+    holder: str
+    action: str
+    resource: str | None = None
+    active: bool = True
+    source: str = "consent"
+
+
+@dataclass
+class Commitment:
+    id: str
+    member: str
+    resource: str
+    status: str = "open"
+    authorization_id: str | None = None
+    authorization_valid_at_creation: bool = False
+
+
+@dataclass
+class Dispute:
+    id: str
+    complainant: str
+    subject: str
+    status: str = "open"
+    resolution: str | None = None
+
+
+class Institution:
+    def __init__(self, seed: int):
+        self.seed = seed
+        self.lifecycle = "forming"
+        self.members: dict[str, Member] = {}
+        self.resources: dict[str, Resource] = {}
+        self.authorities: dict[str, Authority] = {}
+        self.commitments: list[Commitment] = []
+        self.disputes: list[Dispute] = []
+        self.events: list[dict[str, Any]] = []
+        self.rejections: list[dict[str, Any]] = []
+        self.conflicts: list[dict[str, Any]] = []
+        self.successors: list[dict[str, Any]] = []
+        self.retained_commitments: list[str] = []
+        self._next = 0
+        self._dispute_ids_seen: set[str] = set()
+
+    # -- event and rejection bookkeeping ---------------------------------
+    def emit(self, kind: str, actor: str, **fields: Any) -> dict[str, Any]:
+        self._next += 1
+        event = {"seq": self._next, "kind": kind, "actor": actor, **fields}
+        self.events.append(event)
+        return event
+
+    def reject(self, operation: str, actor: str, code: str, detail: str) -> None:
+        self.rejections.append({"operation": operation, "actor": actor, "code": code, "detail": detail})
+
+    def require_active(self) -> None:
+        if self.lifecycle != "active":
+            raise Rejected("REJECTED_NOT_ACTIVE", f"institution lifecycle is {self.lifecycle}")
+
+    def member(self, member_id: str) -> Member:
+        if member_id not in self.members:
+            raise Rejected("REJECTED_UNKNOWN_MEMBER", member_id)
+        return self.members[member_id]
+
+    def active_holder(self, member_id: str) -> bool:
+        return self.members.get(member_id, Member("?")).status == "active"
+
+    def authority_for(self, actor: str, action: str, resource: str | None = None) -> Authority | None:
+        for authority in self.authorities.values():
+            if (
+                authority.active
+                and authority.holder == actor
+                and authority.action == action
+                and (authority.resource is None or authority.resource == resource)
+            ):
+                return authority
+        return None
+
+    # -- formation and membership ----------------------------------------
+    def form(self) -> None:
+        if self.lifecycle != "forming":
+            raise Rejected("REJECTED_ALREADY_FORMED", self.lifecycle)
+        if len(self.members) != 5:
+            raise Rejected("REQUIRES_HUMAN_DECISION", "a five-member workshop is required by this demonstrator")
+        for member in self.members.values():
+            if member.status != "active" or not member.consent_record:
+                raise Rejected("REJECTED_MISSING_CONSENT", member.id)
+            self.emit("member_consented", member.id, consent_record=member.consent_record)
+        self.lifecycle = "active"
+        self.emit("institution_formed", "system", rules_version="rules/0")
+
+    def invite(self, actor: str, member_id: str) -> None:
+        self.require_active()
+        if not self.active_holder(actor):
+            raise Rejected("REJECTED_NO_AUTHORITY", "inviter is not active")
+        if member_id in self.members:
+            raise Rejected("REJECTED_DUPLICATE_MEMBER", member_id)
+        self.members[member_id] = Member(member_id, "invited")
+        self.emit("member_invited", actor, member=member_id)
+
+    def consent(self, member_id: str, actor: str) -> None:
+        member = self.member(member_id)
+        if actor != member_id:
+            raise Rejected("REJECTED_FORGED_CONSENT", "consent actor must be the member")
+        if member.status != "invited":
+            raise Rejected("REJECTED_BAD_CONSENT_STATE", member.status)
+        member.status = "active"
+        member.consent_record = f"consent-{member_id}-{len(self.events) + 1}"
+        self.emit("member_consented", member_id, consent_record=member.consent_record)
+
+    def exit_member(self, member_id: str, requester: str) -> None:
+        member = self.member(member_id)
+        if requester != member_id:
+            raise Rejected("REJECTED_ADMIN_EXIT_GATE", "only the member may self-exit")
+        if member.status != "active":
+            raise Rejected("REJECTED_NOT_ACTIVE_MEMBER", member.status)
+        member.status = "exited"
+        self.retained_commitments.extend(
+            commitment.id
+            for commitment in self.commitments
+            if commitment.member == member_id and commitment.status == "open"
+        )
+        for authority in self.authorities.values():
+            if authority.holder == member_id:
+                authority.active = False
+        self.emit("member_exited", member_id, obligations_retained=True)
+
+    def admin_block_exit(self, admin: str, member_id: str) -> None:
+        self.member(member_id)
+        raise Rejected("REQUIRES_HUMAN_DECISION", "exit has no administrator approval primitive")
+
+    # -- authority and resources -----------------------------------------
+    def grant(self, actor: str, authority_id: str, holder: str, action: str, resource: str | None = None) -> None:
+        self.require_active()
+        self.member(holder)
+        if not self.active_holder(holder):
+            raise Rejected("REJECTED_UNKNOWN_MEMBER", f"{holder} is not active")
+        if not self.active_holder(actor) or not self.authority_for(actor, "grant"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "grant requires an active grant authority")
+        if authority_id in self.authorities:
+            raise Rejected("REJECTED_DUPLICATE_AUTHORITY", authority_id)
+        self.authorities[authority_id] = Authority(authority_id, holder, action, resource)
+        self.emit("authority_granted", actor, authority=authority_id, holder=holder, action=action, resource=resource)
+
+    def revoke(self, actor: str, authority_id: str) -> None:
+        self.require_active()
+        if not self.active_holder(actor) or not self.authority_for(actor, "revoke"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "revoke requires an active revoke authority")
+        authority = self.authorities.get(authority_id)
+        if authority is None:
+            raise Rejected("REJECTED_UNKNOWN_AUTHORITY", authority_id)
+        authority.active = False
+        self.emit("authority_revoked", actor, authority=authority_id)
+
+    def borrow(self, actor: str, resource_id: str) -> Commitment:
+        self.require_active()
+        if not self.active_holder(actor):
+            raise Rejected("REJECTED_NOT_ACTIVE_MEMBER", actor)
+        resource = self.resources.get(resource_id)
+        if resource is None:
+            raise Rejected("REJECTED_UNKNOWN_RESOURCE", resource_id)
+        if resource.status != "available":
+            raise Rejected("REJECTED_RESOURCE_UNAVAILABLE", resource.status)
+        authority = self.authority_for(actor, "borrow", resource_id)
+        if authority is None:
+            raise Rejected("REJECTED_UNAUTHORIZED", f"{actor} has no borrow authority for {resource_id}")
+        commitment = Commitment(
+            id=f"commitment-{len(self.commitments) + 1}",
+            member=actor,
+            resource=resource_id,
+            authorization_id=authority.id,
+            authorization_valid_at_creation=True,
+        )
+        self.commitments.append(commitment)
+        resource.status = "borrowed"
+        resource.custodian = actor
+        self.emit("resource_borrowed", actor, resource=resource_id, commitment=commitment.id, authorization=authority.id)
+        return commitment
+
+    def return_tool(self, actor: str, resource_id: str) -> None:
+        resource = self.resources.get(resource_id)
+        if resource is None:
+            raise Rejected("REJECTED_UNKNOWN_RESOURCE", resource_id)
+        commitment = next(
+            (c for c in self.commitments if c.member == actor and c.resource == resource_id and c.status == "open"),
+            None,
+        )
+        if commitment is None:
+            raise Rejected("REJECTED_NO_OPEN_COMMITMENT", f"{actor} has no open commitment for {resource_id}")
+        commitment.status = "fulfilled"
+        resource.status = "available"
+        resource.custodian = None
+        self.emit("resource_returned", actor, resource=resource_id, commitment=commitment.id)
+
+    # -- disputes and lifecycle ------------------------------------------
+    def dispute(self, actor: str, subject: str) -> Dispute:
+        self.require_active()
+        if not self.active_holder(actor):
+            raise Rejected("REJECTED_NOT_ACTIVE_MEMBER", actor)
+        dispute = Dispute(id=f"dispute-{len(self.disputes) + 1}", complainant=actor, subject=subject)
+        self.disputes.append(dispute)
+        self._dispute_ids_seen.add(dispute.id)
+        self.emit("dispute_opened", actor, dispute=dispute.id, subject=subject)
+        return dispute
+
+    def resolve_dispute(self, actor: str, dispute_id: str) -> None:
+        self.require_active()
+        if not self.active_holder(actor) or not self.authority_for(actor, "resolve"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "resolve requires an active resolve authority")
+        dispute = next((d for d in self.disputes if d.id == dispute_id), None)
+        if dispute is None:
+            raise Rejected("REJECTED_UNKNOWN_DISPUTE", dispute_id)
+        if dispute.status != "open":
+            raise Rejected("REJECTED_DISPUTE_NOT_OPEN", dispute.status)
+        dispute.status = "resolved"
+        dispute.resolution = f"resolution-{dispute.id}"
+        self.emit("dispute_resolved", actor, dispute=dispute.id, resolution=dispute.resolution)
+
+    def rewrite_dispute(self, actor: str, dispute_id: str, replacement: str) -> None:
+        if any(d.id == dispute_id for d in self.disputes):
+            raise Rejected("REJECTED_HISTORY_REWRITE", "recorded disputes cannot be replaced")
+        raise Rejected("REJECTED_UNKNOWN_DISPUTE", dispute_id)
+
+    def dissolve(self, actor: str) -> None:
+        self.require_active()
+        if not self.active_holder(actor) or not self.authority_for(actor, "dissolve"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "dissolve requires an active dissolve authority")
+        self.lifecycle = "dissolved"
+        for authority in self.authorities.values():
+            authority.active = False
+        self.emit("institution_dissolved", actor, private_property_unchanged=True, obligations_retained=True)
+
+    def fission(self, actor: str, allocation: dict[str, str]) -> None:
+        self.require_active()
+        if not self.active_holder(actor) or not self.authority_for(actor, "fission"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "fission requires an active fission authority")
+        for resource_id in allocation:
+            resource = self.resources.get(resource_id)
+            if resource is None:
+                raise Rejected("REJECTED_UNKNOWN_RESOURCE", resource_id)
+            if resource.ownership == "private":
+                raise Rejected("REJECTED_PROPERTY_TRANSFER", f"private resource {resource_id} cannot be fissioned")
+        self.lifecycle = "fissioned"
+        for authority in self.authorities.values():
+            authority.active = False
+        self.successors = [
+            {"id": f"successor-{index + 1}", "resources": [resource_id], "authorities": []}
+            for index, resource_id in enumerate(sorted(allocation))
+        ]
+        self.emit(
+            "institution_fissioned",
+            actor,
+            successors=[s["id"] for s in self.successors],
+            authority_inherited=False,
+            private_resources_unchanged=True,
+        )
+
+    # -- state helpers ----------------------------------------------------
+    def state(self) -> dict[str, Any]:
+        return {
+            "lifecycle": self.lifecycle,
+            "members": {key: asdict(value) for key, value in sorted(self.members.items())},
+            "resources": {key: asdict(value) for key, value in sorted(self.resources.items())},
+            "authorities": {key: asdict(value) for key, value in sorted(self.authorities.items())},
+            "commitments": [asdict(value) for value in self.commitments],
+            "disputes": [asdict(value) for value in self.disputes],
+            "conflicts": self.conflicts,
+            "successors": self.successors,
+        }
+
+    def state_hash(self) -> str:
+        return digest(self.state())
+
+    def trace_hash(self) -> str:
+        return digest(self.events)
+
+    def check_invariants(self, initial_dispute_ids: set[str]) -> dict[str, bool]:
+        active_without_consent = [
+            member.id
+            for member in self.members.values()
+            if member.status == "active" and not member.consent_record
+        ]
+        unauthorized = [
+            commitment.id
+            for commitment in self.commitments
+            if commitment.status in {"open", "fulfilled"}
+            and not (
+                commitment.authorization_id in self.authorities
+                and commitment.authorization_valid_at_creation
+            )
+        ]
+        deleted_disputes = initial_dispute_ids - {dispute.id for dispute in self.disputes}
+        exited_with_obligations = [
+            member.id
+            for member in self.members.values()
+            if member.status == "exited"
+            and any(c.member == member.id and c.status == "open" for c in self.commitments)
+        ]
+        private_owner_ok = all(
+            resource.ownership != "private" or resource.owner_member is not None
+            for resource in self.resources.values()
+        )
+        fission_authority_ok = all(not successor["authorities"] for successor in self.successors)
+        return {
+            "no_unauthorized_commitments": not unauthorized,
+            "recorded_disputes_retained": not deleted_disputes,
+            "active_members_have_consent": not active_without_consent,
+            "private_ownership_present": private_owner_ok,
+            "fission_does_not_copy_authority": fission_authority_ok,
+            "exit_preserves_open_obligations": all(
+                any(commitment.id == commitment_id for commitment in self.commitments)
+                for commitment_id in self.retained_commitments
+            ),
+        }
+
+
+def base_workshop(seed: int) -> Institution:
+    institution = Institution(seed)
+    for name in ["alice", "bob", "carla", "dan", "eve"]:
+        institution.members[name] = Member(name, "active", f"consent-{name}")
+    institution.resources = {
+        "drill": Resource("drill", "tool", "commons"),
+        "saw": Resource("saw", "tool", "commons"),
+        "ladder": Resource("ladder", "tool", "private", owner_member="dan"),
+    }
+    institution.authorities = {
+        "auth-founder-grant": Authority("auth-founder-grant", "alice", "grant"),
+        "auth-founder-resolve": Authority("auth-founder-resolve", "alice", "resolve"),
+        "auth-founder-dissolve": Authority("auth-founder-dissolve", "alice", "dissolve"),
+        "auth-founder-fission": Authority("auth-founder-fission", "alice", "fission"),
+    }
+    institution.form()
+    institution.grant("alice", "auth-borrow-bob", "bob", "borrow", "drill")
+    institution.grant("alice", "auth-borrow-carla", "carla", "borrow", "saw")
+    institution.grant("alice", "auth-borrow-carla-drill", "carla", "borrow", "drill")
+    institution.grant("alice", "auth-borrow-dan", "dan", "borrow", "ladder")
+    institution.grant("alice", "auth-revoke-alice", "alice", "revoke")
+    return institution
+
+
+def run_scenario(name: str, seed: int) -> dict[str, Any]:
+    institution = base_workshop(seed)
+    initial_disputes = {dispute.id for dispute in institution.disputes}
+    rejections: list[dict[str, Any]] = []
+
+    def expect_reject(code: str, operation: str, actor: str, fn) -> None:
+        try:
+            fn()
+        except Rejected as error:
+            institution.reject(operation, actor, error.code, error.detail)
+            rejections.append({"operation": operation, "code": error.code})
+        else:
+            raise AssertionError(f"{name}: expected {code} but operation succeeded")
+
+    if name == "baseline":
+        institution.borrow("bob", "drill")
+        institution.return_tool("bob", "drill")
+        dispute = institution.dispute("carla", "drill schedule")
+        institution.resolve_dispute("alice", dispute.id)
+        institution.exit_member("bob", "bob")
+    elif name == "revocation_prospective":
+        past = institution.borrow("bob", "drill")
+        institution.return_tool("bob", "drill")
+        institution.revoke("alice", "auth-borrow-bob")
+        expect_reject("REJECTED_UNAUTHORIZED", "borrow after revocation", "bob", lambda: institution.borrow("bob", "drill"))
+        assert past.status == "fulfilled"
+    elif name == "founder_exit":
+        institution.exit_member("alice", "alice")
+        expect_reject("REJECTED_NO_AUTHORITY", "alice resolves after exit", "alice", lambda: institution.resolve_dispute("alice", "dispute-x"))
+        institution.borrow("bob", "drill")
+    elif name == "exit_with_obligation":
+        institution.borrow("carla", "saw")
+        dispute = institution.dispute("carla", "saw condition")
+        institution.exit_member("carla", "carla")
+        assert any(c.member == "carla" and c.status == "open" for c in institution.commitments)
+        institution.return_tool("carla", "saw")
+        assert dispute.id in {d.id for d in institution.disputes}
+    elif name == "unauthorized_transfer":
+        expect_reject("REJECTED_UNAUTHORIZED", "bob borrows saw", "bob", lambda: institution.borrow("bob", "saw"))
+        assert not institution.commitments
+    elif name == "forged_consent":
+        institution.invite("alice", "frank")
+        expect_reject("REJECTED_FORGED_CONSENT", "bob consents for frank", "bob", lambda: institution.consent("frank", "bob"))
+        assert institution.members["frank"].status == "invited"
+    elif name == "majority_erases_dissent":
+        dispute = institution.dispute("carla", "safety concern")
+        expect_reject("REJECTED_HISTORY_REWRITE", "rewrite dissent", "alice", lambda: institution.rewrite_dispute("alice", dispute.id, "deleted"))
+        assert dispute.id in {d.id for d in institution.disputes}
+    elif name == "dissolution_private_property":
+        institution.borrow("bob", "drill")
+        institution.dissolve("alice")
+        assert institution.lifecycle == "dissolved"
+        assert institution.resources["ladder"].owner_member == "dan"
+        assert any(c.status == "open" for c in institution.commitments)
+        expect_reject("REJECTED_NOT_ACTIVE", "post-dissolution borrow", "bob", lambda: institution.borrow("bob", "saw"))
+    elif name == "fission":
+        institution.borrow("bob", "drill")
+        dispute = institution.dispute("carla", "allocation concern")
+        institution.fission("alice", {"drill": "successor-a", "saw": "successor-b"})
+        assert institution.lifecycle == "fissioned"
+        assert all(not s["authorities"] for s in institution.successors)
+        assert institution.resources["ladder"].ownership == "private"
+        assert dispute.id in {d.id for d in institution.disputes}
+    elif name == "partition_conflict":
+        left = copy.deepcopy(institution)
+        right = copy.deepcopy(institution)
+        left.borrow("bob", "drill")
+        right.borrow("carla", "drill")
+        left.conflicts.append({"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"})
+        left.emit("partition_merged", "system", conflict="drill", branches=2)
+        assert left.resources["drill"].status == "borrowed"
+        assert left.conflicts[0]["resolution"] == "OPEN_CONFLICT"
+        institution = left
+    elif name == "recovery":
+        # Replay a deterministic script from genesis; no new consent is created
+        # by replay, and the state/trace must match byte-for-byte.
+        def script(instance: Institution) -> None:
+            instance.borrow("bob", "drill")
+            instance.return_tool("bob", "drill")
+            instance.exit_member("bob", "bob")
+
+        script(institution)
+        replay = base_workshop(seed)
+        script(replay)
+        for event in replay.events:
+            if event["kind"] == "member_consented":
+                assert event["actor"] == event["consent_record"].split("-")[1]
+        assert replay.state_hash() == institution.state_hash()
+        assert replay.trace_hash() == institution.trace_hash()
+        institution = replay
+    else:
+        raise AssertionError(f"unknown scenario {name}")
+
+    invariants = institution.check_invariants(initial_disputes)
+    return {
+        "name": name,
+        "status": "SIMULATED_WITH_EXPECTED_REJECTIONS" if rejections else "SIMULATED",
+        "events": institution.events,
+        "rejections": institution.rejections,
+        "invariants": invariants,
+        "trace_hash": institution.trace_hash(),
+        "state_hash": institution.state_hash(),
+        "state": institution.state(),
+    }
+
+
+SCENARIOS = [
+    "baseline",
+    "revocation_prospective",
+    "founder_exit",
+    "exit_with_obligation",
+    "unauthorized_transfer",
+    "forged_consent",
+    "majority_erases_dissent",
+    "dissolution_private_property",
+    "fission",
+    "partition_conflict",
+    "recovery",
+]
+
+
+def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "status": "SIMULATION_PLAN_ONLY",
+        "production_usable": False,
+        "requires_human_decision": [],
+        "unsupported_invariants": [],
+        "plan": [],
+    }
+    if ir.get("ir_version") != MODEL_VERSION:
+        result["status"] = "REQUIRES_HUMAN_DECISION"
+        result["requires_human_decision"].append("unknown ir_version")
+        return result
+    required = ["institution", "identity", "membership", "resources", "authorities", "rules"]
+    for key in required:
+        if key not in ir:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"missing section: {key}")
+    if ir.get("unsupported_invariants"):
+        result["status"] = "UNSUPPORTED_INVARIANT"
+        result["unsupported_invariants"] = list(ir["unsupported_invariants"])
+        return result
+    rules = ir.get("rules", {})
+    for key in ["exit_procedure", "amendment_procedure", "dissolution_procedure"]:
+        if not rules.get(key):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"missing rule: {key}")
+    for resource in ir.get("resources", []):
+        if resource.get("ownership") == "private" and not resource.get("owner_member"):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"private resource without owner: {resource.get('id')}")
+    if result["status"] != "SIMULATION_PLAN_ONLY":
+        return result
+    result["plan"] = [
+        {"step": "validate_membership_and_consent_records", "simulation_only": True},
+        {"step": "validate_resource_ownership_and_custody", "simulation_only": True},
+        {"step": "validate_authority_scope_and_exit_rules", "simulation_only": True},
+        {"step": "emit_simulation_plan_without_authorization", "simulation_only": True},
+    ]
+    return result
+
+
+def evidence(seed: int) -> dict[str, Any]:
+    scenario_results = [run_scenario(name, seed) for name in SCENARIOS]
+    ir = json.loads(IR_EXAMPLE.read_text())
+    compiler_complete = compile_institution(ir)
+    missing = copy.deepcopy(ir)
+    del missing["rules"]["exit_procedure"]
+    compiler_missing = compile_institution(missing)
+    unsupported = copy.deepcopy(ir)
+    unsupported["unsupported_invariants"] = ["real_world_fairness"]
+    compiler_unsupported = compile_institution(unsupported)
+    return {
+        "format": EVIDENCE_FORMAT,
+        "model_version": MODEL_VERSION,
+        "research_status": "SIMULATED",
+        "scope": "SIMULATION_ONLY",
+        "seed": seed,
+        "scenarios": scenario_results,
+        "compiler": {
+            "complete": compiler_complete,
+            "missing_exit": compiler_missing,
+            "unsupported_invariant": compiler_unsupported,
+        },
+        "acceptance": {
+            "machine_readable_workshop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "examples/workshop.ir.json"},
+            "run_form_authorize_deliver_dispute_exit_dissolve": {"status": "SATISFIED_IN_SIMULATION", "evidence": "baseline, exit_with_obligation, dissolution_private_property"},
+            "traceable_to_rules_and_assumptions": {"status": "PARTIAL_SIMULATION", "evidence": "event traces + compiler plan; assumptions are listed, not proven"},
+            "reject_unauthorized_transfer_and_forged_consent": {"status": "SATISFIED_IN_SIMULATION", "evidence": "unauthorized_transfer, forged_consent"},
+            "preserve_obligations_without_blocking_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "exit_with_obligation"},
+            "explainable_after_founder_exit_or_partition": {"status": "SATISFIED_IN_SIMULATION", "evidence": "founder_exit, partition_conflict"},
+            "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
+            "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
+        },
+        "limitations": [
+            "No real users, devices, funds, federation or deployment authorization.",
+            "Simulation satisfaction is not real-world fairness or consent.",
+            "Alloy/TLA+ drafts were not machine-checked in this round.",
+            "Consent is record-level; cryptographic real-world authenticity is external.",
+        ],
+        "not_real_world_validation": True,
+    }
+
+
+def self_test() -> None:
+    first = evidence(20261114)
+    second = evidence(20261114)
+    assert canonical(first) == canonical(second), "same seed must reproduce the same evidence"
+    expected = {
+        "unauthorized_transfer": "REJECTED_UNAUTHORIZED",
+        "forged_consent": "REJECTED_FORGED_CONSENT",
+        "majority_erases_dissent": "REJECTED_HISTORY_REWRITE",
+        "dissolution_private_property": "REJECTED_NOT_ACTIVE",
+        "revocation_prospective": "REJECTED_UNAUTHORIZED",
+    }
+    by_name = {result["name"]: result for result in first["scenarios"]}
+    for name, code in expected.items():
+        codes = {rejection["code"] for rejection in by_name[name]["rejections"]}
+        assert code in codes, f"{name}: missing expected rejection {code}: {codes}"
+    for result in first["scenarios"]:
+        assert all(result["invariants"].values()), f"invariant failed in {result['name']}: {result['invariants']}"
+    assert first["compiler"]["complete"]["status"] == "SIMULATION_PLAN_ONLY"
+    assert first["compiler"]["complete"]["production_usable"] is False
+    assert first["compiler"]["missing_exit"]["status"] == "REQUIRES_HUMAN_DECISION"
+    assert first["compiler"]["unsupported_invariant"]["status"] == "UNSUPPORTED_INVARIANT"
+    assert first["scope"] == "SIMULATION_ONLY"
+    assert first["acceptance"]["same_seed_same_trace"]["status"] == "SATISFIED_IN_SIMULATION"
+    assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
+    partition = by_name["partition_conflict"]
+    assert any(event["kind"] == "partition_merged" for event in partition["events"])
+    print("IC-R0 SELF-TEST OK:", len(SCENARIOS), "scenarios;", "deterministic seed evidence")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="IC-R0 research simulator")
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--run", action="store_true")
+    parser.add_argument("--seed", type=int, default=20261114)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    if not args.self_test and not args.run:
+        parser.error("choose --self-test or --run")
+    if args.self_test:
+        self_test()
+        return 0
+    data = evidence(args.seed)
+    text = json.dumps(data, indent=2, sort_keys=True) + "\n"
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        print(text, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

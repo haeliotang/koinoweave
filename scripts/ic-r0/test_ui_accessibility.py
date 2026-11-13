@@ -60,7 +60,13 @@ def main() -> int:
     for tag, attrs in tags:
         by_tag.setdefault(tag, []).append(attrs)
 
+    ids = [attrs["id"] for _, attrs in tags if attrs.get("id")]
+    assert len(ids) == len(set(ids)), f"duplicate ids: {sorted({item for item in ids if ids.count(item) > 1})}"
     assert any(attrs.get("lang") for attrs in by_tag.get("html", [])), "html must have lang"
+    assert len(by_tag.get("main", [])) == 1, "exactly one main landmark"
+    assert by_tag.get("header"), "header landmark required"
+    assert by_tag.get("footer"), "footer landmark required"
+    assert len(by_tag.get("h2", [])) >= 5, "expected section headings"
     assert by_tag.get("title"), "title is required"
     assert len(by_tag.get("h1", [])) == 1, "exactly one h1"
     assert len(by_tag.get("h2", [])) >= 3, "section headings required"
@@ -71,10 +77,14 @@ def main() -> int:
     assert control_ids <= label_for, f"unlabelled controls: {control_ids - label_for}"
     for button in audit.buttons:
         assert button.get("type") == "button", f"button missing type: {button}"
+    button_names = []
     for button in audit.buttons:
         button_id = button.get("id")
         if button_id:
-            assert audit.text_by_id.get(button_id), f"button has no text: {button_id}"
+            name = audit.text_by_id.get(button_id)
+            assert name, f"button has no text: {button_id}"
+            button_names.append(name)
+    assert len(button_names) == len(set(button_names)), "button names should be unique"
 
     live = {attrs.get("id"): attrs for _, attrs in tags if attrs.get("aria-live")}
     assert live.get("result", {}).get("aria-live") == "polite", "result must be an aria-live region"

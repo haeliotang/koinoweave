@@ -592,7 +592,7 @@
           "status": "SIMULATED"
         }
       ],
-      "full_loop_state_hash": "sha256:a935476ae4a8947fc3ba35df9f5a509ff38aba6702f3a83bf0baf7330a9beb58",
+      "full_loop_state_hash": "sha256:82078c145885c1119a91d384f4cb3ef9a8e87cb3a71ecad3358a620ff7f2e350",
       "invalid_resource": "UNSUPPORTED_INVARIANT",
       "routing": {
         "borrow": [
@@ -1210,9 +1210,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:b67389654700f54240e2b63586a7ab72b7829fe2d3e7bc08a6fda7b9c7c0dac6",
+      "state_hash": "sha256:6d932a8cceca7aecf03c50017f8038df97f47c21fd747783466c3aa7af36baaa",
       "status": "SIMULATED",
       "trace_hash": "sha256:ad114cd51a3ece607df7057a21a7680ab31d2fca2b8d0c0cb8a195dc3695cee8"
     },
@@ -1678,9 +1679,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:8d85ae8c820ad9a5a94f70c6aa2b6daf13b3e0d02ad132f997971bd1ffa20ad1",
+      "state_hash": "sha256:2b941e27d58eb10b25043d9c7424b1156b2fa0306d220a179c7430e956cc4e5b",
       "status": "SIMULATED",
       "trace_hash": "sha256:866d18786943b8f96c7575df236ffd55d014f7c7ff0c87224a6014d3a60d4b62"
     },
@@ -2124,9 +2126,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:726886b0116c3e6e1a13648975e9c4d326e8bc771ee0f87b186c370ff1a2427a",
+      "state_hash": "sha256:4d2951653c293350efb8790906b2d3650c8b2882d74901657c7cba943e39a9db",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:0d5251d57d6724c3e56e787007c1f18414eb50f957a7e774b78147d1a3243818"
     },
@@ -2620,9 +2623,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:bcd554a76c4c340fff7367aa2add710e6b6efddc4e3429558d842dca119e3736",
+      "state_hash": "sha256:59e0c14f2c829146763d4a0434be45a2cea7b092b5cea017d1561dfcd44298c0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:0b554b79e3bbf90fd0ec1049becd4762929e43f0fde94190bc95f28720ef6426"
     },
@@ -3139,9 +3143,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:813ec137c470cf26c3abcb416f293fd72182983e7c51a1e250d466c8c54ea535",
+      "state_hash": "sha256:5c6785e720c741d42a1cf8bbd382ed8b24de44429488b6dcce9d6699ac71bb4f",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:8523333bd734b5bb2a697d10e1108a47d31b64197a3ee8f745a9f4dfae558f66"
     },
@@ -3651,9 +3656,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:fe25bf4fd68b0a29f291b2e564b4b94bf0d0e241695a3d206e5bde5da06eabd3",
+      "state_hash": "sha256:caa6d5ae02ee44821d23455b2cfe5ac6643c2a23c526a3f699ae47d82c057583",
       "status": "SIMULATED",
       "trace_hash": "sha256:63b3420e8080b72c61d48dbd0d7704a9b794f4d517f61d4cf5e53dc961107baf"
     },
@@ -4182,9 +4188,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:9339202f2df067c8413c6023bafdced8d3e84d1310a4fe799ccc91d525e8f7ca",
+      "state_hash": "sha256:ebb8a4aadc7751881bdd6f9c22d5e5571a06c5920d71de865f3d85b48d0c1154",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:079f17e18820d34d7a01282121f19c26850fefadcd259b5e46fe64b57e74e679"
     },
@@ -4670,9 +4677,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:0412a7189b791c71affb3618ff9053c3449ffae07513b2c3d52812cabbb0e459",
+      "state_hash": "sha256:9d1a3d452d5a64bec4034215d69de7115dd6840bb95f46a885cc7bc63545497b",
       "status": "SIMULATED",
       "trace_hash": "sha256:eced86f0ad99f34a70d8f39db69029ec76c951094d35976ae11648eff9ec1117"
     },
@@ -5147,9 +5155,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:913981c9eae9520bb66ba5a4c011f3bd39f381970de4121d9ccbeeab4ef02819",
+      "state_hash": "sha256:8908a94c2895a315ececae4ce8126f348a428e1b08fce49ae365ad185dc85084",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:dddd597a8a7f6fd954b51baa5050a4278976ec19577c1940b661fe97a6145ea7"
     },
@@ -5678,9 +5687,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:b5927f906a457f387933f422b3441e465a96b77d77d0348f85920120df5a2097",
+      "state_hash": "sha256:01a87dbeec4311c1eab8c6f9cb3b6a4342afdbaf320f46c0b52e3beb3a59e130",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:471b1762b9ec5431254d9dfd814b6bcd96afee29ad0417de6ea41d9523ad8f4d"
     },
@@ -6208,9 +6218,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:365ecf4489b19f0208707f2bbe7ca1c69a9a72eac6d49e4c6fcea58330927537",
+      "state_hash": "sha256:7d832e10c62ba38302c85a8923c993a2ef35b20db5aea7be09132c22f5150c0b",
       "status": "SIMULATED",
       "trace_hash": "sha256:339d2caa45503c010707f9fa08f045b70898a3a4e92640f36b9c032893ad8f78"
     },
@@ -6649,9 +6660,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:0458b095134ed0db03bb68508dbae1d8824c73eec309bd8bb9b9b12b016e201d",
+      "state_hash": "sha256:54d9cb6be095d73fa7c7027788d28a31bee74ba1393bc0861b5ddf3613002b9c",
       "status": "SIMULATED",
       "trace_hash": "sha256:9c53e2406f386166a35edd894632745a0b5346893779ffd400ca7a18c0cf3180"
     },
@@ -7082,9 +7094,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:bde58fcc662ea5045c333100517e389438e89984ddebe825646269dec90eba16",
+      "state_hash": "sha256:55e59b2a500cc4006da0ca6db206633b6b45dcd7990ec7652caad900560ef516",
       "status": "SIMULATED",
       "trace_hash": "sha256:e80be7c7d6aea1b26444fc0863b2d62d13e896ea8b27513b2b412a0818524fde"
     },
@@ -7520,9 +7533,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:ee7450b3c9e561cb13fd49596d4cb34018478b6f06dd4f28fe0ea34faf692532",
+      "state_hash": "sha256:cedfa0d17ad5357630d8cb176950eb7b5d8c2af44ec0cd2355f982d04c9ef45c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:6bc21de56bb84c6f5736a8533d3f82850e218f7f2b53812e16c493c8f9e7e229"
     },
@@ -7938,9 +7952,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:99dd8016728a78eb7f065c29e932930f297440cb4c20642371e6c1a4ee047fe2",
+      "state_hash": "sha256:d9bb25fbb85491ebcd4e8e2f0334105539451af1d452364a5f026e89f1414f0b",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
@@ -8354,9 +8369,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:99dd8016728a78eb7f065c29e932930f297440cb4c20642371e6c1a4ee047fe2",
+      "state_hash": "sha256:d9bb25fbb85491ebcd4e8e2f0334105539451af1d452364a5f026e89f1414f0b",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
@@ -9176,6 +9192,7 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": [
           {
             "authorities": [],
@@ -9200,7 +9217,7 @@
           }
         ]
       },
-      "state_hash": "sha256:c36a0cfb2e423a6c4ab38b8c2a8850cf72c429eed0247ab53101109fff85f0f5",
+      "state_hash": "sha256:ac30cfcab7b7d2577e23066bc7eee64a26a8860c60ab7cc46bd5cb2b13b03e45",
       "status": "SIMULATED",
       "trace_hash": "sha256:d4e3bad63f253765c969953c55eb9c33fa938048d2983d739f45ac08296ac14a"
     },
@@ -9672,9 +9689,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:f389caa1130d9be8f2833ef28a635f71a34fece3cb2510389111ef675c14dd72",
+      "state_hash": "sha256:6ae99574a934856b1bf4fb074a1c91eb81804f7f6d1cbb2ebe20f94fb1ab68ce",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:ad386ffc3c5b3655218ad97849fd5cb7707eb9afbd83057bfdb8fa61bc5937f2"
     },
@@ -10149,9 +10167,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:1a6123f6567b53ee9e186f586db0807e83b842dbdf22fd0c2ed69b2e5e111571",
+      "state_hash": "sha256:b3847c486fc7cc2c0e35740dfcecb7800e0b4ff5b71d5cfcfb93783c004d1602",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:7e6762fe2da021ecdfbc90bdf5c0680798c598baa3bda59c560e60a53a90cef8"
     },
@@ -10845,9 +10864,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:0f8f60c3dd482f78e1abb0654450342156813e4493a402f981a7f76d068f3a6f",
+      "state_hash": "sha256:fc5d5cc36314325eabb4ee3d3703ae95eef0dfc3e83a3ed37bde643ce47ec3b4",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:51ad078bdca0fea2bad5517d02e032e52f9187559d1a1a5e561e068356473ce4"
     },
@@ -11299,9 +11319,12 @@
             "status": "available"
           }
         },
+        "retained_commitments": [
+          "commitment-1"
+        ],
         "successors": []
       },
-      "state_hash": "sha256:38384e1b612ad77d3a9612a8cf78fa7ba64f382603514c016da417c6c91ab653",
+      "state_hash": "sha256:e4e54d1ead44ab7747484a144f2d2fe167b82ff8fcb2d2e5b5728cdea78fa1e9",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:82170400684f5809f35d7fa68d3299d90dfe086d4e6bd95932c8dfdad44fee13"
     },
@@ -11738,9 +11761,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:d6ee708ab4e4c79ac45ab8c4db386afd636bcf1113c427ff83cf0156d1db3fe6",
+      "state_hash": "sha256:ad8280dd26ee1acfa03f9a2119a3a8a7e4ef99e6b7783206b651738826f47bf9",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:cc91889a9515e61a504ae417a54002f1fca2ba60f510487a1fa59983f35c1dac"
     },
@@ -12192,9 +12216,12 @@
             "status": "available"
           }
         },
+        "retained_commitments": [
+          "commitment-1"
+        ],
         "successors": []
       },
-      "state_hash": "sha256:20a2afe25bab6bf0796dbc46bd3dc04d8ef11769ab5aa20fc1a334dae646d2be",
+      "state_hash": "sha256:ea126f78bde2c38801fe3f9e6e7880af595103efaf4b12cfc09c6c54497954cb",
       "status": "SIMULATED",
       "trace_hash": "sha256:42b6c345a2f13bf58d0b79527d0c0a932419706060c30b0cb72d712664c58ff0"
     },
@@ -12608,9 +12635,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:99dd8016728a78eb7f065c29e932930f297440cb4c20642371e6c1a4ee047fe2",
+      "state_hash": "sha256:d9bb25fbb85491ebcd4e8e2f0334105539451af1d452364a5f026e89f1414f0b",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
@@ -13036,9 +13064,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:7fdaa4f23f0d2eed7c3284cc9429c59445dfe808b470f6b370696ec119ebd705",
+      "state_hash": "sha256:a089665a5c5ef9c664cfcd09523a8aec0e5ae63994346bc0924c987e530e1433",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:067f9acf108faccace51c9f206cd5962a2aab7946d7c5b7069d2432e8a680a8b"
     },
@@ -13467,9 +13496,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:cf091b54b5bf1e37b8ab6b6d8077d8c6ac44105f29202b1e057c64b95ada6ffb",
+      "state_hash": "sha256:e5f37d7cd7d9bf117ed6fd600c43de2f32d2bc34e937cf4e2991fbcbc86b3da0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:869813060502fcf7c49827d4ab3c4f38784462d5d923e26fe8ee27d55fcdfcb6"
     },
@@ -13907,9 +13937,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:0de73a865d4f22d88e373890e8d530c7160b9bca84be21ed521858a2aeb43a5c",
+      "state_hash": "sha256:c63d027b95bbd5af9285adb8cf988c95c63b67ad0c2853357612dc655000ee36",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:dc344f0aa077dabd9619710510a10a4eff7561bb0ca57b6dad30a2c275997be1"
     },
@@ -14363,6 +14394,7 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": [
           {
             "authorities": [],
@@ -14380,7 +14412,7 @@
           }
         ]
       },
-      "state_hash": "sha256:61b7495e854d8875be0a28c32cde81002b84ecf82bf701df7676b6c627626368",
+      "state_hash": "sha256:e49371e4f3c842ea6bb3971ec009b20ec31bddc69148f5581ba13523556eafac",
       "status": "SIMULATED",
       "trace_hash": "sha256:4676e5441de56f79b67b98b7b7bf55a57336cf84a4b1393bc1eea33d5b408ca8"
     },
@@ -14835,9 +14867,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:4dd6dfb521f9b7eec311f096d827179f868000e0af42f14a6e716c1f5e6f55ae",
+      "state_hash": "sha256:ca14b401c431f68360492da8601793e9c9b7a963a06608531c9147fc27f092c7",
       "status": "SIMULATED",
       "trace_hash": "sha256:20cd4f667ee427ac6adc745f01a06f0ad1d51658d82af57f89456ab70c1a36f9"
     },
@@ -15274,9 +15307,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:b947d327b8fd562b853a0b26fad336d76783b49c4e74c7a3b5e84937e2c8eddd",
+      "state_hash": "sha256:2e7f3ebf7f533bc16c1bb09e582dd937841a00bbb1c4dc34f9892194d7064c79",
       "status": "SIMULATED",
       "trace_hash": "sha256:2c51e5242e6dc8963f72b07c5d733378121757d25217d7fe42bc91277cd89c67"
     },
@@ -15707,9 +15741,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:bde58fcc662ea5045c333100517e389438e89984ddebe825646269dec90eba16",
+      "state_hash": "sha256:55e59b2a500cc4006da0ca6db206633b6b45dcd7990ec7652caad900560ef516",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
       "trace_hash": "sha256:e80be7c7d6aea1b26444fc0863b2d62d13e896ea8b27513b2b412a0818524fde"
     },
@@ -16332,9 +16367,10 @@
             "status": "available"
           }
         },
+        "retained_commitments": [],
         "successors": []
       },
-      "state_hash": "sha256:dfea8a7cfce09831662d8a487f4085255857353d736a525e04fef7aa0ea2fcd3",
+      "state_hash": "sha256:bdfa33082c7795c198bb8796127374d640ace92af61f32560f7882db7a4a5840",
       "status": "SIMULATED",
       "trace_hash": "sha256:9fdaa566656a71f2334eadcb8bfe583b68c90e6e4332d38de20bf3df69cc3c7e"
     }

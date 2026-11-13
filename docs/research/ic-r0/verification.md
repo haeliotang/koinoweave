@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 45/45 checks passed
+IC-R0 verification: 46/46 checks passed
 ```
 
 ## Checks
@@ -67,6 +67,7 @@ IC-R0 verification: 45/45 checks passed
 43. external intake self-test
 44. documentation local links
 45. event trace structure
+46. evidence replay
 
 ## CI
 

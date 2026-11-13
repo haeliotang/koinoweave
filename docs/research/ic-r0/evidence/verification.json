@@ -268,35 +268,35 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 138 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 140 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 138 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 140 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 139 entries, sha256=sha256:e8c1b0be2edc6...",
+      "last_line": "IC-R0 review bundle OK: 141 entries, sha256=sha256:01ce56bbc27ca...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 139 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 141 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 108 local links resolve",
+      "last_line": "IC-R0 docs links OK: 109 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0
@@ -305,6 +305,13 @@
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_event_schema.py",
       "last_line": "IC-R0 event schema OK: 484 events across 32 scenarios",
       "name": "event-schema",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_evidence_replay.py",
+      "last_line": "IC-R0 evidence replay OK: 32 scenarios match",
+      "name": "evidence-replay",
       "ok": true,
       "returncode": 0
     },

@@ -85,10 +85,10 @@
       "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
     },
     {
-      "bytes": 2729,
+      "bytes": 2777,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:e76ecae4b5ab7617052b8676c15b743d84338df31b3570a1693058d0592de018"
+      "sha256": "sha256:c9e36e70d3a79a48c19e55405f753e5181790aa568df52e5617b7e735818a1a5"
     },
     {
       "bytes": 932,
@@ -733,10 +733,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 12635,
+      "bytes": 12968,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:b51e04da4bd028c3a9a8d518054ecbe2277f4025cd2ecdff1d9f49ecdf2f515f"
+      "sha256": "sha256:9309b396cbc427e352aa8970f7b3daa639281aa643f9b3b18004959918804635"
     },
     {
       "bytes": 2834,
@@ -815,6 +815,138 @@
       "path": "docs/research/ic-r0/versioning.md",
       "role": "research document",
       "sha256": "sha256:f06efed4718aec07895f72ac49ec9f21564da408127912c2a166e40b573bb1cd"
+    },
+    {
+      "bytes": 2553,
+      "path": "scripts/ic-r0/build_review_bundle.py",
+      "role": "audit or test script",
+      "sha256": "sha256:2c59fd28762656bbb193e24b308850ece876148afa7c05fb44279a0067a09ee6"
+    },
+    {
+      "bytes": 1792,
+      "path": "scripts/ic-r0/check_compiler_submission_reference.py",
+      "role": "audit or test script",
+      "sha256": "sha256:14cc9a3f38ee9a5cbe6dc1e339767cb4b929fa8908919942ba63b855ca177ded"
+    },
+    {
+      "bytes": 1795,
+      "path": "scripts/ic-r0/check_digest_links.py",
+      "role": "audit or test script",
+      "sha256": "sha256:b3024f2d12a0f58378ab780850a72946fd595edc131e15c6823d752fec347a48"
+    },
+    {
+      "bytes": 1488,
+      "path": "scripts/ic-r0/check_docs_links.py",
+      "role": "audit or test script",
+      "sha256": "sha256:7161f17fdb89432622a1e4379f63f89373a30e22b4eae511fcd701911b9ccfa2"
+    },
+    {
+      "bytes": 1848,
+      "path": "scripts/ic-r0/check_domain_conformance.py",
+      "role": "audit or test script",
+      "sha256": "sha256:3691c1c58c70af06dea5fd05d3af2371f10006a17d13c8761bdd6f2c48fb0a37"
+    },
+    {
+      "bytes": 2466,
+      "path": "scripts/ic-r0/check_event_schema.py",
+      "role": "audit or test script",
+      "sha256": "sha256:adaa59014c8ffc8f3b95bc95aaa0b490b6db0b529ec5bfab96752ab9c3cca60d"
+    },
+    {
+      "bytes": 1745,
+      "path": "scripts/ic-r0/check_evidence_replay.py",
+      "role": "audit or test script",
+      "sha256": "sha256:3aec6aabae28482b12ec36b4766eedc20ce01de4f00b2cf9c25442b5a2c19a26"
+    },
+    {
+      "bytes": 2981,
+      "path": "scripts/ic-r0/check_export_mutations.py",
+      "role": "audit or test script",
+      "sha256": "sha256:dd6eeb7e7cdd49ec27c0bbb2229b94ae985de5a9faeb1502c75f177cd214e0d2"
+    },
+    {
+      "bytes": 2915,
+      "path": "scripts/ic-r0/check_external_intake.py",
+      "role": "audit or test script",
+      "sha256": "sha256:f2716cfff2cdcc63f392fc792c41c549c4284770df4538e67b3294bfeb1c99c5"
+    },
+    {
+      "bytes": 2614,
+      "path": "scripts/ic-r0/check_external_submissions.py",
+      "role": "audit or test script",
+      "sha256": "sha256:b9d03ed0420445d64f39d11a68760c0f305ae465b187518dff79d24d9d3eb3a2"
+    },
+    {
+      "bytes": 2460,
+      "path": "scripts/ic-r0/check_fuzz_federation.py",
+      "role": "audit or test script",
+      "sha256": "sha256:96cca7a3b095daec0ab012476ec97ea5c135da41ac8ae72baf91b15ad80c47b5"
+    },
+    {
+      "bytes": 3245,
+      "path": "scripts/ic-r0/check_ir_cross_runtime.py",
+      "role": "audit or test script",
+      "sha256": "sha256:543d20317a9b7053cc53f76d801b0c25e583f182ff630806fe250976888758fa"
+    },
+    {
+      "bytes": 2532,
+      "path": "scripts/ic-r0/check_ir_semantics_parity.py",
+      "role": "audit or test script",
+      "sha256": "sha256:2e834f253ae1bcf2ec56b7761848a9a614dc129f874ec963ef5f1af33d73f901"
+    },
+    {
+      "bytes": 3152,
+      "path": "scripts/ic-r0/check_review_bundle.py",
+      "role": "audit or test script",
+      "sha256": "sha256:103c0c877746348caaa32b725252d6964f02fe1e7f2ba8b607e7ed0f40354472"
+    },
+    {
+      "bytes": 4395,
+      "path": "scripts/ic-r0/check_review_manifest.py",
+      "role": "audit or test script",
+      "sha256": "sha256:9b7701c7d624e961843a22cde5e0c096b3186b8752dafb112a440f2377f4708c"
+    },
+    {
+      "bytes": 3288,
+      "path": "scripts/ic-r0/migrate_ir.py",
+      "role": "audit or test script",
+      "sha256": "sha256:65529f43a9681e408056a7d8d8cb9fc6849fe3d42191127d321bb14af237ec7f"
+    },
+    {
+      "bytes": 1576,
+      "path": "scripts/ic-r0/test_domain_vectors.js",
+      "role": "audit or test script",
+      "sha256": "sha256:de3cd01b582b1cd5539be409d03642154beac180b76b86d6aaec9f001610300a"
+    },
+    {
+      "bytes": 7239,
+      "path": "scripts/ic-r0/test_ui_accessibility.py",
+      "role": "audit or test script",
+      "sha256": "sha256:a07d74d4f298e151711383eab86e04cd72e9e5f1b760ea38c8b25b274b8e72bf"
+    },
+    {
+      "bytes": 9544,
+      "path": "scripts/ic-r0/test_ui_keyboard.js",
+      "role": "audit or test script",
+      "sha256": "sha256:7633403801458db4f51d44802d4d07d5e197917e7c62a890f236ffb68392616d"
+    },
+    {
+      "bytes": 3923,
+      "path": "scripts/ic-r0/test_visual_model.js",
+      "role": "audit or test script",
+      "sha256": "sha256:84fd091e696019109cd65c0d5b4b0dac930c1207bb9f07641a9241ebeeb15d81"
+    },
+    {
+      "bytes": 2155,
+      "path": "scripts/ic-r0/validate_export.py",
+      "role": "audit or test script",
+      "sha256": "sha256:8a1e05dbef2385787c7d33b8e4ee045b13a155ace1e7a3b32d12be2849833652"
+    },
+    {
+      "bytes": 1868,
+      "path": "scripts/ic-r0/validate_ir.py",
+      "role": "audit or test script",
+      "sha256": "sha256:591567e541af0334742d5c8235e100ea5577f3e0ad4ae59d2993fbf99c9b9b35"
     },
     {
       "bytes": 890,

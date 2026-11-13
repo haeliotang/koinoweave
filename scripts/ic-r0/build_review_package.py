@@ -145,6 +145,15 @@ for path in sorted(DOCS_DIR.rglob("*.md")):
         ARTIFACTS.append((relative, "research document"))
 
 
+SCRIPTS_DIR = ROOT / "scripts/ic-r0"
+for path in sorted(SCRIPTS_DIR.iterdir()):
+    if path.suffix not in {".py", ".js", ".sh"} or not path.is_file():
+        continue
+    relative = str(path.relative_to(ROOT))
+    if not any(item[0] == relative for item in ARTIFACTS):
+        ARTIFACTS.append((relative, "audit or test script"))
+
+
 EVIDENCE_EXCLUDE = {
     "review-manifest.json",
     "review-manifest-check.json",

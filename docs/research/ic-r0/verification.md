@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 15/15 checks passed
+IC-R0 verification: 16/16 checks passed
 ```
 
 ## Checks
@@ -36,7 +36,8 @@ IC-R0 verification: 15/15 checks passed
 12. visual model tests
 13. external contract self-test
 14. TLA trace conformance
-15. review manifest
+15. TLA workshop trace conformance
+16. review manifest
 
 ## CI
 

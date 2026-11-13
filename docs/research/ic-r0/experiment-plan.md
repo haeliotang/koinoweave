@@ -123,6 +123,8 @@ decision rationale, and rejects a negative in-memory fixture.
 Propose/Approve/Activate ordering as the TLA model. Current evidence: 6 grants and 6
 activations, no ordering errors; a synthetic below-threshold activation is rejected.
 This checks recorded traces against action semantics, not a full TLA history proof.
+`check_tla_workshop_trace.py` additionally replays borrow/return/dispute/exit/dissolve
+events against `workshop.tla` preconditions; current evidence covers 227 events.
 
 ## Formal-check status
 

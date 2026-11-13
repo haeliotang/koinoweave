@@ -57,6 +57,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_workshop_trace.py",
+      "last_line": "IC-R0 workshop trace conformance OK: 227 events",
+      "name": "tla-workshop-trace",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
       "last_line": "IC-R0 acceptance audit OK: 8 criteria, 30 scenarios, external_validation=PENDING",
       "name": "acceptance",
@@ -100,7 +107,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 27 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 38 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

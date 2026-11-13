@@ -32,6 +32,7 @@ real-world validation. It contains:
 - `review-manifest.json`, deterministic review-package manifest;
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
+- `tla-workshop-trace.json`, workshop event/TLA action conformance;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

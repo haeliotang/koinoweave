@@ -24,6 +24,7 @@ CHECKS = [
     ("ui-accessibility", [sys.executable, "scripts/ic-r0/test_ui_accessibility.py"]),
     ("ui-keyboard", ["node", "scripts/ic-r0/test_ui_keyboard.js"]),
     ("ui-model", ["node", "scripts/ic-r0/test_visual_model.js"]),
+    ("review-manifest", [sys.executable, "scripts/ic-r0/build_review_package.py"]),
 ]
 
 

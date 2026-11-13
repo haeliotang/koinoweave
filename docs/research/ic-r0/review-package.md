@@ -1,0 +1,50 @@
+<!--
+SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# IC-R0 external-review package
+
+**Status:** `SIMULATED`; **external validation: PENDING**.
+
+This page describes the package an independent reviewer can inspect. It is not a
+claim that the package has been externally reviewed or validated.
+
+## Manifest
+
+```bash
+python3 scripts/ic-r0/build_review_package.py
+```
+
+Produces [evidence/review-manifest.json](evidence/review-manifest.json) with each
+artifact's path, role, byte size and SHA-256. The manifest is deterministic for a
+fixed checkout.
+
+## Reproduce
+
+```bash
+python3 scripts/ic-r0/verify_all.py
+```
+
+The runner covers deterministic scenarios, IR migration, schema/export/semantic
+checks, traceability, acceptance, domain conformance, UI tests and the review manifest.
+
+## What a reviewer should examine
+
+1. **Exit and obligations.** Does exiting preserve open obligations without an admin
+   gate, and is the residual obligation intelligible?
+2. **Authority inheritance.** Is refusing automatic inheritance after fission/merge
+   the right rule, or does it make continuity too brittle?
+3. **Collective thresholds.** Without signatures or identity verification, does a
+   threshold approval mean anything beyond a recorded model event?
+4. **Merge identity.** Is source namespacing an adequate answer to local-ID
+   collisions, and what semantic matching remains human-only?
+5. **Evidence limits.** Which claims are only `SIMULATED`, and what would count as
+   external validation?
+
+## Non-claims
+
+- Not a formal Koinoweave gate.
+- Not real-world legal, ethical or operational validation.
+- Not a production export or deployable governance API.
+- Not external interoperability: Python and JavaScript here are local implementations.

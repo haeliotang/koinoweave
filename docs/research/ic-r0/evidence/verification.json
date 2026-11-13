@@ -83,6 +83,13 @@
       "name": "ui-model",
       "ok": true,
       "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
+      "last_line": "IC-R0 review manifest: 27 artifacts, external_validation=PENDING",
+      "name": "review-manifest",
+      "ok": true,
+      "returncode": 0
     }
   ],
   "external_validation": "PENDING",

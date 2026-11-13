@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Build a deterministic review manifest for the IC-R0 research package."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "docs/research/ic-r0/evidence/review-manifest.json"
+ARTIFACTS = [
+    ("docs/research/ic-r0/README.md", "scope and deliverables"),
+    ("docs/research/ic-r0/institution-ir-0.md", "IR semantics"),
+    ("docs/research/ic-r0/institution-ir.schema.json", "v0 schema"),
+    ("docs/research/ic-r0/institution-ir-1-draft.schema.json", "v1-draft schema"),
+    ("docs/research/ic-r0/invariants.md", "invariant registry"),
+    ("docs/research/ic-r0/experiment-plan.md", "lab design and results"),
+    ("docs/research/ic-r0/continuity.md", "continuity matrix"),
+    ("docs/research/ic-r0/merge-semantics.md", "merge semantic preflight"),
+    ("docs/research/ic-r0/portability.md", "portability experiment"),
+    ("docs/research/ic-r0/collective-grants.md", "collective grants"),
+    ("docs/research/ic-r0/acceptance-report.md", "acceptance audit"),
+    ("docs/research/ic-r0/verification.md", "verification runner"),
+    ("docs/research/ic-r0/evidence/ic-r0-evidence.json", "deterministic scenario evidence"),
+    ("docs/research/ic-r0/evidence/acceptance.json", "acceptance artifact"),
+    ("docs/research/ic-r0/evidence/traceability.json", "traceability artifact"),
+    ("docs/research/ic-r0/evidence/ir-semantics.json", "independent IR audit"),
+    ("docs/research/ic-r0/evidence/ir-cross-runtime.json", "Python/JS IR audit comparison"),
+    ("docs/research/ic-r0/evidence/tlc-collective.log", "TLA+ collective log"),
+    ("docs/research/ic-r0/evidence/tlc-workshop.log", "TLA+ workshop log"),
+    ("docs/research/ic-r0/models/workshop.tla", "workshop TLA+ model"),
+    ("docs/research/ic-r0/models/collective.tla", "collective TLA+ model"),
+    ("docs/research/ic-r0/models/collective.als", "collective Alloy model"),
+    ("scripts/ic-r0/ic_r0.py", "simulator and compiler"),
+    ("scripts/ic-r0/check_traceability.py", "traceability audit"),
+    ("scripts/ic-r0/check_acceptance.py", "acceptance audit"),
+    ("scripts/ic-r0/check_ir_semantics.py", "IR semantic audit"),
+    ("scripts/ic-r0/verify_all.py", "research verification runner"),
+]
+
+
+def sha256(path: Path) -> str:
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> int:
+    entries = []
+    missing = []
+    for relative, role in ARTIFACTS:
+        path = ROOT / relative
+        if not path.is_file():
+            missing.append(relative)
+            continue
+        entries.append(
+            {
+                "path": relative,
+                "role": role,
+                "bytes": path.stat().st_size,
+                "sha256": sha256(path),
+            }
+        )
+    if missing:
+        print("missing review artifacts:", missing, file=sys.stderr)
+        return 1
+    document = {
+        "format": "ic-r0-review-manifest/0",
+        "status": "SIMULATED",
+        "external_validation": "PENDING",
+        "scope": "research artifacts only; no deployment authorization",
+        "artifacts": entries,
+        "review_questions": [
+            "Are exit and retained-obligation semantics adequate for a voluntary institution?",
+            "Is refusing automatic authority inheritance after fission/merge too strict or too weak?",
+            "Do collective thresholds mean anything without signatures or identity verification?",
+            "Is source-namespacing a sufficient answer to local-id collisions?",
+            "What evidence would an independent reviewer require before calling this validated in the real world?",
+        ],
+        "not_claimed": [
+            "real-world validation",
+            "legal or ethical correctness",
+            "production readiness",
+            "external interoperability",
+        ],
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(f"IC-R0 review manifest: {len(entries)} artifacts, external_validation=PENDING")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

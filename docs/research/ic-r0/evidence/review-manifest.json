@@ -1,0 +1,183 @@
+{
+  "artifacts": [
+    {
+      "bytes": 6405,
+      "path": "docs/research/ic-r0/README.md",
+      "role": "scope and deliverables",
+      "sha256": "sha256:4c740e4d957bda8202c7d1dccb1c3d3f4eec143e6a3ccc4b358d2cf5c147f086"
+    },
+    {
+      "bytes": 7814,
+      "path": "docs/research/ic-r0/institution-ir-0.md",
+      "role": "IR semantics",
+      "sha256": "sha256:8a6c45c1ba4df9af885d20e9a48a6340548a1e11490d6fd19300322815952a47"
+    },
+    {
+      "bytes": 5282,
+      "path": "docs/research/ic-r0/institution-ir.schema.json",
+      "role": "v0 schema",
+      "sha256": "sha256:cf30fada375a6834db3d52dd5c4285e75f57ae6e798f1eacc5f61baad13d98d9"
+    },
+    {
+      "bytes": 10690,
+      "path": "docs/research/ic-r0/institution-ir-1-draft.schema.json",
+      "role": "v1-draft schema",
+      "sha256": "sha256:2dd5b49f4cdc2d40b5b1f67d0467dcfcad9b139a124dbe28bf59790fea24ddfe"
+    },
+    {
+      "bytes": 7544,
+      "path": "docs/research/ic-r0/invariants.md",
+      "role": "invariant registry",
+      "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
+    },
+    {
+      "bytes": 6767,
+      "path": "docs/research/ic-r0/experiment-plan.md",
+      "role": "lab design and results",
+      "sha256": "sha256:16c8ab5b7674b6b60785d93a040195ebc2c4110153d91a0915f7b6be32c62863"
+    },
+    {
+      "bytes": 5228,
+      "path": "docs/research/ic-r0/continuity.md",
+      "role": "continuity matrix",
+      "sha256": "sha256:9df22d10766247f552ea6c802053c1380ef963220016f6974983484c24728182"
+    },
+    {
+      "bytes": 2984,
+      "path": "docs/research/ic-r0/merge-semantics.md",
+      "role": "merge semantic preflight",
+      "sha256": "sha256:4d6d20e7ea7eb6b2f6e76f24845248d2425942d2310a17a4ea9f095ed6456bd5"
+    },
+    {
+      "bytes": 1749,
+      "path": "docs/research/ic-r0/portability.md",
+      "role": "portability experiment",
+      "sha256": "sha256:045ff2a8fba5c82e65722f52d4ff393c6848c36751a96444e80fb6a3f9179546"
+    },
+    {
+      "bytes": 3904,
+      "path": "docs/research/ic-r0/collective-grants.md",
+      "role": "collective grants",
+      "sha256": "sha256:0812c09a350d46103d1b8210fe4081ac02c8b253c945653c4815d2cdec5da80c"
+    },
+    {
+      "bytes": 2195,
+      "path": "docs/research/ic-r0/acceptance-report.md",
+      "role": "acceptance audit",
+      "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
+    },
+    {
+      "bytes": 985,
+      "path": "docs/research/ic-r0/verification.md",
+      "role": "verification runner",
+      "sha256": "sha256:284b02972e1577151d281415af1a9486ca850b64f4c210987780efc2c0dbf8ee"
+    },
+    {
+      "bytes": 443641,
+      "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
+      "role": "deterministic scenario evidence",
+      "sha256": "sha256:4f0b7b4d7413ea2c469564cb6e7a5c86ced980077e60cb8d2732ed84d57ef2f4"
+    },
+    {
+      "bytes": 3393,
+      "path": "docs/research/ic-r0/evidence/acceptance.json",
+      "role": "acceptance artifact",
+      "sha256": "sha256:629f72b2eee36dbf05c2afe91e77948a95a24018835716c2753596c8ebcba737"
+    },
+    {
+      "bytes": 8904,
+      "path": "docs/research/ic-r0/evidence/traceability.json",
+      "role": "traceability artifact",
+      "sha256": "sha256:35f7fa359d5b69a48c743682e27ad92506c43db737286c579dd99fb3ad8acc75"
+    },
+    {
+      "bytes": 440,
+      "path": "docs/research/ic-r0/evidence/ir-semantics.json",
+      "role": "independent IR audit",
+      "sha256": "sha256:4776712c0c31c77745c808587916d39915b085c0824970e67d0dca959d20032c"
+    },
+    {
+      "bytes": 286,
+      "path": "docs/research/ic-r0/evidence/ir-cross-runtime.json",
+      "role": "Python/JS IR audit comparison",
+      "sha256": "sha256:fc5491a6d0600f22266ef0f7ff675d0df6fc7ed63b2c499237637e01aaa86e57"
+    },
+    {
+      "bytes": 1393,
+      "path": "docs/research/ic-r0/evidence/tlc-collective.log",
+      "role": "TLA+ collective log",
+      "sha256": "sha256:7b3310eec03614ab02476ac05311ba9a4d3880f7e50314c665ef5f14678ae7be"
+    },
+    {
+      "bytes": 1801,
+      "path": "docs/research/ic-r0/evidence/tlc-workshop.log",
+      "role": "TLA+ workshop log",
+      "sha256": "sha256:cb3f74c3367bb0b734cae662a21071bba34182c8c77345e6944a1369ac1448f5"
+    },
+    {
+      "bytes": 3779,
+      "path": "docs/research/ic-r0/models/workshop.tla",
+      "role": "workshop TLA+ model",
+      "sha256": "sha256:454ff0192ea65e17f0cdb3fceeb28d65c69abd4b5a9c62574a9d02885580443f"
+    },
+    {
+      "bytes": 1360,
+      "path": "docs/research/ic-r0/models/collective.tla",
+      "role": "collective TLA+ model",
+      "sha256": "sha256:233e8eec528b16841407c577ee9ca0343ccbb3851c67ee564a85e3c11a827d50"
+    },
+    {
+      "bytes": 1390,
+      "path": "docs/research/ic-r0/models/collective.als",
+      "role": "collective Alloy model",
+      "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
+    },
+    {
+      "bytes": 116627,
+      "path": "scripts/ic-r0/ic_r0.py",
+      "role": "simulator and compiler",
+      "sha256": "sha256:94df20aec1cdb69cc648f5d0e3b157f15bb3f05047e6342a54c34a72ce08d1b7"
+    },
+    {
+      "bytes": 9877,
+      "path": "scripts/ic-r0/check_traceability.py",
+      "role": "traceability audit",
+      "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
+    },
+    {
+      "bytes": 6399,
+      "path": "scripts/ic-r0/check_acceptance.py",
+      "role": "acceptance audit",
+      "sha256": "sha256:f47d6bc8f49100627748dd327858754700caf0ac3b807778f72e3e024edc36b2"
+    },
+    {
+      "bytes": 7315,
+      "path": "scripts/ic-r0/check_ir_semantics.py",
+      "role": "IR semantic audit",
+      "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
+    },
+    {
+      "bytes": 2629,
+      "path": "scripts/ic-r0/verify_all.py",
+      "role": "research verification runner",
+      "sha256": "sha256:d3d0eae9a4e9c64b7838cf55d68418a6e5345ae95190dd94f8b80af23b214024"
+    }
+  ],
+  "external_validation": "PENDING",
+  "format": "ic-r0-review-manifest/0",
+  "not_claimed": [
+    "real-world validation",
+    "legal or ethical correctness",
+    "production readiness",
+    "external interoperability"
+  ],
+  "review_questions": [
+    "Are exit and retained-obligation semantics adequate for a voluntary institution?",
+    "Is refusing automatic authority inheritance after fission/merge too strict or too weak?",
+    "Do collective thresholds mean anything without signatures or identity verification?",
+    "Is source-namespacing a sufficient answer to local-id collisions?",
+    "What evidence would an independent reviewer require before calling this validated in the real world?"
+  ],
+  "scope": "research artifacts only; no deployment authorization",
+  "status": "SIMULATED"
+}

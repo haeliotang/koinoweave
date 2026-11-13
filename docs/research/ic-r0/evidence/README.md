@@ -29,6 +29,7 @@ real-world validation. It contains:
 - `ir-semantics.json`, an independent data-only audit of the exported IR;
 - `ir-cross-runtime.json`, Python/JavaScript comparison of that audit;
 - `verification.json`, the full research-check summary;
+- `review-manifest.json`, deterministic review-package manifest;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

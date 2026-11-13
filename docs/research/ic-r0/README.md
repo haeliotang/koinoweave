@@ -53,6 +53,7 @@ protocol evidence must not be cited as validation of an institution model.
 | IR roundtrip | Export/import structural equality | [ir-roundtrip.md](ir-roundtrip.md) |
 | IR semantic audit | Independent Python + JavaScript validation of exported IR | [ir-semantics.md](ir-semantics.md) |
 | Verification runner | All research checks with machine-readable summary | [verification.md](verification.md) |
+| External-review package | Manifest, reproduction and reviewer questions | [review-package.md](review-package.md) |
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
@@ -78,6 +79,7 @@ python3 scripts/ic-r0/migrate_ir.py
 python3 scripts/ic-r0/validate_export.py
 python3 scripts/ic-r0/check_ir_semantics.py
 python3 scripts/ic-r0/verify_all.py
+python3 scripts/ic-r0/build_review_package.py
 ```
 
 The compiler command prints a simulation plan or an explicit

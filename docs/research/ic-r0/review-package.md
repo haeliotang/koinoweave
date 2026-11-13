@@ -61,7 +61,11 @@ checks, traceability, acceptance, domain conformance, UI tests and the review ma
    threshold approval mean anything beyond a recorded model event?
 4. **Merge identity.** Is source namespacing an adequate answer to local-ID
    collisions, and what semantic matching remains human-only?
-5. **Evidence limits.** Which claims are only `SIMULATED`, and what would count as
+5. **Founder-exit recovery.** Is a collective-threshold replacement of grant/dissolve
+   authority an acceptable substitute for a pre-exit succession grant, and who bears the
+   risk if the threshold cannot be reached? Is the 32-state model enough, or does S26
+   need a TLA+/Alloy model before external review?
+6. **Evidence limits.** Which claims are only `SIMULATED`, and what would count as
    external validation?
 
 ## Non-claims

@@ -48,9 +48,21 @@ def main() -> int:
         )
         print("IC-R0 branch scope SKIPPED: no base ref")
         return 0
-    changed = [
-        line for line in git("diff", "--name-only", f"{merge_base}...HEAD").stdout.splitlines() if line
-    ]
+    diff = git("diff", "--name-only", f"{merge_base}...HEAD")
+    if diff.returncode != 0:
+        document = {
+            "format": "ic-r0-branch-scope/0",
+            "status": "FAILED",
+            "base": base,
+            "merge_base": merge_base,
+            "outside_allowed": [],
+            "error": diff.stderr.strip() or "git diff failed",
+            "allowed_prefixes": list(ALLOWED),
+        }
+        OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+        print(document["error"])
+        return 1
+    changed = [line for line in diff.stdout.splitlines() if line]
     outside = [path for path in changed if not path.startswith(ALLOWED)]
     document = {
         "format": "ic-r0-branch-scope/0",

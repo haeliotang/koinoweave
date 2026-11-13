@@ -3,52 +3,44 @@ SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# IC-R0 Institutional Portability (research)
+# IC-R0 package portability
 
-**Status:** `SIMULATION_ONLY / EXTERNAL_VALIDATION_PENDING`.
+**Status:** `PACKAGE_ONLY`; local reproduction aid, not external validation.
 
-The portability experiment asks whether a community's state can move to another
-runtime without inventing consent, authority or obligations. It is a research
-snapshot format, not a Koinoweave export or a signed transferable record.
+Two distribution shapes were tested from the same branch commit.
 
-## Snapshot
+## Clean clone
 
-A snapshot contains:
+```bash
+git clone --branch research/ic-r0 . /tmp/ic-r0-portability
+cd /tmp/ic-r0-portability
+bash scripts/ic-r0/reproduce.sh
+```
 
-- `format = ic-r0-snapshot/0`;
-- the complete event trace;
-- the resulting state;
-- `state_digest`, `trace_digest` and a combined `digest`;
-- `scope = SIMULATION_ONLY`.
+Result: `66/66` checks, REUSE compliant, working tree clean.
 
-## Import
+This caught a real bug: the branch-scope artifact used to record `main` versus
+`origin/main`, so a clone without a local `main` rewrote it. The artifact now records
+only the stable `merge_base`.
 
-`import_snapshot`:
+## Source archive without `.git`
 
-1. checks the format;
-2. recomputes the combined digest and rejects a mismatch with
-   `BLOCKED_CORRUPT_IMPORT`;
-3. rebuilds state by replaying the event trace;
-4. rejects if the replayed state hash differs from the snapshot state digest;
-5. returns the reconstructed institution.
+```bash
+git archive research/ic-r0 --format=tar.gz --prefix=ic-r0-src/ -o /tmp/ic-r0-src.tar.gz
+mkdir -p /tmp/ic-r0-archive && tar -xzf /tmp/ic-r0-src.tar.gz -C /tmp/ic-r0-archive
+cd /tmp/ic-r0-archive/ic-r0-src
+bash scripts/ic-r0/reproduce.sh
+```
 
-No consent record is synthesized during import. A tampered event fails before an
-institution can be accepted.
+Result: `66/66` checks and REUSE compliant.
 
-## Scenario
+This caught a second real bug: without a `.git` index, REUSE no longer ignored
+generated `__pycache__`, so the run failed. `reproduce.sh` now exports
+`PYTHONDONTWRITEBYTECODE=1`.
 
-`portability_migration`:
+## Boundary
 
-- Bob borrows a drill and exits while the obligation is open;
-- Carla records a dispute;
-- export/import preserves the exited member, open obligation, dispute and Dan's
-  private ladder;
-- a tampered snapshot is rejected with `BLOCKED_CORRUPT_IMPORT`.
-
-## Limits
-
-- The digest provides integrity checking, not cryptographic authenticity.
-- There is no encryption, key binding, remote attestation or real media durability.
-- Importing does not grant the new runtime the authority to act; that is a future
-  governance/authorization design question.
-- The experiment does not establish cross-project portability or real user trust.
+- A clean clone has `.git`, so the branch-scope audit can run normally.
+- A source archive has no base ref; the branch-scope audit records `SKIPPED` rather
+  than claiming a clean audit.
+- Reproducibility here is local evidence, not independent validation.

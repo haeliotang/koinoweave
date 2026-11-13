@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 456715,
+  "bytes": 456491,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -258,6 +258,6 @@
   "entry_count": 252,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:ea86d30cd2257ac8fde849f560571b3dba9a4b8e1acae77fdef143408ca6cd55",
+  "sha256": "sha256:f3cb375d57f404389fdb1503748b32e14b957db2e5b9acd52b43920a23eaef53",
   "status": "OK"
 }

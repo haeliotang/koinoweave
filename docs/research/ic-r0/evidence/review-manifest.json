@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 10879,
+      "bytes": 10978,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:bee06b3cdfbd3872d71586f38b6bcf05e0b95c338107e758b86373a8fc96c56d"
+      "sha256": "sha256:8ac100c714156358fd203bb6030458ff7edb4da408224550a80fef52ac101e53"
     },
     {
       "bytes": 7814,
@@ -55,10 +55,10 @@
       "sha256": "sha256:4d6d20e7ea7eb6b2f6e76f24845248d2425942d2310a17a4ea9f095ed6456bd5"
     },
     {
-      "bytes": 1749,
+      "bytes": 1465,
       "path": "docs/research/ic-r0/portability.md",
       "role": "portability experiment",
-      "sha256": "sha256:045ff2a8fba5c82e65722f52d4ff393c6848c36751a96444e80fb6a3f9179546"
+      "sha256": "sha256:a6402cdd12c8523cee23b339e78ac2379cd018998783ae88ced692a0449e7703"
     },
     {
       "bytes": 4186,
@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:0be069345457854fef883e8c8acf999ec0077022a08281eb788ab31db90c2daf"
+      "sha256": "sha256:2e932b8e11d2f6cd42e7dfd3c7fc5c0370b9cca608d527ff4ce0af7423c0be71"
     },
     {
       "bytes": 626,
@@ -1012,7 +1012,7 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:9477e1217aef9cd919c80627e61376e63ac638dccb83574ec8f140384ecbf7d6"
+      "sha256": "sha256:d3c77f0178190dae3382c1edd1ac1329be7a9609a243c4f8e187bb7926893b4c"
     },
     {
       "bytes": 171,
@@ -1024,7 +1024,7 @@
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:1e39e9ee084d74e8d7979c2e21ca7043cde95cf5bf7900ee7b96579d55791a13"
+      "sha256": "sha256:8a1a5a3b502a7c8cd775c1719feb7c6f38366cbecc7b004299abc14357a7c58d"
     },
     {
       "bytes": 136,

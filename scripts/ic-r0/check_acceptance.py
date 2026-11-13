@@ -51,6 +51,7 @@ USER_STUDY_MATERIALS = ROOT / "docs/research/ic-r0/evidence/user-study-materials
 SCHEMA_STRICTNESS = ROOT / "docs/research/ic-r0/evidence/schema-strictness.json"
 MIGRATED_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/migrated-roundtrip.json"
 RESEARCH_ISOLATION = ROOT / "docs/research/ic-r0/evidence/research-isolation.json"
+STATUS_CONSISTENCY = ROOT / "docs/research/ic-r0/evidence/status-consistency.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -128,6 +129,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    status_consistency = json.loads(STATUS_CONSISTENCY.read_text())
+    assert status_consistency["status"] == "OK"
     research_isolation = json.loads(RESEARCH_ISOLATION.read_text())
     assert research_isolation["status"] == "OK"
     migrated_roundtrip = json.loads(MIGRATED_ROUNDTRIP.read_text())

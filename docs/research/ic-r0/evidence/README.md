@@ -58,6 +58,7 @@ real-world validation. It contains:
 - `schema-strictness.json`, closed core contract schemas;
 - `migrated-roundtrip.json`, migrated v1 load/export/compile;
 - `research-isolation.json`, static isolation scan;
+- `status-consistency.json`, overview vs acceptance/intake;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

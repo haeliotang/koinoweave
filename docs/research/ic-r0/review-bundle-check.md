@@ -22,7 +22,7 @@ avoid a bundle-hash/check-hash cycle.
 Current result:
 
 ```text
-IC-R0 review bundle check OK: 216 entries, bytes match
+IC-R0 review bundle check OK: 219 entries, bytes match
 ```
 
 Artifact: [evidence/review-bundle-check.json](evidence/review-bundle-check.json).

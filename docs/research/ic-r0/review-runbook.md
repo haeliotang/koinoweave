@@ -30,7 +30,7 @@ available, and prints key evidence digests.
 Expected headline:
 
 ```text
-IC-R0 verification: 54/54 checks passed
+IC-R0 verification: 55/55 checks passed
 ```
 
 ## Manual steps

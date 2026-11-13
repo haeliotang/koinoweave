@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "acceptance_pending": true,
+    "external_pending_stated": true,
+    "no_participants": true,
+    "no_real_world_claim": true,
+    "six_directions_listed": true,
+    "submissions_pending": true
+  },
+  "format": "ic-r0-status-consistency/0",
+  "status": "OK"
+}

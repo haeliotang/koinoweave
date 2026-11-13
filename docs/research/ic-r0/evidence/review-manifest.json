@@ -847,10 +847,10 @@
       "sha256": "sha256:fba77fc0fe3226ba10b97c7c536fe331c95ea8c34c87633a52eb98b1332b0ef6"
     },
     {
-      "bytes": 3955,
+      "bytes": 3969,
       "path": "docs/research/ic-r0/merge.md",
       "role": "research document",
-      "sha256": "sha256:60f567410731e4fc56b8dc358ad06244318c3738fb949aba88bdfcb157d6f610"
+      "sha256": "sha256:aa0f96de0fddc6e8afc8671f9c612676701dd09e624fb96b9de33e20c5c6eea7"
     },
     {
       "bytes": 3290,
@@ -1033,10 +1033,10 @@
       "sha256": "sha256:3acb2ad3170c517f26df8cd6d9de9e53e2920132d727c5644dd2a25f7cbf5ebd"
     },
     {
-      "bytes": 230,
+      "bytes": 308,
       "path": "docs/research/ic-r0/evidence/merge-federation-guard.json",
       "role": "research artifact",
-      "sha256": "sha256:410f3db34a3f25530501978fb67d2abb6a99f6c0d23447d014a1382e56024e71"
+      "sha256": "sha256:ac25e3349611c47c3e82112a344a3f3a428413843a797a5ecaf1a8b202c8dcd6"
     },
     {
       "bytes": 324,
@@ -1285,10 +1285,10 @@
       "sha256": "sha256:1c0d0aa2df824f46c795b1ce7576b2165e37da13b0470ffdb506d89ab2cf1340"
     },
     {
-      "bytes": 2033,
+      "bytes": 2724,
       "path": "scripts/ic-r0/check_merge_federation_guard.py",
       "role": "audit or test script",
-      "sha256": "sha256:d5fb82f44591a8089a9fe5b1570b88c51221e1c7dc063354501e32eb0da9413f"
+      "sha256": "sha256:2329d896dccecabe627c835879656312a65eb7c5b3b02c7a71db51d1a962412c"
     },
     {
       "bytes": 1912,

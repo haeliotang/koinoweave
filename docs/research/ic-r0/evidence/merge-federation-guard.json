@@ -1,8 +1,10 @@
 {
   "checks": {
-    "federation_preserved": true,
+    "left_federation_preserved": true,
+    "left_rejected": true,
     "no_silent_drop": true,
-    "rejected": true
+    "right_federation_preserved": true,
+    "right_rejected": true
   },
   "format": "ic-r0-merge-federation-guard/0",
   "rejection_code": "REJECTED_FEDERATION_MERGE_UNSUPPORTED",

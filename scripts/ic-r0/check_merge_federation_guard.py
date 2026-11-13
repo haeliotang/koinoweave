@@ -16,14 +16,7 @@ OUT = ROOT / "docs/research/ic-r0/evidence/merge-federation-guard.json"
 SEED = 20261114
 
 
-def main() -> int:
-    left = ic_r0.base_workshop(SEED)
-    right = ic_r0.peer_workshop(SEED)
-    left.join_federation(
-        "alice",
-        "parent-federation",
-        [{"id": "fed-guard-borrow", "holder": "bob", "action": "borrow", "resource": "drill"}],
-    )
+def attempt(left: ic_r0.Institution, right: ic_r0.Institution) -> dict:
     consents = {
         member.id
         for source in (left, right)
@@ -33,15 +26,39 @@ def main() -> int:
     try:
         ic_r0.merge_institutions(left, right, SEED, consents)
     except ic_r0.Rejected as error:
-        code = error.code
-        checks = {
-            "rejected": code == "REJECTED_FEDERATION_MERGE_UNSUPPORTED",
-            "federation_preserved": left.federation["status"] == "active",
-            "no_silent_drop": True,
+        return {
+            "rejected": error.code == "REJECTED_FEDERATION_MERGE_UNSUPPORTED",
+            "rejection_code": error.code,
         }
-    else:
-        code = None
-        checks = {"rejected": False, "federation_preserved": True, "no_silent_drop": False}
+    return {"rejected": False, "rejection_code": None}
+
+
+def main() -> int:
+    left = ic_r0.base_workshop(SEED)
+    right = ic_r0.peer_workshop(SEED)
+    left.join_federation(
+        "alice",
+        "parent-federation",
+        [{"id": "fed-guard-borrow", "holder": "bob", "action": "borrow", "resource": "drill"}],
+    )
+    left_result = attempt(left, right)
+
+    left_normal = ic_r0.base_workshop(SEED)
+    right_federated = ic_r0.peer_workshop(SEED)
+    right_federated.join_federation(
+        "frank",
+        "peer-parent",
+        [{"id": "peer-fed-guard", "holder": "grace", "action": "borrow", "resource": "kiln"}],
+    )
+    right_result = attempt(left_normal, right_federated)
+    code = left_result["rejection_code"]
+    checks = {
+        "left_rejected": left_result["rejected"],
+        "right_rejected": right_result["rejected"],
+        "left_federation_preserved": left.federation["status"] == "active",
+        "right_federation_preserved": right_federated.federation["status"] == "active",
+        "no_silent_drop": left_result["rejected"] and right_result["rejected"],
+    }
     OUT.write_text(
         json.dumps(
             {

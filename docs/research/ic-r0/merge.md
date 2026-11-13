@@ -75,7 +75,8 @@ open conflict and verifies both survive state, export and import.
   they are not signatures and they are not rooted in a verified member vote.
 - The long-term governance rule for producing later grants remains an open design
   question.
-- Merging two federated institutions is **not modeled** and is now rejected explicitly
+- Merging federated institutions is **not modeled** and is now rejected explicitly for
+  either side
   with `REJECTED_FEDERATION_MERGE_UNSUPPORTED`. The merge never silently drops parent
   membership or delegated authorities. A future revision may model the federation
   transition.

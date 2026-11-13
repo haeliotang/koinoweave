@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 447787,
+  "bytes": 448802,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -159,6 +159,7 @@
     "docs/research/ic-r0/status-consistency.md",
     "docs/research/ic-r0/status-vocabulary.md",
     "docs/research/ic-r0/status.md",
+    "docs/research/ic-r0/succession-design.md",
     "docs/research/ic-r0/termination.md",
     "docs/research/ic-r0/tla-trace.md",
     "docs/research/ic-r0/tla-workshop-trace.md",
@@ -239,9 +240,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 236,
+  "entry_count": 237,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:06669c157949b9d7ee2c24b4cee1ede6e50c4cdd0d142843565cad338fd11eb6",
+  "sha256": "sha256:63f725692780c31f6ac92fa322e0fec5bd7e8ba2b4417ebe1aba270280469545",
   "status": "OK"
 }

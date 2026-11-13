@@ -85,6 +85,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
 | Merge preservation | Offline conflicts, disputes, retained ids kept; collectives terminated | [merge-conflicts.md](merge-conflicts.md) |
 | Founder-exit gap | Direct succession blocked; collective recovery works | [founder-exit-gap.md](founder-exit-gap.md) |
+| Succession design | Research hypothesis for future succession mechanisms | [succession-design.md](succession-design.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
 | Collective grants (B3) | Threshold approval, holder-exit and founder-exit continuity (active and pending) | [collective-grants.md](collective-grants.md) |

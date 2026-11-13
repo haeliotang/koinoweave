@@ -17,8 +17,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 It also checks lifecycle and collective-grant state equality.
 
-Every scenario invariant now includes `state_exportable_to_v1_ir`, which requires every
-collective grant and merge decision in state to appear in the exported v1 document.
+Every scenario invariant now includes `state_exportable_to_v1_ir`, which calls
+`export_consistency` and checks membership, resources, authorities, commitments,
+disputes, collective grants, merge decisions and federation parent field by field.
 
 ## Why this matters
 

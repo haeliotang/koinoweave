@@ -587,12 +587,7 @@ class Institution:
             for authority_id in self.federation["delegated_authorities"]
         )
         try:
-            exported = export_ir(self)
-            exported_grants = {item["id"]: item for item in exported.get("collective_grants", [])}
-            export_ok = all(
-                grant.id in exported_grants and exported_grants[grant.id]["status"] == grant.status
-                for grant in self.collective_grants.values()
-            ) and len(exported.get("merge_decisions", [])) == len(self.merge_decisions)
+            export_ok = export_consistency(self, export_ir(self))
         except Exception:
             export_ok = False
         return {
@@ -1024,6 +1019,75 @@ def import_ir(document: dict[str, Any], seed: int = 20261114) -> Institution:
     parent = document.get("federation", {}).get("parent")
     institution.federation = {"status": "active" if parent else "none", "parent": parent, "delegated_authorities": []}
     return institution
+
+
+def export_consistency(institution: Institution, document: dict[str, Any]) -> bool:
+    """Check that the v1 export preserves the full simulator record set."""
+    members = {item["id"]: item for item in document.get("membership", [])}
+    resources = {item["id"]: item for item in document.get("resources", [])}
+    authorities = {item["id"]: item for item in document.get("authorities", [])}
+    commitments = {item["id"]: item for item in document.get("commitments", [])}
+    disputes = {item["id"]: item for item in document.get("disputes", [])}
+    grants = {item["id"]: item for item in document.get("collective_grants", [])}
+    if institution.lifecycle != document.get("institution", {}).get("lifecycle"):
+        return False
+    if set(members) != set(institution.members):
+        return False
+    if any(
+        members[item.id]["status"] != item.status
+        or members[item.id]["consent_record"] != (item.consent_record or "")
+        for item in institution.members.values()
+    ):
+        return False
+    if set(resources) != set(institution.resources):
+        return False
+    if any(
+        resources[item.id]["status"] != item.status
+        or resources[item.id]["ownership"] != item.ownership
+        or resources[item.id]["custodian"] != item.custodian
+        or resources[item.id].get("owner_member") != item.owner_member
+        for item in institution.resources.values()
+    ):
+        return False
+    if set(authorities) != set(institution.authorities):
+        return False
+    if any(
+        authorities[item.id]["active"] != item.active
+        or authorities[item.id]["source"] != item.source
+        or authorities[item.id]["remaining_uses"] != item.remaining_uses
+        or authorities[item.id]["expires_at"] != item.expires_at
+        or authorities[item.id]["revocable_by"] != item.revocable_by
+        for item in institution.authorities.values()
+    ):
+        return False
+    if set(commitments) != {item.id for item in institution.commitments}:
+        return False
+    if any(
+        commitments[item.id]["status"] != item.status
+        or commitments[item.id]["member"] != item.member
+        or commitments[item.id]["resource"] != item.resource
+        or commitments[item.id].get("authorization") != item.authorization_id
+        for item in institution.commitments
+    ):
+        return False
+    if set(disputes) != {item.id for item in institution.disputes}:
+        return False
+    if any(
+        disputes[item.id]["status"] != item.status
+        or disputes[item.id]["complainant"] != item.complainant
+        or disputes[item.id].get("resolution") != item.resolution
+        for item in institution.disputes
+    ):
+        return False
+    if set(grants) != set(institution.collective_grants):
+        return False
+    if any(grants[item.id]["status"] != item.status for item in institution.collective_grants.values()):
+        return False
+    if len(document.get("merge_decisions", [])) != len(institution.merge_decisions):
+        return False
+    if document.get("federation", {}).get("parent") != institution.federation.get("parent"):
+        return False
+    return True
 
 
 def export_ir(institution: Institution, institution_id: str = "simulated-workshop") -> dict[str, Any]:

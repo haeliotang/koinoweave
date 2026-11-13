@@ -105,9 +105,10 @@ study. It does not add an LLM agent or a judge.
 
 ## Export consistency invariant
 
-Every scenario checks `state_exportable_to_v1_ir`: active/terminated collective grants
-and merge decisions must appear in the v1 export, with matching status and count. This
-is a structural consistency check, not a claim that exported facts are true.
+Every scenario checks `state_exportable_to_v1_ir`: membership, resources, authorities,
+commitments, disputes, collective grants, merge decisions and federation parent must
+appear in the v1 export with matching fields. This is a structural consistency check,
+not a claim that exported facts are true.
 
 ## Formal-check status
 

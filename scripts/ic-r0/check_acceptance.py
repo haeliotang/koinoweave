@@ -22,6 +22,7 @@ TLA_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-trace-conformance.json"
 TLA_WORKSHOP_TRACE = ROOT / "docs/research/ic-r0/evidence/tla-workshop-trace.json"
 SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 FUZZ = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
+ILLEGAL_IR = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 SEED = 20261114
 
 
@@ -74,6 +75,9 @@ def main() -> int:
     ir_semantics = json.loads(IR_SEMANTICS.read_text())
     assert ir_semantics["status"] == "OK"
     assert ir_semantics["not_real_world_validation"] is True
+    illegal_ir = json.loads(ILLEGAL_IR.read_text())
+    assert illegal_ir["status"] == "OK"
+    assert illegal_ir["case_count"] == len(illegal_ir["cases"])
     fuzz = json.loads(FUZZ.read_text())
     assert fuzz["status"] == "OK"
     assert fuzz["not_real_world_validation"] is True

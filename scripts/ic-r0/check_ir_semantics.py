@@ -65,6 +65,8 @@ def check(document: dict) -> list[str]:
     for authority in authorities.values():
         if authority["holder"] not in members:
             errors.append(f"authority holder is not a member: {authority['id']}")
+        if authority["active"] and members[authority["holder"]]["status"] != "active":
+            errors.append(f"active authority held by inactive member: {authority['id']}")
         if authority.get("revocable_by") is not None and authority["revocable_by"] not in members:
             errors.append(f"authority revocable_by is not a member: {authority['id']}")
     for commitment in commitments.values():
@@ -93,6 +95,11 @@ def check(document: dict) -> list[str]:
             errors.append(f"pending collective already has authority: {grant['id']}")
         if grant["status"] == "terminated" and authority is not None and authority["active"]:
             errors.append(f"terminated collective has active authority: {grant['id']}")
+    if document.get("institution", {}).get("lifecycle") in {"dissolved", "fissioned"}:
+        if any(authority["active"] for authority in authorities.values()):
+            errors.append("terminated institution has active authorities")
+        if any(commitment["status"] == "open" for commitment in commitments.values()):
+            errors.append("terminated institution has open commitments")
     for decision in document.get("merge_decisions", []):
         if decision["decision"] not in {"keep_separate", "merge_after_review"}:
             errors.append(f"invalid merge decision: {decision.get('candidate_id')}")

@@ -140,6 +140,13 @@ and unauthorized borrows, returns, disputes, exits, grants, collective proposals
 dissolution. Every step checks all invariants; every run is replayed and state-hashed.
 Current result: 20 seeds × 40 steps, no invariant or replay failure.
 
+## Illegal-state fixtures
+
+`check_illegal_states.py` builds seven illegal IR documents (missing consent, private
+resource without owner, exited authority holder, missing authorization, active
+collective without authority, dissolved with active authority, blank decision
+rationale) and requires the semantic checker to reject all seven.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

@@ -57,6 +57,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_illegal_states.py",
+      "last_line": "IC-R0 illegal-state fixtures OK: 7 cases rejected",
+      "name": "ir-illegal-states",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_traceability.py",
       "last_line": "IC-R0 traceability OK: 23 operations, 21 observed event kinds, 26 borrow auth refs",
       "name": "traceability",
@@ -121,7 +128,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 44 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 47 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

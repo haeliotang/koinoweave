@@ -1,0 +1,64 @@
+{
+  "case_count": 7,
+  "cases": [
+    {
+      "case": "active-member-without-consent",
+      "errors": [
+        "schema: '' should be non-empty",
+        "active member without consent: alice"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "private-resource-without-owner",
+      "errors": [
+        "schema: 'owner_member' is a required property",
+        "private resource owner missing: ladder"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "active-authority-held-by-exited-member",
+      "errors": [
+        "active authority held by inactive member: auth-founder-grant",
+        "active authority held by inactive member: auth-founder-resolve",
+        "active authority held by inactive member: auth-founder-dissolve",
+        "active authority held by inactive member: auth-founder-fission",
+        "active authority held by inactive member: auth-revoke-alice"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "open-commitment-missing-authorization",
+      "errors": [
+        "commitment authorization missing: commitment-1"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "active-collective-without-authority",
+      "errors": [
+        "active collective has no active authority: collective-dan-saw"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "dissolved-with-active-authority",
+      "errors": [
+        "terminated institution has active authorities",
+        "terminated institution has open commitments"
+      ],
+      "rejected": true
+    },
+    {
+      "case": "merge-decision-without-rationale",
+      "errors": [
+        "merge decision missing rationale: claim:member:alice:frank"
+      ],
+      "rejected": true
+    }
+  ],
+  "format": "ic-r0-illegal-states/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

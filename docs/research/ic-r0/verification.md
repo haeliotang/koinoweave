@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 18/18 checks passed
+IC-R0 verification: 19/19 checks passed
 ```
 
 ## Checks
@@ -39,7 +39,8 @@ IC-R0 verification: 18/18 checks passed
 15. TLA workshop trace conformance
 16. seed sweep
 17. fuzz sweep
-18. review manifest
+18. illegal-state fixtures
+19. review manifest
 
 ## CI
 

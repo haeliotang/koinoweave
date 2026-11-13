@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 7219,
+      "bytes": 7364,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:d6e180cc4e90e87ef6f2b026dfc3769c73656bc26c0ef1d3a61bb6953035737f"
+      "sha256": "sha256:312c2e889f36520da1244b2adf3e4cb3c07bb01868c24c6e72352b8acbd5f957"
     },
     {
       "bytes": 7814,
@@ -31,10 +31,10 @@
       "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
     },
     {
-      "bytes": 7929,
+      "bytes": 8266,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:86ee686a563c62c047ccfa1ea4a14d3c48a0a0707baf53c6452fd0650dcdad94"
+      "sha256": "sha256:bf08e54f8a568cf35394cfecdb8d410cb7ec1b2cc6e18b7ed6c5ca566cb003a0"
     },
     {
       "bytes": 5228,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1465,
+      "bytes": 1492,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:a27f080b7f2a34993664c7fe5d292adfa4c76729ad405da6d8fe6e9d23b3fa62"
+      "sha256": "sha256:5216fdd2a81c644c957522b62850c1bb1bc8e1d628cfa0beb43ffd6b4b818c5d"
     },
     {
       "bytes": 1797,
@@ -107,6 +107,12 @@
       "path": "docs/research/ic-r0/fuzz.md",
       "role": "randomized adversarial sweep",
       "sha256": "sha256:f0d416eae2271453acfcabeaf011d9e91bb8cecc3ed365a566987c518e281b0a"
+    },
+    {
+      "bytes": 934,
+      "path": "docs/research/ic-r0/illegal-states.md",
+      "role": "illegal IR fixtures",
+      "sha256": "sha256:1f1ab7ad6c97e512f95f2be45cc51ea5666e1eb2d4e6bfc090075c11719c6fa5"
     },
     {
       "bytes": 443641,
@@ -169,6 +175,12 @@
       "sha256": "sha256:d3ec8db1e0c3286633a8696add1a22a22139a48b760118cc2d7a7cc804c0b311"
     },
     {
+      "bytes": 1800,
+      "path": "docs/research/ic-r0/evidence/illegal-ir-cases.json",
+      "role": "illegal IR fixture results",
+      "sha256": "sha256:9a333eb55d9dcbd3424de31699e739df6f036ab664d5163e486cd02ac94c5859"
+    },
+    {
       "bytes": 1393,
       "path": "docs/research/ic-r0/evidence/tlc-collective.log",
       "role": "TLA+ collective log",
@@ -211,22 +223,22 @@
       "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
     },
     {
-      "bytes": 7546,
+      "bytes": 7775,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:fbff4fa6d1094220dbb14eee749fb7b75c93ae34dd405e96b6296900600942b9"
+      "sha256": "sha256:a78b0027eef088e30237d85f22f58c9ffd899e32bfddf00730be719e20873dec"
     },
     {
-      "bytes": 7315,
+      "bytes": 7889,
       "path": "scripts/ic-r0/check_ir_semantics.py",
       "role": "IR semantic audit",
-      "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
+      "sha256": "sha256:958aff3d76d557890ee96e99f804e49e98ffe56fd4fc70772b02741cac39bcc9"
     },
     {
-      "bytes": 3045,
+      "bytes": 3131,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:4c71826aa0144f9a0ed7422f29288d1b11db084e6f8161f161e337855540642c"
+      "sha256": "sha256:71d94e2ed8b2e510558cc91f5ee717877104fa5284439c89b637f9c0bc3ea980"
     },
     {
       "bytes": 3826,
@@ -259,10 +271,16 @@
       "sha256": "sha256:d35e3028bda0eecabbbc50098298c49294be0ee49fc64ff6516f74439988d934"
     },
     {
-      "bytes": 5569,
+      "bytes": 3312,
+      "path": "scripts/ic-r0/check_illegal_states.py",
+      "role": "illegal IR fixtures",
+      "sha256": "sha256:fd4085c0c26c4f693a14f41a417d460313b8d9b72b7f6d6f066a3c0e5a1e4438"
+    },
+    {
+      "bytes": 5799,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:c8aea0b3bedb3e3dc6c54458457f9f9996496508ab7262347da73d031f81bfb7"
+      "sha256": "sha256:2eb730ae593de735268657b830a31c93ad22482f71399b5000befb3621b50f43"
     }
   ],
   "external_validation": "PENDING",

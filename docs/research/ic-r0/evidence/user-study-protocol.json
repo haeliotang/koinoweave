@@ -1,0 +1,15 @@
+{
+  "checks": {
+    "consent_and_withdrawal": true,
+    "external_validation_pending": true,
+    "keyboard_task": true,
+    "no_results_claimed": true,
+    "screen_reader_consideration": true,
+    "sections_present": true,
+    "status_protocol_only": true
+  },
+  "format": "ic-r0-user-study-protocol/0",
+  "missing_sections": [],
+  "not_a_study_result": true,
+  "status": "OK"
+}

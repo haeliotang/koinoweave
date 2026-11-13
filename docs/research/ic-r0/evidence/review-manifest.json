@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8538,
+      "bytes": 8674,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:d1737c705ac2ceaaec45d4292f5c03fa97a20556332992fbf219f502f417e415"
+      "sha256": "sha256:bae05553e1b4ad3b8924c2b29a545f09391848ca26b8d0558a9d3f8417d884f4"
     },
     {
       "bytes": 7814,
@@ -37,10 +37,10 @@
       "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 11040,
+      "bytes": 11266,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:ec652c4931e875e90734a6b345a868ea879ebb29a92cced975b1d79c0c7bbd09"
+      "sha256": "sha256:9d42c30f64b154ae1cd4d32fa229c61ac30a80b500efc8df9ef93593602827a9"
     },
     {
       "bytes": 5228,
@@ -73,16 +73,22 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1734,
+      "bytes": 1758,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:36a7693c40d71b6ff8627e4f5087b1bae098160d748fcc65e085a7500cd3c26a"
+      "sha256": "sha256:0d428e0ab84e41ef5581324f282de2864433904ac5393b387c9e5c9cf52cdd7b"
     },
     {
       "bytes": 2046,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
       "sha256": "sha256:1968a8e9a52222724d9f7504051cf1de5fde24a2e86d8bbe707162c1798b11d5"
+    },
+    {
+      "bytes": 2957,
+      "path": "docs/research/ic-r0/user-study-protocol.md",
+      "role": "user-study protocol",
+      "sha256": "sha256:84ef390f47e0b7f7cca2a8c2b5f6dfd5016ba9e60ee2711e5bfb51b28e65fd24"
     },
     {
       "bytes": 2756,
@@ -253,6 +259,12 @@
       "sha256": "sha256:bd32db759768a6890826b1562513cf60edc4178e812896f3db42b5d7687a7e39"
     },
     {
+      "bytes": 379,
+      "path": "docs/research/ic-r0/evidence/user-study-protocol.json",
+      "role": "user-study protocol check",
+      "sha256": "sha256:d9a9870e80962166fb9b533d29690a4164f931c7e1380351e45928d959e49bc7"
+    },
+    {
       "bytes": 570,
       "path": "docs/research/ic-r0/evidence/conflict-roundtrip.json",
       "role": "conflict roundtrip artifact",
@@ -337,10 +349,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 9771,
+      "bytes": 9991,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:82b3ae2c260e0b6432915dddd155bc654a52d1b406cbbc0834187d5b0a9b0450"
+      "sha256": "sha256:e460ecba55e7f45ce50c4539a4902671be20ef9d0e89acd7f45cb1cb7557c7ee"
     },
     {
       "bytes": 8747,
@@ -355,10 +367,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 3942,
+      "bytes": 4035,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:c55ec0433539777f36cc311916be12718b1b3cfb6da64c6f95232b50a3aec34c"
+      "sha256": "sha256:53ecdca5ecacd9c8fad7802faf3d5463ccf2e47675a9cf4d2eda4ea148a6f73a"
     },
     {
       "bytes": 3826,
@@ -415,6 +427,12 @@
       "sha256": "sha256:d880c6b2908cac82e5ad57b8d7d160e05714b893a61ad57ace7cdf515ca11f7d"
     },
     {
+      "bytes": 1951,
+      "path": "scripts/ic-r0/check_user_study_protocol.py",
+      "role": "user-study protocol check",
+      "sha256": "sha256:1a2dfe5e7dde2329d4f65b0e51a97f31bb8e4e5d52c441834b15ffc9aab8df52"
+    },
+    {
       "bytes": 3517,
       "path": "scripts/ic-r0/check_conflict_roundtrip.py",
       "role": "conflict roundtrip",
@@ -445,10 +463,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 8052,
+      "bytes": 8300,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:1336c496ba00b82a7d8bb1375ebb3def5a4b5c9360d929beb044a962464fbf7b"
+      "sha256": "sha256:ded702acf00c1d32fc175b3a1b7917c5580b87f31e979d133e5b9c309ac1e72f"
     }
   ],
   "external_validation": "PENDING",

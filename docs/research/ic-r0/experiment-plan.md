@@ -213,6 +213,12 @@ and the compiler still returns a simulation plan.
 `Inv_DissolvedNoAuthorities` and `Inv_DissolvePreservesObligations` are checked by TLC
 alongside the existing safety and exit-liveness properties.
 
+## User-study protocol
+
+`user-study-protocol.md` defines a small-sample comprehension/usability study with
+consent, tasks, data handling and stop criteria. No participants have been recruited;
+it is a protocol, not a result.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

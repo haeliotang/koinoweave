@@ -63,6 +63,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, integrity check, reproduction and reviewer questions | [review-package.md](review-package.md) |
+| User-study protocol | Planned comprehension/usability study; no participants yet | [user-study-protocol.md](user-study-protocol.md) |
 | External implementer contract | Adapter and compiler-plan submission formats | [external-contract.md](external-contract.md) |
 | TLA trace conformance | Collective and workshop events replayed against TLA action order | [tla-trace.md](tla-trace.md), [tla-workshop-trace.md](tla-workshop-trace.md) |
 | Research CI | Isolated GitHub Actions workflow for 13 checks | `.github/workflows/research-ic-r0.yml` |

@@ -31,6 +31,7 @@ real-world validation. It contains:
 - `verification.json`, the full research-check summary;
 - `review-manifest.json`, deterministic review-package manifest;
 - `review-manifest-check.json`, independent manifest hash/coverage check;
+- `user-study-protocol.json`, protocol presence/boundary check;
 - `external-contract-self-test.json`, synthetic validator self-test;
 - `tla-trace-conformance.json`, collective event/TLA action conformance;
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;

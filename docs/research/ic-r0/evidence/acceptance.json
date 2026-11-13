@@ -79,7 +79,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     }
   ],
-  "evidence_digest": "sha256:7650685b1222b3d8bdb69ed7b418499f19a8747faf160d8e48ca3b6dbef10bd2",
+  "evidence_digest": "sha256:e1626b692732cfe576b454dbfd8ae9429e3bf42fb03c04ff6976b5c54e67f2ca",
   "external_validation": "PENDING",
   "format": "ic-r0-acceptance/0",
   "non_claims": [
@@ -87,10 +87,11 @@
     "not real-world validation",
     "not a legal or ethical proof"
   ],
-  "scenario_count": 20,
+  "scenario_count": 21,
   "scenario_names": [
     "baseline",
     "collective_grant",
+    "collective_holder_exit",
     "dissolution_private_property",
     "exit_with_obligation",
     "federation_failure",

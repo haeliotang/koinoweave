@@ -28,6 +28,16 @@ approvals are signatures or a real vote.
 - no authority exists until threshold approval;
 - the resulting authority has `source = collective`.
 
+## Holder exit
+
+`collective_holder_exit` tests continuity: Bob approves, then exits. Bob's approval
+remains in the recorded list for history, but it no longer counts toward the active
+threshold. Carla's approval alone is insufficient; Eve's approval reaches the active
+threshold and activates the authority.
+
+This is a deliberate rule: **exit does not erase the historical act, but an exited
+member no longer supplies current threshold weight.**
+
 ## Invariant
 
 `collective_threshold_respected`: an active collective grant has at least its recorded

@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 18,
+    "borrow_events_with_authorization": 19,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 4,
     "mapped_event_kinds": [
@@ -82,7 +82,8 @@
         "collective_activated"
       ],
       "scenarios": [
-        "collective_grant"
+        "collective_grant",
+        "collective_holder_exit"
       ]
     },
     "consent": {

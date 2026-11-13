@@ -34,6 +34,7 @@ address.
 | IC0-S11 | An authority past its recorded event deadline is not active. | MACHINE_ENFORCED | `grant_expiry` | second borrow rejected after expiry |
 | IC0-S12 | Only an active revoke authority or the designated `revocable_by` member can revoke. | MACHINE_ENFORCED | `grant_revoke` | Eve rejected; Carla revokes; later borrow rejected |
 | IC0-S13 | A collective authority is created only after its recorded threshold approves. | MACHINE_ENFORCED | `collective_grant` | borrow rejected before and below threshold |
+| IC0-S14 | An exited member's historical approval no longer counts toward the active threshold. | MACHINE_ENFORCED | `collective_holder_exit` | Bob exits; Carla+Eve needed; borrow rejected until then |
 
 ## Liveness invariants (assumptions required)
 

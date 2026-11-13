@@ -78,4 +78,5 @@ not authenticity, and importing does not confer authority to act.
 | Authority expiry | `SIMULATED` (event sequence, not wall clock) |
 | Delegated revocation | `SIMULATED` (single designated member) |
 | Collective threshold grant | `SIMULATED` (no signatures) |
+| Collective holder exit | `SIMULATED` (historical approval retained, inactive weight) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

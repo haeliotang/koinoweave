@@ -435,7 +435,8 @@ class Institution:
             raise Rejected("REJECTED_DUPLICATE_APPROVAL", actor)
         grant.approvals.append(actor)
         self.emit("collective_approved", actor, grant=grant_id, approvals=list(grant.approvals))
-        if len(grant.approvals) >= grant.threshold:
+        active_approvals = [member for member in grant.approvals if self.active_holder(member)]
+        if len(active_approvals) >= grant.threshold:
             grant.status = "active"
             self.authorities[grant.id] = Authority(
                 grant.id,
@@ -555,7 +556,8 @@ class Institution:
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
             "collective_threshold_respected": all(
-                grant.status != "active" or len(grant.approvals) >= grant.threshold
+                grant.status != "active"
+                or len([member for member in grant.approvals if self.active_holder(member)]) >= grant.threshold
                 for grant in self.collective_grants.values()
             ),
             "expired_authorities_inactive": all(
@@ -1205,6 +1207,23 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         institution.approve_collective("carla", "collective-dan-saw")
         institution.borrow("dan", "saw")
         institution.return_tool("dan", "saw")
+    elif name == "collective_holder_exit":
+        institution.propose_collective(
+            "alice",
+            "collective-holder-exit",
+            "dan",
+            ["bob", "carla", "eve"],
+            2,
+            "borrow",
+            "saw",
+        )
+        institution.approve_collective("bob", "collective-holder-exit")
+        institution.exit_member("bob", "bob")
+        institution.approve_collective("carla", "collective-holder-exit")
+        expect_reject("REJECTED_UNAUTHORIZED", "exited holder approval does not count", "dan", lambda: institution.borrow("dan", "saw"))
+        institution.approve_collective("eve", "collective-holder-exit")
+        institution.borrow("dan", "saw")
+        institution.return_tool("dan", "saw")
     elif name == "grant_revoke":
         institution.grant("alice", "auth-dan-saw-revocable", "dan", "borrow", "saw", revocable_by="carla")
         institution.borrow("dan", "saw")
@@ -1332,6 +1351,7 @@ SCENARIOS = [
     "revocation_prospective",
     "federation_failure",
     "collective_grant",
+    "collective_holder_exit",
     "grant_revoke",
     "grant_expiry",
     "merge_communities",
@@ -1603,6 +1623,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "grant_expiry": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_expiry"},
             "delegated_revocation": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_revoke"},
             "collective_threshold_grant": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_grant"},
+            "collective_holder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_holder_exit"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1632,6 +1653,7 @@ def self_test() -> None:
         "grant_expiry": "REJECTED_UNAUTHORIZED",
         "grant_revoke": "REJECTED_UNAUTHORIZED",
         "collective_grant": "REJECTED_UNAUTHORIZED",
+        "collective_holder_exit": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

@@ -538,8 +538,24 @@ def interactive_script(lines: list[str], seed: int = 20261114) -> list[dict[str,
             output.append({"status": "SIMULATED", "command": line, "snapshot": adapter.snapshot()})
             continue
         command: dict[str, Any] = {"op": parts[0]}
-        if parts[0] in {"borrow", "return_tool", "dispute", "grant", "revoke", "dissolve", "fission", "exit_member"}:
+        if parts[0] in {"borrow", "return_tool", "dispute", "grant", "revoke", "dissolve", "fission", "exit_member", "resolve_dispute", "rewrite_dispute"}:
             command["actor"] = parts[1] if len(parts) > 1 else ""
+        if parts[0] == "grant":
+            command["authority"] = parts[2] if len(parts) > 2 else ""
+            command["holder"] = parts[3] if len(parts) > 3 else ""
+            command["action"] = parts[4] if len(parts) > 4 else ""
+            command["resource"] = parts[5] if len(parts) > 5 else None
+        if parts[0] == "revoke":
+            command["authority"] = parts[2] if len(parts) > 2 else ""
+        if parts[0] == "resolve_dispute":
+            command["dispute"] = parts[2] if len(parts) > 2 else ""
+        if parts[0] == "fission":
+            allocation = {}
+            for token in parts[2:]:
+                if "=" in token:
+                    resource, successor = token.split("=", 1)
+                    allocation[resource] = successor
+            command["allocation"] = allocation
         if parts[0] in {"borrow", "return_tool"}:
             command["resource"] = parts[2] if len(parts) > 2 else ""
         if parts[0] == "dispute":
@@ -768,6 +784,57 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def domain_contract_checks(seed: int) -> dict[str, Any]:
+    """C1-style conformance vectors for the simulation adapter."""
+    institution = base_workshop(seed)
+    adapter = DomainPackAdapter(institution)
+    routing = {
+        "borrow": ["DP-COMMONS"],
+        "return_tool": ["DP-COMMONS"],
+        "grant": ["DP-COMMONS"],
+        "revoke": ["DP-COMMONS"],
+        "dissolve": ["DP-COMMONS"],
+        "fission": ["DP-COMMONS"],
+        "invite": ["DP-DIGNITY"],
+        "consent": ["DP-DIGNITY"],
+        "exit_member": ["DP-DIGNITY"],
+        "dispute": ["DP-DIGNITY"],
+        "resolve_dispute": ["DP-DIGNITY"],
+        "rewrite_dispute": ["DP-DIGNITY"],
+    }
+    routes = {operation: adapter.packs_for(operation) for operation in routing}
+    assert routes == routing, f"pack routing drift: {routes}"
+    assert adapter.dispatch({"op": "not-a-pack", "actor": "alice"})["code"] == "UNSUPPORTED_DOMAIN_PACK"
+    assert adapter.dispatch({"op": "borrow", "actor": "bob", "resource": "missing"})["code"] == "UNSUPPORTED_INVARIANT"
+    # Full B2 interaction loop through the adapter, not direct Institution calls.
+    loop = [
+        {"op": "invite", "actor": "alice", "member": "frank"},
+        {"op": "consent", "actor": "frank", "member": "frank"},
+        {"op": "grant", "actor": "alice", "authority": "auth-frank-drill", "holder": "frank", "action": "borrow", "resource": "drill"},
+        {"op": "borrow", "actor": "frank", "resource": "drill"},
+        {"op": "return_tool", "actor": "frank", "resource": "drill"},
+        {"op": "dispute", "actor": "frank", "subject": "saw"},
+        {"op": "resolve_dispute", "actor": "alice", "dispute": "dispute-1"},
+        {"op": "exit_member", "actor": "frank"},
+        {"op": "fission", "actor": "alice", "allocation": {"drill": "successor-a", "saw": "successor-b"}},
+    ]
+    loop_results = [adapter.dispatch(command) for command in loop]
+    assert all(result["status"] == "SIMULATED" for result in loop_results), loop_results
+    assert institution.lifecycle == "fissioned"
+    assert len(institution.successors) == 2
+    assert all(not successor["authorities"] for successor in institution.successors)
+    assert institution.members["frank"].status == "exited"
+    assert any(dispute.status == "resolved" for dispute in institution.disputes)
+    return {
+        "routing": routes,
+        "unknown_operation": "UNSUPPORTED_DOMAIN_PACK",
+        "invalid_resource": "UNSUPPORTED_INVARIANT",
+        "full_loop": loop_results,
+        "full_loop_state_hash": institution.state_hash(),
+        "scope": "SIMULATION_ONLY; adapter is not an Axioweave integration",
+    }
+
+
 def evidence(seed: int) -> dict[str, Any]:
     scenario_results = [run_scenario(name, seed) for name in SCENARIOS]
     ir = json.loads(IR_EXAMPLE.read_text())
@@ -786,6 +853,7 @@ def evidence(seed: int) -> dict[str, Any]:
         "seed": seed,
         "scenarios": scenario_results,
         "domain_packs": {
+            "contract": domain_contract_checks(seed),
             "registry": [{"name": pack.name, "operations": sorted(pack.handles)} for pack in DomainPackAdapter(base_workshop(seed)).packs],
             "script": interactive_script(
                 [
@@ -815,6 +883,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "explainable_after_founder_exit_or_partition": {"status": "SATISFIED_IN_SIMULATION", "evidence": "founder_exit, partition_conflict"},
             "federation_failure_deactivates_delegated_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "federation_failure"},
             "domain_pack_adapter_rejects_unknown_operations": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.script"},
+            "domain_pack_contract_full_loop": {"status": "SATISFIED_IN_SIMULATION", "evidence": "domain_packs.contract.full_loop"},
             "same_seed_same_trace": {"status": "SATISFIED_IN_SIMULATION", "evidence": "self-test canonical evidence equality"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -855,6 +924,15 @@ def self_test() -> None:
     assert first["acceptance"]["model_only_limits_listed"]["status"] == "SATISFIED"
     assert any(pack["name"] == "DP-COMMONS" for pack in first["domain_packs"]["registry"])
     assert any(pack["name"] == "DP-DIGNITY" for pack in first["domain_packs"]["registry"])
+    contract = first["domain_packs"]["contract"]
+    assert contract["unknown_operation"] == "UNSUPPORTED_DOMAIN_PACK"
+    assert contract["invalid_resource"] == "UNSUPPORTED_INVARIANT"
+    assert all(result["status"] == "SIMULATED" for result in contract["full_loop"])
+    session = interactive_script(
+        ["borrow bob drill", "dispute carla drill", "resolve_dispute alice dispute-1"],
+        20261114,
+    )
+    assert [item["status"] for item in session[1:]] == ["SIMULATED", "SIMULATED", "SIMULATED"]
     script_results = first["domain_packs"]["script"]
     assert script_results[0]["status"] == "SIMULATION_ONLY"
     assert any(result.get("code") == "REJECTED_UNAUTHORIZED" for result in script_results)

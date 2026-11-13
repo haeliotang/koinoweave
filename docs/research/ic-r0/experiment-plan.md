@@ -75,6 +75,8 @@ member request / consent
 - The terminal prototype is documented in `interactive-prototype.md`; it is not a
   visual or production UI.
 - No real Koinoweave capability, identity or database is used.
+- C1 conformance vectors and the full B2 loop are recorded in
+  `domain_packs.contract` in the evidence package.
 
 ## Formal-check status
 

@@ -36,6 +36,9 @@ dispatch({op, actor, ...}) ->
 - Core `Institution` rejections preserve stable codes.
 - `snapshot()` returns a `SIMULATION_ONLY` projection, not a signed record.
 
+A separate C1 conformance document and full B2 loop are in
+[domain-pack-contract.md](domain-pack-contract.md).
+
 ## Non-claims
 
 - This is not C1 “real cross-project integration”.

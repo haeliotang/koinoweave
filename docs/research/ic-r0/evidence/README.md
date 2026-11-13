@@ -18,7 +18,8 @@ real-world validation. It contains:
 - the fixed seed and per-scenario event traces/state hashes;
 - invariant results, expected rejections, partition conflicts;
 - compiler dry-run outcomes;
-- the domain-pack adapter registry and scripted prototype results;
+- the domain-pack adapter registry, C1 contract vectors, full B2 loop and
+  scripted prototype results;
 - `interactive-session.jsonl`, a deterministic terminal-prototype transcript;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.

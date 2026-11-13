@@ -4,6 +4,10 @@
       "evidence": "domain_packs.script",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "domain_pack_contract_full_loop": {
+      "evidence": "domain_packs.contract.full_loop",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "explainable_after_founder_exit_or_partition": {
       "evidence": "founder_exit, partition_conflict",
       "status": "SATISFIED_IN_SIMULATION"
@@ -86,6 +90,115 @@
     }
   },
   "domain_packs": {
+    "contract": {
+      "full_loop": [
+        {
+          "operation": "invite",
+          "packs": [
+            "DP-DIGNITY"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "consent",
+          "packs": [
+            "DP-DIGNITY"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "grant",
+          "packs": [
+            "DP-COMMONS"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "borrow",
+          "packs": [
+            "DP-COMMONS"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "return_tool",
+          "packs": [
+            "DP-COMMONS"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "dispute",
+          "packs": [
+            "DP-DIGNITY"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "resolve_dispute",
+          "packs": [
+            "DP-DIGNITY"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "exit_member",
+          "packs": [
+            "DP-DIGNITY"
+          ],
+          "status": "SIMULATED"
+        },
+        {
+          "operation": "fission",
+          "packs": [
+            "DP-COMMONS"
+          ],
+          "status": "SIMULATED"
+        }
+      ],
+      "full_loop_state_hash": "sha256:0112860401e3ddad362d41b0d852fb61dd8c15b7482346a50de089bb53a0ad72",
+      "invalid_resource": "UNSUPPORTED_INVARIANT",
+      "routing": {
+        "borrow": [
+          "DP-COMMONS"
+        ],
+        "consent": [
+          "DP-DIGNITY"
+        ],
+        "dispute": [
+          "DP-DIGNITY"
+        ],
+        "dissolve": [
+          "DP-COMMONS"
+        ],
+        "exit_member": [
+          "DP-DIGNITY"
+        ],
+        "fission": [
+          "DP-COMMONS"
+        ],
+        "grant": [
+          "DP-COMMONS"
+        ],
+        "invite": [
+          "DP-DIGNITY"
+        ],
+        "resolve_dispute": [
+          "DP-DIGNITY"
+        ],
+        "return_tool": [
+          "DP-COMMONS"
+        ],
+        "revoke": [
+          "DP-COMMONS"
+        ],
+        "rewrite_dispute": [
+          "DP-DIGNITY"
+        ]
+      },
+      "scope": "SIMULATION_ONLY; adapter is not an Axioweave integration",
+      "unknown_operation": "UNSUPPORTED_DOMAIN_PACK"
+    },
     "registry": [
       {
         "name": "DP-COMMONS",

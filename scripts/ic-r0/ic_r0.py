@@ -1315,6 +1315,36 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert not institution.authorities["auth-temp-dan-saw"].active
         institution.return_tool("dan", "saw")
         expect_reject("REJECTED_UNAUTHORIZED", "expired grant", "dan", lambda: institution.borrow("dan", "saw"))
+    elif name == "merge_member_collision":
+        peer = peer_workshop(seed)
+        peer.members["bob"] = Member("bob", "active", "consent-bob-peer")
+        consents = {
+            member.id
+            for source in (institution, peer)
+            for member in source.members.values()
+            if member.status == "active"
+        }
+        expect_reject(
+            "REJECTED_DUPLICATE_MEMBER",
+            "merge with overlapping member id",
+            "alice",
+            lambda: merge_institutions(institution, peer, seed, consents),
+        )
+    elif name == "merge_resource_collision":
+        peer = peer_workshop(seed)
+        peer.resources["drill"] = Resource("drill", "tool", "commons")
+        consents = {
+            member.id
+            for source in (institution, peer)
+            for member in source.members.values()
+            if member.status == "active"
+        }
+        expect_reject(
+            "REJECTED_DUPLICATE_RESOURCE",
+            "merge with overlapping resource id",
+            "alice",
+            lambda: merge_institutions(institution, peer, seed, consents),
+        )
     elif name == "merge_communities":
         peer = peer_workshop(seed)
         peer.borrow("frank", "kiln")
@@ -1437,6 +1467,8 @@ SCENARIOS = [
     "collective_founder_exit",
     "collective_pending_founder_exit",
     "collective_holder_exit",
+    "merge_member_collision",
+    "merge_resource_collision",
     "grant_revoke",
     "grant_expiry",
     "merge_communities",
@@ -1753,6 +1785,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_holder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_holder_exit"},
             "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
+            "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1784,6 +1817,8 @@ def self_test() -> None:
         "collective_grant": "REJECTED_UNAUTHORIZED",
         "collective_holder_exit": "REJECTED_UNAUTHORIZED",
         "collective_pending_founder_exit": "REJECTED_UNAUTHORIZED",
+        "merge_member_collision": "REJECTED_DUPLICATE_MEMBER",
+        "merge_resource_collision": "REJECTED_DUPLICATE_RESOURCE",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

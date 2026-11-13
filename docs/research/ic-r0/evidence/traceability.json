@@ -225,7 +225,9 @@
         "institution_merged"
       ],
       "scenarios": [
-        "merge_communities"
+        "merge_communities",
+        "merge_member_collision",
+        "merge_resource_collision"
       ]
     },
     "partition_merge": {

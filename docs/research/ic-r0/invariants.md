@@ -36,6 +36,7 @@ address.
 | IC0-S13 | A pending collective grant has no authority; an active collective grant has an active authority. | MACHINE_ENFORCED | `collective_grant`, `collective_founder_exit` | borrow rejected before threshold; authority survives founder exit |
 | IC0-S14 | An exited member's historical approval no longer counts toward the active threshold. | MACHINE_ENFORCED | `collective_holder_exit` | Bob exits; Carla+Eve needed; borrow rejected until then |
 | IC0-S15 | A founder exit neither blocks nor automatically completes a pending collective grant. | MACHINE_ENFORCED | `collective_pending_founder_exit` | Alice exits; remaining holders must still reach threshold |
+| IC0-S16 | Merge refuses overlapping member or resource ids instead of silently merging them. | MACHINE_ENFORCED | `merge_member_collision`, `merge_resource_collision` | both merges rejected with stable codes |
 
 ## Liveness invariants (assumptions required)
 

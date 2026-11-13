@@ -21,7 +21,7 @@ real-world validation. It contains:
 - the domain-pack adapter registry, C1 contract vectors, full B2 loop and
   scripted prototype results;
 - `interactive-session.jsonl`, a deterministic terminal-prototype transcript;
-- 23 deterministic scenarios, including event-trace replay, corrupt-history blocking, portability import, explicit-consent merge, grant expiry, collective grants with holder/founder exit (active and pending), delegated revocation and a 24-step seeded lab run;
+- 25 deterministic scenarios, including event-trace replay, corrupt-history blocking, portability import, explicit-consent merge with collision refusal/ID namespacing, grant expiry, collective grants with holder/founder exit (active and pending), delegated revocation and a 24-step seeded lab run;
 - `visual-prototype.png`, a headless-browser screenshot of the local visual prototype;
 - `domain-pack-conformance.json`, shared vectors executed against Python and JavaScript;
 - `acceptance.json`, the generated IC-R0 acceptance audit;

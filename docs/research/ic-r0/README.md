@@ -47,7 +47,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Lab design | First Commons Laboratory experiment, seeded 24-step run and IC-R0 mapping | [experiment-plan.md](experiment-plan.md) |
 | Continuity matrix | Founder exit, fission, federation failure, recovery status | [continuity.md](continuity.md) |
 | Portability (B3) | Event-trace snapshot export/import and corrupt-import refusal | [portability.md](portability.md) |
-| Merge (B3) | Explicit-consent community merge without authority inheritance | [merge.md](merge.md) |
+| Merge (B3) | Explicit-consent merge, collision refusal, ID namespacing and no authority inheritance | [merge.md](merge.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
 | Collective grants (B3) | Threshold approval, holder-exit and founder-exit continuity (active and pending) | [collective-grants.md](collective-grants.md) |

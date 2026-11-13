@@ -19,6 +19,9 @@ model-level exercise, not a legal merger, identity federation or authority trans
 - otherwise the merge is rejected (`REJECTED_DUPLICATE_MEMBER`,
   `REJECTED_DUPLICATE_RESOURCE`, `REJECTED_MISSING_CONSENT`).
 
+Dedicated scenarios `merge_member_collision` and `merge_resource_collision` prove
+that overlapping ids are refused rather than silently merged or overwritten.
+
 ## Result
 
 Local identifiers are not globally unique. Merge namespaces them by source

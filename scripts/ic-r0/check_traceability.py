@@ -116,7 +116,7 @@ OPERATIONS = {
     "merge": {
         "events": ["institution_merged"],
         "authorization": "explicit consent set plus optional bootstrap compact",
-        "scenarios": ["merge_communities"],
+        "scenarios": ["merge_communities", "merge_member_collision", "merge_resource_collision"],
         "assumptions": ["no automatic authority inheritance; bootstrap can be use-limited"],
     },
     "recovery": {

@@ -282,7 +282,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 236 entries, sha256=sha256:a3e521dd6d914...",
+      "last_line": "IC-R0 review bundle OK: 236 entries, sha256=sha256:a01cfadb82b0c...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
@@ -296,7 +296,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 144 local links resolve",
+      "last_line": "IC-R0 docs links OK: 146 local links resolve",
       "name": "docs-links",
       "ok": true,
       "returncode": 0
@@ -415,7 +415,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_founder_exit_gap.py",
-      "last_line": "IC-R0 founder-exit gap OK: authority creation is blocked, not faked",
+      "last_line": "IC-R0 founder-exit gap OK: direct succession blocked; collective recovery works",
       "name": "founder-exit-gap",
       "ok": true,
       "returncode": 0

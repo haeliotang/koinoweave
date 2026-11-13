@@ -83,6 +83,8 @@ protocol evidence must not be cited as validation of an institution model.
 | TLA trace conformance | Collective and workshop events replayed against TLA action order | [tla-trace.md](tla-trace.md), [tla-workshop-trace.md](tla-workshop-trace.md) |
 | Research CI | Isolated GitHub Actions workflow for 61 checks | `.github/workflows/research-ic-r0.yml` |
 | Merge semantics (B3) | Explicit human decisions over semantic overlaps and auditable decision records | [merge-semantics.md](merge-semantics.md) |
+| Merge preservation | Offline conflicts, disputes, retained ids kept; collectives terminated | [merge-conflicts.md](merge-conflicts.md) |
+| Founder-exit gap | Direct succession blocked; collective recovery works | [founder-exit-gap.md](founder-exit-gap.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
 | Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
 | Collective grants (B3) | Threshold approval, holder-exit and founder-exit continuity (active and pending) | [collective-grants.md](collective-grants.md) |

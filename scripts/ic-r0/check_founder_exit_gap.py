@@ -37,6 +37,24 @@ def main() -> int:
         "REJECTED_NO_AUTHORITY",
         lambda: institution.grant("bob", "recovery-grant", "carla", "borrow", "saw"),
     )
+    recovery = ic_r0.base_workshop(SEED)
+    recovery.exit_member("alice", "alice")
+    recovery.propose_collective(
+        "bob", "cg-recovery", "bob", ["bob", "carla", "dan"], 2, "grant", None
+    )
+    recovery.approve_collective("bob", "cg-recovery")
+    recovery.approve_collective("carla", "cg-recovery")
+    recovery.grant("bob", "succession-borrow", "dan", "borrow", "saw")
+
+    dissolution = ic_r0.base_workshop(SEED)
+    dissolution.exit_member("alice", "alice")
+    dissolution.propose_collective(
+        "bob", "cg-dissolve", "bob", ["bob", "carla", "dan"], 2, "dissolve", None
+    )
+    dissolution.approve_collective("bob", "cg-dissolve")
+    dissolution.approve_collective("carla", "cg-dissolve")
+    dissolution.dissolve("bob")
+
     institution.borrow("bob", "drill")
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -48,6 +66,9 @@ def main() -> int:
         "fission_blocked": code_fission == "REJECTED_NO_AUTHORITY",
         "grant_blocked": code_grant == "REJECTED_NO_AUTHORITY",
         "normal_borrow_still_works": institution.resources["drill"].status == "borrowed",
+        "collective_grant_recovery": recovery.collective_grants["cg-recovery"].status == "active"
+        and recovery.authorities["succession-borrow"].active is True,
+        "collective_dissolve_recovery": dissolution.lifecycle == "dissolved",
         "semantic_audit_ok": not errors,
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
     }
@@ -59,9 +80,10 @@ def main() -> int:
                 "checks": checks,
                 "known_limitation": (
                     "After the founder exits, no member holds grant/dissolve/fission "
-                    "authority. The simulator blocks those operations instead of "
-                    "inventing a successor; there is no recovery path to create new "
-                    "authority without an external governance decision."
+                    "authority, so direct succession is blocked and no successor is "
+                    "invented. Recovery is possible only through an explicit collective "
+                    "threshold action by active members; there is no unilateral or "
+                    "automatic recovery path."
                 ),
                 "rejection_codes": {
                     "dissolve": code_dissolve,
@@ -78,7 +100,7 @@ def main() -> int:
     if not all(checks.values()):
         print(json.dumps(checks, indent=2), file=sys.stderr)
         return 1
-    print("IC-R0 founder-exit gap OK: authority creation is blocked, not faked")
+    print("IC-R0 founder-exit gap OK: direct succession blocked; collective recovery works")
     return 0
 
 

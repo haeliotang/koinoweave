@@ -1,5 +1,7 @@
 {
   "checks": {
+    "collective_dissolve_recovery": true,
+    "collective_grant_recovery": true,
     "compiler_plan_only": true,
     "dissolve_blocked": true,
     "fission_blocked": true,
@@ -10,7 +12,7 @@
     "semantic_audit_ok": true
   },
   "format": "ic-r0-founder-exit-gap/0",
-  "known_limitation": "After the founder exits, no member holds grant/dissolve/fission authority. The simulator blocks those operations instead of inventing a successor; there is no recovery path to create new authority without an external governance decision.",
+  "known_limitation": "After the founder exits, no member holds grant/dissolve/fission authority, so direct succession is blocked and no successor is invented. Recovery is possible only through an explicit collective threshold action by active members; there is no unilateral or automatic recovery path.",
   "not_external_validation": true,
   "rejection_codes": {
     "dissolve": "REJECTED_NO_AUTHORITY",

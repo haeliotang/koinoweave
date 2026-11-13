@@ -3,33 +3,46 @@ SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# IC-R0 founder-exit authority gap
+# IC-R0 founder-exit authority gap and collective recovery
 
-**Status:** `KNOWN_LIMITATION` / `SIMULATION_ONLY`.
+**Status:** `SIMULATION_ONLY` / `KNOWN_LIMITATION`.
 
 `check_founder_exit_gap.py` records what happens when the founder exits before
-appointing a successor:
+appointing a successor, and whether members can recover authority.
+
+## Direct succession is blocked
 
 - alice exits;
 - the institution stays `active`;
 - no active member holds `grant`, `dissolve` or `fission` authority;
-- bob's attempts return `REJECTED_NO_AUTHORITY`;
-- ordinary borrow still works;
-- v1 export/import and the compiler remain consistent.
+- bob's direct attempts return `REJECTED_NO_AUTHORITY`;
+- ordinary borrow still works.
+
+This is the safety half: the simulator never invents a successor or casts a hidden
+founder vote.
+
+## Collective recovery exists
+
+The same script then shows an explicit recovery path:
+
+1. bob proposes a collective grant with action `grant`, holders `bob/carla/dan`,
+   threshold 2;
+2. bob and carla approve it;
+3. bob receives an active `grant` authority and can issue
+   `succession-borrow`;
+4. a second institution shows the same threshold mechanism creating a `dissolve`
+   authority, after which bob can dissolve the institution.
+
+So the founder-exit gap is **not** a dead end, but recovery is:
+
+- collective, not unilateral;
+- explicit, not automatic;
+- still a simulation-only governance path, not validated in a real community.
 
 Result:
 
 ```text
-IC-R0 founder-exit gap OK: authority creation is blocked, not faked
+IC-R0 founder-exit gap OK: direct succession blocked; collective recovery works
 ```
-
-This is a deliberate safety property and a real liveness gap:
-
-- safe: the simulator never invents a successor or casts a hidden founder vote;
-- limiting: without an explicit pre-exit succession grant or external governance
-  decision, the community cannot create new authority, dissolve or fission.
-
-It is not a claim that founder exit is solved. A future revision needs an explicit
-succession/authority-recovery mechanism that is itself consented to and modelled.
 
 Artifact: [evidence/founder-exit-gap.json](evidence/founder-exit-gap.json).

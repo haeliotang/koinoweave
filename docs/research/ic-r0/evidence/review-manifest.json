@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 10161,
+      "bytes": 10421,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:35f184d9054512c27379cd409c192df1fea502c03ce10cf43cead1af1c0a289b"
+      "sha256": "sha256:f2462bb56493417d60b65ca9ad9553a114df89b94afa6c258c6c838ecd785598"
     },
     {
       "bytes": 7814,
@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:89245b7b28be5397397095ff69ef888527e9047f8fe9a914829c38177e50561b"
+      "sha256": "sha256:9a11ceba8ae49b1e516c07a4a48f1fa9ee15cb616b11181caa5a8ebd58a7f5e7"
     },
     {
       "bytes": 626,
@@ -343,10 +343,10 @@
       "sha256": "sha256:25b5fb56d40ab18dff7ed1ac2c59f10a5c12ba4495e34166cb2b79bc48880381"
     },
     {
-      "bytes": 1190,
+      "bytes": 1522,
       "path": "docs/research/ic-r0/founder-exit-gap.md",
       "role": "founder-exit authority gap",
-      "sha256": "sha256:b9c4f23961ebb81446d396c6eae4f1bf375d810c74aca8613dfcd79a25b1ce90"
+      "sha256": "sha256:aa96fa4f8c1dfd7a2b62628553fc3a474049a25e41fa8666c2d19319598077d8"
     },
     {
       "bytes": 671,
@@ -976,13 +976,13 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:131bfe54703590101782166c950790f3e699a3c5dac544988b439f20f3a9d38d"
+      "sha256": "sha256:88e079ab16c95d49216bb650103356b384de7548bf455c3679b0f2d612327989"
     },
     {
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:c4b9a702dbef0c842c0a0ad00abfc8736186519c5996a117e87e1baf251529f5"
+      "sha256": "sha256:7aa98c5ae6660b051bb90202f74302c1acc5548e3836193e2c542d9e6f53f5ee"
     },
     {
       "bytes": 136,
@@ -1015,10 +1015,10 @@
       "sha256": "sha256:a1aca8256096d576b9b0b01ad0cd3e5b431069de8ca0ea204f96f784e0f7c511"
     },
     {
-      "bytes": 777,
+      "bytes": 901,
       "path": "docs/research/ic-r0/evidence/founder-exit-gap.json",
       "role": "research artifact",
-      "sha256": "sha256:6eacb14c1783d00b30b49f6e2b5cf8604af2593025ccddd8c5663baf981834b8"
+      "sha256": "sha256:3b0ee882de331999e9daa4747d0ed309e9dcf26ea02ed94ecd05e4a697e79174"
     },
     {
       "bytes": 1662,
@@ -1273,10 +1273,10 @@
       "sha256": "sha256:b9d03ed0420445d64f39d11a68760c0f305ae465b187518dff79d24d9d3eb3a2"
     },
     {
-      "bytes": 3174,
+      "bytes": 4245,
       "path": "scripts/ic-r0/check_founder_exit_gap.py",
       "role": "audit or test script",
-      "sha256": "sha256:57d5f2534fbbddab6d9459f02908c4fd92dc3a5a7e72791aab27f92f9d4a728c"
+      "sha256": "sha256:0335ebe6e2349a890db7f0d9273c374b68370452628e0bda60d91b2436679016"
     },
     {
       "bytes": 4148,

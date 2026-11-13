@@ -127,6 +127,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_termination_semantics.py",
+      "last_line": "IC-R0 termination semantics OK: obligations retained, authorities inactive",
+      "name": "termination-semantics",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
       "last_line": "IC-R0 acceptance audit OK: 8 criteria, 32 scenarios, external_validation=PENDING",
       "name": "acceptance",
@@ -177,7 +184,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 72 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 75 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

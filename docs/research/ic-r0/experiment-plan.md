@@ -201,6 +201,12 @@ false for all five outcomes.
 `compiler-plan-vectors.json` exposes 7 compiler outcomes to external implementations;
 `check_compiler_contract.py` validates a submission or runs a synthetic self-test.
 
+## Termination semantics
+
+`check_termination_semantics.py` dissolves a workshop with an open borrow and checks
+that the obligation is retained, authorities are inactive, the semantic audit passes
+and the compiler still returns a simulation plan.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

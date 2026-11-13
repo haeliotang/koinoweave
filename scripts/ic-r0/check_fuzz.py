@@ -100,6 +100,8 @@ def run_seed(seed: int) -> dict:
         raise AssertionError(f"seed={seed} compiler plan schema: {plan_errors}")
     if plan["production_usable"] is not False:
         raise AssertionError(f"seed={seed} compiler production_usable is not false")
+    if plan["status"] != "SIMULATION_PLAN_ONLY":
+        raise AssertionError(f"seed={seed} valid state was not compilable: {plan['requires_human_decision']}")
     return {
         "seed": seed,
         "executed": executed,

@@ -98,8 +98,6 @@ def check(document: dict) -> list[str]:
     if document.get("institution", {}).get("lifecycle") in {"dissolved", "fissioned"}:
         if any(authority["active"] for authority in authorities.values()):
             errors.append("terminated institution has active authorities")
-        if any(commitment["status"] == "open" for commitment in commitments.values()):
-            errors.append("terminated institution has open commitments")
     for conflict in document.get("conflicts", []):
         if conflict["resource"] not in resources:
             errors.append(f"conflict resource missing: {conflict['resource']}")

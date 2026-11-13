@@ -2143,9 +2143,6 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if any(authority.get("active") for authority in ir.get("authorities", [])):
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append("terminated institution has active authorities")
-        if any(item.get("status") == "open" for item in ir.get("commitments", [])):
-            result["status"] = "REQUIRES_HUMAN_DECISION"
-            result["requires_human_decision"].append("terminated institution has open commitments")
     authority_map = {authority.get("id"): authority for authority in ir.get("authorities", [])}
     for collective in ir.get("collective_grants", []):
         if collective.get("beneficiary") not in member_ids:

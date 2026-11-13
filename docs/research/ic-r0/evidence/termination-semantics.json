@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "compiler_plan_only": true,
+    "lifecycle_dissolved": true,
+    "no_active_authorities": true,
+    "open_obligation_retained": true,
+    "production_usable_false": true,
+    "semantic_audit_ok": true
+  },
+  "errors": [],
+  "format": "ic-r0-termination-semantics/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 8355,
+      "bytes": 8521,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:58fdd14ca209cfda87eb571a8e22efabdc2bc70b1bebaaa5c7abaace9b16a842"
+      "sha256": "sha256:c8baecc6018cd203c83df3e0bad9ca9d59b6a4cb0fc2f8e17f78a09223e72546"
     },
     {
       "bytes": 7814,
@@ -31,16 +31,16 @@
       "sha256": "sha256:282f8889b275cfbecd89b4df2091084a07a70720a57a4cc35cd97e3752786029"
     },
     {
-      "bytes": 7915,
+      "bytes": 8090,
       "path": "docs/research/ic-r0/invariants.md",
       "role": "invariant registry",
-      "sha256": "sha256:a7d777e291a22f45cc7b7bf8c9cacfc2adb1fbd01f67278f3dc3784ad47b3b9c"
+      "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 10538,
+      "bytes": 10785,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:4a15fef45a0a8d04eef16175724a56f14ac6e33145bdb992b2f7b09b3c6ef1c7"
+      "sha256": "sha256:df5cf1b005132e669a81ef84ca2621323bc5ef30403361043ee0df045a63dba6"
     },
     {
       "bytes": 5228,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1678,
+      "bytes": 1704,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:b89e5d29e82bf5feb4b6dcc239ae96180f68ffd31c4b8f80dd54f98f2f6cbf05"
+      "sha256": "sha256:4c3184d128275b550bc2ca2f3c79eaf19bdd3594bc0b237f89346e06e1bcd2eb"
     },
     {
       "bytes": 1797,
@@ -131,6 +131,12 @@
       "path": "docs/research/ic-r0/fuzz-recovery.md",
       "role": "portability/recovery fuzz",
       "sha256": "sha256:3c66bae5c7ad3d56e866466cee91045930b4d12e4f3ce626c2e5a595a36f2958"
+    },
+    {
+      "bytes": 1292,
+      "path": "docs/research/ic-r0/termination.md",
+      "role": "termination semantics",
+      "sha256": "sha256:9336d87870d1a88de1b22d813f0d6088b9d3cf3ae57e158d6d2ee5b79c9d15db"
     },
     {
       "bytes": 1715,
@@ -223,10 +229,10 @@
       "sha256": "sha256:2339bf7cd07c9bd0a47b4a23e706735157717449d6c635037426a579e2a0a9fc"
     },
     {
-      "bytes": 6583,
+      "bytes": 6565,
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
-      "sha256": "sha256:3d85d60404a0b8c85af99595256dc0dba4b6902ba4dae486639077a28760b9d0"
+      "sha256": "sha256:4ee7e1d1e2030f702ddf840dd34ad2fc4877fc6c0a814b5da8543d2d9b5db348"
     },
     {
       "bytes": 2009,
@@ -239,6 +245,12 @@
       "path": "docs/research/ic-r0/evidence/fuzz-recovery.json",
       "role": "recovery fuzz artifact",
       "sha256": "sha256:684642711afd2b37615d3824afd6411d7f1d5eb0e0fadae70210d9ae94db9020"
+    },
+    {
+      "bytes": 343,
+      "path": "docs/research/ic-r0/evidence/termination-semantics.json",
+      "role": "termination semantics artifact",
+      "sha256": "sha256:bd32db759768a6890826b1562513cf60edc4178e812896f3db42b5d7687a7e39"
     },
     {
       "bytes": 570,
@@ -271,10 +283,10 @@
       "sha256": "sha256:c6438cf67712a04795080c7654c82a31f67b437c1cb90069e9ffa32e19d726af"
     },
     {
-      "bytes": 2187,
+      "bytes": 2132,
       "path": "docs/research/ic-r0/evidence/illegal-ir-cases.json",
       "role": "illegal IR fixture results",
-      "sha256": "sha256:bdc33a78fc4093ab7735110448c43b22c06c49a7de87cb3528e5f8826f3ffc9c"
+      "sha256": "sha256:280b40c8301375250c60fc31f0c91e86bae6112b0f22731d7848257a9cd67586"
     },
     {
       "bytes": 1393,
@@ -313,10 +325,10 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 127130,
+      "bytes": 126889,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:3dca062155b6ef9bc94e12d7a0bc522edf93040c4e2dd7b67e457c0afffe2554"
+      "sha256": "sha256:53fd2ebf7f95d47c68439c93d2c5f329e8854dba38d75744bf93e44d01d21eb3"
     },
     {
       "bytes": 10494,
@@ -325,16 +337,16 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 9528,
+      "bytes": 9771,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:db4cbcef738ca255bbd9440f3cfd7cc88b69027bea3d6b69ce2653895d2da902"
+      "sha256": "sha256:82b3ae2c260e0b6432915dddd155bc654a52d1b406cbbc0834187d5b0a9b0450"
     },
     {
-      "bytes": 8907,
+      "bytes": 8747,
       "path": "scripts/ic-r0/check_ir_semantics.py",
       "role": "IR semantic audit",
-      "sha256": "sha256:ec18a4a181e46312727f5d20de89a7749bb04ab870ec37c2e6fb61b723dfc483"
+      "sha256": "sha256:648351c8e4350576826eb2e0a91d507387c073f67e00c59152e2e00b8bd2a04b"
     },
     {
       "bytes": 5278,
@@ -343,10 +355,10 @@
       "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
     },
     {
-      "bytes": 3754,
+      "bytes": 3851,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:b131c3d8bf11a3b111238c23b7323548915739b4dee123336bbbf2bf49f82799"
+      "sha256": "sha256:8ba5951b552f19a61ace9494d1ff48ac86ace61553b5040f64dd9b28d7d1123c"
     },
     {
       "bytes": 3826,
@@ -379,10 +391,10 @@
       "sha256": "sha256:422697259500c210eb69185ddfbcc1849968e436ef61d14df76b81e05ef70f00"
     },
     {
-      "bytes": 5848,
+      "bytes": 6008,
       "path": "scripts/ic-r0/check_fuzz.py",
       "role": "randomized fuzz",
-      "sha256": "sha256:7478d6cf511dea1220f9f6a254b76f3bcd425b9336e06beb49c2e22b309d362e"
+      "sha256": "sha256:3846b52b1d4ee75c76c56a3e6b0615eb16aeb837265cb935090e1e7d3171bf1a"
     },
     {
       "bytes": 5971,
@@ -395,6 +407,12 @@
       "path": "scripts/ic-r0/check_fuzz_recovery.py",
       "role": "recovery fuzz",
       "sha256": "sha256:5c8b69b4c36024b7b942e4c2ef9c66277a6edddf4b53db14537e739a8ba4e8a0"
+    },
+    {
+      "bytes": 1968,
+      "path": "scripts/ic-r0/check_termination_semantics.py",
+      "role": "termination semantics audit",
+      "sha256": "sha256:d880c6b2908cac82e5ad57b8d7d160e05714b893a61ad57ace7cdf515ca11f7d"
     },
     {
       "bytes": 3517,
@@ -427,10 +445,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 7799,
+      "bytes": 8052,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:9343da53a46d90819cba5249c813defc0e848de1dec8ef5d4562d64b0524f384"
+      "sha256": "sha256:1336c496ba00b82a7d8bb1375ebb3def5a4b5c9360d929beb044a962464fbf7b"
     }
   ],
   "external_validation": "PENDING",

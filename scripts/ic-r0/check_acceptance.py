@@ -24,6 +24,7 @@ SEED_SWEEP = ROOT / "docs/research/ic-r0/evidence/seed-sweep.json"
 FUZZ = ROOT / "docs/research/ic-r0/evidence/fuzz.json"
 FUZZ_MULTI = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
 FUZZ_RECOVERY = ROOT / "docs/research/ic-r0/evidence/fuzz-recovery.json"
+TERMINATION = ROOT / "docs/research/ic-r0/evidence/termination-semantics.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -100,6 +101,9 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    termination = json.loads(TERMINATION.read_text())
+    assert termination["status"] == "OK"
+    assert termination["checks"]["open_obligation_retained"] is True
     fuzz_recovery = json.loads(FUZZ_RECOVERY.read_text())
     assert fuzz_recovery["status"] == "OK"
     assert fuzz_recovery["not_real_world_validation"] is True

@@ -37,6 +37,7 @@ real-world validation. It contains:
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-multi.json`, multi-community merge/fission fuzz;
 - `fuzz-recovery.json`, portability/recovery fuzz;
+- `termination-semantics.json`, retained obligations after dissolution;
 - `conflict-roundtrip.json`, open conflict through v1 IR;
 - `conflict-trace.json`, conflict event/TLA ordering;
 - `compiler-conflicts.json`, compiler plan outcomes for conflicts;

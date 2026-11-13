@@ -57,6 +57,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Fuzz sweep | 20 seeds x 40 random adversarial steps | [fuzz.md](fuzz.md) |
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |
 | Recovery fuzz | Random states through snapshot/IR roundtrip and corrupt import | [fuzz-recovery.md](fuzz-recovery.md) |
+| Termination | Dissolution retains obligations but deactivates authorities | [termination.md](termination.md) |
 | Conflict export | Open offline conflict preserved through v1 IR | [conflict-export.md](conflict-export.md) |
 | Conflict trace | TLA+ conflict decision ordering and trace replay | [conflict-trace.md](conflict-trace.md) |
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
@@ -104,6 +105,7 @@ python3 scripts/ic-r0/check_conflict_roundtrip.py
 python3 scripts/ic-r0/check_conflict_trace.py
 python3 scripts/ic-r0/check_compiler_conflicts.py
 python3 scripts/ic-r0/check_compiler_plan.py
+python3 scripts/ic-r0/check_termination_semantics.py
 ```
 
 The compiler command prints a simulation plan or an explicit

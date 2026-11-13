@@ -45,8 +45,7 @@
     {
       "case": "dissolved-with-active-authority",
       "errors": [
-        "terminated institution has active authorities",
-        "terminated institution has open commitments"
+        "terminated institution has active authorities"
       ],
       "rejected": true
     },

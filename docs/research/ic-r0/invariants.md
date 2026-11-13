@@ -45,6 +45,7 @@ address.
 | IC0-S22 | Export preserves membership, resources, authorities, commitments, disputes and federation fields. | MACHINE_ENFORCED | every scenario invariant | `export_consistency` field-by-field |
 | IC0-S23 | Exiting the beneficiary of an active collective grant terminates that grant. | MACHINE_ENFORCED | `collective_beneficiary_exit` | grant terminated, authority inactive |
 | IC0-S24 | A resolved conflict has a valid decision, member decider and non-empty rationale. | MACHINE_ENFORCED | `conflict_decision` + semantic audit | no unresolved/malformed decisions |
+| IC0-S25 | Dissolution/fission deactivates authorities but retains open obligations. | MACHINE_ENFORCED | `termination_semantics` | obligation retained, compiler plan-only |
 
 ## Liveness invariants (assumptions required)
 

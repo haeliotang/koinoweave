@@ -47,3 +47,10 @@ IC-R0 founder-exit gap OK: direct succession blocked; collective recovery works
 ```
 
 Artifact: [evidence/founder-exit-gap.json](evidence/founder-exit-gap.json).
+
+## Formal-model status
+
+`IC0-S26` is enforced by simulator scenarios and `check_founder_exit_gap.py`. It is
+**not yet modelled in TLA+ or Alloy**; the existing `workshop.tla`, `collective.tla`
+and Alloy models do not cover founder-exit collective recovery. Treat the formal
+coverage of S26 as pending, not proven.

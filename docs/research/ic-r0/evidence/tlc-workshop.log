@@ -15,8 +15,9 @@ Model:
   docs/research/ic-r0/models/workshop.cfg
   CONSTRAINT StateConstraint == Len(history) <= 5
   FAIRNESS WF_vars(ExitAction) (only for the liveness property)
-  INVARIANTS Inv_NoUnauthorizedTransfer, Inv_ActiveOpenObligationAuthorized, Inv_DisputesRetained
-  PROPERTIES Inv_ExitPreservesObligations, ExitLiveness
+  INVARIANTS Inv_NoUnauthorizedTransfer, Inv_ActiveOpenObligationAuthorized,
+             Inv_DisputesRetained, Inv_DissolvedNoAuthorities
+  PROPERTIES Inv_ExitPreservesObligations, Inv_DissolvePreservesObligations, ExitLiveness
 
 Result (sanitized):
   TLC2 Version 2026.11.06.222357
@@ -36,6 +37,7 @@ Assumption:
 
 Scope:
   This is a bounded TLA+ model check of the draft semantics. It does not prove
-  the institution fair, legally valid, or correct for real users. Alloy draft
-  remained un-checked at this revision; the Python IC-R0 simulator is the
-  separate executable evidence for the richer scenarios.
+  the institution fair, legally valid, or correct for real users. Alloy checks
+  are recorded separately in alloy-workshop.log and alloy-collective.log; the
+  Python IC-R0 simulator is the separate executable evidence for the richer
+  scenarios.

@@ -37,10 +37,10 @@
       "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 10785,
+      "bytes": 11040,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:df5cf1b005132e669a81ef84ca2621323bc5ef30403361043ee0df045a63dba6"
+      "sha256": "sha256:8ee554fafce22662025b3865a2d5b9a79e83d01feb2d0cd4dc4065ad82b0f111"
     },
     {
       "bytes": 5228,
@@ -133,10 +133,10 @@
       "sha256": "sha256:3c66bae5c7ad3d56e866466cee91045930b4d12e4f3ce626c2e5a595a36f2958"
     },
     {
-      "bytes": 1292,
+      "bytes": 1632,
       "path": "docs/research/ic-r0/termination.md",
       "role": "termination semantics",
-      "sha256": "sha256:9336d87870d1a88de1b22d813f0d6088b9d3cf3ae57e158d6d2ee5b79c9d15db"
+      "sha256": "sha256:28a7facb152842ad953a13788d79b5260f3215182803c2b1b2276ff71e6c3d5b"
     },
     {
       "bytes": 1715,
@@ -295,16 +295,16 @@
       "sha256": "sha256:7b3310eec03614ab02476ac05311ba9a4d3880f7e50314c665ef5f14678ae7be"
     },
     {
-      "bytes": 1801,
+      "bytes": 1913,
       "path": "docs/research/ic-r0/evidence/tlc-workshop.log",
       "role": "TLA+ workshop log",
-      "sha256": "sha256:cb3f74c3367bb0b734cae662a21071bba34182c8c77345e6944a1369ac1448f5"
+      "sha256": "sha256:4b2011f1ce2c05b50e81ee16f10318ef82625e31f2ec16d901664b57bcc5eac7"
     },
     {
-      "bytes": 3779,
+      "bytes": 4001,
       "path": "docs/research/ic-r0/models/workshop.tla",
       "role": "workshop TLA+ model",
-      "sha256": "sha256:454ff0192ea65e17f0cdb3fceeb28d65c69abd4b5a9c62574a9d02885580443f"
+      "sha256": "sha256:ada776f306a5b0d64c05988cd50dfa1f9ae07dcef99808f0d918f1e88eb675cb"
     },
     {
       "bytes": 1360,

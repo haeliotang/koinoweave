@@ -32,6 +32,13 @@ terminated institution with open commitments. That contradicted the design rule 
 dissolution does not erase historical obligations. The rule was removed; only active
 authorities are forbidden after termination.
 
+## Formal model
+
+`models/workshop.tla` models `Dissolve` as clearing `authorities` while leaving
+`obligations` unchanged. TLC checks `Inv_DissolvedNoAuthorities` and the temporal
+property `Inv_DissolvePreservesObligations` over 10,192 generated states / 427
+distinct, with no error. This is still a bounded abstraction, not a legal proof.
+
 ## Boundary
 
 - Retaining an obligation is a data-level statement; it does not prove the obligation

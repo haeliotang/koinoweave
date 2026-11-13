@@ -207,6 +207,12 @@ false for all five outcomes.
 that the obligation is retained, authorities are inactive, the semantic audit passes
 and the compiler still returns a simulation plan.
 
+## Termination in TLA+
+
+`workshop.tla` now clears authorities on dissolve and keeps obligations unchanged;
+`Inv_DissolvedNoAuthorities` and `Inv_DissolvePreservesObligations` are checked by TLC
+alongside the existing safety and exit-liveness properties.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

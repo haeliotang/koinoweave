@@ -70,8 +70,9 @@ Exit(m) ==
 Dissolve ==
     /\ lifecycle = "active"
     /\ lifecycle' = "dissolved"
+    /\ authorities' = {}
     /\ history' = history \o <<"dissolve">>
-    /\ UNCHANGED <<active, authorities, borrowed, obligations, disputes>>
+    /\ UNCHANGED <<active, borrowed, obligations, disputes>>
 
 Next ==
     \/ \E m \in Members, t \in Tools : Grant(m, t)
@@ -99,6 +100,12 @@ Inv_DisputesRetained ==
 
 Inv_ExitPreservesObligations ==
     [][ExitAction => obligations' = obligations]_vars
+
+Inv_DissolvedNoAuthorities ==
+    lifecycle = "dissolved" => authorities = {}
+
+Inv_DissolvePreservesObligations ==
+    [][(lifecycle = "active" /\ lifecycle' = "dissolved") => obligations' = obligations]_vars
 
 SomeExit == \E m \in Members : m \notin active
 

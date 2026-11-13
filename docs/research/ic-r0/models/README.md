@@ -11,7 +11,10 @@ constraint and checks `Inv_NoUnauthorizedTransfer`,
 `Inv_ActiveOpenObligationAuthorized`, `Inv_DisputesRetained`, and the
 `Inv_ExitPreservesObligations` action property, plus `ExitLiveness` under
 `WF_vars(ExitAction)` fairness. Result: 10,192 states generated, 427 distinct, no
-error; temporal properties checked for the complete bounded state space.
+error; temporal properties checked for the complete bounded state space. `Dissolve`
+clears `authorities` while leaving `obligations` unchanged;
+`Inv_DissolvedNoAuthorities` and `Inv_DissolvePreservesObligations` cover termination
+semantics.
 
 `collective.tla` adds a small TLA+ transition model (Propose, Approve, Activate,
 stutter) with invariants `Inv_ActiveThreshold`, `Inv_AuthorityMatchesActive` and
@@ -39,7 +42,7 @@ A temporary mutation without `EveryCommitmentHasAuthorization` produced SAT and 
 one-commitment counterexample, recorded in
 `../evidence/alloy-counterexample.log`. The Python finite checker in
 `scripts/ic-r0/ic_r0.py` remains the executable evidence for the richer
-31-scenario IC-R0 run.
+32-scenario IC-R0 run.
 
 Both the TLA+ and Alloy checks are bounded and cover their models only. They are not
 proofs of real-world fairness, legality or institutional correctness.

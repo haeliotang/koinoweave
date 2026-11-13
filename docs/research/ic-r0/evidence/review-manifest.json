@@ -91,6 +91,24 @@
       "sha256": "sha256:df1100b92515d86caa042a1a85ca9c9aef6a2666c040a80ddd989a73be40493b"
     },
     {
+      "bytes": 932,
+      "path": "docs/research/ic-r0/review-bundle-check.md",
+      "role": "review bundle content check",
+      "sha256": "sha256:2de3c32f8e47362a1fff5e9c851df1078b5fb627d6d3f26b1dadad71e78b22f5"
+    },
+    {
+      "bytes": 1134,
+      "path": "docs/research/ic-r0/review-runbook.md",
+      "role": "external-review runbook",
+      "sha256": "sha256:e067d7ea9bab220b2112015698a2e4ae8840f03ddacd3af783786e818a51c1fa"
+    },
+    {
+      "bytes": 683,
+      "path": "scripts/ic-r0/reproduce.sh",
+      "role": "one-command reproduction",
+      "sha256": "sha256:782f071141abc675b32bab16f8b3b234e4b5cefbb10a0750e52ee5350c46fde1"
+    },
+    {
       "bytes": 2957,
       "path": "docs/research/ic-r0/user-study-protocol.md",
       "role": "user-study protocol",
@@ -655,10 +673,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 11360,
+      "bytes": 11581,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:8e2cf0a46d62c70a618eb1aafabbbaa15ad385beffc44bae6d942055cf577e17"
+      "sha256": "sha256:ad58f4cace38258a317c4ac4cec9826428dfe82ff17c13c9261348d4a93a68cf"
     },
     {
       "bytes": 3716,

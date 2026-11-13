@@ -247,28 +247,28 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 123 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 126 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 123 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 126 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 124 entries, sha256=sha256:8f4f76e7d454c...",
+      "last_line": "IC-R0 review bundle OK: 127 entries, sha256=sha256:8b7000d54be28...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 124 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 127 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0

@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp7yk811x7/review.tar.gz",
-  "bytes": 378358,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpyd7eo6e6/review.tar.gz",
+  "bytes": 379518,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -89,7 +89,9 @@
     "docs/research/ic-r0/models/federation.tla",
     "docs/research/ic-r0/models/workshop.tla",
     "docs/research/ic-r0/portability.md",
+    "docs/research/ic-r0/review-bundle-check.md",
     "docs/research/ic-r0/review-package.md",
+    "docs/research/ic-r0/review-runbook.md",
     "docs/research/ic-r0/seed-sweep.md",
     "docs/research/ic-r0/termination.md",
     "docs/research/ic-r0/tla-trace.md",
@@ -125,11 +127,12 @@
     "scripts/ic-r0/check_traceability.py",
     "scripts/ic-r0/check_user_study_protocol.py",
     "scripts/ic-r0/ic_r0.py",
+    "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 124,
+  "entry_count": 127,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:8f4f76e7d454ca5eb191f0be2f3f76255873e308ac8f43147b38b6747ee8e41b",
+  "sha256": "sha256:8b7000d54be2832ce49c15f5f6046eb2fd096949d0e6573d5fb3a73b61f25fb7",
   "status": "OK"
 }

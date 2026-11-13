@@ -247,10 +247,10 @@
       "sha256": "sha256:ec2df842bc820793b22e0ea752dcab858092c00d4fc5c2d4f74298a1132f91f3"
     },
     {
-      "bytes": 627,
+      "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:4c2352d589723be96974f08f63ce5a6028d8bdcb4e74ec9342dc8828e8d07dd7"
+      "sha256": "sha256:0851f5cdb41db1dee1ea1bee36c05c3219e30b47ab4860a4ea8b07964f2ee7de"
     },
     {
       "bytes": 626,
@@ -919,10 +919,10 @@
       "sha256": "sha256:a0db27eeed90c2cd78697327bf2de96637c46996edc4a6a812126b3029ae9f16"
     },
     {
-      "bytes": 96,
+      "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:cc63cf4b1e4b3b1474c45d76334e2b23cee5a6aa205d3d3a9a3dbffe4311519b"
+      "sha256": "sha256:ad3c15db901ebfee5b93ee067e0b14646d4d097d08cba984a1254e7cb9317b26"
     },
     {
       "bytes": 136,
@@ -1111,10 +1111,10 @@
       "sha256": "sha256:ead248fb408ce5760fd1bee9d7c67f63e8feafe5f59477d1fff18e8a3ea217fa"
     },
     {
-      "bytes": 1700,
+      "bytes": 2649,
       "path": "scripts/ic-r0/check_docs_links.py",
       "role": "audit or test script",
-      "sha256": "sha256:e18312b55b6b981d9c440337da44c0bc3a563dab2f9dc7973dd8613ea97d467a"
+      "sha256": "sha256:5aada580459479131a9f57f98c95f22ec82be444e0320b850428965d87be94c5"
     },
     {
       "bytes": 1848,

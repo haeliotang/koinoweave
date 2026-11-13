@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC-BY-4.0
 **Status:** `PACKAGE_ONLY`.
 
 `check_docs_links.py` scans every Markdown file under `docs/research/ic-r0`, ignores
-external URLs and anchors, and requires every local link target to exist.
+external URLs and anchors, requires every local link target to exist, and validates
+`file.md#anchor` links against target headings (currently no cross-document anchors).
 
 Result:
 

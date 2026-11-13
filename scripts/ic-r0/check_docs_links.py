@@ -14,23 +14,48 @@ DOCS = ROOT / "docs/research/ic-r0"
 OUT = ROOT / "docs/research/ic-r0/evidence/docs-links.json"
 DOC = ROOT / "docs/research/ic-r0/docs-links.md"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+HEADING = re.compile(r"^(#+)\s+(.+)$", re.MULTILINE)
+
+
+def slug(text: str) -> str:
+    text = text.strip().lower()
+    text = re.sub(r"[`*_\[\]():]", "", text)
+    text = re.sub(r"[^a-z0-9\s-]", "", text)
+    return re.sub(r"\s+", "-", text).strip("-")
 
 
 def main() -> int:
     checked = 0
+    anchors_checked = 0
     missing = []
+    anchor_cache: dict[Path, set[str]] = {}
+
+    def anchors(path: Path) -> set[str]:
+        if path not in anchor_cache:
+            anchor_cache[path] = {
+                slug(match.group(2)) for match in HEADING.finditer(path.read_text())
+            }
+        return anchor_cache[path]
+
     for path in sorted(DOCS.rglob("*.md")):
         for target in LINK.findall(path.read_text()):
             if target.startswith(("http://", "https://", "#", "mailto:")):
                 continue
             checked += 1
-            resolved = (path.parent / target.split("#", 1)[0]).resolve()
+            file_part, _, anchor = target.partition("#")
+            resolved = (path.parent / file_part).resolve() if file_part else path.resolve()
             if not resolved.exists():
                 missing.append({"source": str(path.relative_to(ROOT)), "target": target})
+                continue
+            if anchor and resolved.suffix == ".md":
+                anchors_checked += 1
+                if anchor not in anchors(resolved):
+                    missing.append({"source": str(path.relative_to(ROOT)), "target": target})
     document = {
         "format": "ic-r0-docs-links/0",
         "status": "OK" if not missing else "FAILED",
         "links_checked": checked,
+        "anchors_checked": anchors_checked,
         "missing": missing,
     }
     OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")

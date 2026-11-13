@@ -37,6 +37,14 @@ def main() -> int:
     if len(paths) != len(set(paths)):
         errors.append("duplicate artifact paths")
     for item in artifacts:
+        raw = item["path"]
+        if Path(raw).is_absolute() or ".." in Path(raw).parts:
+            errors.append(f"unsafe artifact path: {raw}")
+            continue
+        resolved = (ROOT / raw).resolve()
+        if ROOT not in resolved.parents and resolved != ROOT:
+            errors.append(f"artifact escaped root: {raw}")
+            continue
         path = ROOT / item["path"]
         if not path.is_file():
             errors.append(f"missing: {item['path']}")

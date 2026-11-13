@@ -26,7 +26,7 @@ domain-pack conformance artifacts, so a reviewer can see the exact checks and ev
 ## Manifest integrity
 
 `check_review_manifest.py` independently rehashes every manifest entry, checks for
-duplicate/missing paths, required-artifact coverage, and that every evidence file
+duplicate/missing/unsafe paths (absolute, traversal or outside-root), required-artifact coverage, and that every evidence file
 (log, screenshot, JSONL, README or JSON; except the circular review/verification files)
 every Markdown research document, every audit/test script under `scripts/ic-r0/`, and
 every research asset (examples, schemas, TLA/Alloy models, prototype) is included. Artifact:

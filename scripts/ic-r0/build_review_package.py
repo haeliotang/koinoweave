@@ -53,6 +53,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/external-submission-example.md", "compiler submission example"),
     ("docs/research/ic-r0/external-submissions.md", "external submission intake"),
     ("docs/research/ic-r0/external-intake-selftest.md", "external intake self-test"),
+    ("docs/research/ic-r0/docs-links.md", "documentation link audit"),
     ("docs/research/ic-r0/external-submissions/README.md", "external submission instructions"),
     ("docs/research/ic-r0/examples/external-compiler-submission.json", "compiler submission example data"),
     ("docs/research/ic-r0/interactive-prototype.md", "interactive prototype"),

@@ -2,7 +2,7 @@
   "checks": {
     "all_evidence_included": true,
     "all_hashes_match": true,
-    "artifact_count": 134,
+    "artifact_count": 136,
     "external_validation_pending": true,
     "no_missing_files": true,
     "required_artifacts_present": true,

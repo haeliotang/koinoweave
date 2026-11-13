@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2222,
+      "bytes": 2252,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:c97e364a81cadec79f5e0eef390bc98339ceada080a40eab5f0224b3a02d2f83"
+      "sha256": "sha256:d3efa70cb200ba33f3ca2174085beaf6eb16dfde4fd575367eeb52bf83d9e597"
     },
     {
       "bytes": 1371,
@@ -100,7 +100,7 @@
       "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:1d1cd87f17d867f782eff5681fdee8c6fee767f0c5c90785c18fc98c8afc1511"
+      "sha256": "sha256:ec1668211f6336b7763c5f8a3e51b7b2659fbb4a6091ed9ae270b1863671f454"
     },
     {
       "bytes": 1295,
@@ -115,10 +115,10 @@
       "sha256": "sha256:84ef390f47e0b7f7cca2a8c2b5f6dfd5016ba9e60ee2711e5bfb51b28e65fd24"
     },
     {
-      "bytes": 2756,
+      "bytes": 2774,
       "path": "docs/research/ic-r0/external-contract.md",
       "role": "external implementer contract",
-      "sha256": "sha256:8ccd04d609ae1417fc8418fd1fcdbd17e5cd13a12585952af61c422ad0d99d6b"
+      "sha256": "sha256:980fb3b202d1e872090ecece107f7100e21e4c54e0d33e97ee22d8c69e6e759f"
     },
     {
       "bytes": 2044,
@@ -245,6 +245,12 @@
       "path": "docs/research/ic-r0/external-intake-selftest.md",
       "role": "external intake self-test",
       "sha256": "sha256:ec2df842bc820793b22e0ea752dcab858092c00d4fc5c2d4f74298a1132f91f3"
+    },
+    {
+      "bytes": 627,
+      "path": "docs/research/ic-r0/docs-links.md",
+      "role": "documentation link audit",
+      "sha256": "sha256:5b646fd8dc031aa98a21fe284467944e1051cc8adc782e2c5b9806e53920918b"
     },
     {
       "bytes": 671,
@@ -547,10 +553,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 13414,
+      "bytes": 13573,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:a98ee51a84d7b9fd3988f0a57c009e901495f715a31a9493799ffe298dcc53e5"
+      "sha256": "sha256:44f41b3cfcf826ded0c02d80a500f5bf5c4e191e4edecf1bc084ed13ce225d2c"
     },
     {
       "bytes": 10053,
@@ -565,10 +571,10 @@
       "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 5282,
+      "bytes": 5357,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:a49e79ca3ad3c0051deeefc0b46695ecd8b5be68b9f10aeb23288bd7d848b5d5"
+      "sha256": "sha256:730eb332bce410ee9758bec45202e88888244e559b1993aeb81be17a88c09497"
     },
     {
       "bytes": 3826,
@@ -703,16 +709,16 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 12045,
+      "bytes": 12116,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:6d044f0021aaa40fac0325320c0759960b270bfcb685dbf09fb7f6970e8bd560"
+      "sha256": "sha256:faaf813ae927f0ce232bad634f51c94087efd0f398d41b9f7a00519b3675bbce"
     },
     {
-      "bytes": 3907,
+      "bytes": 3960,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "evidence artifact",
-      "sha256": "sha256:bf5fe5f79166d257587f49e007ab7dd1490185fe6a5ed42225ec82b029ebd0c4"
+      "sha256": "sha256:7376aaee4dea87b095a1359db56a32596aa6bb5daa7120040a04ad98a4409eec"
     },
     {
       "bytes": 890,
@@ -749,6 +755,12 @@
       "path": "docs/research/ic-r0/evidence/compiler-submission-reference.json",
       "role": "evidence artifact",
       "sha256": "sha256:c1efe6e15fd0a8ae1aa57fbfa7818ce7c8063ab3d667437dc7b4d75688d558a2"
+    },
+    {
+      "bytes": 96,
+      "path": "docs/research/ic-r0/evidence/docs-links.json",
+      "role": "evidence artifact",
+      "sha256": "sha256:304524db6f36aac638bcf14cd15fa51738117bbe245751e6a6db6394c1d2c172"
     },
     {
       "bytes": 583,

@@ -38,7 +38,7 @@ vectors must be present exactly once.
 python3 scripts/ic-r0/check_external_contract.py --input path/to/submission.json
 ```
 
-Outputs [evidence/external-contract-result.json](evidence/external-contract-result.json)
+Self-test output is [evidence/external-contract-self-test.json](evidence/external-contract-self-test.json)
 with `ACCEPTED` or `REJECTED` and per-vector errors. Acceptance means the submission
 matches the local contract; it does **not** validate the implementer, their governance,
 their cryptography or real-world behavior.

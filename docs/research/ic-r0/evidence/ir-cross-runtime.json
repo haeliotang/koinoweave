@@ -19,6 +19,36 @@
       },
       "match": true,
       "python_errors": []
+    },
+    {
+      "document": "generated/federation.ir.json",
+      "javascript": {
+        "errors": [],
+        "implementation": "javascript",
+        "status": "OK"
+      },
+      "match": true,
+      "python_errors": []
+    },
+    {
+      "document": "generated/fission.ir.json",
+      "javascript": {
+        "errors": [],
+        "implementation": "javascript",
+        "status": "OK"
+      },
+      "match": true,
+      "python_errors": []
+    },
+    {
+      "document": "generated/exit.ir.json",
+      "javascript": {
+        "errors": [],
+        "implementation": "javascript",
+        "status": "OK"
+      },
+      "match": true,
+      "python_errors": []
     }
   ],
   "format": "ic-r0-ir-cross-runtime/0",

@@ -259,10 +259,10 @@
       "sha256": "sha256:4776712c0c31c77745c808587916d39915b085c0824970e67d0dca959d20032c"
     },
     {
-      "bytes": 611,
+      "bytes": 1280,
       "path": "docs/research/ic-r0/evidence/ir-cross-runtime.json",
       "role": "Python/JS IR audit comparison",
-      "sha256": "sha256:b17bd1635c524f9c08153254b3da5560d7396ec3f91542bf919fdc0e827e102d"
+      "sha256": "sha256:965c2dca00f175e69aaa92200f3b59673094ebf7a3d03fba91c5086f0ef1a829"
     },
     {
       "bytes": 5379,
@@ -505,10 +505,10 @@
       "sha256": "sha256:3f4c7ae45ea2cb65c8d2170afe79ff9d7cfc7e6d43fc9e5514cd6a4aa66606b3"
     },
     {
-      "bytes": 5278,
+      "bytes": 6402,
       "path": "scripts/ic-r0/check_ir_semantics.js",
       "role": "JavaScript IR semantic audit",
-      "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
+      "sha256": "sha256:bd97297cfe4ab8837ef9597071c3c45d80d772c821bc51c4c78ec936b19c38e1"
     },
     {
       "bytes": 4887,

@@ -128,7 +128,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_cross_runtime.py",
-      "last_line": "IC-R0 IR cross-runtime: 2 documents, match=True",
+      "last_line": "IC-R0 IR cross-runtime: 5 documents, match=True",
       "name": "ir-cross-runtime",
       "ok": true,
       "returncode": 0
@@ -254,7 +254,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 122 entries, sha256=sha256:31b1b8da77848...",
+      "last_line": "IC-R0 review bundle OK: 122 entries, sha256=sha256:ec09d11f53dc3...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

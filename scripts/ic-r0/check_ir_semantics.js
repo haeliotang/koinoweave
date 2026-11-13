@@ -53,6 +53,24 @@ for (const grant of Object.values(grants)) {
   if (grant.status === "pending" && authority) errors.push(`pending collective already has authority: ${grant.id}`);
   if (grant.status === "terminated" && authority && authority.active) errors.push(`terminated collective has active authority: ${grant.id}`);
 }
+for (const commitmentId of doc.retained_commitments || []) {
+  if (!commitments[commitmentId]) errors.push(`retained commitment missing: ${commitmentId}`);
+}
+const successorIds = new Set();
+for (const successor of doc.successors || []) {
+  if (successorIds.has(successor.id)) errors.push(`duplicate successor id: ${successor.id}`);
+  successorIds.add(successor.id);
+  if ((successor.resources || []).some((resource) => !resources[resource])) errors.push(`successor resource missing: ${successor.id}`);
+  if ((successor.authorities || []).length) errors.push(`successor inherited authority: ${successor.id}`);
+}
+const federation = doc.federation || {};
+for (const authorityId of federation.delegated_authorities || []) {
+  if (!authorities[authorityId]) errors.push(`federation delegated authority missing: ${authorityId}`);
+  if (federation.status === "failed" && authorities[authorityId] && authorities[authorityId].active) {
+    errors.push(`failed federation has active delegated authority: ${authorityId}`);
+  }
+}
+if (federation.status === "active" && !federation.parent) errors.push("active federation has no parent");
 for (const conflict of doc.conflicts || []) {
   if (!resources[conflict.resource]) errors.push(`conflict resource missing: ${conflict.resource}`);
   if (!conflict.branches || conflict.branches.length < 2) errors.push(`conflict needs two branches: ${conflict.resource}`);

@@ -316,6 +316,9 @@ def main() -> int:
             "evidence": ["scope", "limitations", "not_real_world_validation"],
         },
     ]
+    assert [criterion["id"] for criterion in criteria] == [
+        f"IC0-{index}" for index in range(1, 9)
+    ], "acceptance criteria must be exactly IC0-1..IC0-8"
     by_id = {criterion["id"]: criterion for criterion in criteria}
     assert by_id["IC0-3"]["status"] == "PARTIAL_SIMULATION", "IC0-3 must remain partial"
     assert all(

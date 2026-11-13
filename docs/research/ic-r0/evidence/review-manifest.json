@@ -649,10 +649,10 @@
       "sha256": "sha256:e7af8a37ec83b9e813a574aeb6a6ad5875ded5d09ccb2c1d387ee170bb8530dc"
     },
     {
-      "bytes": 18881,
+      "bytes": 19047,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:7ef6b6bcd0a8937bf5e98274d7c455f9a2b2bb93f5125e9380c76fc463da1ed8"
+      "sha256": "sha256:4029c883b0145dcafd1c98091c1176b548662786bd571450cbdf06dfd17bffa6"
     },
     {
       "bytes": 10053,

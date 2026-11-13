@@ -22,6 +22,8 @@ def main() -> int:
         "runs_verification": "scripts/ic-r0/verify_all.py" in text,
         "runs_reuse": "reuse lint" in text,
         "prints_digests": "shasum -a 256" in text,
+        "optional_clean_tree": "IC_R0_CHECK_CLEAN" in text
+        and "dirty working tree after reproduction" in text,
         "executable": SCRIPT.stat().st_mode & 0o111 != 0,
     }
     OUT.write_text(

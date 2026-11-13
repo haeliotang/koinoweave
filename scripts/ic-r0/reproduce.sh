@@ -46,3 +46,13 @@ shasum -a 256 \
   docs/research/ic-r0/evidence/acceptance.json \
   docs/research/ic-r0/evidence/verification.json \
   docs/research/ic-r0/evidence/review-manifest.json
+
+if [[ "${IC_R0_CHECK_CLEAN:-0}" == "1" ]] \
+  && git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+    echo "dirty working tree after reproduction" >&2
+    git -C "$ROOT" status --short >&2
+    exit 1
+  fi
+  echo "clean working tree: yes"
+fi

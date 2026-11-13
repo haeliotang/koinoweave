@@ -27,6 +27,12 @@ bash scripts/ic-r0/reproduce.sh
 It prints the Python version, runs all verification checks, runs `reuse lint` when
 available, and prints key evidence digests.
 
+For a stricter run that also fails if reproduction leaves a dirty worktree:
+
+```bash
+IC_R0_CHECK_CLEAN=1 bash scripts/ic-r0/reproduce.sh
+```
+
 Expected headline:
 
 ```text

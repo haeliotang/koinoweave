@@ -3,6 +3,7 @@
     "checks_chrome": true,
     "checks_python_node": true,
     "executable": true,
+    "optional_clean_tree": true,
     "prints_digests": true,
     "runs_reuse": true,
     "runs_verification": true,

@@ -59,6 +59,13 @@ The decision record is audit evidence: it shows who decided what and why. It is 
 signature, not proof that the decision is correct, and not a substitute for external
 review.
 
+## v1 schema
+
+`institution-ir-1-draft` declares `merge_decisions[]` with candidate id, decision,
+rationale, recorder and sequence. The compiler rejects missing candidate ids, invalid
+decision values, blank rationales and recorders outside membership. The v1 simulation
+plan includes a `validate_merge_decision_records` step.
+
 ## Candidate example
 
 ```text

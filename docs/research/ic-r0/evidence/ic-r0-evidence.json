@@ -180,6 +180,18 @@
           "step": "validate_collective_proposals_and_thresholds"
         },
         {
+          "authorization": "explicit decision and rationale recorded by an active member",
+          "event_kinds": [
+            "merge_decision_recorded"
+          ],
+          "invariants": [
+            "IC0-S18",
+            "IC0-S19"
+          ],
+          "simulation_only": true,
+          "step": "validate_merge_decision_records"
+        },
+        {
           "authorization": "explicit remaining_uses, expires_at and revocable_by metadata",
           "event_kinds": [
             "authority_granted",
@@ -307,6 +319,18 @@
           ],
           "simulation_only": true,
           "step": "validate_collective_proposals_and_thresholds"
+        },
+        {
+          "authorization": "explicit decision and rationale recorded by an active member",
+          "event_kinds": [
+            "merge_decision_recorded"
+          ],
+          "invariants": [
+            "IC0-S18",
+            "IC0-S19"
+          ],
+          "simulation_only": true,
+          "step": "validate_merge_decision_records"
         },
         {
           "authorization": "explicit remaining_uses, expires_at and revocable_by metadata",

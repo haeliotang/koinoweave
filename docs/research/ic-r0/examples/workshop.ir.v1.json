@@ -99,5 +99,6 @@
     "minimum_notice_hours": 24
   },
   "federation": {},
-  "collective_grants": []
+  "collective_grants": [],
+  "merge_decisions": []
 }

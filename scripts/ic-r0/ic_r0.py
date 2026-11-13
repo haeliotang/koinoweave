@@ -1800,6 +1800,19 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if collective.get("status") not in {"pending", "active", "terminated"}:
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"invalid collective status: {collective.get('id')}")
+    for decision in ir.get("merge_decisions", []):
+        if not decision.get("candidate_id"):
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append("merge decision missing candidate_id")
+        if decision.get("decision") not in {"keep_separate", "merge_after_review"}:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"invalid merge decision: {decision.get('candidate_id')}")
+        if not str(decision.get("rationale", "")).strip():
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"merge decision missing rationale: {decision.get('candidate_id')}")
+        if decision.get("recorded_by") not in member_ids:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"merge decision recorder is not a member: {decision.get('recorded_by')}")
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
@@ -1830,6 +1843,13 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
             "event_kinds": ["collective_proposed", "collective_approved", "collective_activated"],
             "invariants": ["IC0-S13", "IC0-S14", "IC0-S15"],
             "authorization": "named active holders; no authority before threshold",
+        },
+        {
+            "step": "validate_merge_decision_records",
+            "simulation_only": True,
+            "event_kinds": ["merge_decision_recorded"],
+            "invariants": ["IC0-S18", "IC0-S19"],
+            "authorization": "explicit decision and rationale recorded by an active member",
         },
         {
             "step": "validate_authority_use_expiry_and_revocation_limits",

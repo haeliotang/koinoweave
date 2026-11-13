@@ -44,16 +44,18 @@ ownership and authority references.
 ## v1-draft migration experiment
 
 `institution-ir-1-draft` is an **additive research schema** for authority use/expiry
-metadata and collective grants. It requires `remaining_uses`/`expires_at` on each
-authority and a top-level `collective_grants` array, so a v0 body cannot be passed off
-as v1 without migration.
+metadata, collective grants and auditable merge decisions. It requires
+`remaining_uses`/`expires_at` on each authority, a top-level `collective_grants` array
+and a top-level `merge_decisions` array, so a v0 body cannot be passed off as v1
+without migration.
 
 ```bash
 python3 scripts/ic-r0/migrate_ir.py
 ```
 
-The migration adds `remaining_uses: null`, `expires_at: null` and an empty
-`collective_grants` list, validates the result against the v1-draft schema, and checks
+The migration adds `remaining_uses: null`, `expires_at: null`, an empty
+`collective_grants` list and an empty `merge_decisions` list, validates the result
+against the v1-draft schema, and checks
 that member ids, consent records, resource ids, commitments, disputes and authority ids
 are preserved. The generated fixture is
 `examples/workshop.ir.v1.json`.

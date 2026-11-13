@@ -17,7 +17,8 @@
     "disputes",
     "rules",
     "federation",
-    "collective_grants"
+    "collective_grants",
+    "merge_decisions"
   ],
   "properties": {
     "ir_version": {
@@ -446,6 +447,43 @@
           "created_by": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      }
+    },
+    "merge_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidate_id",
+          "decision",
+          "rationale",
+          "recorded_by"
+        ],
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "enum": [
+              "keep_separate",
+              "merge_after_review"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recorded_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

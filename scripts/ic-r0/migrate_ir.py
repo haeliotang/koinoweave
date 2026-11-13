@@ -34,6 +34,7 @@ def migrate(document: dict) -> dict:
     migrated = copy.deepcopy(document)
     migrated["ir_version"] = "institution-ir/1-draft"
     migrated.setdefault("collective_grants", [])
+    migrated.setdefault("merge_decisions", [])
     for authority in migrated.get("authorities", []):
         authority.setdefault("remaining_uses", None)
         authority.setdefault("expires_at", None)
@@ -57,6 +58,7 @@ def main() -> int:
     assert [a["id"] for a in migrated["authorities"]] == [a["id"] for a in source["authorities"]]
     assert all(a["remaining_uses"] is None and a["expires_at"] is None for a in migrated["authorities"])
     assert migrated["collective_grants"] == []
+    assert migrated["merge_decisions"] == []
 
     # A forged version must not be accepted as already-migrated.
     forged = copy.deepcopy(source)

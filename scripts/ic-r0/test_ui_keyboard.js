@@ -183,7 +183,27 @@ async function main() {
   if (!conflictState.result.includes('"status": "SIMULATED"')) throw new Error("Enter did not record conflict decision: " + conflictState.result + " panel=" + conflictState.panel);
   if (!conflictState.panel.includes("RESOLVED_BY_DECISION")) throw new Error("conflict not resolved: " + JSON.stringify(conflictState));
   if (!conflictState.panel.includes("adopt_right")) throw new Error("decision not shown: " + conflictState.panel);
-  console.log("IC-R0 keyboard E2E OK: borrow -> return -> tab order -> conflict decision");
+  await evaluate("document.getElementById('join-federation').focus()");
+  await key("Enter", "Enter", 13);
+  await sleep(150);
+  const joined = JSON.parse(await evaluate(`JSON.stringify({
+    result: document.getElementById("result").textContent,
+    federation: document.getElementById("federation-status").textContent
+  })`));
+  if (!joined.result.includes('"status": "SIMULATED"')) throw new Error("join federation failed: " + joined.result);
+  if (!joined.federation.includes("active")) throw new Error("federation not active: " + joined.federation);
+  if (!joined.federation.includes("fed-borrow-bob")) throw new Error("delegated authority missing: " + joined.federation);
+
+  await evaluate("document.getElementById('fail-federation').focus()");
+  await key("Enter", "Enter", 13);
+  await sleep(150);
+  const failed = JSON.parse(await evaluate(`JSON.stringify({
+    result: document.getElementById("result").textContent,
+    federation: document.getElementById("federation-status").textContent
+  })`));
+  if (!failed.result.includes('"status": "SIMULATED"')) throw new Error("federation failure failed: " + failed.result);
+  if (!failed.federation.includes("failed")) throw new Error("federation not failed: " + failed.federation);
+  console.log("IC-R0 keyboard E2E OK: borrow -> return -> tab order -> conflict -> federation failure");
   ws.close();
 }
 

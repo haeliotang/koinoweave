@@ -84,4 +84,6 @@ full Tab order from Return through dispute, exit, dissolve, fission, rewrite, di
 select, resolve, conflict select, decision radios, record-decision and reset. It then
 focuses the radio group, uses ArrowDown to choose `adopt_right`, tabs to the record
 button and presses Enter, checking the panel shows `RESOLVED_BY_DECISION` and
-`adopt_right`. It uses CDP key events, not DOM click().
+`adopt_right`. It then joins a parent federation with Enter, verifies `active` and the
+delegated authority, triggers parent failure, and verifies `failed`. It uses CDP key
+events, not DOM click().

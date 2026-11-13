@@ -13,13 +13,14 @@ The v1-draft document now preserves fission `successors`:
 {"id": "successor-1", "resources": ["drill"], "authorities": []}
 ```
 
-`check_fission_roundtrip.py` fissions a workshop with an open obligation, exports and
-imports the document, and checks:
+`check_fission_roundtrip.py` fissions a workshop with an open obligation and an open
+dispute, exports and imports the document, and checks:
 
 - lifecycle `fissioned`;
 - two successors exported/imported;
 - successors carry no inherited authorities;
-- the open obligation is retained;
+- the open obligation and the open dissent are retained;
+- successor ids are distinct;
 - semantic audit passes;
 - compiler returns `SIMULATION_PLAN_ONLY`, `production_usable=false`.
 

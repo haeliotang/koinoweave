@@ -2,10 +2,12 @@
   "checks": {
     "authorities_inactive": true,
     "compiler_plan_only": true,
+    "dispute_retained": true,
     "lifecycle_fissioned": true,
     "obligation_retained": true,
     "production_usable_false": true,
     "semantic_audit_ok": true,
+    "successor_ids_distinct": true,
     "successors_exported": true,
     "successors_have_no_authorities": true,
     "successors_imported": true

@@ -20,6 +20,7 @@ def main() -> int:
     seed = 20261114
     institution = ic_r0.base_workshop(seed)
     institution.borrow("bob", "drill")
+    institution.dispute("carla", "drill")
     institution.fission("alice", {"drill": "successor-a", "saw": "successor-b"})
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -32,6 +33,8 @@ def main() -> int:
         "semantic_audit_ok": not errors,
         "successors_imported": restored.successors == institution.successors,
         "obligation_retained": any(item.status == "open" for item in restored.commitments),
+        "dispute_retained": any(item.status == "open" for item in restored.disputes),
+        "successor_ids_distinct": len({item["id"] for item in document["successors"]}) == 2,
         "authorities_inactive": all(not item.active for item in restored.authorities.values()),
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
         "production_usable_false": plan["production_usable"] is False,

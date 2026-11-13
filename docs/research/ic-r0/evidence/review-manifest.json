@@ -337,10 +337,10 @@
       "sha256": "sha256:fcaa51c4fe8f3be76dcf794d520de9d1a3ea9782f33dc63d858da8a76658fa11"
     },
     {
-      "bytes": 942,
+      "bytes": 1349,
       "path": "docs/research/ic-r0/merge-conflicts.md",
       "role": "merge conflict preservation",
-      "sha256": "sha256:71d7b59facca2dc0c99123154db21accad331525b39a0d3cc30650c984e90264"
+      "sha256": "sha256:b2821e54acb8fce19c25e1033217131dad322b6abb9910a6f860fe15dfff911e"
     },
     {
       "bytes": 671,
@@ -478,7 +478,7 @@
       "bytes": 3159,
       "path": "docs/research/ic-r0/evidence/fuzz-multi.json",
       "role": "multi-community fuzz artifact",
-      "sha256": "sha256:3873197fedb42e651450a79074aba8a441f83b8961323ea32438c8029472565d"
+      "sha256": "sha256:800b07b2eba01041fa64572d1f1d2ef3fe1afd26f3fc901277b959fe4e7b817d"
     },
     {
       "bytes": 5690,
@@ -631,10 +631,10 @@
       "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
     },
     {
-      "bytes": 128239,
+      "bytes": 128564,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:3c14221d900217b664c06539bb17336c0d09807283280dd324f2792c2013aff1"
+      "sha256": "sha256:420ed1728f930e2be1f30edd7cd7a4e2851f9ff8dee5028983fd78b4dd770a7f"
     },
     {
       "bytes": 12826,
@@ -715,10 +715,10 @@
       "sha256": "sha256:3e194923f9764f1903ba57b117a3a614ef1ebdcc854d3cb400fb785985dabeae"
     },
     {
-      "bytes": 8953,
+      "bytes": 9735,
       "path": "scripts/ic-r0/check_fuzz_multi.py",
       "role": "multi-community fuzz",
-      "sha256": "sha256:893877c4517776f2c21d5ca3de9b8663b119ab56037c2ddde44b783b37e62744"
+      "sha256": "sha256:17b5012fafd97de4ac2af57fa6f7210b885a123265d303922f94fe9ae4569311"
     },
     {
       "bytes": 8823,
@@ -847,10 +847,10 @@
       "sha256": "sha256:fba77fc0fe3226ba10b97c7c536fe331c95ea8c34c87633a52eb98b1332b0ef6"
     },
     {
-      "bytes": 3434,
+      "bytes": 3686,
       "path": "docs/research/ic-r0/merge.md",
       "role": "research document",
-      "sha256": "sha256:7b6506ef19094a317562108c18c8273eb8a4b0e7a00432967c46bcdd8bba1a27"
+      "sha256": "sha256:b88228ee7975a02525e099f189f7dfd172994510b9625cbafae2fc4144bee57a"
     },
     {
       "bytes": 3290,
@@ -1027,10 +1027,10 @@
       "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
     },
     {
-      "bytes": 319,
+      "bytes": 355,
       "path": "docs/research/ic-r0/evidence/merge-conflicts.json",
       "role": "research artifact",
-      "sha256": "sha256:850f082f7d6e2d46bbff7b3a5791e76100c58a370c4e1caf214ecee46018c46e"
+      "sha256": "sha256:3a6abc42f6d83181b14a3def7a92459e5bf5d54176e389fa80f50c30907f081e"
     },
     {
       "bytes": 324,
@@ -1273,10 +1273,10 @@
       "sha256": "sha256:2e834f253ae1bcf2ec56b7761848a9a614dc129f874ec963ef5f1af33d73f901"
     },
     {
-      "bytes": 2936,
+      "bytes": 3545,
       "path": "scripts/ic-r0/check_merge_conflicts.py",
       "role": "audit or test script",
-      "sha256": "sha256:8e12b45f6b02f2451b9d44672f6f9c9e2801e2ba94b1992515ed9bac4b0658cb"
+      "sha256": "sha256:d82e0267df43302bb4acfdd7e0ba1b309893452173dc75b568122374587a6548"
     },
     {
       "bytes": 1912,

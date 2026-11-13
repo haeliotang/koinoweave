@@ -35,6 +35,12 @@ def run_seed(seed: int) -> dict:
     peer_conflict = {"resource": "kiln", "branches": ["right-a", "right-b"], "resolution": "OPEN_CONFLICT"}
     peer.conflicts.append(peer_conflict)
     peer.emit("partition_merged", "system", conflict=dict(peer_conflict))
+    left.propose_collective("alice", "cg-left", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
+    left.approve_collective("alice", "cg-left")
+    left.approve_collective("bob", "cg-left")
+    peer.propose_collective("frank", "cg-right", "grace", ["frank", "grace", "judy"], 2, "borrow", "kiln")
+    peer.approve_collective("frank", "cg-right")
+    peer.approve_collective("grace", "cg-right")
     expected_disputes = {
         f"left:{dispute.id}" for dispute in left.disputes
     } | {f"right:{dispute.id}" for dispute in peer.disputes}
@@ -60,6 +66,11 @@ def run_seed(seed: int) -> dict:
         raise AssertionError(f"seed={seed} merge dropped left conflict")
     if (peer_conflict["resource"], "OPEN_CONFLICT") not in merged_conflicts:
         raise AssertionError(f"seed={seed} merge dropped right conflict")
+    expected_grants = {"left:cg-left", "right:cg-right"}
+    if not expected_grants <= set(institution.collective_grants):
+        raise AssertionError(f"seed={seed} merge dropped collective grants")
+    if any(institution.collective_grants[grant_id].status != "terminated" for grant_id in expected_grants):
+        raise AssertionError(f"seed={seed} merged grant not terminated")
     merged_disputes = {item.id for item in institution.disputes}
     if not expected_disputes <= merged_disputes:
         raise AssertionError(f"seed={seed} merge dropped disputes: {expected_disputes - merged_disputes}")

@@ -24,6 +24,12 @@ def main() -> int:
     right.borrow("frank", "kiln")
     left_conflict = {"resource": "drill", "branches": ["left-a", "left-b"], "resolution": "OPEN_CONFLICT"}
     right_conflict = {"resource": "kiln", "branches": ["right-a", "right-b"], "resolution": "OPEN_CONFLICT"}
+    left.propose_collective("alice", "cg-left", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
+    left.approve_collective("alice", "cg-left")
+    left.approve_collective("bob", "cg-left")
+    right.propose_collective("frank", "cg-right", "grace", ["frank", "grace", "judy"], 2, "borrow", "kiln")
+    right.approve_collective("frank", "cg-right")
+    right.approve_collective("grace", "cg-right")
     left.conflicts.append(left_conflict)
     left.emit("partition_merged", "system", conflict=dict(left_conflict))
     right.conflicts.append(right_conflict)
@@ -51,6 +57,10 @@ def main() -> int:
         "both_conflicts_in_state": merged.conflicts == [left_conflict, right_conflict],
         "both_conflicts_exported": document["conflicts"] == [left_conflict, right_conflict],
         "both_conflicts_imported": imported.conflicts == [left_conflict, right_conflict],
+        "collectives_terminated": {
+            grant["id"]: grant["status"] for grant in document["collective_grants"]
+        }
+        == {"left:cg-left": "terminated", "right:cg-right": "terminated"},
         "semantic_audit_ok": not errors,
         "compiler_requires_human_decision": plan["requires_human_decision"] == ["open conflict: drill"]
         or plan["requires_human_decision"]

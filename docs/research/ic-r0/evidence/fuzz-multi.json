@@ -12,7 +12,7 @@
       "seed": 1,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 21
+      "unique_ids": 23
     },
     {
       "compiler_plan_only": true,
@@ -24,7 +24,7 @@
       "seed": 2,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 22
+      "unique_ids": 24
     },
     {
       "compiler_plan_only": true,
@@ -36,7 +36,7 @@
       "seed": 3,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 23
+      "unique_ids": 25
     },
     {
       "compiler_plan_only": true,
@@ -48,7 +48,7 @@
       "seed": 4,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 25
+      "unique_ids": 27
     },
     {
       "compiler_plan_only": true,
@@ -60,7 +60,7 @@
       "seed": 5,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 21
+      "unique_ids": 23
     },
     {
       "compiler_plan_only": true,
@@ -72,7 +72,7 @@
       "seed": 6,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 21
+      "unique_ids": 23
     },
     {
       "compiler_plan_only": true,
@@ -84,7 +84,7 @@
       "seed": 7,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 20
+      "unique_ids": 22
     },
     {
       "compiler_plan_only": true,
@@ -96,7 +96,7 @@
       "seed": 8,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 19
+      "unique_ids": 21
     },
     {
       "compiler_plan_only": true,
@@ -108,7 +108,7 @@
       "seed": 9,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 17
+      "unique_ids": 19
     },
     {
       "compiler_plan_only": true,
@@ -120,7 +120,7 @@
       "seed": 10,
       "semantic_audit_ok": true,
       "termination_obligations_retained": true,
-      "unique_ids": 18
+      "unique_ids": 20
     }
   ],
   "scope": "SIMULATION_ONLY; random merge/fission policy",

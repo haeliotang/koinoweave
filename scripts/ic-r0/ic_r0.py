@@ -1462,6 +1462,11 @@ def merge_institutions(
         for old_id, grant in institution.collective_grants.items():
             copied = copy.deepcopy(grant)
             copied.id = namespaced(source, old_id)
+            # Merge does not inherit authority, so an active collective cannot
+            # stay active without its matching authority. Retain the record as
+            # terminated history instead of silently copying an invalid status.
+            if copied.status == "active":
+                copied.status = "terminated"
             merged.collective_grants[copied.id] = copied
     merged.lifecycle = "active"
     merged.emit(

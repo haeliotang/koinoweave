@@ -8,7 +8,9 @@ SPDX-License-Identifier: CC-BY-4.0
 **Status:** `SIMULATION_ONLY`.
 
 `check_merge_conflicts.py` merges two institutions that each carry an offline
-`OPEN_CONFLICT`, then verifies both records survive state, v1 export and import.
+`OPEN_CONFLICT` and an active collective grant. It verifies that both conflict records
+survive state, v1 export and import, and that both collectives are retained as
+`terminated` rather than silently inherited as active authority.
 
 Result:
 
@@ -18,12 +20,15 @@ IC-R0 merge conflicts OK: both sides' offline conflicts preserved
 
 Artifact: [evidence/merge-conflicts.json](evidence/merge-conflicts.json).
 
-## Bug found
+## Bugs found
 
-`merge_institutions` compacted members, resources, authority ids, commitments,
-disputes, retained ids and collective grants, but never copied `conflicts`. Both
-sides' offline conflicts were silently dropped at merge time. The merge now copies
-both conflict lists before emitting `genesis`.
+- `merge_institutions` compacted members, resources, authority ids, commitments,
+  disputes, retained ids and collective grants, but never copied `conflicts`. Both
+  sides' offline conflicts were silently dropped at merge time. The merge now copies
+  both conflict lists before emitting `genesis`.
+- An active collective grant was copied with status `active` even though merge
+  deactivates every inherited authority, breaking `collective_threshold_respected`.
+  Copied collectives are now `terminated` history; merge does not inherit authority.
 
 ## Boundary
 

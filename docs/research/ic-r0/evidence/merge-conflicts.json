@@ -3,6 +3,7 @@
     "both_conflicts_exported": true,
     "both_conflicts_imported": true,
     "both_conflicts_in_state": true,
+    "collectives_terminated": true,
     "compiler_requires_human_decision": true,
     "semantic_audit_ok": true
   },

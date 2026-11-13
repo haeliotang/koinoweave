@@ -49,6 +49,12 @@ and are the only active authorities after the merge. Each grant may carry a
 use: he can borrow `saw` once, has to be rejected for `press`, and the same grant is
 inactive for a second `saw` borrow.
 
+## Voluntary agreements
+
+Merge does not inherit authority. An active collective grant from either side is
+retained as `terminated` history, not copied as active, so the merged institution
+cannot silently exercise a predecessor's collective authority.
+
 ## Offline conflicts
 
 Conflict records have no local numeric id, so the merge copies both sides' conflict

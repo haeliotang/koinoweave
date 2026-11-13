@@ -59,6 +59,7 @@ MERGE_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/merge-conflicts.json"
 MERGE_FEDERATION_GUARD = ROOT / "docs/research/ic-r0/evidence/merge-federation-guard.json"
 FOUNDER_EXIT_GAP = ROOT / "docs/research/ic-r0/evidence/founder-exit-gap.json"
 SUCCESSION_DESIGN = ROOT / "docs/research/ic-r0/evidence/succession-design.json"
+S26_STATE_SPACE = ROOT / "docs/research/ic-r0/evidence/s26-state-space.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -136,6 +137,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    s26_state_space = json.loads(S26_STATE_SPACE.read_text())
+    assert s26_state_space["status"] == "OK"
     succession_design = json.loads(SUCCESSION_DESIGN.read_text())
     assert succession_design["status"] == "OK"
     founder_exit_gap = json.loads(FOUNDER_EXIT_GAP.read_text())

@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 449775,
+  "bytes": 451448,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -72,6 +72,7 @@
     "docs/research/ic-r0/evidence/reproduce-script.json",
     "docs/research/ic-r0/evidence/research-isolation.json",
     "docs/research/ic-r0/evidence/review-manifest.json",
+    "docs/research/ic-r0/evidence/s26-state-space.json",
     "docs/research/ic-r0/evidence/schema-strictness.json",
     "docs/research/ic-r0/evidence/seed-sweep.json",
     "docs/research/ic-r0/evidence/status-consistency.json",
@@ -155,6 +156,7 @@
     "docs/research/ic-r0/review-package.md",
     "docs/research/ic-r0/review-runbook.md",
     "docs/research/ic-r0/revocable-grants.md",
+    "docs/research/ic-r0/s26-state-space.md",
     "docs/research/ic-r0/schema-strictness.md",
     "docs/research/ic-r0/seed-sweep.md",
     "docs/research/ic-r0/status-consistency.md",
@@ -220,6 +222,7 @@
     "scripts/ic-r0/check_research_isolation.py",
     "scripts/ic-r0/check_review_bundle.py",
     "scripts/ic-r0/check_review_manifest.py",
+    "scripts/ic-r0/check_s26_state_space.py",
     "scripts/ic-r0/check_schema_strictness.py",
     "scripts/ic-r0/check_seed_sweep.py",
     "scripts/ic-r0/check_status_consistency.py",
@@ -242,9 +245,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 239,
+  "entry_count": 242,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:b5596a44d660a1cc6b5d1d6a23e4d5b4835b196cb965f5fade97559b524152f9",
+  "sha256": "sha256:2e6505a37177dbd74a793ad52d35978227638a7d0c52fb2dcc2d7fbefdafc9f1",
   "status": "OK"
 }

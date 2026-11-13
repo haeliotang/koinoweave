@@ -1,0 +1,15 @@
+{
+  "direct_dissolve_requires_founder": true,
+  "edges": 57,
+  "errors": [],
+  "format": "ic-r0-s26-state-space/0",
+  "grant_requires_two_approvals": true,
+  "members": [
+    "bob",
+    "carla"
+  ],
+  "not_external_validation": true,
+  "recovery_path_exists": true,
+  "states": 32,
+  "status": "OK"
+}

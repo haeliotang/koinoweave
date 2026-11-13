@@ -66,6 +66,7 @@ real-world validation. It contains:
 - `merge-federation-guard.json`, explicit federated-merge rejection;
 - `founder-exit-gap.json`, recorded authority-creation limitation;
 - `succession-design.json`, hypothesis-boundary audit;
+- `s26-state-space.json`, bounded founder-exit recovery model;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

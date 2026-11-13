@@ -212,3 +212,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/illegal-ir-cases.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 multi-community fuzz output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/fuzz-multi.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

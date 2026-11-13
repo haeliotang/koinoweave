@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 7364,
+      "bytes": 7477,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:312c2e889f36520da1244b2adf3e4cb3c07bb01868c24c6e72352b8acbd5f957"
+      "sha256": "sha256:89de83382a1b63e257046ce9c00df3beb886658417a3cfa3f1a6443d845acef4"
     },
     {
       "bytes": 7814,
@@ -25,16 +25,16 @@
       "sha256": "sha256:2dd5b49f4cdc2d40b5b1f67d0467dcfcad9b139a124dbe28bf59790fea24ddfe"
     },
     {
-      "bytes": 7544,
+      "bytes": 7725,
       "path": "docs/research/ic-r0/invariants.md",
       "role": "invariant registry",
-      "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
+      "sha256": "sha256:d870c9b47485861367d4e71a35f2e6c9dae2e59aa6c4e8155dfab0662720a6bb"
     },
     {
-      "bytes": 8266,
+      "bytes": 8534,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:bf08e54f8a568cf35394cfecdb8d410cb7ec1b2cc6e18b7ed6c5ca566cb003a0"
+      "sha256": "sha256:c6f4959a33b3efd0396c946711a3bb1830559557f50ddfe154925c508e40f258"
     },
     {
       "bytes": 5228,
@@ -55,10 +55,10 @@
       "sha256": "sha256:045ff2a8fba5c82e65722f52d4ff393c6848c36751a96444e80fb6a3f9179546"
     },
     {
-      "bytes": 3904,
+      "bytes": 4186,
       "path": "docs/research/ic-r0/collective-grants.md",
       "role": "collective grants",
-      "sha256": "sha256:0812c09a350d46103d1b8210fe4081ac02c8b253c945653c4815d2cdec5da80c"
+      "sha256": "sha256:6429d3dad07db420afcd0f1eca543b287f7105041ba794932f1abf2cb23e2c2b"
     },
     {
       "bytes": 2195,
@@ -109,28 +109,34 @@
       "sha256": "sha256:f0d416eae2271453acfcabeaf011d9e91bb8cecc3ed365a566987c518e281b0a"
     },
     {
+      "bytes": 1219,
+      "path": "docs/research/ic-r0/fuzz-multi.md",
+      "role": "multi-community merge/fission fuzz",
+      "sha256": "sha256:4f6c4c4bedd21c3dc638f4570dc4ceeb8cf6448600f680bcd17efe8264f52015"
+    },
+    {
       "bytes": 934,
       "path": "docs/research/ic-r0/illegal-states.md",
       "role": "illegal IR fixtures",
       "sha256": "sha256:1f1ab7ad6c97e512f95f2be45cc51ea5666e1eb2d4e6bfc090075c11719c6fa5"
     },
     {
-      "bytes": 443641,
+      "bytes": 457846,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:4f0b7b4d7413ea2c469564cb6e7a5c86ced980077e60cb8d2732ed84d57ef2f4"
+      "sha256": "sha256:6abb618fee2b7ec4845e33f0b7ce1d6636fba2cdb275a4f09ad70699efd900ff"
     },
     {
-      "bytes": 3393,
+      "bytes": 3428,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:629f72b2eee36dbf05c2afe91e77948a95a24018835716c2753596c8ebcba737"
+      "sha256": "sha256:a3507ce475c7e7b7eca345fe7c25699fdc337234befc3ba41a462f21fb1221de"
     },
     {
-      "bytes": 8904,
+      "bytes": 8943,
       "path": "docs/research/ic-r0/evidence/traceability.json",
       "role": "traceability artifact",
-      "sha256": "sha256:35f7fa359d5b69a48c743682e27ad92506c43db737286c579dd99fb3ad8acc75"
+      "sha256": "sha256:aec12f849eddd90287815d94ce2f0fc2a5781cdb0120ad62ecb0515d54113217"
     },
     {
       "bytes": 440,
@@ -148,13 +154,13 @@
       "bytes": 214,
       "path": "docs/research/ic-r0/evidence/tla-trace-conformance.json",
       "role": "collective trace conformance",
-      "sha256": "sha256:3daec15685b2299a8184384d553b6e9a53e15c4d7bf0cf34e0b729316812b9e3"
+      "sha256": "sha256:cd6db726c100205470c4a74fdfc6742c2fbaf5d6b430f92288db81a47fe60f39"
     },
     {
       "bytes": 181,
       "path": "docs/research/ic-r0/evidence/tla-workshop-trace.json",
       "role": "workshop trace conformance",
-      "sha256": "sha256:2cb723406a05edbc9a3ce8a057c381a847a02ad796d9e5609af758709ce54e5a"
+      "sha256": "sha256:95e0b34ae0e7d6bbf0f452b05214ad48575e58107cf6faac83a211151f0c1cea"
     },
     {
       "bytes": 207,
@@ -166,13 +172,19 @@
       "bytes": 343,
       "path": "docs/research/ic-r0/evidence/seed-sweep.json",
       "role": "multi-seed sweep artifact",
-      "sha256": "sha256:3c68a30eb4e77c15bc72a7e226a6235bcc22f117af04e542bb3e2afe36d32ad4"
+      "sha256": "sha256:2081b2fa378966a2e7fdb0dab9d228ad65e71580ad18e9c35b3165d69b5ee9a0"
     },
     {
       "bytes": 4880,
       "path": "docs/research/ic-r0/evidence/fuzz.json",
       "role": "randomized fuzz artifact",
       "sha256": "sha256:d3ec8db1e0c3286633a8696add1a22a22139a48b760118cc2d7a7cc804c0b311"
+    },
+    {
+      "bytes": 2009,
+      "path": "docs/research/ic-r0/evidence/fuzz-multi.json",
+      "role": "multi-community fuzz artifact",
+      "sha256": "sha256:a367d48737f1cab5d9f4508c86ccb37340dabd56627380243c220a96ba1493f6"
     },
     {
       "bytes": 1800,
@@ -211,22 +223,22 @@
       "sha256": "sha256:8a4dc9723818f64fef38d99591263f05f8e41d20f2f81fbfb28508b94c45a466"
     },
     {
-      "bytes": 116627,
+      "bytes": 118015,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:94df20aec1cdb69cc648f5d0e3b157f15bb3f05047e6342a54c34a72ce08d1b7"
+      "sha256": "sha256:ba6908e0af55fdb45f9710ffed6aa0b0a7e9fe38cc0eae31e1c030c09fe3122f"
     },
     {
-      "bytes": 9877,
+      "bytes": 9908,
       "path": "scripts/ic-r0/check_traceability.py",
       "role": "traceability audit",
-      "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
+      "sha256": "sha256:9d3aa8801a79e8cbcf001829048d20ea1d876a91daf80bbb71c394dbbc350a5a"
     },
     {
-      "bytes": 7775,
+      "bytes": 7993,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:a78b0027eef088e30237d85f22f58c9ffd899e32bfddf00730be719e20873dec"
+      "sha256": "sha256:159a5eb9a2e8e9a7160d67e677ddadc837e2654e8994cecf28057f5a3da352b0"
     },
     {
       "bytes": 7889,
@@ -235,10 +247,10 @@
       "sha256": "sha256:958aff3d76d557890ee96e99f804e49e98ffe56fd4fc70772b02741cac39bcc9"
     },
     {
-      "bytes": 3131,
+      "bytes": 3206,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:71d94e2ed8b2e510558cc91f5ee717877104fa5284439c89b637f9c0bc3ea980"
+      "sha256": "sha256:3d8b2c3cfe14d870fcb972c48b3f93366a47b2844989480b604484ee2cf05b45"
     },
     {
       "bytes": 3826,
@@ -271,16 +283,22 @@
       "sha256": "sha256:d35e3028bda0eecabbbc50098298c49294be0ee49fc64ff6516f74439988d934"
     },
     {
+      "bytes": 5971,
+      "path": "scripts/ic-r0/check_fuzz_multi.py",
+      "role": "multi-community fuzz",
+      "sha256": "sha256:b32f8c52a2b59928777b5c0ab6ae4dfe9e16cb2a43fb1874e644a3e7f82eb8aa"
+    },
+    {
       "bytes": 3312,
       "path": "scripts/ic-r0/check_illegal_states.py",
       "role": "illegal IR fixtures",
       "sha256": "sha256:fd4085c0c26c4f693a14f41a417d460313b8d9b72b7f6d6f066a3c0e5a1e4438"
     },
     {
-      "bytes": 5799,
+      "bytes": 6034,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:2eb730ae593de735268657b830a31c93ad22482f71399b5000befb3621b50f43"
+      "sha256": "sha256:adbeb5128a11a426ee9b94fbedd916159da139bf6f7d07dad574a471cb94b866"
     }
   ],
   "external_validation": "PENDING",

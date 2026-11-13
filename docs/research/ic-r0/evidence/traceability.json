@@ -88,6 +88,7 @@
         "collective_holder_exit",
         "collective_founder_exit",
         "collective_pending_founder_exit",
+        "collective_beneficiary_exit",
         "multi_community_cycle"
       ]
     },

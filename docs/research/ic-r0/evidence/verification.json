@@ -2,14 +2,14 @@
   "checks": [
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/ic_r0.py --self-test",
-      "last_line": "IC-R0 SELF-TEST OK: 30 scenarios; deterministic seed evidence",
+      "last_line": "IC-R0 SELF-TEST OK: 31 scenarios; deterministic seed evidence",
       "name": "self-test",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_seed_sweep.py",
-      "last_line": "IC-R0 seed sweep OK: 21 seeds, 630 scenario runs, 21 unique lab traces",
+      "last_line": "IC-R0 seed sweep OK: 21 seeds, 651 scenario runs, 21 unique lab traces",
       "name": "seed-sweep",
       "ok": true,
       "returncode": 0
@@ -18,6 +18,13 @@
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_fuzz.py",
       "last_line": "IC-R0 fuzz OK: 20 seeds x 40 steps, invariants and replay hold",
       "name": "fuzz",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_fuzz_multi.py",
+      "last_line": "IC-R0 multi-community fuzz OK: 10 seeds, invariants/replay/ids hold",
+      "name": "fuzz-multi",
       "ok": true,
       "returncode": 0
     },
@@ -72,21 +79,21 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_trace.py",
-      "last_line": "IC-R0 TLA trace conformance OK: 6 grants, 6 activations",
+      "last_line": "IC-R0 TLA trace conformance OK: 7 grants, 7 activations",
       "name": "tla-trace",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_workshop_trace.py",
-      "last_line": "IC-R0 workshop trace conformance OK: 227 events",
+      "last_line": "IC-R0 workshop trace conformance OK: 234 events",
       "name": "tla-workshop-trace",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
-      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 30 scenarios, external_validation=PENDING",
+      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 31 scenarios, external_validation=PENDING",
       "name": "acceptance",
       "ok": true,
       "returncode": 0
@@ -128,7 +135,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 47 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 50 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

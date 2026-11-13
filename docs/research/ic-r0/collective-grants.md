@@ -74,6 +74,12 @@ fairness. A temporary mutation removing the threshold precondition produces an
 invariant violation. Both checks are bounded; liveness is conditional on fairness and
 neither is a history proof or a real-world voting proof.
 
+## Beneficiary exit
+
+`collective_beneficiary_exit` covers a beneficiary leaving after activation: the active
+collective authority is deactivated and the grant becomes `terminated`, avoiding an
+`active` grant whose authority is gone. This was found by the multi-community fuzz run.
+
 ## Invariant
 
 `collective_threshold_respected`: a **pending** collective grant has no authority; an

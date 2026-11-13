@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "events_checked": 227,
+  "events_checked": 234,
   "format": "ic-r0-tla-workshop-trace/0",
   "negative_fixture_rejected": true,
   "not_a_full_tla_history_proof": true,

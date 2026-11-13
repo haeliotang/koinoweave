@@ -220,6 +220,9 @@ class Institution:
         for authority in self.authorities.values():
             if authority.holder == member_id:
                 authority.active = False
+        for grant in self.collective_grants.values():
+            if grant.status == "active" and grant.id in self.authorities and self.authorities[grant.id].holder == member_id:
+                grant.status = "terminated"
         self.emit("member_exited", member_id, obligations_retained=True)
 
     def admin_block_exit(self, admin: str, member_id: str) -> None:
@@ -858,6 +861,9 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             for authority in institution.authorities.values():
                 if authority.holder == actor:
                     authority.active = False
+            for grant in institution.collective_grants.values():
+                if grant.status == "active" and grant.id in institution.authorities and institution.authorities[grant.id].holder == actor:
+                    grant.status = "terminated"
         elif kind == "institution_dissolved":
             institution.lifecycle = "dissolved"
             for authority in institution.authorities.values():
@@ -1622,6 +1628,22 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         institution.approve_collective("carla", "collective-pending-founder-exit")
         institution.borrow("dan", "saw")
         institution.return_tool("dan", "saw")
+    elif name == "collective_beneficiary_exit":
+        institution.propose_collective(
+            "alice",
+            "collective-beneficiary-exit",
+            "dan",
+            ["alice", "bob", "carla"],
+            2,
+            "borrow",
+            "saw",
+        )
+        institution.approve_collective("alice", "collective-beneficiary-exit")
+        institution.approve_collective("bob", "collective-beneficiary-exit")
+        assert institution.collective_grants["collective-beneficiary-exit"].status == "active"
+        institution.exit_member("dan", "dan")
+        assert institution.collective_grants["collective-beneficiary-exit"].status == "terminated"
+        assert not institution.authorities["collective-beneficiary-exit"].active
     elif name == "collective_holder_exit":
         institution.propose_collective(
             "alice",
@@ -1932,6 +1954,7 @@ SCENARIOS = [
     "collective_grant",
     "collective_founder_exit",
     "collective_pending_founder_exit",
+    "collective_beneficiary_exit",
     "collective_holder_exit",
     "ir_roundtrip",
     "ir_export",
@@ -2287,6 +2310,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "delegated_revocation": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_revoke"},
             "collective_threshold_grant": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_grant"},
             "collective_holder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_holder_exit"},
+            "collective_beneficiary_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_beneficiary_exit"},
             "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},

@@ -35,6 +35,7 @@ real-world validation. It contains:
 - `tla-workshop-trace.json`, workshop event/TLA action conformance;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
+- `fuzz-multi.json`, multi-community merge/fission fuzz;
 - `illegal-ir-cases.json`, executable illegal-state fixtures;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.

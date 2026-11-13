@@ -43,6 +43,7 @@ address.
 | IC0-S20 | Simulator state includes collective grants and merge decisions for hashing/replay. | MACHINE_ENFORCED | `ir_roundtrip` | state/export equality includes both |
 | IC0-S21 | Every collective grant and merge decision in state appears in the v1 IR export. | MACHINE_ENFORCED | every scenario invariant | check_invariants runs export_ir consistency |
 | IC0-S22 | Export preserves membership, resources, authorities, commitments, disputes and federation fields. | MACHINE_ENFORCED | every scenario invariant | `export_consistency` field-by-field |
+| IC0-S23 | Exiting the beneficiary of an active collective grant terminates that grant. | MACHINE_ENFORCED | `collective_beneficiary_exit` | grant terminated, authority inactive |
 
 ## Liveness invariants (assumptions required)
 

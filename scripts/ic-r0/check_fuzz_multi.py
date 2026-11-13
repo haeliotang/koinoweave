@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Randomized multi-community merge/fission fuzz."""
+from __future__ import annotations
+
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import ic_r0  # noqa: E402
+
+OUT = ROOT / "docs/research/ic-r0/evidence/fuzz-multi.json"
+SEEDS = list(range(1, 11))
+STEPS = 20
+
+
+def run_seed(seed: int) -> dict:
+    rng = random.Random(seed * 1009)
+    left = ic_r0.base_workshop(seed)
+    peer = ic_r0.peer_workshop(seed)
+    initial_disputes = {dispute.id for dispute in left.disputes}
+    # Seed both sides with a small amount of state.
+    left.borrow("bob", "drill")
+    left.dispute("carla", "left fuzz")
+    peer.borrow("frank", "kiln")
+    peer.dispute("judy", "right fuzz")
+    consents = {
+        member.id
+        for source in (left, peer)
+        for member in source.members.values()
+        if member.status == "active"
+    }
+    merged = ic_r0.merge_institutions(
+        left,
+        peer,
+        seed,
+        consents,
+        bootstrap_grants=[
+            {"id": f"fuzz-multi-{seed}-bob-saw", "holder": "bob", "action": "borrow", "resource": "saw"},
+            {"id": f"fuzz-multi-{seed}-alice-fission", "holder": "alice", "action": "fission"},
+        ],
+    )
+    institution = merged
+    executed = 0
+    rejections = 0
+    for _ in range(STEPS):
+        if institution.lifecycle != "active":
+            break
+        active = [m for m, member in institution.members.items() if member.status == "active"]
+        open_commitments = [c for c in institution.commitments if c.status == "open"]
+        open_disputes = [d for d in institution.disputes if d.status == "open"]
+        options = ["borrow", "dispute", "collective", "grant"]
+        if open_commitments:
+            options.append("return")
+        if open_disputes:
+            options.append("resolve")
+        if active:
+            options.append("exit")
+        options.extend(["fission", "dissolve"])
+        action = rng.choice(options)
+        try:
+            if action == "borrow":
+                institution.borrow(rng.choice(active or ["bob"]), rng.choice(list(institution.resources)))
+            elif action == "return":
+                commitment = rng.choice(open_commitments)
+                institution.return_tool(commitment.member, commitment.resource)
+            elif action == "dispute":
+                institution.dispute(rng.choice(active or ["carla"]), rng.choice(["drill", "saw", "schedule"]))
+            elif action == "resolve":
+                institution.resolve_dispute("alice", rng.choice(open_disputes).id)
+            elif action == "exit":
+                member = rng.choice(active)
+                if member != "alice":
+                    institution.exit_member(member, member)
+            elif action == "grant":
+                institution.grant(
+                    "alice", f"fuzz-multi-{seed}-auth-{executed}", rng.choice(active or ["bob"]), "borrow", "saw"
+                )
+            elif action == "collective":
+                holders = rng.sample(active, min(3, len(active))) if active else ["alice"]
+                threshold = 1 if len(holders) == 1 else rng.randint(1, len(holders))
+                institution.propose_collective(
+                    "alice", f"fuzz-multi-{seed}-collective-{executed}", rng.choice(active or holders),
+                    holders, threshold, "borrow", "saw",
+                )
+                institution.approve_collective(rng.choice(holders), f"fuzz-multi-{seed}-collective-{executed}")
+            elif action == "fission":
+                commons = [
+                    resource.id for resource in institution.resources.values()
+                    if resource.ownership == "commons" and resource.status == "available"
+                ]
+                if commons:
+                    institution.fission("alice", {resource: f"successor-{index + 1}" for index, resource in enumerate(commons)})
+                    break
+            elif action == "dissolve":
+                institution.dissolve("alice")
+                break
+            executed += 1
+        except ic_r0.Rejected:
+            rejections += 1
+        checks = institution.check_invariants(initial_disputes)
+        if not all(checks.values()):
+            raise AssertionError(f"seed={seed} step={executed} invariants: {checks}")
+    # A collective grant and its activated authority intentionally share one id.
+    ids = (
+        list(institution.authorities)
+        + [item.id for item in institution.commitments]
+        + [item.id for item in institution.disputes]
+        + [grant_id for grant_id in institution.collective_grants if grant_id not in institution.authorities]
+    )
+    if len(ids) != len(set(ids)):
+        raise AssertionError(f"seed={seed} duplicate merged ids")
+    rebuilt = ic_r0.replay_trace(institution.events, seed)
+    if rebuilt.state_hash() != institution.state_hash():
+        raise AssertionError(f"seed={seed} replay mismatch")
+    return {
+        "seed": seed,
+        "executed": executed,
+        "rejections": rejections,
+        "lifecycle": institution.lifecycle,
+        "events": len(institution.events),
+        "unique_ids": len(ids),
+        "replay_ok": True,
+    }
+
+
+def main() -> int:
+    runs = [run_seed(seed) for seed in SEEDS]
+    document = {
+        "format": "ic-r0-fuzz-multi/0",
+        "status": "OK",
+        "seeds": SEEDS,
+        "steps_per_seed": STEPS,
+        "runs": runs,
+        "scope": "SIMULATION_ONLY; random merge/fission policy",
+        "not_real_world_validation": True,
+    }
+    OUT.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(f"IC-R0 multi-community fuzz OK: {len(runs)} seeds, invariants/replay/ids hold")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

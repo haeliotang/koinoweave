@@ -1,0 +1,111 @@
+{
+  "format": "ic-r0-fuzz-multi/0",
+  "not_real_world_validation": true,
+  "runs": [
+    {
+      "events": 9,
+      "executed": 4,
+      "lifecycle": "fissioned",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 1,
+      "unique_ids": 21
+    },
+    {
+      "events": 12,
+      "executed": 7,
+      "lifecycle": "active",
+      "rejections": 13,
+      "replay_ok": true,
+      "seed": 2,
+      "unique_ids": 22
+    },
+    {
+      "events": 19,
+      "executed": 11,
+      "lifecycle": "active",
+      "rejections": 9,
+      "replay_ok": true,
+      "seed": 3,
+      "unique_ids": 23
+    },
+    {
+      "events": 18,
+      "executed": 12,
+      "lifecycle": "active",
+      "rejections": 8,
+      "replay_ok": true,
+      "seed": 4,
+      "unique_ids": 25
+    },
+    {
+      "events": 8,
+      "executed": 4,
+      "lifecycle": "fissioned",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 5,
+      "unique_ids": 21
+    },
+    {
+      "events": 10,
+      "executed": 6,
+      "lifecycle": "fissioned",
+      "rejections": 4,
+      "replay_ok": true,
+      "seed": 6,
+      "unique_ids": 21
+    },
+    {
+      "events": 11,
+      "executed": 6,
+      "lifecycle": "fissioned",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 7,
+      "unique_ids": 20
+    },
+    {
+      "events": 7,
+      "executed": 2,
+      "lifecycle": "fissioned",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 8,
+      "unique_ids": 19
+    },
+    {
+      "events": 3,
+      "executed": 0,
+      "lifecycle": "fissioned",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 9,
+      "unique_ids": 17
+    },
+    {
+      "events": 4,
+      "executed": 1,
+      "lifecycle": "fissioned",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 10,
+      "unique_ids": 18
+    }
+  ],
+  "scope": "SIMULATION_ONLY; random merge/fission policy",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "status": "OK",
+  "steps_per_seed": 20
+}

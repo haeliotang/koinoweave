@@ -1,11 +1,14 @@
 {
   "checks": {
     "all_materials_present": true,
+    "consent_phrases_present": true,
+    "debrief_has_nonclaim": true,
     "materials_not_results": true,
     "no_participants": true,
     "no_pii_properties": true,
     "protocol_only": true,
-    "schema_valid": true
+    "schema_valid": true,
+    "task_count_matches": true
   },
   "external_validation": "PENDING",
   "files": [

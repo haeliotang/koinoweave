@@ -17,7 +17,9 @@ The protocol now has an executable material set under
 - anonymous session-record JSON Schema.
 
 `check_user_study_materials.py` requires all five files, validates the schema, rejects
-PII property names, and confirms the protocol still says no participants were recruited.
+PII property names, checks the protocol and task sheet both have seven tasks, checks the
+consent script contains voluntariness/stop/anonymity language, checks the debrief keeps
+its non-claim, and confirms the protocol still says no participants were recruited.
 
 Result:
 

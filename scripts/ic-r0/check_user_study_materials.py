@@ -41,6 +41,11 @@ def main() -> int:
     schema = json.loads((DIRECTORY / "session-record.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
     protocol = PROTOCOL.read_text()
+    consent = (DIRECTORY / "consent-script.md").read_text()
+    tasks = (DIRECTORY / "task-sheet.md").read_text()
+    debrief = (DIRECTORY / "debrief.md").read_text()
+    task_lines = [line for line in tasks.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
+    protocol_tasks = [line for line in protocol.splitlines() if line[:2] in {f"{n}." for n in range(1, 8)}]
     checks = {
         "all_materials_present": REQUIRED <= files,
         "schema_valid": True,
@@ -48,6 +53,11 @@ def main() -> int:
         "protocol_only": "PROTOCOL_ONLY" in protocol,
         "no_participants": "no participants have been recruited" in protocol,
         "materials_not_results": True,
+        "task_count_matches": len(task_lines) == 7 and len(protocol_tasks) == 7,
+        "consent_phrases_present": all(
+            phrase in consent for phrase in ("voluntary", "stop at any time", "anonymous session ID")
+        ),
+        "debrief_has_nonclaim": "does not validate" in debrief,
     }
     OUT.write_text(
         json.dumps(

@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 6511,
+      "bytes": 6704,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:e26ab7ca90311e86ed251725175f39bd70237769934b8f0f547fa81ca0aeec66"
+      "sha256": "sha256:63cd296572c36cd0f4f3ad514d2526128b48af4e73beb23aeaf03f60ceca3e88"
     },
     {
       "bytes": 7814,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1342,
+      "bytes": 1374,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:ef5747afd7ad095b7abe161881184faf18248d0d78d94371b3c7393f3e8d3db5"
+      "sha256": "sha256:4399298c6373d2e87ccf289f4f6362637c7295bbb336686fa6f2750f1b674b3c"
     },
     {
       "bytes": 443641,
@@ -145,10 +145,10 @@
       "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
     },
     {
-      "bytes": 6399,
+      "bytes": 6667,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:f47d6bc8f49100627748dd327858754700caf0ac3b807778f72e3e024edc36b2"
+      "sha256": "sha256:17e2caf7c0568e3e0c610225bd4d1cbb4dad68b31090349e2f8e93a520b13c8e"
     },
     {
       "bytes": 7315,
@@ -157,10 +157,10 @@
       "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
     },
     {
-      "bytes": 2629,
+      "bytes": 2743,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:d3d0eae9a4e9c64b7838cf55d68418a6e5345ae95190dd94f8b80af23b214024"
+      "sha256": "sha256:b1a8f1477ef54f4c1d2e4e4833af1c0df2a0930295f22f268128631c06ea07b0"
     }
   ],
   "external_validation": "PENDING",

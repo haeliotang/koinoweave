@@ -30,6 +30,7 @@ real-world validation. It contains:
 - `ir-cross-runtime.json`, Python/JavaScript comparison of that audit;
 - `verification.json`, the full research-check summary;
 - `review-manifest.json`, deterministic review-package manifest;
+- `external-contract-self-test.json`, synthetic validator self-test;
 - the IC-R0 acceptance mapping;
 - explicit limitations and `SIMULATION_ONLY` scope.
 

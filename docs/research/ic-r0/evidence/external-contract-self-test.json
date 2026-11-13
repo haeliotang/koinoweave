@@ -1,0 +1,8 @@
+{
+  "format": "ic-r0-external-contract-selftest/0",
+  "implementation": "synthetic-reference",
+  "negative_fixture_rejected": true,
+  "not_external_validation": true,
+  "status": "OK",
+  "vector_count": 8
+}

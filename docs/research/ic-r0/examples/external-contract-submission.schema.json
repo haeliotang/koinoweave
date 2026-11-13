@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.invalid/research/ic-r0/external-contract-submission/0",
+  "title": "IC-R0 external contract submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "implementation", "scope", "results"],
+  "properties": {
+    "format": {"const": "ic-r0-external-submission/0"},
+    "implementation": {"type": "string", "minLength": 1},
+    "scope": {"const": "SIMULATION_ONLY"},
+    "results": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "code", "packs"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["SIMULATED", "REJECTED", "REJECTED_DOMAIN_PACK"]},
+          "code": {"type": ["string", "null"]},
+          "packs": {"type": ["array", "null"], "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

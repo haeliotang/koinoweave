@@ -17,6 +17,7 @@ OUT = ROOT / "docs/research/ic-r0/evidence/acceptance.json"
 TRACEABILITY = ROOT / "docs/research/ic-r0/evidence/traceability.json"
 IR_SEMANTICS = ROOT / "docs/research/ic-r0/evidence/ir-semantics.json"
 IR_CROSS_RUNTIME = ROOT / "docs/research/ic-r0/evidence/ir-cross-runtime.json"
+EXTERNAL_SELFTEST = ROOT / "docs/research/ic-r0/evidence/external-contract-self-test.json"
 SEED = 20261114
 
 
@@ -69,6 +70,9 @@ def main() -> int:
     ir_semantics = json.loads(IR_SEMANTICS.read_text())
     assert ir_semantics["status"] == "OK"
     assert ir_semantics["not_real_world_validation"] is True
+    external_selftest = json.loads(EXTERNAL_SELFTEST.read_text())
+    assert external_selftest["status"] == "OK"
+    assert external_selftest["not_external_validation"] is True
     ir_cross = json.loads(IR_CROSS_RUNTIME.read_text())
     assert ir_cross["match"] is True
     assert ir_cross["not_external_validation"] is True

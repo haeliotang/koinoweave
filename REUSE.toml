@@ -170,3 +170,15 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/review-manifest.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 external contract self-test output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/external-contract-self-test.json", "docs/research/ic-r0/evidence/external-contract-result.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 external contract submission schema (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/examples/external-contract-submission.schema.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

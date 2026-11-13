@@ -4,6 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
+# Clean source archives have no .git index for REUSE to ignore generated files.
+export PYTHONDONTWRITEBYTECODE=1
 
 echo "== IC-R0 reproduction =="
 for command in python3 node; do

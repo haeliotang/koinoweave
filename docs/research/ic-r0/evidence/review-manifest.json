@@ -103,10 +103,10 @@
       "sha256": "sha256:c2b24dfdcdb08cbe0e0b6c9fc83e019ef73317af98c0c65ed33572bd3fb0fe26"
     },
     {
-      "bytes": 1295,
+      "bytes": 1408,
       "path": "scripts/ic-r0/reproduce.sh",
       "role": "one-command reproduction",
-      "sha256": "sha256:0b2e446c56de239276aec69e68df7f56c2b7e6e4c63b3540d4abbfb9ae8c876a"
+      "sha256": "sha256:64953cdf4b67d8101fd433b4174e6dca867d286ae99d3a88c1fc6ef828976c00"
     },
     {
       "bytes": 2957,

@@ -13,7 +13,8 @@ dispute and an active collective grant, dissolves it, exports v1 IR, runs the
 independent semantic audit and the compiler, and checks:
 
 - lifecycle is `dissolved`;
-- the open obligation, open dissent and open offline conflict are retained;
+- the open obligation, its retained exit id, open dissent and open offline conflict
+  are retained;
 - the collective grant is terminated;
 - private property (`ladder`, owned by `dan`) is not transferred;
 - no authority remains active;

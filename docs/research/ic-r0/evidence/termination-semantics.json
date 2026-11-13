@@ -9,6 +9,7 @@
     "open_obligation_retained": true,
     "private_property_unchanged": true,
     "production_usable_false": true,
+    "retained_commitment_exported": true,
     "semantic_audit_ok": true
   },
   "errors": [],

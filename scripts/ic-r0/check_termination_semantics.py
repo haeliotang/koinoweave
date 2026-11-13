@@ -26,6 +26,7 @@ def main() -> int:
     institution.propose_collective("alice", "cg-dissolve", "bob", ["alice", "bob", "carla"], 2, "borrow", "saw")
     institution.approve_collective("alice", "cg-dissolve")
     institution.approve_collective("bob", "cg-dissolve")
+    institution.exit_member("bob", "bob")
     ladder_before = (institution.resources["ladder"].ownership, institution.resources["ladder"].owner_member)
     institution.dissolve("alice")
     document = ic_r0.export_ir(institution)
@@ -34,6 +35,7 @@ def main() -> int:
     checks = {
         "lifecycle_dissolved": document["institution"]["lifecycle"] == "dissolved",
         "open_obligation_retained": any(item["status"] == "open" for item in document["commitments"]),
+        "retained_commitment_exported": document["retained_commitments"] == ["commitment-1"],
         "open_dispute_retained": any(item["status"] == "open" for item in document["disputes"]),
         "offline_conflict_retained": document["conflicts"] == [offline_conflict],
         "collective_terminated": document["collective_grants"][0]["status"] == "terminated",

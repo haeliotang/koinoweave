@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 25,
+    "borrow_events_with_authorization": 26,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 7,
     "mapped_event_kinds": [
@@ -49,7 +49,7 @@
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 22,
+    "operations": 23,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -216,6 +216,16 @@
       "events": [],
       "scenarios": [
         "ir_export"
+      ]
+    },
+    "ir_roundtrip": {
+      "assumptions": [
+        "structural equality, not real-world truth"
+      ],
+      "authorization": "none; export/import projection",
+      "events": [],
+      "scenarios": [
+        "ir_roundtrip"
       ]
     },
     "join_federation": {

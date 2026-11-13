@@ -40,6 +40,7 @@ address.
 | IC0-S17 | Dissolution/fission terminates active collective grants. | MACHINE_ENFORCED | `multi_community_cycle` | active collective becomes terminated |
 | IC0-S18 | Semantic merge candidates require explicit human decisions; no auto-merge. | GOVERNANCE_GUARANTEE | `merge_semantic_preflight` | preflight returns REQUIRES_HUMAN_DECISION |
 | IC0-S19 | Recorded merge decisions have a valid decision and non-empty rationale. | MACHINE_ENFORCED | `merge_semantic_decision_record` | invalid/blank decisions rejected |
+| IC0-S20 | Simulator state includes collective grants and merge decisions for hashing/replay. | MACHINE_ENFORCED | `ir_roundtrip` | state/export equality includes both |
 
 ## Liveness invariants (assumptions required)
 

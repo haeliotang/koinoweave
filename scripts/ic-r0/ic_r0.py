@@ -545,6 +545,8 @@ class Institution:
             "conflicts": self.conflicts,
             "successors": self.successors,
             "federation": self.federation,
+            "collective_grants": {key: asdict(value) for key, value in sorted(self.collective_grants.items())},
+            "merge_decisions": copy.deepcopy(self.merge_decisions),
         }
 
     def state_hash(self) -> str:
@@ -963,6 +965,55 @@ def import_snapshot(snapshot: dict[str, Any], seed: int) -> Institution:
     if rebuilt.state_hash() != snapshot.get("state_digest"):
         raise Rejected("BLOCKED_CORRUPT_IMPORT", "replayed state does not match snapshot")
     return rebuilt
+
+
+def import_ir(document: dict[str, Any], seed: int = 20261114) -> Institution:
+    """Import a v1-draft research IR document back into simulator state."""
+    if document.get("ir_version") != "institution-ir/1-draft":
+        raise Rejected("REJECTED_UNSUPPORTED_IR", str(document.get("ir_version")))
+    institution = Institution(seed)
+    institution.lifecycle = document["institution"]["lifecycle"]
+    institution.members = {
+        item["id"]: Member(item["id"], item["status"], item["consent_record"], list(item.get("roles", [])))
+        for item in document["membership"]
+    }
+    institution.resources = {
+        item["id"]: Resource(
+            item["id"], item["kind"], item["ownership"],
+            owner_member=item.get("owner_member"), custodian=item.get("custodian"),
+            status=item.get("status", "available"),
+        )
+        for item in document["resources"]
+    }
+    institution.authorities = {
+        item["id"]: Authority(
+            item["id"], item["holder"], item["action"], item.get("resource"),
+            active=item["active"], source=item.get("source", "consent"),
+            remaining_uses=item.get("remaining_uses"), expires_at=item.get("expires_at"),
+            revocable_by=item.get("revocable_by"),
+        )
+        for item in document["authorities"]
+    }
+    institution.commitments = [
+        Commitment(item["id"], item["member"], item["resource"], item.get("status", "open"),
+                   item.get("authorization"), True)
+        for item in document.get("commitments", [])
+    ]
+    institution.disputes = [
+        Dispute(item["id"], item["complainant"], item["subject"], item.get("status", "open"),
+                item.get("resolution"))
+        for item in document.get("disputes", [])
+    ]
+    institution.collective_grants = {
+        item["id"]: CollectiveGrant(item["id"], item["beneficiary"], item["action"], item.get("resource"),
+                                    list(item.get("holders", [])), int(item["threshold"]),
+                                    list(item.get("approvals", [])), item.get("status", "pending"))
+        for item in document.get("collective_grants", [])
+    }
+    institution.merge_decisions = copy.deepcopy(document.get("merge_decisions", []))
+    parent = document.get("federation", {}).get("parent")
+    institution.federation = {"status": "active" if parent else "none", "parent": parent, "delegated_authorities": []}
+    return institution
 
 
 def export_ir(institution: Institution, institution_id: str = "simulated-workshop") -> dict[str, Any]:
@@ -1576,6 +1627,19 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert all(not successor["authorities"] for successor in institution.successors)
         assert any(commitment.member == "frank" and commitment.status == "open" for commitment in institution.commitments)
         assert institution.resources["loom"].owner_member == "judy"
+    elif name == "ir_roundtrip":
+        institution.borrow("bob", "drill")
+        institution.dispute("carla", "roundtrip check")
+        institution.propose_collective("alice", "roundtrip-collective", "dan", ["alice", "bob", "carla"], 2, "borrow", "saw")
+        institution.approve_collective("alice", "roundtrip-collective")
+        institution.approve_collective("bob", "roundtrip-collective")
+        institution.record_merge_decision("alice", "claim:member:alice:frank", "keep_separate", "roundtrip")
+        first = export_ir(institution)
+        imported = import_ir(first, seed)
+        second = export_ir(imported)
+        assert canonical(first) == canonical(second), "IR roundtrip mismatch"
+        assert imported.state()["lifecycle"] == institution.state()["lifecycle"]
+        assert imported.state()["collective_grants"] == institution.state()["collective_grants"]
     elif name == "ir_export":
         institution.borrow("bob", "drill")
         institution.dispute("carla", "export check")
@@ -1795,6 +1859,7 @@ SCENARIOS = [
     "collective_founder_exit",
     "collective_pending_founder_exit",
     "collective_holder_exit",
+    "ir_roundtrip",
     "ir_export",
     "merge_semantic_preflight",
     "merge_semantic_decision_record",
@@ -2150,6 +2215,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
             "merge_semantic_preflight": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_preflight"},
             "simulator_to_v1_ir_export": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ir_export"},
+            "ir_roundtrip": {"status": "SATISFIED_IN_SIMULATION", "evidence": "ir_roundtrip"},
             "merge_decision_recorded": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_decision_record"},
             "multi_community_cycle": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge -> bootstrap -> collective -> fission"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},

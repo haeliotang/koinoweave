@@ -119,6 +119,12 @@ OPERATIONS = {
         "scenarios": ["merge_semantic_preflight"],
         "assumptions": ["preflight never merges automatically; decisions are research inputs"],
     },
+    "ir_roundtrip": {
+        "events": [],
+        "authorization": "none; export/import projection",
+        "scenarios": ["ir_roundtrip"],
+        "assumptions": ["structural equality, not real-world truth"],
+    },
     "ir_export": {
         "events": [],
         "authorization": "none; projection only",

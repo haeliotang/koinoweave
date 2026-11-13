@@ -8,6 +8,7 @@ for testing with disabled users.
 """
 from __future__ import annotations
 
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -15,6 +16,24 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs/research/ic-r0/prototype/index.html"
 CSS = ROOT / "docs/research/ic-r0/prototype/style.css"
 
+
+
+def relative_luminance(color: str) -> float:
+    value = color.lstrip("#")
+    channels = [int(value[index:index + 2], 16) / 255 for index in (0, 2, 4)]
+
+    def linear(channel: float) -> float:
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = (linear(channel) for channel in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    first, second = sorted(
+        (relative_luminance(foreground), relative_luminance(background)), reverse=True
+    )
+    return (first + 0.05) / (second + 0.05)
 
 class Audit(HTMLParser):
     def __init__(self) -> None:
@@ -108,6 +127,16 @@ def main() -> int:
     assert ":focus-visible" in css, "focus-visible style required"
     assert "outline: none" not in css, "focus outline must not be suppressed"
     assert "outline-offset" in css, "focus outline needs offset"
+    variables = dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})", css))
+    pairs = [
+        ("ink", "bg"), ("ink", "panel"), ("ink", "panel-2"),
+        ("muted", "bg"), ("muted", "panel"), ("muted", "panel-2"),
+        ("accent", "bg"), ("danger", "panel"), ("ok", "panel"),
+    ]
+    for foreground, background in pairs:
+        ratio = contrast_ratio(variables[foreground], variables[background])
+        assert ratio >= 4.5, f"contrast too low for {foreground}/{background}: {ratio:.2f}"
+    assert contrast_ratio(variables["warn"], "#2a2312") >= 4.5, "warning contrast too low"
     print(f"IC-R0 accessibility checks OK: {len(audit.controls)} controls, {len(audit.buttons)} buttons")
     return 0
 

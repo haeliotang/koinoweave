@@ -1,5 +1,97 @@
 {
   "format": "ic-r0-fuzz-recovery/0",
+  "founder_exit_runs": [
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 1,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 2,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 3,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 4,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 5,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 6,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 7,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 8,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 9,
+      "snapshot_import": true
+    },
+    {
+      "compiler_plan_only": true,
+      "founder_exited": true,
+      "institution_still_active": true,
+      "ir_semantic_audit_ok": true,
+      "non_founder_completed_obligation": true,
+      "seed": 10,
+      "snapshot_import": true
+    }
+  ],
   "not_real_world_validation": true,
   "runs": [
     {

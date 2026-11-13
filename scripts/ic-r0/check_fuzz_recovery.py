@@ -127,14 +127,52 @@ def run_seed(seed: int) -> dict:
     }
 
 
+def run_founder_exit(seed: int) -> dict:
+    institution = ic_r0.base_workshop(seed)
+    institution.borrow("bob", "drill")
+    institution.exit_member("alice", "alice")
+    if institution.members["alice"].status != "exited":
+        raise AssertionError(f"seed={seed} founder still active")
+    if institution.lifecycle != "active":
+        raise AssertionError(f"seed={seed} founder exit terminated the institution")
+    if not any(c.status == "open" for c in institution.commitments):
+        raise AssertionError(f"seed={seed} founder exit dropped the open commitment")
+    institution.return_tool("bob", "drill")
+    if any(c.status == "open" for c in institution.commitments):
+        raise AssertionError(f"seed={seed} non-founder could not complete the obligation")
+    document = ic_r0.export_ir(institution)
+    semantic_errors = check_ir_semantics.check(document)
+    if semantic_errors:
+        raise AssertionError(f"seed={seed} founder-exit IR errors: {semantic_errors}")
+    plan = ic_r0.compile_institution(document)
+    if plan["status"] != "SIMULATION_PLAN_ONLY":
+        raise AssertionError(f"seed={seed} founder-exit state not compilable")
+    restored = ic_r0.import_snapshot(ic_r0.export_snapshot(institution), seed)
+    if restored.state_hash() != institution.state_hash():
+        raise AssertionError(f"seed={seed} founder-exit snapshot mismatch")
+    if restored.members["alice"].status != "exited":
+        raise AssertionError(f"seed={seed} restored founder is not exited")
+    return {
+        "seed": seed,
+        "founder_exited": True,
+        "institution_still_active": True,
+        "non_founder_completed_obligation": True,
+        "snapshot_import": True,
+        "ir_semantic_audit_ok": True,
+        "compiler_plan_only": True,
+    }
+
+
 def main() -> int:
     runs = [run_seed(seed) for seed in SEEDS]
+    founder_runs = [run_founder_exit(seed) for seed in SEEDS]
     document = {
         "format": "ic-r0-fuzz-recovery/0",
         "status": "OK",
         "seeds": SEEDS,
         "steps_per_seed": STEPS,
         "runs": runs,
+        "founder_exit_runs": founder_runs,
         "scope": "SIMULATION_ONLY; random portability/recovery checks",
         "not_real_world_validation": True,
     }

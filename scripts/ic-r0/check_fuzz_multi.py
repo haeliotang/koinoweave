@@ -89,15 +89,21 @@ def run_seed(seed: int) -> dict:
                 )
                 institution.approve_collective(rng.choice(holders), f"fuzz-multi-{seed}-collective-{executed}")
             elif action == "fission":
+                before_obligations = {c.id for c in institution.commitments if c.status == "open"}
                 commons = [
                     resource.id for resource in institution.resources.values()
                     if resource.ownership == "commons" and resource.status == "available"
                 ]
                 if commons:
                     institution.fission("alice", {resource: f"successor-{index + 1}" for index, resource in enumerate(commons)})
+                    if not before_obligations <= {c.id for c in institution.commitments if c.status == "open"}:
+                        raise AssertionError(f"seed={seed} fission dropped open obligations")
                     break
             elif action == "dissolve":
+                before_obligations = {c.id for c in institution.commitments if c.status == "open"}
                 institution.dissolve("alice")
+                if not before_obligations <= {c.id for c in institution.commitments if c.status == "open"}:
+                    raise AssertionError(f"seed={seed} dissolve dropped open obligations")
                 break
             executed += 1
         except ic_r0.Rejected:
@@ -117,6 +123,9 @@ def run_seed(seed: int) -> dict:
     rebuilt = ic_r0.replay_trace(institution.events, seed)
     if rebuilt.state_hash() != institution.state_hash():
         raise AssertionError(f"seed={seed} replay mismatch")
+    plan = ic_r0.compile_institution(ic_r0.export_ir(institution))
+    if plan["status"] != "SIMULATION_PLAN_ONLY" or plan["production_usable"] is not False:
+        raise AssertionError(f"seed={seed} merged state not compilable: {plan['status']}")
     return {
         "seed": seed,
         "executed": executed,
@@ -125,6 +134,8 @@ def run_seed(seed: int) -> dict:
         "events": len(institution.events),
         "unique_ids": len(ids),
         "replay_ok": True,
+        "termination_obligations_retained": True,
+        "compiler_plan_only": True,
     }
 
 

@@ -15,7 +15,9 @@ For every seed it checks:
 
 - all machine invariants after each step;
 - merged IDs are unique (a collective and its authority intentionally share one id);
-- event replay reproduces the final state hash.
+- dissolution/fission does not drop open obligations;
+- event replay reproduces the final state hash;
+- the final state compiles to `SIMULATION_PLAN_ONLY` with `production_usable=false`.
 
 Current result:
 

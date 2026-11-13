@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 7106,
+      "bytes": 7219,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:2051e03085480bc118463de580ace3746369ef0a6ec888fedca5dae8eb2630bd"
+      "sha256": "sha256:d6e180cc4e90e87ef6f2b026dfc3769c73656bc26c0ef1d3a61bb6953035737f"
     },
     {
       "bytes": 7814,
@@ -31,10 +31,10 @@
       "sha256": "sha256:0850974694d9649e3436528312f47adc3ff1dc3c5266f77a3f680203067f4ae2"
     },
     {
-      "bytes": 7587,
+      "bytes": 7929,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:b33a1fe89a16fe26924a26007f0eb7da1e5d0471929d9473a31291ef3a6f526d"
+      "sha256": "sha256:86ee686a563c62c047ccfa1ea4a14d3c48a0a0707baf53c6452fd0650dcdad94"
     },
     {
       "bytes": 5228,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 1450,
+      "bytes": 1465,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:61a8303d0a004140c0bea4fb1c28c92579b36492d98bc37963c51bad703328b6"
+      "sha256": "sha256:a27f080b7f2a34993664c7fe5d292adfa4c76729ad405da6d8fe6e9d23b3fa62"
     },
     {
       "bytes": 1797,
@@ -101,6 +101,12 @@
       "path": "docs/research/ic-r0/seed-sweep.md",
       "role": "multi-seed property sweep",
       "sha256": "sha256:4973e2e48852a041bb1509cd087c67eba5e50a55017aaafde93c65ce53323ecf"
+    },
+    {
+      "bytes": 909,
+      "path": "docs/research/ic-r0/fuzz.md",
+      "role": "randomized adversarial sweep",
+      "sha256": "sha256:f0d416eae2271453acfcabeaf011d9e91bb8cecc3ed365a566987c518e281b0a"
     },
     {
       "bytes": 443641,
@@ -157,6 +163,12 @@
       "sha256": "sha256:3c68a30eb4e77c15bc72a7e226a6235bcc22f117af04e542bb3e2afe36d32ad4"
     },
     {
+      "bytes": 4880,
+      "path": "docs/research/ic-r0/evidence/fuzz.json",
+      "role": "randomized fuzz artifact",
+      "sha256": "sha256:d3ec8db1e0c3286633a8696add1a22a22139a48b760118cc2d7a7cc804c0b311"
+    },
+    {
       "bytes": 1393,
       "path": "docs/research/ic-r0/evidence/tlc-collective.log",
       "role": "TLA+ collective log",
@@ -199,10 +211,10 @@
       "sha256": "sha256:fa1fba3204c96b4ba5a954cafcb5382d1d7e688b6dbd4651f332366d2b67021b"
     },
     {
-      "bytes": 7364,
+      "bytes": 7546,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:81a07396da73a5aff06bf24022e35d4b05036cdcaf3729fb743b2525bc6ce23b"
+      "sha256": "sha256:fbff4fa6d1094220dbb14eee749fb7b75c93ae34dd405e96b6296900600942b9"
     },
     {
       "bytes": 7315,
@@ -211,10 +223,10 @@
       "sha256": "sha256:5560dd748e3c71d27ea6b0927987d3173f49390bcaf821480c04f54e4129874a"
     },
     {
-      "bytes": 2982,
+      "bytes": 3045,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:d62874566554349983013836e4834d8561efde10dd837553572a00c27a715c80"
+      "sha256": "sha256:4c71826aa0144f9a0ed7422f29288d1b11db084e6f8161f161e337855540642c"
     },
     {
       "bytes": 3826,
@@ -241,10 +253,16 @@
       "sha256": "sha256:422697259500c210eb69185ddfbcc1849968e436ef61d14df76b81e05ef70f00"
     },
     {
-      "bytes": 5368,
+      "bytes": 4425,
+      "path": "scripts/ic-r0/check_fuzz.py",
+      "role": "randomized fuzz",
+      "sha256": "sha256:d35e3028bda0eecabbbc50098298c49294be0ee49fc64ff6516f74439988d934"
+    },
+    {
+      "bytes": 5569,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:d446ec8bf5d04d8ad0623e5a45c63487ffa0dfe5a75b3d495a0646ed9105c586"
+      "sha256": "sha256:c8aea0b3bedb3e3dc6c54458457f9f9996496508ab7262347da73d031f81bfb7"
     }
   ],
   "external_validation": "PENDING",

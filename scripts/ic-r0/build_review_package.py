@@ -29,6 +29,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/tla-trace.md", "collective TLA trace conformance"),
     ("docs/research/ic-r0/tla-workshop-trace.md", "workshop TLA trace conformance"),
     ("docs/research/ic-r0/seed-sweep.md", "multi-seed property sweep"),
+    ("docs/research/ic-r0/fuzz.md", "randomized adversarial sweep"),
     ("docs/research/ic-r0/evidence/ic-r0-evidence.json", "deterministic scenario evidence"),
     ("docs/research/ic-r0/evidence/acceptance.json", "acceptance artifact"),
     ("docs/research/ic-r0/evidence/traceability.json", "traceability artifact"),
@@ -38,6 +39,7 @@ ARTIFACTS = [
     ("docs/research/ic-r0/evidence/tla-workshop-trace.json", "workshop trace conformance"),
     ("docs/research/ic-r0/evidence/external-contract-self-test.json", "external contract self-test"),
     ("docs/research/ic-r0/evidence/seed-sweep.json", "multi-seed sweep artifact"),
+    ("docs/research/ic-r0/evidence/fuzz.json", "randomized fuzz artifact"),
     ("docs/research/ic-r0/evidence/tlc-collective.log", "TLA+ collective log"),
     ("docs/research/ic-r0/evidence/tlc-workshop.log", "TLA+ workshop log"),
     ("docs/research/ic-r0/models/workshop.tla", "workshop TLA+ model"),
@@ -52,6 +54,7 @@ ARTIFACTS = [
     ("scripts/ic-r0/check_tla_workshop_trace.py", "workshop trace audit"),
     ("scripts/ic-r0/check_external_contract.py", "external contract validator"),
     ("scripts/ic-r0/check_seed_sweep.py", "multi-seed sweep"),
+    ("scripts/ic-r0/check_fuzz.py", "randomized fuzz"),
     ("scripts/ic-r0/build_review_package.py", "review manifest builder"),
 ]
 

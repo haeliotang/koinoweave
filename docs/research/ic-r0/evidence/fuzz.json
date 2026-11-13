@@ -1,0 +1,191 @@
+{
+  "format": "ic-r0-fuzz/0",
+  "not_real_world_validation": true,
+  "runs": [
+    {
+      "executed": 3,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 1,
+      "state_hash": "sha256:010a8da8ee3bfe4258d38b11bea064f86493326bf3f1aac1c77967132aa2b56e"
+    },
+    {
+      "executed": 18,
+      "lifecycle": "dissolved",
+      "rejections": 4,
+      "replay_ok": true,
+      "seed": 2,
+      "state_hash": "sha256:601fd1c1b858692e2421be5cd0eb475ed9ec2aea1181ed1c02cc2da0aabc9df3"
+    },
+    {
+      "executed": 5,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 3,
+      "state_hash": "sha256:bc0217eb03e570785dadf1de65c383ea9e844ec019561eb25ff215b6cd5cb5f1"
+    },
+    {
+      "executed": 8,
+      "lifecycle": "dissolved",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 4,
+      "state_hash": "sha256:91da1a279c06623df4baa1fdbc6f4f0db9e18c198deb4b0c5077296b22bbfd98"
+    },
+    {
+      "executed": 2,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 5,
+      "state_hash": "sha256:f77d31660f478f420c4926ee7befb413261b719e0f2763dc73e9ccbe767988dd"
+    },
+    {
+      "executed": 4,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 6,
+      "state_hash": "sha256:83e0b085ef6be06ca5cb4e20c5655099f7c95a361e4339d723572b241a3373b4"
+    },
+    {
+      "executed": 13,
+      "lifecycle": "dissolved",
+      "rejections": 5,
+      "replay_ok": true,
+      "seed": 7,
+      "state_hash": "sha256:9aa1a986ef7e248745fab03dff16b58e36a16a692ff454b1f85fa769efc1b3ee"
+    },
+    {
+      "executed": 7,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 8,
+      "state_hash": "sha256:ef179845523a40bb8ede2f4c348fd6139bfd8315b3e958729588f9564652e922"
+    },
+    {
+      "executed": 7,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 9,
+      "state_hash": "sha256:812e9c53d38d935afa0177cf15907a8ba8a0557864fc6bc09a9feb8382ce4be5"
+    },
+    {
+      "executed": 23,
+      "lifecycle": "dissolved",
+      "rejections": 2,
+      "replay_ok": true,
+      "seed": 10,
+      "state_hash": "sha256:86afc78c3cc3f37150738ca307c14b5b17da1ea4a8c7c7bc20e2eb313558057b"
+    },
+    {
+      "executed": 6,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 11,
+      "state_hash": "sha256:061b60fd043856fb15e09b4633290ef87e251da9d6398c782030e63b85450c63"
+    },
+    {
+      "executed": 7,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 12,
+      "state_hash": "sha256:e864b9204bbab9876aef6c6e8583781c310aa1e15709dc3f8274c49937af3b37"
+    },
+    {
+      "executed": 2,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 13,
+      "state_hash": "sha256:fedef40cf48d6b0778ed2a2753f3c21f9a1d21c244e19a71b7dfac2a0466a967"
+    },
+    {
+      "executed": 1,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 14,
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
+    },
+    {
+      "executed": 7,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 15,
+      "state_hash": "sha256:28e7d6e9266072b8eb40a2348919a36e0c087cc3eb6c202c9110bcd6078a36a5"
+    },
+    {
+      "executed": 6,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 16,
+      "state_hash": "sha256:39a27af9e8a396a84b70204ee0b4250dc9129565d6614c73b78a67934cc0ce5d"
+    },
+    {
+      "executed": 3,
+      "lifecycle": "dissolved",
+      "rejections": 1,
+      "replay_ok": true,
+      "seed": 17,
+      "state_hash": "sha256:69e86b1588b766547854271f70eed46c23641420427c432b41f090a5bf4489bc"
+    },
+    {
+      "executed": 7,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 18,
+      "state_hash": "sha256:5547bce2cc5efcd2ea0dbc4648f3560a1ec07ffe841bf89e39252838f2910505"
+    },
+    {
+      "executed": 1,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 19,
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
+    },
+    {
+      "executed": 1,
+      "lifecycle": "dissolved",
+      "rejections": 0,
+      "replay_ok": true,
+      "seed": 20,
+      "state_hash": "sha256:45b138da968f9deb4237e6843883ec7f18dc960e0203858e301ee68efd3b5a8a"
+    }
+  ],
+  "scope": "SIMULATION_ONLY; random research policy, not a real agent",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "status": "OK",
+  "steps_per_seed": 40
+}

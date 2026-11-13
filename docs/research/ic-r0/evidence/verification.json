@@ -15,6 +15,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_fuzz.py",
+      "last_line": "IC-R0 fuzz OK: 20 seeds x 40 steps, invariants and replay hold",
+      "name": "fuzz",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/migrate_ir.py",
       "last_line": "IC-R0 IR migration OK: institution-ir/0 -> institution-ir/1-draft; 5 members, 2 authorities preserved",
       "name": "ir-migration",
@@ -114,7 +121,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 41 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 44 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0

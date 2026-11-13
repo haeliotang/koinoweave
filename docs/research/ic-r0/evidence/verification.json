@@ -268,36 +268,43 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 136 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 138 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 136 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 138 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 137 entries, sha256=sha256:da801a0dbac50...",
+      "last_line": "IC-R0 review bundle OK: 139 entries, sha256=sha256:e8c1b0be2edc6...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 137 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 139 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_docs_links.py",
-      "last_line": "IC-R0 docs links OK: 107 local links resolve",
+      "last_line": "IC-R0 docs links OK: 108 local links resolve",
       "name": "docs-links",
+      "ok": true,
+      "returncode": 0
+    },
+    {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_event_schema.py",
+      "last_line": "IC-R0 event schema OK: 484 events across 32 scenarios",
+      "name": "event-schema",
       "ok": true,
       "returncode": 0
     },

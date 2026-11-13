@@ -55,6 +55,7 @@ CHECKS = [
     ("review-bundle", [sys.executable, "scripts/ic-r0/build_review_bundle.py"]),
     ("review-bundle-check", [sys.executable, "scripts/ic-r0/check_review_bundle.py"]),
     ("docs-links", [sys.executable, "scripts/ic-r0/check_docs_links.py"]),
+    ("event-schema", [sys.executable, "scripts/ic-r0/check_event_schema.py"]),
     ("user-study-protocol", [sys.executable, "scripts/ic-r0/check_user_study_protocol.py"]),
 ]
 

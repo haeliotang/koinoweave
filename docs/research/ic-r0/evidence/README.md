@@ -48,6 +48,7 @@ real-world validation. It contains:
 - `external-submissions.json`, external submission intake;
 - `external-intake-selftest.json`, intake accept/reject path;
 - `docs-links.json`, local documentation link audit;
+- `event-schema.json`, event sequence/field audit;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

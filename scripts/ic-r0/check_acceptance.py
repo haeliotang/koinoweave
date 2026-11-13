@@ -41,6 +41,7 @@ FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 REVIEW_BUNDLE_CHECK = ROOT / "docs/research/ic-r0/evidence/review-bundle-check.json"
 DOCS_LINKS = ROOT / "docs/research/ic-r0/evidence/docs-links.json"
+EVENT_SCHEMA = ROOT / "docs/research/ic-r0/evidence/event-schema.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -117,6 +118,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    event_schema = json.loads(EVENT_SCHEMA.read_text())
+    assert event_schema["status"] == "OK"
     docs_links = json.loads(DOCS_LINKS.read_text())
     assert docs_links["status"] == "OK"
     review_bundle_check = json.loads(REVIEW_BUNDLE_CHECK.read_text())

@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmps47v65s_/review.tar.gz",
-  "bytes": 382751,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpbbl42s_j/review.tar.gz",
+  "bytes": 383333,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -13,6 +13,7 @@
     "docs/research/ic-r0/conflict-trace.md",
     "docs/research/ic-r0/continuity.md",
     "docs/research/ic-r0/docs-links.md",
+    "docs/research/ic-r0/event-schema.md",
     "docs/research/ic-r0/evidence/README.md",
     "docs/research/ic-r0/evidence/acceptance.json",
     "docs/research/ic-r0/evidence/alloy-collective-counterexample.log",
@@ -29,6 +30,7 @@
     "docs/research/ic-r0/evidence/conflict-trace.json",
     "docs/research/ic-r0/evidence/docs-links.json",
     "docs/research/ic-r0/evidence/domain-pack-conformance.json",
+    "docs/research/ic-r0/evidence/event-schema.json",
     "docs/research/ic-r0/evidence/exit-roundtrip.json",
     "docs/research/ic-r0/evidence/export-consistency-mutations.json",
     "docs/research/ic-r0/evidence/export-coverage.json",
@@ -140,9 +142,9 @@
     "scripts/ic-r0/reproduce.sh",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 137,
+  "entry_count": 139,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:da801a0dbac5093381ea889a54fd522384bc3934c6b25beb1f84076b95aef929",
+  "sha256": "sha256:456200f094abe4fee892e01327e79715a83b50d22f4a29f06a989e3e3e939dc7",
   "status": "OK"
 }

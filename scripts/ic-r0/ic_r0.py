@@ -354,6 +354,9 @@ class Institution:
         self.lifecycle = "dissolved"
         for authority in self.authorities.values():
             authority.active = False
+        for grant in self.collective_grants.values():
+            if grant.status == "active":
+                grant.status = "terminated"
         self.emit("institution_dissolved", actor, private_property_unchanged=True, obligations_retained=True)
 
     def fission(self, actor: str, allocation: dict[str, str]) -> None:
@@ -369,6 +372,9 @@ class Institution:
         self.lifecycle = "fissioned"
         for authority in self.authorities.values():
             authority.active = False
+        for grant in self.collective_grants.values():
+            if grant.status == "active":
+                grant.status = "terminated"
         self.successors = [
             {"id": f"successor-{index + 1}", "resources": [resource_id], "authorities": []}
             for index, resource_id in enumerate(sorted(allocation))
@@ -564,6 +570,10 @@ class Institution:
                     and self.authorities[grant.id].active
                 )
                 or (grant.status == "pending" and grant.id not in self.authorities)
+                or (
+                    grant.status == "terminated"
+                    and (grant.id not in self.authorities or not self.authorities[grant.id].active)
+                )
                 for grant in self.collective_grants.values()
             ),
             "expired_authorities_inactive": all(
@@ -811,10 +821,16 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.lifecycle = "dissolved"
             for authority in institution.authorities.values():
                 authority.active = False
+            for grant in institution.collective_grants.values():
+                if grant.status == "active":
+                    grant.status = "terminated"
         elif kind == "institution_fissioned":
             institution.lifecycle = "fissioned"
             for authority in institution.authorities.values():
                 authority.active = False
+            for grant in institution.collective_grants.values():
+                if grant.status == "active":
+                    grant.status = "terminated"
             allocation = event.get("allocation", {})
             institution.successors = [
                 {"id": f"successor-{index + 1}", "resources": [resource_id], "authorities": []}
@@ -1315,6 +1331,53 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert not institution.authorities["auth-temp-dan-saw"].active
         institution.return_tool("dan", "saw")
         expect_reject("REJECTED_UNAUTHORIZED", "expired grant", "dan", lambda: institution.borrow("dan", "saw"))
+    elif name == "multi_community_cycle":
+        peer = peer_workshop(seed)
+        peer.borrow("frank", "kiln")
+        peer.dispute("judy", "kiln schedule")
+        institution.borrow("bob", "drill")
+        institution.dispute("carla", "drill schedule")
+        consents = {
+            member.id
+            for source in (institution, peer)
+            for member in source.members.values()
+            if member.status == "active"
+        }
+        merged = merge_institutions(
+            institution,
+            peer,
+            seed,
+            consents,
+            bootstrap_grants=[
+                {"id": "merge-auth-bob-saw", "holder": "bob", "action": "borrow", "resource": "saw"},
+                {"id": "merge-auth-alice-fission", "holder": "alice", "action": "fission"},
+            ],
+        )
+        institution = merged
+        institution.borrow("bob", "saw")
+        institution.return_tool("bob", "saw")
+        institution.propose_collective(
+            "alice",
+            "merge-collective-dan-press",
+            "dan",
+            ["alice", "bob", "carla"],
+            2,
+            "borrow",
+            "press",
+        )
+        institution.approve_collective("alice", "merge-collective-dan-press")
+        institution.approve_collective("bob", "merge-collective-dan-press")
+        institution.borrow("dan", "press")
+        institution.return_tool("dan", "press")
+        institution.fission(
+            "alice",
+            {"drill": "successor-a", "saw": "successor-b", "press": "successor-c"},
+        )
+        assert institution.lifecycle == "fissioned"
+        assert len(institution.successors) == 3
+        assert all(not successor["authorities"] for successor in institution.successors)
+        assert any(commitment.member == "frank" and commitment.status == "open" for commitment in institution.commitments)
+        assert institution.resources["loom"].owner_member == "judy"
     elif name == "merge_member_collision":
         peer = peer_workshop(seed)
         peer.members["bob"] = Member("bob", "active", "consent-bob-peer")
@@ -1469,6 +1532,7 @@ SCENARIOS = [
     "collective_holder_exit",
     "merge_member_collision",
     "merge_resource_collision",
+    "multi_community_cycle",
     "grant_revoke",
     "grant_expiry",
     "merge_communities",
@@ -1565,6 +1629,9 @@ def compile_institution(ir: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(threshold, int) or not 1 <= threshold <= len(holders):
             result["status"] = "REQUIRES_HUMAN_DECISION"
             result["requires_human_decision"].append(f"invalid collective threshold: {collective.get('id')}")
+        if collective.get("status") not in {"pending", "active", "terminated"}:
+            result["status"] = "REQUIRES_HUMAN_DECISION"
+            result["requires_human_decision"].append(f"invalid collective status: {collective.get('id')}")
     if result["status"] != "SIMULATION_PLAN_ONLY":
         return result
     result["plan"] = [
@@ -1786,6 +1853,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_activation_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_founder_exit"},
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
+            "multi_community_cycle": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge -> bootstrap -> collective -> fission"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [

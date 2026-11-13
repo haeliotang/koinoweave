@@ -86,7 +86,7 @@ OPERATIONS = {
     "fission": {
         "events": ["institution_fissioned"],
         "authorization": "active fission authority with explicit allocation",
-        "scenarios": ["fission"],
+        "scenarios": ["fission", "multi_community_cycle"],
         "assumptions": ["successors inherit no authority"],
     },
     "join_federation": {
@@ -110,13 +110,13 @@ OPERATIONS = {
     "collective_grant": {
         "events": ["collective_proposed", "collective_approved", "collective_activated"],
         "authorization": "named holders reach the recorded threshold",
-        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit"],
+        "scenarios": ["collective_grant", "collective_holder_exit", "collective_founder_exit", "collective_pending_founder_exit", "multi_community_cycle"],
         "assumptions": ["threshold approval is model-level, not a signature"],
     },
     "merge": {
         "events": ["institution_merged"],
         "authorization": "explicit consent set plus optional bootstrap compact",
-        "scenarios": ["merge_communities", "merge_member_collision", "merge_resource_collision"],
+        "scenarios": ["merge_communities", "merge_member_collision", "merge_resource_collision", "multi_community_cycle"],
         "assumptions": ["no automatic authority inheritance; bootstrap can be use-limited"],
     },
     "recovery": {

@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 21,
+    "borrow_events_with_authorization": 23,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 6,
     "mapped_event_kinds": [
@@ -85,7 +85,8 @@
         "collective_grant",
         "collective_holder_exit",
         "collective_founder_exit",
-        "collective_pending_founder_exit"
+        "collective_pending_founder_exit",
+        "multi_community_cycle"
       ]
     },
     "consent": {
@@ -160,7 +161,8 @@
         "institution_fissioned"
       ],
       "scenarios": [
-        "fission"
+        "fission",
+        "multi_community_cycle"
       ]
     },
     "form": {
@@ -227,7 +229,8 @@
       "scenarios": [
         "merge_communities",
         "merge_member_collision",
-        "merge_resource_collision"
+        "merge_resource_collision",
+        "multi_community_cycle"
       ]
     },
     "partition_merge": {

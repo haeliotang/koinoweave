@@ -1584,8 +1584,11 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         expect_reject("REJECTED_NO_AUTHORITY", "bob dissolves after founder exit", "bob", lambda: institution.dissolve("bob"))
         institution.propose_collective("bob", "cg-recovery", "bob", ["bob", "carla", "dan"], 2, "grant", None)
         institution.approve_collective("bob", "cg-recovery")
+        assert institution.collective_grants["cg-recovery"].status == "pending"
+        assert "cg-recovery" not in institution.authorities
         institution.approve_collective("carla", "cg-recovery")
         assert institution.collective_grants["cg-recovery"].status == "active"
+        assert institution.authorities["cg-recovery"].active
         institution.grant("bob", "succession-borrow", "dan", "borrow", "saw")
         assert institution.authorities["succession-borrow"].active
         institution.propose_collective("bob", "cg-dissolve-recovery", "bob", ["bob", "carla", "dan"], 2, "dissolve", None)

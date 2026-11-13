@@ -27,7 +27,8 @@ The same script then shows an explicit recovery path:
 
 1. bob proposes a collective grant with action `grant`, holders `bob/carla/dan`,
    threshold 2;
-2. bob and carla approve it;
+2. bob and carla approve it; after bob's single approval the grant is still
+   `pending` and no authority exists;
 3. bob receives an active `grant` authority and can issue
    `succession-borrow`;
 4. a second institution shows the same threshold mechanism creating a `dissolve`

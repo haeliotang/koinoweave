@@ -343,10 +343,10 @@
       "sha256": "sha256:25b5fb56d40ab18dff7ed1ac2c59f10a5c12ba4495e34166cb2b79bc48880381"
     },
     {
-      "bytes": 1522,
+      "bytes": 1607,
       "path": "docs/research/ic-r0/founder-exit-gap.md",
       "role": "founder-exit authority gap",
-      "sha256": "sha256:aa96fa4f8c1dfd7a2b62628553fc3a474049a25e41fa8666c2d19319598077d8"
+      "sha256": "sha256:d8b516cffd9c37d88b129e82f02bff7e707a8707af561aa47882454af75a1681"
     },
     {
       "bytes": 671,
@@ -637,10 +637,10 @@
       "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
     },
     {
-      "bytes": 129946,
+      "bytes": 130147,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:e8dc133b0b9dbc0c7ad9b47303005e1c43423ac6f75dfe9d87210151809eebaa"
+      "sha256": "sha256:dfea60fc0354a6856ac84ecba9be5adc7eb944f8ada98231994055a9e6e42fee"
     },
     {
       "bytes": 13066,

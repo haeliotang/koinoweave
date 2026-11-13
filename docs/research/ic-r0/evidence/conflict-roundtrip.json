@@ -1,5 +1,9 @@
 {
   "checks": {
+    "decision_import_preserved": true,
+    "decision_rationale_preserved": true,
+    "decision_recorded": true,
+    "decision_semantic_audit_ok": true,
     "export_contains_conflict": true,
     "import_preserves_conflict": true,
     "no_silent_resolution": true,

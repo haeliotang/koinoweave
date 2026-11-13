@@ -13,7 +13,7 @@ it verifies recorded references, not cryptographic signatures or real-world lega
 
 ## What is mapped
 
-For each of 18 operations the machine-readable artifact records:
+For each of 24 operations the machine-readable artifact records:
 
 - event kinds written by the operation;
 - the authorization source/precondition;
@@ -35,7 +35,7 @@ python3 scripts/ic-r0/check_traceability.py
 Result at the checked revision:
 
 ```text
-IC-R0 traceability OK: 18 operations, 17 observed event kinds, 15 borrow auth refs
+IC-R0 traceability OK: 24 operations, 22 observed event kinds, 27 borrow auth refs
 ```
 
 Artifact: [evidence/traceability.json](evidence/traceability.json).

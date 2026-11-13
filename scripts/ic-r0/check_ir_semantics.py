@@ -105,8 +105,15 @@ def check(document: dict) -> list[str]:
             errors.append(f"conflict resource missing: {conflict['resource']}")
         if len(conflict["branches"]) < 2:
             errors.append(f"conflict needs at least two branches: {conflict['resource']}")
-        if conflict["resolution"] != "OPEN_CONFLICT":
-            errors.append(f"conflict must remain open: {conflict['resource']}")
+        if conflict["resolution"] not in {"OPEN_CONFLICT", "RESOLVED_BY_DECISION"}:
+            errors.append(f"invalid conflict resolution: {conflict['resource']}")
+        if conflict["resolution"] == "RESOLVED_BY_DECISION":
+            if conflict.get("decided_by") not in members:
+                errors.append(f"conflict decision needs a member: {conflict['resource']}")
+            if not str(conflict.get("rationale", "")).strip():
+                errors.append(f"conflict decision needs a rationale: {conflict['resource']}")
+            if conflict.get("decision") not in {"adopt_left", "adopt_right", "split"}:
+                errors.append(f"conflict decision invalid: {conflict['resource']}")
     for decision in document.get("merge_decisions", []):
         if decision["decision"] not in {"keep_separate", "merge_after_review"}:
             errors.append(f"invalid merge decision: {decision.get('candidate_id')}")

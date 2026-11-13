@@ -62,6 +62,19 @@ def main() -> int:
     bad_conflict["conflicts"] = [{"resource": "missing", "branches": ["a", "b"], "resolution": "OPEN_CONFLICT"}]
     cases["conflict-references-missing-resource"] = bad_conflict
 
+    bad_decision = copy.deepcopy(base)
+    bad_decision["conflicts"] = [
+        {
+            "resource": "drill",
+            "branches": ["left", "right"],
+            "resolution": "RESOLVED_BY_DECISION",
+            "decision": "adopt_left",
+            "decided_by": "nobody",
+            "rationale": " ",
+        }
+    ]
+    cases["resolved-conflict-without-valid-decision"] = bad_decision
+
     decision = copy.deepcopy(base)
     decision["merge_decisions"][0]["rationale"] = " "
     cases["merge-decision-without-rationale"] = decision

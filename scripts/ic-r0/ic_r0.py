@@ -347,6 +347,38 @@ class Institution:
         dispute.resolution = f"resolution-{dispute.id}"
         self.emit("dispute_resolved", actor, dispute=dispute.id, resolution=dispute.resolution)
 
+    def resolve_conflict(
+        self, actor: str, resource: str, decision: str, rationale: str
+    ) -> None:
+        self.require_active()
+        if not self.active_holder(actor) or not self.authority_for(actor, "resolve"):
+            raise Rejected("REJECTED_NO_AUTHORITY", "conflict decision requires an active resolve authority")
+        if decision not in {"adopt_left", "adopt_right", "split"}:
+            raise Rejected("REQUIRES_HUMAN_DECISION", f"unsupported conflict decision: {decision}")
+        if not rationale.strip():
+            raise Rejected("REQUIRES_HUMAN_DECISION", "conflict decision needs a rationale")
+        conflict = next((item for item in self.conflicts if item["resource"] == resource), None)
+        if conflict is None:
+            raise Rejected("REJECTED_UNKNOWN_CONFLICT", resource)
+        if conflict["resolution"] != "OPEN_CONFLICT":
+            raise Rejected("REJECTED_CONFLICT_NOT_OPEN", conflict["resolution"])
+        conflict.update(
+            {
+                "resolution": "RESOLVED_BY_DECISION",
+                "decision": decision,
+                "decided_by": actor,
+                "rationale": rationale,
+                "decided_at": len(self.events),
+            }
+        )
+        self.emit(
+            "conflict_decision_recorded",
+            actor,
+            resource=resource,
+            decision=decision,
+            rationale=rationale,
+        )
+
     def rewrite_dispute(self, actor: str, dispute_id: str, replacement: str) -> None:
         if any(d.id == dispute_id for d in self.disputes):
             raise Rejected("REJECTED_HISTORY_REWRITE", "recorded disputes cannot be replaced")
@@ -589,6 +621,18 @@ class Institution:
             not self.authorities[authority_id].active
             for authority_id in self.federation["delegated_authorities"]
         )
+        conflict_decisions_ok = all(
+            conflict["resolution"] in {"OPEN_CONFLICT", "RESOLVED_BY_DECISION"}
+            and (
+                conflict["resolution"] == "OPEN_CONFLICT"
+                or (
+                    conflict.get("decision") in {"adopt_left", "adopt_right", "split"}
+                    and conflict.get("decided_by") in self.members
+                    and str(conflict.get("rationale", "")).strip()
+                )
+            )
+            for conflict in self.conflicts
+        )
         try:
             export_ok = export_consistency(self, export_ir(self))
         except Exception:
@@ -601,6 +645,7 @@ class Institution:
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
             "state_exportable_to_v1_ir": export_ok,
+            "conflict_decisions_recorded": conflict_decisions_ok,
             "collective_threshold_respected": all(
                 (
                     grant.status == "active"
@@ -848,6 +893,21 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.resources[event["resource"]].custodian = None
         elif kind == "dispute_opened":
             institution.disputes.append(Dispute(event["dispute"], actor, event["subject"]))
+        elif kind == "conflict_decision_recorded":
+            conflict = next(
+                (item for item in institution.conflicts if item["resource"] == event["resource"]), None
+            )
+            if conflict is None or conflict["resolution"] != "OPEN_CONFLICT":
+                raise Rejected("BLOCKED_CORRUPT_HISTORY", "conflict decision without open conflict")
+            conflict.update(
+                {
+                    "resolution": "RESOLVED_BY_DECISION",
+                    "decision": event["decision"],
+                    "decided_by": actor,
+                    "rationale": event["rationale"],
+                    "decided_at": len(institution.events),
+                }
+            )
         elif kind == "dispute_resolved":
             dispute = next(item for item in institution.disputes if item.id == event["dispute"])
             dispute.status = "resolved"
@@ -1521,6 +1581,23 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         assert left.resources["drill"].status == "borrowed"
         assert left.conflicts[0]["resolution"] == "OPEN_CONFLICT"
         institution = left
+    elif name == "conflict_decision":
+        left = copy.deepcopy(institution)
+        right = copy.deepcopy(institution)
+        left.borrow("bob", "drill")
+        right.borrow("carla", "drill")
+        conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+        left.conflicts.append(conflict)
+        left.emit("partition_merged", "system", conflict=copy.deepcopy(conflict))
+        expect_reject("REJECTED_NO_AUTHORITY", "conflict decision by non-resolver", "bob",
+                      lambda: left.resolve_conflict("bob", "drill", "adopt_left", "bob decided"))
+        left.resolve_conflict("alice", "drill", "adopt_left", "left branch held a prior receipt")
+        assert left.conflicts[0]["resolution"] == "RESOLVED_BY_DECISION"
+        assert left.conflicts[0]["decision"] == "adopt_left"
+        assert left.conflicts[0]["decided_by"] == "alice"
+        assert left.conflicts[0]["rationale"]
+        assert left.resources["drill"].status == "borrowed"
+        institution = left
     elif name == "lab_run":
         import random
 
@@ -1959,6 +2036,7 @@ SCENARIOS = [
     "collective_founder_exit",
     "collective_pending_founder_exit",
     "collective_beneficiary_exit",
+    "conflict_decision",
     "collective_holder_exit",
     "ir_roundtrip",
     "ir_export",

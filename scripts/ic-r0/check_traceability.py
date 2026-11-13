@@ -71,6 +71,12 @@ OPERATIONS = {
         "scenarios": ["baseline", "lifecycle_closure"],
         "assumptions": ["resolution content is an input, not a fairness judgment"],
     },
+    "resolve_conflict": {
+        "events": ["conflict_decision_recorded"],
+        "authorization": "active resolve authority",
+        "scenarios": ["conflict_decision"],
+        "assumptions": ["decision and rationale are human inputs, not machine fairness judgments"],
+    },
     "exit_member": {
         "events": ["member_exited"],
         "authorization": "self-exit only",

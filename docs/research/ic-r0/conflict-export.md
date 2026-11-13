@@ -21,6 +21,10 @@ The v1-draft IR now includes an optional `conflicts` array:
 `check_conflict_roundtrip.py` builds a partition scenario, exports it, imports it and
 checks that the conflict remains open and the resource stays borrowed.
 
+It also records an explicit human decision: `resolve_conflict` requires an active
+resolve authority, a valid decision (`adopt_left` / `adopt_right` / `split`) and a
+non-empty rationale. The decision, decider and rationale survive export/import.
+
 Current result:
 
 ```text

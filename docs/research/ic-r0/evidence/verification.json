@@ -2,14 +2,14 @@
   "checks": [
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/ic_r0.py --self-test",
-      "last_line": "IC-R0 SELF-TEST OK: 31 scenarios; deterministic seed evidence",
+      "last_line": "IC-R0 SELF-TEST OK: 32 scenarios; deterministic seed evidence",
       "name": "self-test",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_seed_sweep.py",
-      "last_line": "IC-R0 seed sweep OK: 21 seeds, 651 scenario runs, 21 unique lab traces",
+      "last_line": "IC-R0 seed sweep OK: 21 seeds, 672 scenario runs, 21 unique lab traces",
       "name": "seed-sweep",
       "ok": true,
       "returncode": 0
@@ -65,7 +65,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_conflict_roundtrip.py",
-      "last_line": "IC-R0 conflict roundtrip OK: open conflict preserved through v1 IR",
+      "last_line": "IC-R0 conflict roundtrip OK: open conflict and human decision preserved through v1 IR",
       "name": "conflict-roundtrip",
       "ok": true,
       "returncode": 0
@@ -79,14 +79,14 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_illegal_states.py",
-      "last_line": "IC-R0 illegal-state fixtures OK: 8 cases rejected",
+      "last_line": "IC-R0 illegal-state fixtures OK: 9 cases rejected",
       "name": "ir-illegal-states",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_traceability.py",
-      "last_line": "IC-R0 traceability OK: 23 operations, 21 observed event kinds, 26 borrow auth refs",
+      "last_line": "IC-R0 traceability OK: 24 operations, 22 observed event kinds, 27 borrow auth refs",
       "name": "traceability",
       "ok": true,
       "returncode": 0
@@ -100,14 +100,14 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_tla_workshop_trace.py",
-      "last_line": "IC-R0 workshop trace conformance OK: 234 events",
+      "last_line": "IC-R0 workshop trace conformance OK: 240 events",
       "name": "tla-workshop-trace",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_acceptance.py",
-      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 31 scenarios, external_validation=PENDING",
+      "last_line": "IC-R0 acceptance audit OK: 8 criteria, 32 scenarios, external_validation=PENDING",
       "name": "acceptance",
       "ok": true,
       "returncode": 0

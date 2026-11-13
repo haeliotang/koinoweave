@@ -53,7 +53,7 @@ protocol evidence must not be cited as validation of an institution model.
 | IR roundtrip | Export/import structural equality | [ir-roundtrip.md](ir-roundtrip.md) |
 | IR semantic audit | Independent Python + JavaScript validation of exported IR | [ir-semantics.md](ir-semantics.md) |
 | Verification runner | All research checks with machine-readable summary | [verification.md](verification.md) |
-| Seed sweep | 21 seeds x 30 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
+| Seed sweep | 21 seeds x 32 scenarios invariant/replay sweep | [seed-sweep.md](seed-sweep.md) |
 | Fuzz sweep | 20 seeds x 40 random adversarial steps | [fuzz.md](fuzz.md) |
 | Multi-community fuzz | Merge then random collective/fission/dissolve policy | [fuzz-multi.md](fuzz-multi.md) |
 | Recovery fuzz | Random states through snapshot/IR roundtrip and corrupt import | [fuzz-recovery.md](fuzz-recovery.md) |

@@ -519,7 +519,28 @@
             }
           },
           "resolution": {
-            "const": "OPEN_CONFLICT"
+            "enum": [
+              "OPEN_CONFLICT",
+              "RESOLVED_BY_DECISION"
+            ]
+          },
+          "decision": {
+            "enum": [
+              "adopt_left",
+              "adopt_right",
+              "split"
+            ]
+          },
+          "decided_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "decided_at": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

@@ -2,7 +2,7 @@
   "failures": [],
   "format": "ic-r0-seed-sweep/0",
   "not_real_world_validation": true,
-  "scenario_runs": 651,
+  "scenario_runs": 672,
   "seeds": [
     1,
     2,

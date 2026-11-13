@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 26,
+    "borrow_events_with_authorization": 27,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 7,
     "mapped_event_kinds": [
@@ -9,6 +9,7 @@
       "collective_activated",
       "collective_approved",
       "collective_proposed",
+      "conflict_decision_recorded",
       "dispute_opened",
       "dispute_resolved",
       "federation_failed",
@@ -32,6 +33,7 @@
       "collective_activated",
       "collective_approved",
       "collective_proposed",
+      "conflict_decision_recorded",
       "dispute_opened",
       "dispute_resolved",
       "federation_failed",
@@ -49,7 +51,7 @@
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 23,
+    "operations": 24,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -309,6 +311,18 @@
       "scenarios": [
         "recovery",
         "recovery_corrupt"
+      ]
+    },
+    "resolve_conflict": {
+      "assumptions": [
+        "decision and rationale are human inputs, not machine fairness judgments"
+      ],
+      "authorization": "active resolve authority",
+      "events": [
+        "conflict_decision_recorded"
+      ],
+      "scenarios": [
+        "conflict_decision"
       ]
     },
     "resolve_dispute": {

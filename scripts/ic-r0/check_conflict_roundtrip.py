@@ -30,7 +30,25 @@ def main() -> int:
     document = ic_r0.export_ir(left)
     errors = check_ir_semantics.check(document)
     restored = ic_r0.import_ir(document, seed)
+
+    decided = copy.deepcopy(institution)
+    decided_left = copy.deepcopy(decided)
+    decided_right = copy.deepcopy(decided)
+    decided_left.borrow("bob", "drill")
+    decided_right.borrow("carla", "drill")
+    decided_conflict = {"resource": "drill", "branches": ["left", "right"], "resolution": "OPEN_CONFLICT"}
+    decided_left.conflicts.append(decided_conflict)
+    decided_left.emit("partition_merged", "system", conflict=copy.deepcopy(decided_conflict))
+    decided_left.resolve_conflict("alice", "drill", "adopt_left", "left branch held a prior receipt")
+    decided_document = ic_r0.export_ir(decided_left)
+    decided_errors = check_ir_semantics.check(decided_document)
+    decided_restored = ic_r0.import_ir(decided_document, seed)
+
     checks = {
+        "decision_recorded": decided_document["conflicts"][0]["resolution"] == "RESOLVED_BY_DECISION",
+        "decision_semantic_audit_ok": not decided_errors,
+        "decision_import_preserved": decided_restored.conflicts[0]["decision"] == "adopt_left",
+        "decision_rationale_preserved": bool(decided_restored.conflicts[0]["rationale"]),
         "export_contains_conflict": document.get("conflicts") == [conflict],
         "semantic_audit_ok": not errors,
         "import_preserves_conflict": restored.conflicts == [conflict],
@@ -48,7 +66,7 @@ def main() -> int:
     if not all(checks.values()):
         print(json.dumps(document_out, indent=2), file=sys.stderr)
         return 1
-    print("IC-R0 conflict roundtrip OK: open conflict preserved through v1 IR")
+    print("IC-R0 conflict roundtrip OK: open conflict and human decision preserved through v1 IR")
     return 0
 
 

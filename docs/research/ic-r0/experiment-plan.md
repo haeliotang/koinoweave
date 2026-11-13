@@ -128,8 +128,8 @@ events against `workshop.tla` preconditions; current evidence covers 227 events.
 
 ## Seed sweep
 
-`check_seed_sweep.py` runs all 30 scenarios under 21 seeds (20 fixed sweep seeds plus
-the default). Result: 630 scenario runs, all invariants true, 21 unique lab traces;
+`check_seed_sweep.py` runs all 32 scenarios under 21 seeds (20 fixed sweep seeds plus
+the default). Result: 672 scenario runs, all invariants true, 21 unique lab traces;
 the same seed reproduces the same lab trace. This exercises deterministic behaviour,
 not real-world variation.
 
@@ -163,6 +163,12 @@ beyond the fixed scenarios.
 
 `check_conflict_roundtrip.py` builds a partition conflict, exports v1 IR, imports it and
 checks the conflict remains `OPEN_CONFLICT` with the resource still borrowed.
+
+## Conflict decisions
+
+`resolve_conflict` records an explicit human decision for an open conflict. It requires
+an active resolve authority, one of `adopt_left`/`adopt_right`/`split`, and a non-empty
+rationale; the decision survives v1 IR export/import. No automatic resolution occurs.
 
 ## Formal-check status
 

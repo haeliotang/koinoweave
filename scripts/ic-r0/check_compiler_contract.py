@@ -12,9 +12,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+from jsonschema import Draft202012Validator
+
 import ic_r0  # noqa: E402
 
 VECTORS = ROOT / "docs/research/ic-r0/compiler-plan-vectors.json"
+IR_SCHEMAS = {
+    "institution-ir/0": json.loads((ROOT / "docs/research/ic-r0/institution-ir.schema.json").read_text()),
+    "institution-ir/1-draft": json.loads((ROOT / "docs/research/ic-r0/institution-ir-1-draft.schema.json").read_text()),
+}
 EXAMPLES = ROOT / "docs/research/ic-r0"
 SELFTEST_OUT = ROOT / "docs/research/ic-r0/evidence/compiler-contract-self-test.json"
 RESULT_OUT = ROOT / "docs/research/ic-r0/evidence/compiler-contract-result.json"
@@ -101,13 +107,24 @@ def main() -> int:
         parser.error("provide --self-test or --input SUBMISSION.json")
     results = []
     for vector in vectors:
-        plan = ic_r0.compile_institution(build(vector))
+        document = build(vector)
+        schema_checked = vector.get("schema_check", True)
+        if schema_checked:
+            schema = IR_SCHEMAS.get(document.get("ir_version"))
+            if schema is None:
+                print(f"{vector['id']}: unsupported IR version", file=sys.stderr)
+                return 1
+            ir_errors = [error.message for error in Draft202012Validator(schema).iter_errors(document)]
+            if ir_errors:
+                print(f"{vector['id']}: IR schema errors: {ir_errors}", file=sys.stderr)
+                return 1
+        plan = ic_r0.compile_institution(document)
         actual = summary(plan)
         expected = vector["expected"]
         if actual != expected:
             print(f"{vector['id']}: expected {expected}, got {actual}", file=sys.stderr)
             return 1
-        results.append({"id": vector["id"], "expected": expected, "actual": actual})
+        results.append({"id": vector["id"], "expected": expected, "actual": actual, "ir_schema_checked": schema_checked})
     synthetic = {
         "format": "ic-r0-compiler-submission/0",
         "implementation": "synthetic-reference",
@@ -128,6 +145,7 @@ def main() -> int:
                 "status": "OK",
                 "implementation": "synthetic-reference",
                 "vectors": results,
+                "ir_schema_validation": "checked per vector; missing-exit-rule intentionally invalid",
                 "negative_fixture_rejected": True,
                 "not_external_validation": True,
             },

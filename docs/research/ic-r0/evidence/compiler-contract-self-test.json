@@ -1,6 +1,7 @@
 {
   "format": "ic-r0-compiler-contract-selftest/0",
   "implementation": "synthetic-reference",
+  "ir_schema_validation": "checked per vector; missing-exit-rule intentionally invalid",
   "negative_fixture_rejected": true,
   "not_external_validation": true,
   "status": "OK",
@@ -16,7 +17,8 @@
         "production_usable": false,
         "status": "SIMULATION_PLAN_ONLY"
       },
-      "id": "complete"
+      "id": "complete",
+      "ir_schema_checked": true
     },
     {
       "actual": {
@@ -29,7 +31,8 @@
         "production_usable": false,
         "status": "REQUIRES_HUMAN_DECISION"
       },
-      "id": "missing-exit-rule"
+      "id": "missing-exit-rule",
+      "ir_schema_checked": false
     },
     {
       "actual": {
@@ -42,7 +45,8 @@
         "production_usable": false,
         "status": "UNSUPPORTED_INVARIANT"
       },
-      "id": "unsupported-invariant"
+      "id": "unsupported-invariant",
+      "ir_schema_checked": true
     },
     {
       "actual": {
@@ -55,7 +59,8 @@
         "production_usable": false,
         "status": "SIMULATION_PLAN_ONLY"
       },
-      "id": "open-conflict"
+      "id": "open-conflict",
+      "ir_schema_checked": true
     },
     {
       "actual": {
@@ -68,7 +73,8 @@
         "production_usable": false,
         "status": "SIMULATION_PLAN_ONLY"
       },
-      "id": "decided-conflict"
+      "id": "decided-conflict",
+      "ir_schema_checked": true
     }
   ]
 }

@@ -40,8 +40,11 @@ Result:
 IC-R0 compiler conflicts OK: open/decided/invalid plans distinct
 ```
 
-Artifacts: [evidence/compiler-conflicts.json](evidence/compiler-conflicts.json) and
-[evidence/compiler-plans.json](evidence/compiler-plans.json).
+Artifacts: [evidence/compiler-conflicts.json](evidence/compiler-conflicts.json),
+[evidence/compiler-plans.json](evidence/compiler-plans.json) and
+[evidence/compiler-contract-self-test.json](evidence/compiler-contract-self-test.json).
+Compiler-contract vectors validate against the matching IR schema except the
+intentionally invalid `missing-exit-rule` vector.
 
 ## Boundary
 

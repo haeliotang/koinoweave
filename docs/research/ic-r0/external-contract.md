@@ -56,7 +56,9 @@ It is explicitly labeled `synthetic-reference`, not an external implementation.
 ## Compiler-plan vectors
 
 `compiler-plan-vectors.json` defines 5 compiler outcomes (complete, missing rule,
-unsupported invariant, open conflict, decided conflict). An external implementation
+unsupported invariant, open conflict, decided conflict). Four vector inputs must also
+pass the matching IR schema; `missing-exit-rule` is intentionally schema-invalid and is
+marked `schema_check: false` in the vector file. An external implementation
 may submit:
 
 ```json

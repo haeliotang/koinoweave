@@ -85,16 +85,16 @@
       "sha256": "sha256:20a605929d41122354431a773b356be7ba7bef1f293a9100023ffb6bb8a5bdd1"
     },
     {
-      "bytes": 2530,
+      "bytes": 2696,
       "path": "docs/research/ic-r0/external-contract.md",
       "role": "external implementer contract",
-      "sha256": "sha256:0b504b43055405df60ed64523d8d1fe3d47cacd69316a99985277f78197fc100"
+      "sha256": "sha256:dbb6eae800b268df936fbb3a333ba18fd7e917866664302f01779a0364b29449"
     },
     {
-      "bytes": 1261,
+      "bytes": 1450,
       "path": "docs/research/ic-r0/compiler-plan-vectors.json",
       "role": "compiler contract vectors",
-      "sha256": "sha256:935f24c008b0c5f337dfdcc45611fd5ebec68e9d82f1291f0241907d486859c8"
+      "sha256": "sha256:db05cd490810eeef0c82a71a8bb57d4539599d15fa74c214f64a5e1540817e0a"
     },
     {
       "bytes": 990,
@@ -145,10 +145,10 @@
       "sha256": "sha256:9f21218ad04e87f3e8eab82608624f782add1f72466405f6a27474dcb36c814b"
     },
     {
-      "bytes": 1404,
+      "bytes": 1619,
       "path": "docs/research/ic-r0/compiler.md",
       "role": "Commons Compiler dry-run",
-      "sha256": "sha256:1c98581b4c643db232e4c5e2dde9f53db4da94135a4d8b118c0e08650d04912e"
+      "sha256": "sha256:4d8994d889d16ea3e1a2db8ddfd5cfb9b07e8cc27d45fff529727181ffbc3587"
     },
     {
       "bytes": 1267,
@@ -211,10 +211,10 @@
       "sha256": "sha256:998883a73386b4fdedb3838fafa59be819191e5a94a0b2132dc735dd60be23a7"
     },
     {
-      "bytes": 1852,
+      "bytes": 2107,
       "path": "docs/research/ic-r0/evidence/compiler-contract-self-test.json",
       "role": "compiler contract self-test",
-      "sha256": "sha256:d1360088374375ad5007d391a3d2f7abe74ee72be1833cbf6431386eb13e9c99"
+      "sha256": "sha256:551551b38fafe72bd4352b135e59bddd4a76564da6a9d45643a14ace506cd5d7"
     },
     {
       "bytes": 343,
@@ -367,10 +367,10 @@
       "sha256": "sha256:70664303f5e29de1833a330da7b8ae3aaa0456ee32b2d4e749a97225a178c976"
     },
     {
-      "bytes": 5479,
+      "bytes": 6468,
       "path": "scripts/ic-r0/check_compiler_contract.py",
       "role": "compiler contract validator",
-      "sha256": "sha256:a66079b3852c995575ae61b7f551eb6afef5053e9630d9f72346ccc7eb51f58e"
+      "sha256": "sha256:93f7fbeccf26b2addb8fe6157b44d701d721f90d49b60d28e0a6bfeea720cda4"
     },
     {
       "bytes": 2033,

@@ -56,6 +56,8 @@ def main() -> int:
         "schema_valid": True,
         "example_validates": True,
         "example_is_marked": "EXAMPLE ONLY" in example["notes"],
+        "example_has_seven_tasks": [task["id"] for task in example["tasks"]]
+        == list(range(1, 8)),
         "no_pii_properties": not (property_names(schema) & PII),
         "protocol_only": "PROTOCOL_ONLY" in protocol,
         "no_participants": "no participants have been recruited" in protocol,

@@ -4,6 +4,7 @@
     "analysis_plan_preregistered": true,
     "consent_phrases_present": true,
     "debrief_has_nonclaim": true,
+    "example_has_seven_tasks": true,
     "example_is_marked": true,
     "example_validates": true,
     "materials_not_results": true,

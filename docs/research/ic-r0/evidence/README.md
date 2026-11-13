@@ -62,6 +62,7 @@ real-world validation. It contains:
 - `reproduce-script.json`, one-command script contract;
 - `rejection-codes.json`, refusal/blocking code registry;
 - `status-vocabulary.json`, evidence status vocabulary;
+- `merge-conflicts.json`, merge conflict preservation;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

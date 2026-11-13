@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 58/58 checks passed
+IC-R0 verification: 59/59 checks passed
 ```
 
 ## Checks
@@ -80,6 +80,7 @@ IC-R0 verification: 58/58 checks passed
 56. reproduce script contract
 57. rejection-code registry
 58. evidence status vocabulary
+59. merge conflict preservation
 
 ## CI
 

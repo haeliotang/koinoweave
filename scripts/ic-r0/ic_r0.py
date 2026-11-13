@@ -1431,6 +1431,9 @@ def merge_institutions(
     merged.retained_commitments = [
         namespaced("left", item) for item in left.retained_commitments
     ] + [namespaced("right", item) for item in right.retained_commitments]
+    # Offline conflicts have no local numeric id; preserve both sides' records
+    # instead of silently dropping them during compaction.
+    merged.conflicts = copy.deepcopy(left.conflicts) + copy.deepcopy(right.conflicts)
     bootstrap = bootstrap_grants or []
     bootstrap_ids = []
     for item in bootstrap:

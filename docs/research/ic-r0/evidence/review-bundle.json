@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 440123,
+  "bytes": 441567,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -64,6 +64,7 @@
     "docs/research/ic-r0/evidence/ir-cross-runtime.json",
     "docs/research/ic-r0/evidence/ir-semantics-parity.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
+    "docs/research/ic-r0/evidence/merge-conflicts.json",
     "docs/research/ic-r0/evidence/migrated-roundtrip.json",
     "docs/research/ic-r0/evidence/rejection-codes.json",
     "docs/research/ic-r0/evidence/reproduce-script.json",
@@ -121,6 +122,7 @@
     "docs/research/ic-r0/ir-roundtrip.md",
     "docs/research/ic-r0/ir-semantics-parity.md",
     "docs/research/ic-r0/ir-semantics.md",
+    "docs/research/ic-r0/merge-conflicts.md",
     "docs/research/ic-r0/merge-semantics.md",
     "docs/research/ic-r0/merge.md",
     "docs/research/ic-r0/migrated-roundtrip.md",
@@ -204,6 +206,7 @@
     "scripts/ic-r0/check_ir_semantics.js",
     "scripts/ic-r0/check_ir_semantics.py",
     "scripts/ic-r0/check_ir_semantics_parity.py",
+    "scripts/ic-r0/check_merge_conflicts.py",
     "scripts/ic-r0/check_migrated_roundtrip.py",
     "scripts/ic-r0/check_rejection_codes.py",
     "scripts/ic-r0/check_reproduce_script.py",
@@ -231,9 +234,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 228,
+  "entry_count": 231,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:624304f0fcc65b887699cdaf9dec2b95d2367fd1b39f06526df0b14ca262e039",
+  "sha256": "sha256:6d1225ba881ed133e32fc75f5929a8fb0326c240591877febdc31dca33a9d8d0",
   "status": "OK"
 }

@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "both_conflicts_exported": true,
+    "both_conflicts_imported": true,
+    "both_conflicts_in_state": true,
+    "compiler_requires_human_decision": true,
+    "semantic_audit_ok": true
+  },
+  "errors": [],
+  "format": "ic-r0-merge-conflicts/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

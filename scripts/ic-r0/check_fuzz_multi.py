@@ -27,8 +27,14 @@ def run_seed(seed: int) -> dict:
     # Seed both sides with a small amount of state.
     left.borrow("bob", "drill")
     left.dispute("carla", "left fuzz")
+    left_conflict = {"resource": "drill", "branches": ["left-a", "left-b"], "resolution": "OPEN_CONFLICT"}
+    left.conflicts.append(left_conflict)
+    left.emit("partition_merged", "system", conflict=dict(left_conflict))
     peer.borrow("frank", "kiln")
     peer.dispute("judy", "right fuzz")
+    peer_conflict = {"resource": "kiln", "branches": ["right-a", "right-b"], "resolution": "OPEN_CONFLICT"}
+    peer.conflicts.append(peer_conflict)
+    peer.emit("partition_merged", "system", conflict=dict(peer_conflict))
     consents = {
         member.id
         for source in (left, peer)
@@ -46,6 +52,11 @@ def run_seed(seed: int) -> dict:
         ],
     )
     institution = merged
+    merged_conflicts = {(item["resource"], item["resolution"]) for item in institution.conflicts}
+    if (left_conflict["resource"], "OPEN_CONFLICT") not in merged_conflicts:
+        raise AssertionError(f"seed={seed} merge dropped left conflict")
+    if (peer_conflict["resource"], "OPEN_CONFLICT") not in merged_conflicts:
+        raise AssertionError(f"seed={seed} merge dropped right conflict")
     executed = 0
     rejections = 0
     for _ in range(STEPS):

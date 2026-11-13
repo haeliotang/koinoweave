@@ -49,6 +49,13 @@ and are the only active authorities after the merge. Each grant may carry a
 use: he can borrow `saw` once, has to be rejected for `press`, and the same grant is
 inactive for a second `saw` borrow.
 
+## Offline conflicts
+
+Conflict records have no local numeric id, so the merge copies both sides' conflict
+lists verbatim instead of namespacing or resolving them. A regression check,
+[merge-conflicts.md](merge-conflicts.md), merges two institutions that each carry an
+open conflict and verifies both survive state, export and import.
+
 ## Boundaries
 
 - No real identity matching, signature verification or consent ceremony.

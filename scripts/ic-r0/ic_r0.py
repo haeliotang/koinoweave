@@ -64,6 +64,7 @@ class Authority:
     resource: str | None = None
     active: bool = True
     source: str = "consent"
+    remaining_uses: int | None = None
 
 
 @dataclass
@@ -247,6 +248,10 @@ class Institution:
         self.commitments.append(commitment)
         resource.status = "borrowed"
         resource.custodian = actor
+        if authority.remaining_uses is not None:
+            authority.remaining_uses -= 1
+            if authority.remaining_uses <= 0:
+                authority.active = False
         self.emit("resource_borrowed", actor, resource=resource_id, commitment=commitment.id, authorization=authority.id)
         return commitment
 
@@ -429,6 +434,10 @@ class Institution:
             "private_ownership_present": private_owner_ok,
             "fission_does_not_copy_authority": fission_authority_ok,
             "federation_failure_deactivates_delegated_authority": federation_failure_ok,
+            "bootstrap_use_budget_respected": all(
+                authority.remaining_uses is None or not authority.active or authority.remaining_uses > 0
+                for authority in self.authorities.values()
+            ),
             "exit_preserves_open_obligations": all(
                 any(commitment.id == commitment_id for commitment in self.commitments)
                 for commitment_id in self.retained_commitments
@@ -631,6 +640,11 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             )
             institution.resources[event["resource"]].status = "borrowed"
             institution.resources[event["resource"]].custodian = actor
+            authority = institution.authorities.get(event.get("authorization"))
+            if authority is not None and authority.remaining_uses is not None:
+                authority.remaining_uses -= 1
+                if authority.remaining_uses <= 0:
+                    authority.active = False
         elif kind == "resource_returned":
             commitment = next(item for item in institution.commitments if item.id == event["commitment"])
             commitment.status = "fulfilled"
@@ -689,6 +703,7 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
                     item["action"],
                     item.get("resource"),
                     source="merge-compact",
+                    remaining_uses=item.get("remaining_uses"),
                 )
             institution.lifecycle = "active"
         else:
@@ -800,6 +815,7 @@ def merge_institutions(
             item["action"],
             item.get("resource"),
             source="merge-compact",
+            remaining_uses=item.get("remaining_uses"),
         )
         bootstrap_ids.append(authority_id)
     merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
@@ -1035,7 +1051,13 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             seed,
             consents,
             bootstrap_grants=[
-                {"id": "merge-auth-bob-saw", "holder": "bob", "action": "borrow", "resource": "saw"}
+                {
+                    "id": "merge-auth-bob-saw",
+                    "holder": "bob",
+                    "action": "borrow",
+                    "resource": "saw",
+                    "remaining_uses": 1,
+                }
             ],
         )
         assert len(merged.members) == 10
@@ -1053,6 +1075,8 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         expect_reject("REJECTED_UNAUTHORIZED", "merged borrow without explicit grant", "bob", lambda: institution.borrow("bob", "press"))
         merged.borrow("bob", "saw")
         merged.return_tool("bob", "saw")
+        assert not merged.authorities["merge-auth-bob-saw"].active
+        expect_reject("REJECTED_UNAUTHORIZED", "bootstrap grant is one-time", "bob", lambda: institution.borrow("bob", "saw"))
     elif name == "portability_migration":
         institution.borrow("bob", "drill")
         institution.dispute("carla", "migration concern")
@@ -1319,6 +1343,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "portable_state_import": {"status": "SATISFIED_IN_SIMULATION", "evidence": "portability_migration"},
             "merge_without_authority_inheritance": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_communities"},
             "merge_explicit_bootstrap_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge community bootstrap grant"},
+            "merge_bootstrap_use_limit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "one-time bootstrap grant"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [

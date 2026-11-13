@@ -64,7 +64,8 @@ federation are future work.
 and resources, retains obligations, disputes and private ownership, and marks all
 prior authorities inactive. A post-merge borrow without a new grant is rejected.
 The optional `bootstrap_grants` compact creates explicit `merge-compact` authorities;
-it is not automatic inheritance and not a verified vote. This is a model-level merge,
+grants can be use-limited (the scenario uses one use), so they are not automatic
+inheritance and not a verified vote. This is a model-level merge,
 not legal succession.
 
 ## Institutional Portability

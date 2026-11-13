@@ -35,8 +35,10 @@ authority. The scenario first rejects an un-granted borrow of `press` with
 
 A merge can also carry an explicit `bootstrap_grants` list representing the new
 community's recorded compact. These grants are created with `source = merge-compact`
-and are the only active authorities after the merge. In the scenario Bob receives
-`merge-auth-bob-saw`, can borrow `saw`, and must still be rejected for `press`.
+and are the only active authorities after the merge. Each grant may carry a
+`remaining_uses` budget. In the scenario Bob receives `merge-auth-bob-saw` with one
+use: he can borrow `saw` once, has to be rejected for `press`, and the same grant is
+inactive for a second `saw` borrow.
 
 ## Boundaries
 
@@ -49,3 +51,6 @@ and are the only active authorities after the merge. In the scenario Bob receive
   they are not signatures and they are not rooted in a verified member vote.
 - The long-term governance rule for producing later grants remains an open design
   question.
+- The one-use budget is a deliberate research constraint, not a complete governance
+  design; it prevents a permanent post-merge grant from silently becoming a new
+  single point of authority.

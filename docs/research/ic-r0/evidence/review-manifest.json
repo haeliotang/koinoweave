@@ -241,10 +241,10 @@
       "sha256": "sha256:dadba1e0814e6d6a47a792cef78452ce9414961f5da17bd49616b3be92eea904"
     },
     {
-      "bytes": 698,
+      "bytes": 747,
       "path": "docs/research/ic-r0/external-intake-selftest.md",
       "role": "external intake self-test",
-      "sha256": "sha256:f1f46d0039b5c16e8954879157365b911f8330406136c50fc234ec0ac86a2aef"
+      "sha256": "sha256:ec2df842bc820793b22e0ea752dcab858092c00d4fc5c2d4f74298a1132f91f3"
     },
     {
       "bytes": 671,

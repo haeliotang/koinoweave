@@ -9,8 +9,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 `check_external_intake.py` exercises the intake in a temporary directory:
 
-1. copies the valid compiler-submission example and requires `OK`;
-2. replaces it with an unknown-format file and requires `REJECTED`;
+1. writes the valid compiler submission and a generated adapter submission, requiring
+   `OK` with both accepted;
+2. replaces them with an unknown-format file and requires `REJECTED`;
 3. confirms `external_validation` remains false.
 
 Result:

@@ -12,6 +12,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/ic-r0"))
+import check_external_contract  # noqa: E402
+
 CHECKER = ROOT / "scripts/ic-r0/check_external_submissions.py"
 EXAMPLE = ROOT / "docs/research/ic-r0/examples/external-compiler-submission.json"
 OUT = ROOT / "docs/research/ic-r0/evidence/external-intake-selftest.json"
@@ -31,17 +34,20 @@ def main() -> int:
         directory = Path(temporary)
         valid = directory / "valid.json"
         shutil.copyfile(EXAMPLE, valid)
+        adapter = directory / "adapter.json"
+        adapter.write_text(json.dumps(check_external_contract.synthetic_results()))
         valid_out = directory / "valid-result.json"
         valid_run = run(directory, valid_out)
         valid_doc = json.loads(valid_out.read_text())
         valid_ok = (
             valid_run.returncode == 0
-            and valid_doc["submission_count"] == 1
+            and valid_doc["submission_count"] == 2
             and valid_doc["status"] == "OK"
-            and valid_doc["submissions"][0]["accepted"] is True
+            and all(item["accepted"] is True for item in valid_doc["submissions"])
             and valid_doc["external_validation"] is False
         )
         valid.unlink()
+        adapter.unlink()
         broken = directory / "broken.json"
         broken.write_text(json.dumps({"format": "unknown", "implementation": "bad"}))
         broken_out = directory / "broken-result.json"

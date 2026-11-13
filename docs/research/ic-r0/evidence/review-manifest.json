@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 6405,
+      "bytes": 6511,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:4c740e4d957bda8202c7d1dccb1c3d3f4eec143e6a3ccc4b358d2cf5c147f086"
+      "sha256": "sha256:e26ab7ca90311e86ed251725175f39bd70237769934b8f0f547fa81ca0aeec66"
     },
     {
       "bytes": 7814,
@@ -67,10 +67,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 985,
+      "bytes": 1342,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:284b02972e1577151d281415af1a9486ca850b64f4c210987780efc2c0dbf8ee"
+      "sha256": "sha256:ef5747afd7ad095b7abe161881184faf18248d0d78d94371b3c7393f3e8d3db5"
     },
     {
       "bytes": 443641,

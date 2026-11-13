@@ -59,6 +59,13 @@ and status. The compiler validates beneficiary/holder membership and threshold r
 and emits a simulation step for collective threshold checks. This is schema/plan
 support, not a real voting implementation.
 
+## Formal check
+
+`models/collective.als` checks the relational structure with Alloy 6.2.0: no active
+grant below threshold, no approval outside holders, and no authority for a different
+beneficiary. A temporary mutation removing the threshold fact produces a SAT
+counterexample. This is a bounded static check, not a transition proof.
+
 ## Invariant
 
 `collective_threshold_respected`: a **pending** collective grant has no authority; an

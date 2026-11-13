@@ -79,7 +79,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     }
   ],
-  "evidence_digest": "sha256:492b01f447171601e76de2edfd9f929294216ea0479576becc74487fe9c6fd28",
+  "evidence_digest": "sha256:4df666aabc9674608660d4760833fa4a8d11a1af2c49d3e668a6e5a1a15db780",
   "external_validation": "PENDING",
   "format": "ic-r0-acceptance/0",
   "non_claims": [

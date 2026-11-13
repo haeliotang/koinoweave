@@ -128,3 +128,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/institution-ir-1-draft.schema.json", "docs/research/ic-r0/examples/workshop.ir.v1.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 Alloy collective-grant model and check logs (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/models/collective.als", "docs/research/ic-r0/evidence/alloy-collective.log", "docs/research/ic-r0/evidence/alloy-collective-counterexample.log"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

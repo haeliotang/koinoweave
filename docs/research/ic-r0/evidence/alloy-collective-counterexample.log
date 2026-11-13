@@ -1,0 +1,28 @@
+IC-R0 Alloy collective-grant counterexample check
+=================================================
+
+Purpose:
+  Show that the collective-grant model can find a threshold violation.
+
+Tool:
+  Alloy 6.2.0, Java 17.
+
+Mutation:
+  In a temporary copy only, fact `ActivationRequiresThreshold` was removed.
+  The checked-in model is unchanged.
+
+Command (temporary directory):
+  java -jar alloy.jar exec collective.als
+
+Result:
+  00. check NoActiveWithoutThreshold          0  1/1  SAT
+  01. check NoApprovalOutsideHolders          0       UNSAT
+  02. check NoAuthorityForOtherBeneficiary    0       UNSAT
+
+Counterexample:
+  A CollectiveGrant with an active Authority but fewer approvals than its
+  threshold was produced (skolem value: {CollectiveGrant$0}).
+
+Interpretation:
+  The bounded checker detects the missing threshold constraint. This is not a
+  claim about real governance or signatures.

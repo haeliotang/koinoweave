@@ -13,6 +13,12 @@ constraint and checks `Inv_NoUnauthorizedTransfer`,
 `WF_vars(ExitAction)` fairness. Result: 10,192 states generated, 427 distinct, no
 error; temporal properties checked for the complete bounded state space.
 
+`collective.als` adds a static collective/threshold model checked with Alloy 6.2.0:
+`NoActiveWithoutThreshold`, `NoApprovalOutsideHolders` and
+`NoAuthorityForOtherBeneficiary` are UNSAT within bounds; a temporary mutation removing
+the threshold fact produces SAT. Logs: `../evidence/alloy-collective.log` and
+`../evidence/alloy-collective-counterexample.log`.
+
 A separate temporary mutation removed the Borrow authority precondition;
 `../evidence/tlc-counterexample.log` records TLC finding
 `Inv_ActiveOpenObligationAuthorized` violated. The checked-in model was not changed.

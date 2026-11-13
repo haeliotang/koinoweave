@@ -35,6 +35,9 @@ def run_seed(seed: int) -> dict:
     peer_conflict = {"resource": "kiln", "branches": ["right-a", "right-b"], "resolution": "OPEN_CONFLICT"}
     peer.conflicts.append(peer_conflict)
     peer.emit("partition_merged", "system", conflict=dict(peer_conflict))
+    expected_disputes = {
+        f"left:{dispute.id}" for dispute in left.disputes
+    } | {f"right:{dispute.id}" for dispute in peer.disputes}
     consents = {
         member.id
         for source in (left, peer)
@@ -57,6 +60,9 @@ def run_seed(seed: int) -> dict:
         raise AssertionError(f"seed={seed} merge dropped left conflict")
     if (peer_conflict["resource"], "OPEN_CONFLICT") not in merged_conflicts:
         raise AssertionError(f"seed={seed} merge dropped right conflict")
+    merged_disputes = {item.id for item in institution.disputes}
+    if not expected_disputes <= merged_disputes:
+        raise AssertionError(f"seed={seed} merge dropped disputes: {expected_disputes - merged_disputes}")
     executed = 0
     rejections = 0
     for _ in range(STEPS):

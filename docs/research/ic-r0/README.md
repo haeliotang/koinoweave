@@ -15,6 +15,9 @@ or nodes disagree offline?
 This is a **research demonstrator**, not a Koinoweave Gate. Its evidence package is
 separate from G0/G1/G2A and from the J1a/L9 protocol evidence.
 
+**Start here:** [status.md](status.md) maps the directions, acceptance criteria, local
+proofs and the external actions that remain pending.
+
 ## Non-goals
 
 - No real users, money, devices, federation, BLE, Cashu or ZK.

@@ -48,6 +48,17 @@ preflight, and the caller explicitly claims Alice/Frank may be the same person a
 `commitment-1`/`commitment-1` may be the same obligation. The result remains
 `REQUIRES_HUMAN_DECISION` until every candidate is decided.
 
+## Auditable decisions
+
+`record_merge_decision(actor, candidate_id, decision, rationale)` writes a
+`merge_decision_recorded` event and a state record. It rejects invalid decision values
+and blank rationales. In `merge_semantic_decision_record`, Alice records explicit
+`keep_separate` decisions for all candidates, then the preflight becomes ready.
+
+The decision record is audit evidence: it shows who decided what and why. It is not a
+signature, not proof that the decision is correct, and not a substitute for external
+review.
+
 ## Candidate example
 
 ```text

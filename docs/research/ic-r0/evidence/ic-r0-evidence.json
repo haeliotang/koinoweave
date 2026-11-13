@@ -60,6 +60,10 @@
       "evidence": "merge_member_collision, merge_resource_collision",
       "status": "SATISFIED_IN_SIMULATION"
     },
+    "merge_decision_recorded": {
+      "evidence": "merge_semantic_decision_record",
+      "status": "SATISFIED_IN_SIMULATION"
+    },
     "merge_explicit_bootstrap_authority": {
       "evidence": "merge community bootstrap grant",
       "status": "SATISFIED_IN_SIMULATION"
@@ -643,6 +647,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -808,6 +813,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -1004,7 +1010,7 @@
       },
       "state_hash": "sha256:83aa1d354639155cc48fa9dad60b48cd4ce173ff0d87b81ee7909c37debbeab9",
       "status": "SIMULATED",
-      "trace_hash": "sha256:e482e01f48d74dbe2b0974eefdd1b34505a635a8678a6fd84acf8edf70d0fb5b"
+      "trace_hash": "sha256:ad114cd51a3ece607df7057a21a7680ab31d2fca2b8d0c0cb8a195dc3695cee8"
     },
     {
       "events": [
@@ -1098,6 +1104,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -1270,6 +1277,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -1466,7 +1474,7 @@
       },
       "state_hash": "sha256:64773f05d90624665c9095c75372fa4f04b537da2a40e283b17e76c1e4e2b881",
       "status": "SIMULATED",
-      "trace_hash": "sha256:04358676e0b55cb3ee4d0caa2a0650cc47261b0c1b3e27deae4d878ee01b554f"
+      "trace_hash": "sha256:866d18786943b8f96c7575df236ffd55d014f7c7ff0c87224a6014d3a60d4b62"
     },
     {
       "events": [
@@ -1560,6 +1568,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -1711,6 +1720,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -1906,7 +1916,7 @@
       },
       "state_hash": "sha256:c37c155e5189060f42c3745ec4e378538bdd0a73efe124ab1f9ebd32c4590d31",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:f8ca6e14f9b9a5677e15786d4b8238ec610b043835b2ba024c19d86c6bfe07a7"
+      "trace_hash": "sha256:0d5251d57d6724c3e56e787007c1f18414eb50f957a7e774b78147d1a3243818"
     },
     {
       "events": [
@@ -2000,6 +2010,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -2180,6 +2191,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -2396,7 +2408,7 @@
       },
       "state_hash": "sha256:a4d90da9786a7ad7ba4e8db2a742ac8a72d85bb64191171a3ae79cc8b83f9ef0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:0d6d7eec3fc036c051e207f9a8c3f440512df4a0256522663fd5e7f5d34b0b85"
+      "trace_hash": "sha256:0b554b79e3bbf90fd0ec1049becd4762929e43f0fde94190bc95f28720ef6426"
     },
     {
       "events": [
@@ -2490,6 +2502,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -2679,6 +2692,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -2891,7 +2905,7 @@
       },
       "state_hash": "sha256:3b89a47559f2a4496fdc3a08f795fcbfc0f1af497f7f3b4fc020d1bd10d8395c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:6cbbb85e2740c5e55a38755f4d5b011ae7156b60a138f4451b5fe15c54be60c2"
+      "trace_hash": "sha256:8523333bd734b5bb2a697d10e1108a47d31b64197a3ee8f745a9f4dfae558f66"
     },
     {
       "events": [
@@ -2985,6 +2999,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -3180,6 +3195,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -3379,7 +3395,7 @@
       },
       "state_hash": "sha256:ca00d389153c458303f2529892528ce6a38c592522d1e0eae84a59ca1527aac5",
       "status": "SIMULATED",
-      "trace_hash": "sha256:8ac165a213f8d4b5a9597d471f1a97552e7e779c0838ab118e4e955894abbfe2"
+      "trace_hash": "sha256:63b3420e8080b72c61d48dbd0d7704a9b794f4d517f61d4cf5e53dc961107baf"
     },
     {
       "events": [
@@ -3473,6 +3489,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -3679,6 +3696,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -3885,7 +3903,7 @@
       },
       "state_hash": "sha256:44ca86fc18c53f03765f675ce5dcf36f65e5e70a848a06645a2246bff56a5b1d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:c548e09e6821bf89388001ae66522e8bbca895e9c04220b0c98251b2e5731249"
+      "trace_hash": "sha256:079f17e18820d34d7a01282121f19c26850fefadcd259b5e46fe64b57e74e679"
     },
     {
       "events": [
@@ -3979,6 +3997,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -4185,6 +4204,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -4391,7 +4411,7 @@
       },
       "state_hash": "sha256:043c1baecbf49d4cb733c722db8dd53f460253dfa341bee979549d8c9643d854",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:36b75b6f04e74eee9e1e6d0bbe6e47db12b3378abc97205fddff9dcbc2bcdf8f"
+      "trace_hash": "sha256:471b1762b9ec5431254d9dfd814b6bcd96afee29ad0417de6ea41d9523ad8f4d"
     },
     {
       "events": [
@@ -4485,6 +4505,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -4623,6 +4644,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -4818,7 +4840,7 @@
       },
       "state_hash": "sha256:cda35676f12c18f6a7d6d47dce38caa0db97e913bf32187ac6c42167568a71b0",
       "status": "SIMULATED",
-      "trace_hash": "sha256:007354746d9eda280dc3340a46218c7956448623b08230b17edf8f017b4817fe"
+      "trace_hash": "sha256:e80be7c7d6aea1b26444fc0863b2d62d13e896ea8b27513b2b412a0818524fde"
     },
     {
       "events": [
@@ -4912,6 +4934,433 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
+          "resources": {
+            "drill": {
+              "custodian": null,
+              "id": "drill",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            },
+            "ladder": {
+              "custodian": null,
+              "id": "ladder",
+              "kind": "tool",
+              "owner_member": "dan",
+              "ownership": "private",
+              "status": "available"
+            },
+            "saw": {
+              "custodian": null,
+              "id": "saw",
+              "kind": "tool",
+              "owner_member": null,
+              "ownership": "commons",
+              "status": "available"
+            }
+          },
+          "retained_commitments": [],
+          "seq": 1,
+          "successors": []
+        },
+        {
+          "actor": "alice",
+          "consent_record": "consent-alice",
+          "kind": "member_consented",
+          "seq": 2
+        },
+        {
+          "actor": "bob",
+          "consent_record": "consent-bob",
+          "kind": "member_consented",
+          "seq": 3
+        },
+        {
+          "actor": "carla",
+          "consent_record": "consent-carla",
+          "kind": "member_consented",
+          "seq": 4
+        },
+        {
+          "actor": "dan",
+          "consent_record": "consent-dan",
+          "kind": "member_consented",
+          "seq": 5
+        },
+        {
+          "actor": "eve",
+          "consent_record": "consent-eve",
+          "kind": "member_consented",
+          "seq": 6
+        },
+        {
+          "actor": "system",
+          "kind": "institution_formed",
+          "rules_version": "rules/0",
+          "seq": 7
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-bob",
+          "expires_at": null,
+          "holder": "bob",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 8
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "saw",
+          "revocable_by": null,
+          "seq": 9
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-carla-drill",
+          "expires_at": null,
+          "holder": "carla",
+          "kind": "authority_granted",
+          "resource": "drill",
+          "revocable_by": null,
+          "seq": 10
+        },
+        {
+          "action": "borrow",
+          "actor": "alice",
+          "authority": "auth-borrow-dan",
+          "expires_at": null,
+          "holder": "dan",
+          "kind": "authority_granted",
+          "resource": "ladder",
+          "revocable_by": null,
+          "seq": 11
+        },
+        {
+          "action": "revoke",
+          "actor": "alice",
+          "authority": "auth-revoke-alice",
+          "expires_at": null,
+          "holder": "alice",
+          "kind": "authority_granted",
+          "resource": null,
+          "revocable_by": null,
+          "seq": 12
+        },
+        {
+          "actor": "alice",
+          "candidate_id": "resource-kind:tool",
+          "decision": "keep_separate",
+          "kind": "merge_decision_recorded",
+          "rationale": "reviewed as distinct research records",
+          "seq": 13
+        }
+      ],
+      "invariants": {
+        "active_members_have_consent": true,
+        "bootstrap_use_budget_respected": true,
+        "collective_threshold_respected": true,
+        "exit_preserves_open_obligations": true,
+        "expired_authorities_inactive": true,
+        "federation_failure_deactivates_delegated_authority": true,
+        "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
+        "no_unauthorized_commitments": true,
+        "private_ownership_present": true,
+        "recorded_disputes_retained": true
+      },
+      "name": "merge_semantic_decision_record",
+      "rejections": [
+        {
+          "actor": "alice",
+          "code": "REJECTED_INVALID_DECISION",
+          "detail": "maybe",
+          "operation": "invalid merge decision"
+        },
+        {
+          "actor": "alice",
+          "code": "REJECTED_MISSING_RATIONALE",
+          "detail": "x",
+          "operation": "merge decision without rationale"
+        }
+      ],
+      "state": {
+        "authorities": {
+          "auth-borrow-bob": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "bob",
+            "id": "auth-borrow-bob",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla",
+            "remaining_uses": null,
+            "resource": "saw",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-carla-drill": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "carla",
+            "id": "auth-borrow-carla-drill",
+            "remaining_uses": null,
+            "resource": "drill",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-borrow-dan": {
+            "action": "borrow",
+            "active": true,
+            "expires_at": null,
+            "holder": "dan",
+            "id": "auth-borrow-dan",
+            "remaining_uses": null,
+            "resource": "ladder",
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-dissolve": {
+            "action": "dissolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-dissolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-fission": {
+            "action": "fission",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-fission",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-grant": {
+            "action": "grant",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-grant",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-founder-resolve": {
+            "action": "resolve",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-founder-resolve",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          },
+          "auth-revoke-alice": {
+            "action": "revoke",
+            "active": true,
+            "expires_at": null,
+            "holder": "alice",
+            "id": "auth-revoke-alice",
+            "remaining_uses": null,
+            "resource": null,
+            "revocable_by": null,
+            "source": "consent"
+          }
+        },
+        "commitments": [],
+        "conflicts": [],
+        "disputes": [],
+        "federation": {
+          "delegated_authorities": [],
+          "parent": null,
+          "status": "none"
+        },
+        "lifecycle": "active",
+        "members": {
+          "alice": {
+            "consent_record": "consent-alice",
+            "id": "alice",
+            "roles": [],
+            "status": "active"
+          },
+          "bob": {
+            "consent_record": "consent-bob",
+            "id": "bob",
+            "roles": [],
+            "status": "active"
+          },
+          "carla": {
+            "consent_record": "consent-carla",
+            "id": "carla",
+            "roles": [],
+            "status": "active"
+          },
+          "dan": {
+            "consent_record": "consent-dan",
+            "id": "dan",
+            "roles": [],
+            "status": "active"
+          },
+          "eve": {
+            "consent_record": "consent-eve",
+            "id": "eve",
+            "roles": [],
+            "status": "active"
+          }
+        },
+        "resources": {
+          "drill": {
+            "custodian": null,
+            "id": "drill",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          },
+          "ladder": {
+            "custodian": null,
+            "id": "ladder",
+            "kind": "tool",
+            "owner_member": "dan",
+            "ownership": "private",
+            "status": "available"
+          },
+          "saw": {
+            "custodian": null,
+            "id": "saw",
+            "kind": "tool",
+            "owner_member": null,
+            "ownership": "commons",
+            "status": "available"
+          }
+        },
+        "successors": []
+      },
+      "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
+      "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
+      "trace_hash": "sha256:6bc21de56bb84c6f5736a8533d3f82850e218f7f2b53812e16c493c8f9e7e229"
+    },
+    {
+      "events": [
+        {
+          "actor": "system",
+          "authorities": {
+            "auth-founder-dissolve": {
+              "action": "dissolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-dissolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-fission": {
+              "action": "fission",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-fission",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-grant": {
+              "action": "grant",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-grant",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            },
+            "auth-founder-resolve": {
+              "action": "resolve",
+              "active": true,
+              "expires_at": null,
+              "holder": "alice",
+              "id": "auth-founder-resolve",
+              "remaining_uses": null,
+              "resource": null,
+              "revocable_by": null,
+              "source": "consent"
+            }
+          },
+          "collective_grants": {},
+          "commitments": [],
+          "conflicts": [],
+          "disputes": [],
+          "federation": {
+            "delegated_authorities": [],
+            "parent": null,
+            "status": "none"
+          },
+          "kind": "genesis",
+          "members": {
+            "alice": {
+              "consent_record": "consent-alice",
+              "id": "alice",
+              "roles": [],
+              "status": "active"
+            },
+            "bob": {
+              "consent_record": "consent-bob",
+              "id": "bob",
+              "roles": [],
+              "status": "active"
+            },
+            "carla": {
+              "consent_record": "consent-carla",
+              "id": "carla",
+              "roles": [],
+              "status": "active"
+            },
+            "dan": {
+              "consent_record": "consent-dan",
+              "id": "dan",
+              "roles": [],
+              "status": "active"
+            },
+            "eve": {
+              "consent_record": "consent-eve",
+              "id": "eve",
+              "roles": [],
+              "status": "active"
+            }
+          },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -5042,6 +5491,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -5230,7 +5680,7 @@
       },
       "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
+      "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
     {
       "events": [
@@ -5324,6 +5774,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -5454,6 +5905,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -5640,7 +6092,7 @@
       },
       "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
+      "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
     {
       "events": [
@@ -5895,9 +6347,10 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "merged_from": [
-            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
-            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
+            "sha256:236d0764b737564200080d3e2d8cbc1eccd1922cd9eaaf7491fa630a08c1a054",
+            "sha256:277eacdd46cfbd672a8ce77f600f56a0faeb44c8bb97a32581a35db0e1ef6854"
           ],
           "resources": {
             "drill": {
@@ -5998,8 +6451,8 @@
           ],
           "seq": 2,
           "source_traces": [
-            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
-            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
+            "sha256:236d0764b737564200080d3e2d8cbc1eccd1922cd9eaaf7491fa630a08c1a054",
+            "sha256:277eacdd46cfbd672a8ce77f600f56a0faeb44c8bb97a32581a35db0e1ef6854"
           ]
         },
         {
@@ -6102,6 +6555,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -6460,7 +6914,7 @@
       },
       "state_hash": "sha256:3a4503ca5eb250dfb61cea55467cdeca9933526f7a1d43e83f5eaed511825b86",
       "status": "SIMULATED",
-      "trace_hash": "sha256:c1b0567625d41a10b2569b075157a14b9d2c77083dcac5b0076c67331f52c56b"
+      "trace_hash": "sha256:d4e3bad63f253765c969953c55eb9c33fa938048d2983d739f45ac08296ac14a"
     },
     {
       "events": [
@@ -6554,6 +7008,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -6716,6 +7171,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -6928,7 +7384,7 @@
       },
       "state_hash": "sha256:2bacbf02c041753ed719bfd88846e9f804007ddc9c6b15bb5faee2abd0ebe628",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:198f0727c4ab09d16cc607f2e688384eb4d0914418bfb9b89082deee568658d5"
+      "trace_hash": "sha256:ad386ffc3c5b3655218ad97849fd5cb7707eb9afbd83057bfdb8fa61bc5937f2"
     },
     {
       "events": [
@@ -7022,6 +7478,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -7185,6 +7642,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -7399,7 +7857,7 @@
       },
       "state_hash": "sha256:48f6c3e890db7e464e75921d963b8a38fd95f79f7100753aa92e643476e81453",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:750c7c76dee769d03982633af05fbbacfc7c2c2640538630c0946845d5dba0f1"
+      "trace_hash": "sha256:7e6762fe2da021ecdfbc90bdf5c0680798c598baa3bda59c560e60a53a90cef8"
     },
     {
       "events": [
@@ -7643,9 +8101,10 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "merged_from": [
-            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
-            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
+            "sha256:236d0764b737564200080d3e2d8cbc1eccd1922cd9eaaf7491fa630a08c1a054",
+            "sha256:277eacdd46cfbd672a8ce77f600f56a0faeb44c8bb97a32581a35db0e1ef6854"
           ],
           "resources": {
             "drill": {
@@ -7742,8 +8201,8 @@
           ],
           "seq": 2,
           "source_traces": [
-            "sha256:4d17d390e21fd44c65368463a314d72f93c3dce599f20602b9f45137f9c0c3fe",
-            "sha256:328204004bddfb90cc675f8a3e12d7eb6a76608fb36ca8a987a9523c8ce94020"
+            "sha256:236d0764b737564200080d3e2d8cbc1eccd1922cd9eaaf7491fa630a08c1a054",
+            "sha256:277eacdd46cfbd672a8ce77f600f56a0faeb44c8bb97a32581a35db0e1ef6854"
           ]
         },
         {
@@ -7770,6 +8229,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -8089,7 +8549,7 @@
       },
       "state_hash": "sha256:b7a31d666be09d42197a56efad1160a6e44c4f42dcee284a233abe9f88bab4df",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:00d899ed707538eede391076fddc7c141e56ea441c8ebcf29c13b8bf386b27f7"
+      "trace_hash": "sha256:51ad078bdca0fea2bad5517d02e032e52f9187559d1a1a5e561e068356473ce4"
     },
     {
       "events": [
@@ -8183,6 +8643,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -8334,6 +8795,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -8537,7 +8999,7 @@
       },
       "state_hash": "sha256:0ca098a3c6c5cae5dbdd5e5d659de3d93e46dd9d26275e26503c2ddb42e35d0e",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:b7ebecb6ab8c29f101e604cfb217ef5dc40c2394c184770a31ec52df1f1ac80b"
+      "trace_hash": "sha256:82170400684f5809f35d7fa68d3299d90dfe086d4e6bd95932c8dfdad44fee13"
     },
     {
       "events": [
@@ -8631,6 +9093,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -8775,6 +9238,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -8970,7 +9434,7 @@
       },
       "state_hash": "sha256:f9851f4b3b0e44829272cc4082f9920fd89ebafb25b7c87a34cb1bc101d7b1cd",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:61a7e5e8ca0fd3ff1c02f50e13fdbd4261649372abaac1ee450f3164a363cb40"
+      "trace_hash": "sha256:cc91889a9515e61a504ae417a54002f1fca2ba60f510487a1fa59983f35c1dac"
     },
     {
       "events": [
@@ -9064,6 +9528,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -9222,6 +9687,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -9418,7 +9884,7 @@
       },
       "state_hash": "sha256:eae1a550814399d74728fc25874fd7acfe69373ad353bce69c7fda3e8f2ae197",
       "status": "SIMULATED",
-      "trace_hash": "sha256:486eabde02eca534a9cb459f1a2688b1f6877e99532ff63d79e14ede3f3f2de3"
+      "trace_hash": "sha256:42b6c345a2f13bf58d0b79527d0c0a932419706060c30b0cb72d712664c58ff0"
     },
     {
       "events": [
@@ -9512,6 +9978,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -9642,6 +10109,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -9828,7 +10296,7 @@
       },
       "state_hash": "sha256:3776cfaede5399306632aa092f72de90e630f69b3a17b9117c88e15245842e3c",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:3d8e499b4131f5f16d32e1b2d10cbecbf0fc539c058f7fccf6806c6cea1cb5d2"
+      "trace_hash": "sha256:5a5701196a07a1ec78f28a482d66eddd66ce127e324a935494cead652fcb431a"
     },
     {
       "events": [
@@ -9922,6 +10390,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -10058,6 +10527,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -10250,7 +10720,7 @@
       },
       "state_hash": "sha256:38071157ccf005356f882dea539a42f00c9ecdf1d334bf37b0d83a94a85b8ac3",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:cda8a112279579271155aa0d177a896d6ce3c5cf89c670a3b2de21529c1eec81"
+      "trace_hash": "sha256:067f9acf108faccace51c9f206cd5962a2aab7946d7c5b7069d2432e8a680a8b"
     },
     {
       "events": [
@@ -10344,6 +10814,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -10481,6 +10952,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -10675,7 +11147,7 @@
       },
       "state_hash": "sha256:c8e29500f7fdbfb43bd1a933492cf46a0559b4d594f1346969483b74c476720d",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:5cabdb9a7ad6fd00134310b36a7202a8b7028a21d5f0f35acabb91cf7490b9ad"
+      "trace_hash": "sha256:869813060502fcf7c49827d4ab3c4f38784462d5d923e26fe8ee27d55fcdfcb6"
     },
     {
       "events": [
@@ -10769,6 +11241,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -10914,6 +11387,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -11109,7 +11583,7 @@
       },
       "state_hash": "sha256:c954b36ada6db3fc77f7a2c9e3f3ad95b13fc38a71da56c8634e9d94a3cfd721",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:3daeb6dcdeeed552e670f8927c1ead8744de7edf1114087e9a8ff33397e45500"
+      "trace_hash": "sha256:dc344f0aa077dabd9619710510a10a4eff7561bb0ca57b6dad30a2c275997be1"
     },
     {
       "events": [
@@ -11203,6 +11677,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -11363,6 +11838,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -11574,7 +12050,7 @@
       },
       "state_hash": "sha256:460bc8619f720569a130b3478f4727edf81e7bddee63e921d185a2426b7e3622",
       "status": "SIMULATED",
-      "trace_hash": "sha256:57aead3919243ae3be4679f887af5d89e3308f1e7ed6bd95bbdf2ca6d71df48c"
+      "trace_hash": "sha256:4676e5441de56f79b67b98b7b7bf55a57336cf84a4b1393bc1eea33d5b408ca8"
     },
     {
       "events": [
@@ -11677,6 +12153,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -11828,6 +12305,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -12025,7 +12503,7 @@
       },
       "state_hash": "sha256:a2a196568460a6eecb10f075fa334210dbee6b78ea7f56cd47db104ba44934e5",
       "status": "SIMULATED",
-      "trace_hash": "sha256:aa212fe7e7d963b5bee84201bc631d7d10a41cecf114af8d7c2e61b7499ac14d"
+      "trace_hash": "sha256:20cd4f667ee427ac6adc745f01a06f0ad1d51658d82af57f89456ab70c1a36f9"
     },
     {
       "events": [
@@ -12119,6 +12597,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -12270,6 +12749,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -12458,7 +12938,7 @@
       },
       "state_hash": "sha256:9910cbd93e63275e63ec3c56e3daa78d97e06172d0fa3975e32b92c02c643eb0",
       "status": "SIMULATED",
-      "trace_hash": "sha256:f5bd10c7e8f6c200621596f0521a7941a676e132c1a2d229ea0d7c4147fe1726"
+      "trace_hash": "sha256:2c51e5242e6dc8963f72b07c5d733378121757d25217d7fe42bc91277cd89c67"
     },
     {
       "events": [
@@ -12552,6 +13032,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -12690,6 +13171,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -12885,7 +13367,7 @@
       },
       "state_hash": "sha256:cda35676f12c18f6a7d6d47dce38caa0db97e913bf32187ac6c42167568a71b0",
       "status": "SIMULATED_WITH_EXPECTED_REJECTIONS",
-      "trace_hash": "sha256:007354746d9eda280dc3340a46218c7956448623b08230b17edf8f017b4817fe"
+      "trace_hash": "sha256:e80be7c7d6aea1b26444fc0863b2d62d13e896ea8b27513b2b412a0818524fde"
     },
     {
       "events": [
@@ -12979,6 +13461,7 @@
               "status": "active"
             }
           },
+          "merge_decisions": [],
           "resources": {
             "drill": {
               "custodian": null,
@@ -13193,6 +13676,7 @@
         "expired_authorities_inactive": true,
         "federation_failure_deactivates_delegated_authority": true,
         "fission_does_not_copy_authority": true,
+        "merge_decisions_have_rationale": true,
         "no_unauthorized_commitments": true,
         "private_ownership_present": true,
         "recorded_disputes_retained": true
@@ -13504,7 +13988,7 @@
       },
       "state_hash": "sha256:e6520bf3664d2a1e9c385c5bd6f0b52d59fef4c08565a921452e6e8f40f54a2b",
       "status": "SIMULATED",
-      "trace_hash": "sha256:8335fdd0beff26f78263763b3e0ff3d99da9e3b79f8399d026c8882a3d4f697e"
+      "trace_hash": "sha256:9fdaa566656a71f2334eadcb8bfe583b68c90e6e4332d38de20bf3df69cc3c7e"
     }
   ],
   "scope": "SIMULATION_ONLY",

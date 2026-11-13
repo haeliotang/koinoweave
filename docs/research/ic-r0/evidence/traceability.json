@@ -21,6 +21,7 @@
       "member_consented",
       "member_exited",
       "member_invited",
+      "merge_decision_recorded",
       "partition_merged",
       "resource_borrowed",
       "resource_returned"
@@ -43,11 +44,12 @@
       "member_consented",
       "member_exited",
       "member_invited",
+      "merge_decision_recorded",
       "partition_merged",
       "resource_borrowed",
       "resource_returned"
     ],
-    "operations": 20,
+    "operations": 21,
     "unmapped_event_kinds": []
   },
   "format": "ic-r0-traceability/0",
@@ -231,6 +233,18 @@
         "merge_member_collision",
         "merge_resource_collision",
         "multi_community_cycle"
+      ]
+    },
+    "merge_decision": {
+      "assumptions": [
+        "recorded decision is audit evidence, not proof of truth"
+      ],
+      "authorization": "active member; explicit decision and rationale",
+      "events": [
+        "merge_decision_recorded"
+      ],
+      "scenarios": [
+        "merge_semantic_decision_record"
       ]
     },
     "merge_preflight": {

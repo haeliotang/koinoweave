@@ -119,6 +119,12 @@ OPERATIONS = {
         "scenarios": ["merge_semantic_preflight"],
         "assumptions": ["preflight never merges automatically; decisions are research inputs"],
     },
+    "merge_decision": {
+        "events": ["merge_decision_recorded"],
+        "authorization": "active member; explicit decision and rationale",
+        "scenarios": ["merge_semantic_decision_record"],
+        "assumptions": ["recorded decision is audit evidence, not proof of truth"],
+    },
     "merge": {
         "events": ["institution_merged"],
         "authorization": "explicit consent set plus optional bootstrap compact",

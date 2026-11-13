@@ -112,6 +112,7 @@ class Institution:
         self.commitments: list[Commitment] = []
         self.disputes: list[Dispute] = []
         self.collective_grants: dict[str, CollectiveGrant] = {}
+        self.merge_decisions: list[dict[str, Any]] = []
         self.events: list[dict[str, Any]] = []
         self.rejections: list[dict[str, Any]] = []
         self.conflicts: list[dict[str, Any]] = []
@@ -176,6 +177,7 @@ class Institution:
             successors=copy.deepcopy(self.successors),
             retained_commitments=list(self.retained_commitments),
             collective_grants={key: asdict(value) for key, value in self.collective_grants.items()},
+            merge_decisions=copy.deepcopy(self.merge_decisions),
         )
         for member in self.members.values():
             if member.status != "active" or not member.consent_record:
@@ -463,6 +465,32 @@ class Institution:
                 resource=grant.resource,
             )
 
+    # -- merge decision records -------------------------------------------
+    def record_merge_decision(self, actor: str, candidate_id: str, decision: str, rationale: str) -> None:
+        self.require_active()
+        if not self.active_holder(actor):
+            raise Rejected("REJECTED_NOT_ACTIVE_MEMBER", actor)
+        if decision not in {"keep_separate", "merge_after_review"}:
+            raise Rejected("REJECTED_INVALID_DECISION", decision)
+        if not candidate_id or not rationale.strip():
+            raise Rejected("REJECTED_MISSING_RATIONALE", candidate_id)
+        self.merge_decisions.append(
+            {
+                "candidate_id": candidate_id,
+                "decision": decision,
+                "rationale": rationale,
+                "recorded_by": actor,
+                "seq": len(self.events) + 1,
+            }
+        )
+        self.emit(
+            "merge_decision_recorded",
+            actor,
+            candidate_id=candidate_id,
+            decision=decision,
+            rationale=rationale,
+        )
+
     # -- federation -------------------------------------------------------
     def join_federation(self, actor: str, parent: str, delegated: list[dict[str, Any]]) -> None:
         self.require_active()
@@ -575,6 +603,11 @@ class Institution:
                     and (grant.id not in self.authorities or not self.authorities[grant.id].active)
                 )
                 for grant in self.collective_grants.values()
+            ),
+            "merge_decisions_have_rationale": all(
+                decision.get("rationale", "").strip()
+                and decision.get("decision") in {"keep_separate", "merge_after_review"}
+                for decision in self.merge_decisions
             ),
             "expired_authorities_inactive": all(
                 authority.expires_at is None
@@ -768,6 +801,7 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             institution.collective_grants = {
                 key: CollectiveGrant(**value) for key, value in event.get("collective_grants", {}).items()
             }
+            institution.merge_decisions = list(event.get("merge_decisions", []))
             institution.lifecycle = "forming"
         elif kind == "member_invited":
             institution.members[event["member"]] = Member(event["member"], "invited")
@@ -863,6 +897,16 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
             grant.status = "active"
             institution.authorities[event["grant"]] = Authority(
                 event["grant"], event["beneficiary"], event["action"], event.get("resource"), source="collective"
+            )
+        elif kind == "merge_decision_recorded":
+            institution.merge_decisions.append(
+                {
+                    "candidate_id": event["candidate_id"],
+                    "decision": event["decision"],
+                    "rationale": event["rationale"],
+                    "recorded_by": actor,
+                    "seq": int(event.get("seq", 0)),
+                }
             )
         elif kind == "partition_merged":
             institution.conflicts.append(event["conflict"])
@@ -1097,6 +1141,7 @@ def merge_institutions(
             revocable_by=item.get("revocable_by"),
         )
         bootstrap_ids.append(authority_id)
+    merged.merge_decisions = list(left.merge_decisions) + list(right.merge_decisions)
     merged.collective_grants = {}
     for source, institution in (("left", left), ("right", right)):
         for old_id, grant in institution.collective_grants.items():
@@ -1117,6 +1162,7 @@ def merge_institutions(
         successors=copy.deepcopy(merged.successors),
         retained_commitments=list(merged.retained_commitments),
         collective_grants={key: asdict(value) for key, value in merged.collective_grants.items()},
+        merge_decisions=list(left.merge_decisions) + list(right.merge_decisions),
         merged_from=[left.trace_hash(), right.trace_hash()],
     )
     merged.emit(
@@ -1471,6 +1517,33 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
         resolved = merge_preflight(institution, peer, candidates)
         assert resolved["status"] == "READY_FOR_EXPLICIT_MERGE"
         assert all(item["resolved"] for item in resolved["candidates"])
+    elif name == "merge_semantic_decision_record":
+        peer = peer_workshop(seed)
+        report = merge_preflight(institution, peer)
+        for candidate in report["candidates"]:
+            institution.record_merge_decision(
+                "alice",
+                candidate["candidate_id"],
+                "keep_separate",
+                "reviewed as distinct research records",
+            )
+        assert len(institution.merge_decisions) == len(report["candidates"])
+        assert all(decision["rationale"] for decision in institution.merge_decisions)
+        expect_reject(
+            "REJECTED_INVALID_DECISION",
+            "invalid merge decision",
+            "alice",
+            lambda: institution.record_merge_decision("alice", "x", "maybe", "no"),
+        )
+        expect_reject(
+            "REJECTED_MISSING_RATIONALE",
+            "merge decision without rationale",
+            "alice",
+            lambda: institution.record_merge_decision("alice", "x", "keep_separate", " "),
+        )
+        decisions = {item["candidate_id"]: "keep_separate" for item in report["candidates"]}
+        resolved = merge_preflight(institution, peer, decisions)
+        assert resolved["status"] == "READY_FOR_EXPLICIT_MERGE"
     elif name == "merge_member_collision":
         peer = peer_workshop(seed)
         peer.members["bob"] = Member("bob", "active", "consent-bob-peer")
@@ -1624,6 +1697,7 @@ SCENARIOS = [
     "collective_pending_founder_exit",
     "collective_holder_exit",
     "merge_semantic_preflight",
+    "merge_semantic_decision_record",
     "merge_member_collision",
     "merge_resource_collision",
     "multi_community_cycle",
@@ -1948,6 +2022,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "collective_pending_survives_founder_exit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "collective_pending_founder_exit"},
             "merge_collision_rejected": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_member_collision, merge_resource_collision"},
             "merge_semantic_preflight": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_preflight"},
+            "merge_decision_recorded": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge_semantic_decision_record"},
             "multi_community_cycle": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge -> bootstrap -> collective -> fission"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
@@ -1981,6 +2056,7 @@ def self_test() -> None:
         "collective_holder_exit": "REJECTED_UNAUTHORIZED",
         "collective_pending_founder_exit": "REJECTED_UNAUTHORIZED",
         "merge_semantic_preflight": "REQUIRES_HUMAN_DECISION",
+        "merge_semantic_decision_record": "REJECTED_INVALID_DECISION",
         "merge_member_collision": "REJECTED_DUPLICATE_MEMBER",
         "merge_resource_collision": "REJECTED_DUPLICATE_RESOURCE",
     }

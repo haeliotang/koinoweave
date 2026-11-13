@@ -1,8 +1,10 @@
 {
   "checks": {
     "compiler_plan_only": true,
+    "member_authority_inactive": true,
     "member_exited": true,
     "obligation_still_open": true,
+    "open_dispute_retained": true,
     "production_usable_false": true,
     "retained_exported": true,
     "retained_imported": true,

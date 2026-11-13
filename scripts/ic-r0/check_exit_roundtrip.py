@@ -20,6 +20,7 @@ def main() -> int:
     seed = 20261114
     institution = ic_r0.base_workshop(seed)
     institution.borrow("bob", "drill")
+    institution.dispute("bob", "drill")
     institution.exit_member("bob", "bob")
     document = ic_r0.export_ir(institution)
     errors = check_ir_semantics.check(document)
@@ -31,6 +32,8 @@ def main() -> int:
         "retained_imported": restored.retained_commitments == institution.retained_commitments,
         "obligation_still_open": any(item.status == "open" for item in restored.commitments),
         "member_exited": restored.members["bob"].status == "exited",
+        "open_dispute_retained": any(item.status == "open" for item in restored.disputes),
+        "member_authority_inactive": restored.authorities["auth-borrow-bob"].active is False,
         "compiler_plan_only": plan["status"] == "SIMULATION_PLAN_ONLY",
         "production_usable_false": plan["production_usable"] is False,
     }

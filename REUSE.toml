@@ -499,3 +499,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/merge-conflicts.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 federated-merge guard output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/merge-federation-guard.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

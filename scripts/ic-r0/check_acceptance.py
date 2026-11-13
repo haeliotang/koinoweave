@@ -56,6 +56,7 @@ REPRODUCE_SCRIPT = ROOT / "docs/research/ic-r0/evidence/reproduce-script.json"
 REJECTION_CODES = ROOT / "docs/research/ic-r0/evidence/rejection-codes.json"
 STATUS_VOCABULARY = ROOT / "docs/research/ic-r0/evidence/status-vocabulary.json"
 MERGE_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/merge-conflicts.json"
+MERGE_FEDERATION_GUARD = ROOT / "docs/research/ic-r0/evidence/merge-federation-guard.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -133,6 +134,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    merge_federation_guard = json.loads(MERGE_FEDERATION_GUARD.read_text())
+    assert merge_federation_guard["status"] == "OK"
     merge_conflicts = json.loads(MERGE_CONFLICTS.read_text())
     assert merge_conflicts["status"] == "OK"
     status_vocabulary = json.loads(STATUS_VOCABULARY.read_text())

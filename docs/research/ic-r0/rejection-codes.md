@@ -16,6 +16,7 @@ Every observed rejection or blocking code in the 32 scenarios is listed here.
 | `REJECTED_ADMIN_EXIT_GATE` | exit cannot be gated indefinitely by an administrator |
 | `REJECTED_DUPLICATE_MEMBER` | duplicate member id in merge/import |
 | `REJECTED_DUPLICATE_RESOURCE` | duplicate resource id in merge/import |
+| `REJECTED_FEDERATION_MERGE_UNSUPPORTED` | merging federated institutions is not modeled |
 | `REJECTED_FORGED_CONSENT` | consent claim without a recorded consent event |
 | `REJECTED_HISTORY_REWRITE` | recorded dispute/conflict cannot be erased or rewritten |
 | `REJECTED_INVALID_DECISION` | conflict decision not one of the allowed outcomes |

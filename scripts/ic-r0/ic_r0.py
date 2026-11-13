@@ -1376,6 +1376,11 @@ def merge_institutions(
 ) -> Institution:
     if left.lifecycle != "active" or right.lifecycle != "active":
         raise Rejected("REJECTED_NOT_ACTIVE", "both institutions must be active")
+    if left.federation.get("status", "none") != "none" or right.federation.get("status", "none") != "none":
+        raise Rejected(
+            "REJECTED_FEDERATION_MERGE_UNSUPPORTED",
+            "merging federated institutions is not modeled; do not silently drop federation membership",
+        )
     left_members = set(left.members)
     right_members = set(right.members)
     if left_members & right_members:

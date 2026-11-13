@@ -2,8 +2,8 @@
   "checks": {
     "all_documented_observed": true,
     "all_observed_documented": true,
-    "documented_count": 13,
-    "observed_count": 13
+    "documented_count": 14,
+    "observed_count": 14
   },
   "documented": [
     "BLOCKED_CORRUPT_HISTORY",
@@ -11,6 +11,7 @@
     "REJECTED_ADMIN_EXIT_GATE",
     "REJECTED_DUPLICATE_MEMBER",
     "REJECTED_DUPLICATE_RESOURCE",
+    "REJECTED_FEDERATION_MERGE_UNSUPPORTED",
     "REJECTED_FORGED_CONSENT",
     "REJECTED_HISTORY_REWRITE",
     "REJECTED_INVALID_DECISION",
@@ -27,6 +28,7 @@
     "REJECTED_ADMIN_EXIT_GATE",
     "REJECTED_DUPLICATE_MEMBER",
     "REJECTED_DUPLICATE_RESOURCE",
+    "REJECTED_FEDERATION_MERGE_UNSUPPORTED",
     "REJECTED_FORGED_CONSENT",
     "REJECTED_HISTORY_REWRITE",
     "REJECTED_INVALID_DECISION",

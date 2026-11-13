@@ -12,13 +12,18 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "docs/research/ic-r0/evidence/ic-r0-evidence.json"
 DOC = ROOT / "docs/research/ic-r0/rejection-codes.md"
 OUT = ROOT / "docs/research/ic-r0/evidence/rejection-codes.json"
+GUARD = ROOT / "docs/research/ic-r0/evidence/merge-federation-guard.json"
 
 
 def main() -> int:
     evidence = json.loads(EVIDENCE.read_text())
-    observed = sorted(
-        {rejection["code"] for scenario in evidence["scenarios"] for rejection in scenario["rejections"]}
-    )
+    observed = {
+        rejection["code"] for scenario in evidence["scenarios"] for rejection in scenario["rejections"]
+    }
+    guard = json.loads(GUARD.read_text())
+    if guard.get("rejection_code"):
+        observed.add(guard["rejection_code"])
+    observed = sorted(observed)
     documented = sorted(set(re.findall(r"`((?:REJECTED|BLOCKED|REQUIRES)_[A-Z_]+)`", DOC.read_text())))
     checks = {
         "all_observed_documented": set(observed) <= set(documented),

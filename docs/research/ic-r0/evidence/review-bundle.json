@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 442895,
+  "bytes": 443565,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -65,6 +65,7 @@
     "docs/research/ic-r0/evidence/ir-semantics-parity.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
     "docs/research/ic-r0/evidence/merge-conflicts.json",
+    "docs/research/ic-r0/evidence/merge-federation-guard.json",
     "docs/research/ic-r0/evidence/migrated-roundtrip.json",
     "docs/research/ic-r0/evidence/rejection-codes.json",
     "docs/research/ic-r0/evidence/reproduce-script.json",
@@ -207,6 +208,7 @@
     "scripts/ic-r0/check_ir_semantics.py",
     "scripts/ic-r0/check_ir_semantics_parity.py",
     "scripts/ic-r0/check_merge_conflicts.py",
+    "scripts/ic-r0/check_merge_federation_guard.py",
     "scripts/ic-r0/check_migrated_roundtrip.py",
     "scripts/ic-r0/check_rejection_codes.py",
     "scripts/ic-r0/check_reproduce_script.py",
@@ -234,9 +236,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 231,
+  "entry_count": 233,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:46c41f1c7079c8c070f9383bc2ea799c332997cfad1f02d5c4b98b8fb167d3a5",
+  "sha256": "sha256:5eaf7b98f48b7fb248a4ae4a4f9d74d0c97cbf411aa65c7e4b50de1a47e18efb",
   "status": "OK"
 }

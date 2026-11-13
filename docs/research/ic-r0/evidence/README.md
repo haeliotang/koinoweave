@@ -63,6 +63,7 @@ real-world validation. It contains:
 - `rejection-codes.json`, refusal/blocking code registry;
 - `status-vocabulary.json`, evidence status vocabulary;
 - `merge-conflicts.json`, merge conflict preservation;
+- `merge-federation-guard.json`, explicit federated-merge rejection;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

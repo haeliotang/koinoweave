@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 52/52 checks passed
+IC-R0 verification: 53/53 checks passed
 ```
 
 ## Checks
@@ -74,6 +74,7 @@ IC-R0 verification: 52/52 checks passed
 50. documentation numeric claims
 51. user-study materials
 52. schema strictness
+53. migrated v1 roundtrip
 
 ## CI
 

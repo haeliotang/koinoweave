@@ -4,7 +4,7 @@
       "bytes": 10020,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:65ae3ddf037c8d9e135e7c16027bcde4af68150f61a43e09a33085d4ec9d7f16"
+      "sha256": "sha256:7a5708159a4c58943a709657a9b35afddeb9ed2f8d41aa8075581aef98b33c22"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5c50434e61271608ac721cf7bfdb772ad18f58fea53c049899b5d1206b26f3a7"
     },
     {
-      "bytes": 2518,
+      "bytes": 2544,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:02797500753636a5cd61b9c315e8511840de60ca7f8eac3cb8a37cc8a1f72854"
+      "sha256": "sha256:922ff46218bc36375deedbb74708d54d71de1c1d30a0734da611de24e0a0dc48"
     },
     {
       "bytes": 1371,
@@ -88,19 +88,19 @@
       "bytes": 2849,
       "path": "docs/research/ic-r0/review-package.md",
       "role": "external review package",
-      "sha256": "sha256:5f5e631d5ccab3b09db383d367eb4e6587ea8de92d3223aa6aa0994f040b8ace"
+      "sha256": "sha256:8ad355dd080bcff644c65c2c7881af7b814227a91ee66e970de6d04d18be8351"
     },
     {
       "bytes": 932,
       "path": "docs/research/ic-r0/review-bundle-check.md",
       "role": "review bundle content check",
-      "sha256": "sha256:8569511bff4d6fac40322180da480b651a72f22dead0643a7547916fdab51fd4"
+      "sha256": "sha256:c8567a3d0dbd53932f275b342d67c8449bf8911c11ebd7c71ca5a60b3ee9db3b"
     },
     {
       "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:4aaba26ab604845d4f9d37496e647202c99c9e06920002e4ce0c9ada329f998c"
+      "sha256": "sha256:3472ec6915c68a4c86358dc5aad856683641fc473b59e3eecfa0a7e38beaeb6e"
     },
     {
       "bytes": 1295,
@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:d31f3b455b2fa2059217ea6f81ece79bb1978dca9280ff30e4cd911237d4ccd2"
+      "sha256": "sha256:2f47dc6fc0fedd7439ce0e1d84a021a6b9618dbb9ab91bae4a909558a4e9ea2b"
     },
     {
       "bytes": 626,
@@ -299,6 +299,12 @@
       "path": "docs/research/ic-r0/schema-strictness.md",
       "role": "schema strictness",
       "sha256": "sha256:f0237aee16706a271484fd170cbdb9908763186e9d589a1bffb04179c9d83f3d"
+    },
+    {
+      "bytes": 570,
+      "path": "docs/research/ic-r0/migrated-roundtrip.md",
+      "role": "migrated v1 roundtrip",
+      "sha256": "sha256:1424191a757574713ec85d5f2f2d7eedcff20ae5f8486e53288010903e9a7455"
     },
     {
       "bytes": 671,
@@ -601,10 +607,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 15305,
+      "bytes": 15504,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:ceb413cd171e13bfd2f66a03fe7974dffdf30e3b37a7e80a233a50f6eb6c56c8"
+      "sha256": "sha256:8c2f0cd3c328ac67546d4a9b8851ca8684e038561cf4bf42c83dc09ab4591c94"
     },
     {
       "bytes": 10053,
@@ -619,10 +625,10 @@
       "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 6027,
+      "bytes": 6118,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:680a3b2b78114bd7155211459a0838f027634df06ab91f472692af23af4177e4"
+      "sha256": "sha256:bf0bb78f5e70f25aaa60c149fc148395d7462772d97b38640b97ce2cb49389b9"
     },
     {
       "bytes": 3826,
@@ -757,10 +763,10 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 13775,
+      "bytes": 13851,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:1d354a664afb511cede56c2e276d2317815d471d40bd25cf5f7a8ee563b502c5"
+      "sha256": "sha256:1a73088d596f2b43693ae60911e4a79646cc34e2c4043f4e5e2f7dc412a269cb"
     },
     {
       "bytes": 2834,
@@ -775,10 +781,10 @@
       "sha256": "sha256:7e4ea8874c3886589cc6f7b90bab8f480868c7f7a0bbdade17a61871a895a87e"
     },
     {
-      "bytes": 4417,
+      "bytes": 4479,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "research document",
-      "sha256": "sha256:c110aee57cad645dcc3f6dbcdab1e767774c6f509af77f51a9218b22807ad7d4"
+      "sha256": "sha256:04ad944f1fba449874fda28dafccc6d83f96f9afac833c5708c593a6440ee6fa"
     },
     {
       "bytes": 1325,
@@ -904,7 +910,7 @@
       "bytes": 288,
       "path": "docs/research/ic-r0/evidence/ci-consistency.json",
       "role": "research artifact",
-      "sha256": "sha256:66445d9567e05ed76f862ff9b507274b9a73bf3e67ffdf5dbb6cb17d5dd8d522"
+      "sha256": "sha256:bc1e8b8bf3decd11311a2a6001e22dc436060e508cd610da21373b86ff74c2bc"
     },
     {
       "bytes": 266,
@@ -922,13 +928,13 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:86e71f28085f003f6a05bdad27caa4d70845b1e8caaee78d0263585b31adc36e"
+      "sha256": "sha256:65ab88694b6079909d6ef523e202fc01f98114017681bfb627abb35e6a2bce7d"
     },
     {
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:9ccb7dd06d57a5d3957ee0b1683f6b91122415f7df145df6ce18967806e80dc3"
+      "sha256": "sha256:fda40d880497793dea12dfb339e1ae63da21af37d4408fab625b6bf8272bfd87"
     },
     {
       "bytes": 136,
@@ -977,6 +983,12 @@
       "path": "docs/research/ic-r0/evidence/ir-semantics-parity.json",
       "role": "research artifact",
       "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
+    },
+    {
+      "bytes": 324,
+      "path": "docs/research/ic-r0/evidence/migrated-roundtrip.json",
+      "role": "research artifact",
+      "sha256": "sha256:9a9c91b2f5c3a2a1d9573a18d8af2e227502d5be506b19903e49f6c7746d3106"
     },
     {
       "bytes": 260,
@@ -1181,6 +1193,12 @@
       "path": "scripts/ic-r0/check_ir_semantics_parity.py",
       "role": "audit or test script",
       "sha256": "sha256:2e834f253ae1bcf2ec56b7761848a9a614dc129f874ec963ef5f1af33d73f901"
+    },
+    {
+      "bytes": 1912,
+      "path": "scripts/ic-r0/check_migrated_roundtrip.py",
+      "role": "audit or test script",
+      "sha256": "sha256:b82bde5d184a305b2a4bb2feb7bab89150e6397b1c6eadbdf7271b99565dfc57"
     },
     {
       "bytes": 3449,

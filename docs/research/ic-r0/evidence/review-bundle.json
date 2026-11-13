@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpc1bpwbmk/review.tar.gz",
-  "bytes": 427693,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmphff3svkf/review.tar.gz",
+  "bytes": 428585,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -64,6 +64,7 @@
     "docs/research/ic-r0/evidence/ir-cross-runtime.json",
     "docs/research/ic-r0/evidence/ir-semantics-parity.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
+    "docs/research/ic-r0/evidence/migrated-roundtrip.json",
     "docs/research/ic-r0/evidence/review-manifest.json",
     "docs/research/ic-r0/evidence/schema-strictness.json",
     "docs/research/ic-r0/evidence/seed-sweep.json",
@@ -117,6 +118,7 @@
     "docs/research/ic-r0/ir-semantics.md",
     "docs/research/ic-r0/merge-semantics.md",
     "docs/research/ic-r0/merge.md",
+    "docs/research/ic-r0/migrated-roundtrip.md",
     "docs/research/ic-r0/models/README.md",
     "docs/research/ic-r0/models/collective.als",
     "docs/research/ic-r0/models/collective.cfg",
@@ -191,6 +193,7 @@
     "scripts/ic-r0/check_ir_semantics.js",
     "scripts/ic-r0/check_ir_semantics.py",
     "scripts/ic-r0/check_ir_semantics_parity.py",
+    "scripts/ic-r0/check_migrated_roundtrip.py",
     "scripts/ic-r0/check_review_bundle.py",
     "scripts/ic-r0/check_review_manifest.py",
     "scripts/ic-r0/check_schema_strictness.py",
@@ -212,9 +215,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 209,
+  "entry_count": 212,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:861e48a022cf37f77dcaca12732e7311968368dd5edc6e6fce6b7d0181972ba0",
+  "sha256": "sha256:c5357bdeab12a7f5b071dcea9e29427bfc4b65fb24dd300203b8c2add1d6c67c",
   "status": "OK"
 }

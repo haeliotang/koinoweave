@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "compiler_plan_only": true,
+    "federation_none": true,
+    "import_ok": true,
+    "migrated_semantics_ok": true,
+    "production_usable_false": true,
+    "reexport_consistency": true
+  },
+  "errors": [],
+  "format": "ic-r0-migrated-roundtrip/0",
+  "not_real_world_validation": true,
+  "status": "OK"
+}

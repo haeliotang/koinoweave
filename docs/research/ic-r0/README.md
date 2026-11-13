@@ -49,6 +49,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Portability (B3) | Event-trace snapshot export/import and corrupt-import refusal | [portability.md](portability.md) |
 | Merge (B3) | Explicit-consent community merge without authority inheritance | [merge.md](merge.md) |
 | Grant expiry (B3) | Event-sequence-limited authority and replay | [grant-expiry.md](grant-expiry.md) |
+| Revocable grants (B3) | Delegated revocation by a designated member | [revocable-grants.md](revocable-grants.md) |
 | Domain packs (B2/C1) | DP-COMMONS / DP-DIGNITY simulation adapter | [domain-packs.md](domain-packs.md) |
 | Domain contract (C1) | Routing, shared vectors, cross-language check and full B2 loop | [domain-pack-contract.md](domain-pack-contract.md) |
 | Interactive prototype (C2) | Terminal walkthrough, visual browser prototype, static accessibility and headless keyboard E2E | [interactive-prototype.md](interactive-prototype.md), [visual-prototype.md](visual-prototype.md) |

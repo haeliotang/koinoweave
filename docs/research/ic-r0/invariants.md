@@ -32,6 +32,7 @@ address.
 | IC0-S9 | Revoking future authority does not invalidate a past valid commitment. | MACHINE_ENFORCED | `revocation_prospective` | past fulfilled commitment remains; new borrow rejected |
 | IC0-S10 | Federation failure deactivates delegated parent authority without creating inherited authority. | MACHINE_ENFORCED | `federation_failure` | delegated authority inactive; local authority still works |
 | IC0-S11 | An authority past its recorded event deadline is not active. | MACHINE_ENFORCED | `grant_expiry` | second borrow rejected after expiry |
+| IC0-S12 | Only an active revoke authority or the designated `revocable_by` member can revoke. | MACHINE_ENFORCED | `grant_revoke` | Eve rejected; Carla revokes; later borrow rejected |
 
 ## Liveness invariants (assumptions required)
 

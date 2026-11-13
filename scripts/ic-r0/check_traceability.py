@@ -32,7 +32,7 @@ OPERATIONS = {
     "revoke": {
         "events": ["authority_revoked"],
         "authorization": "actor holds active revoke authority",
-        "scenarios": ["revocation_prospective"],
+        "scenarios": ["revocation_prospective", "grant_revoke"],
         "assumptions": ["past valid commitments are not invalidated"],
     },
     "borrow": {

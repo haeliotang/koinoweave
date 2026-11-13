@@ -66,6 +66,7 @@ class Authority:
     source: str = "consent"
     remaining_uses: int | None = None
     expires_at: int | None = None
+    revocable_by: str | None = None
 
 
 @dataclass
@@ -216,6 +217,7 @@ class Institution:
         action: str,
         resource: str | None = None,
         expires_at: int | None = None,
+        revocable_by: str | None = None,
     ) -> None:
         self.require_active()
         self.member(holder)
@@ -225,7 +227,13 @@ class Institution:
             raise Rejected("REJECTED_NO_AUTHORITY", "grant requires an active grant authority")
         if authority_id in self.authorities:
             raise Rejected("REJECTED_DUPLICATE_AUTHORITY", authority_id)
-        self.authorities[authority_id] = Authority(authority_id, holder, action, resource, expires_at=expires_at)
+        if revocable_by is not None:
+            self.member(revocable_by)
+            if not self.active_holder(revocable_by):
+                raise Rejected("REJECTED_UNKNOWN_MEMBER", revocable_by)
+        self.authorities[authority_id] = Authority(
+            authority_id, holder, action, resource, expires_at=expires_at, revocable_by=revocable_by
+        )
         self.emit(
             "authority_granted",
             actor,
@@ -234,15 +242,19 @@ class Institution:
             action=action,
             resource=resource,
             expires_at=expires_at,
+            revocable_by=revocable_by,
         )
 
     def revoke(self, actor: str, authority_id: str) -> None:
         self.require_active()
-        if not self.active_holder(actor) or not self.authority_for(actor, "revoke"):
-            raise Rejected("REJECTED_NO_AUTHORITY", "revoke requires an active revoke authority")
         authority = self.authorities.get(authority_id)
         if authority is None:
             raise Rejected("REJECTED_UNKNOWN_AUTHORITY", authority_id)
+        allowed = self.active_holder(actor) and (
+            self.authority_for(actor, "revoke") or authority.revocable_by == actor
+        )
+        if not allowed:
+            raise Rejected("REJECTED_NO_AUTHORITY", "revoke requires a revoke authority or revocable_by")
         authority.active = False
         self.emit("authority_revoked", actor, authority=authority_id)
 
@@ -655,7 +667,7 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
         elif kind == "authority_granted":
             institution.authorities[event["authority"]] = Authority(
                 event["authority"], event["holder"], event["action"], event.get("resource"),
-                expires_at=event.get("expires_at"),
+                expires_at=event.get("expires_at"), revocable_by=event.get("revocable_by"),
             )
         elif kind == "authority_revoked":
             institution.authorities[event["authority"]].active = False
@@ -732,6 +744,7 @@ def replay_trace(events: list[dict[str, Any]], seed: int) -> Institution:
                     source="merge-compact",
                     remaining_uses=item.get("remaining_uses"),
                     expires_at=item.get("expires_at"),
+                    revocable_by=item.get("revocable_by"),
                 )
             institution.lifecycle = "active"
         else:
@@ -848,6 +861,7 @@ def merge_institutions(
             source="merge-compact",
             remaining_uses=item.get("remaining_uses"),
             expires_at=item.get("expires_at"),
+            revocable_by=item.get("revocable_by"),
         )
         bootstrap_ids.append(authority_id)
     merged.commitments = copy.deepcopy(left.commitments) + copy.deepcopy(right.commitments)
@@ -1065,6 +1079,13 @@ def run_scenario(name: str, seed: int) -> dict[str, Any]:
             step_checks.append(checks)
         if len(step_checks) != 24:
             raise AssertionError("lab run did not execute 24 steps")
+    elif name == "grant_revoke":
+        institution.grant("alice", "auth-dan-saw-revocable", "dan", "borrow", "saw", revocable_by="carla")
+        institution.borrow("dan", "saw")
+        institution.return_tool("dan", "saw")
+        expect_reject("REJECTED_NO_AUTHORITY", "unrelated revoker", "eve", lambda: institution.revoke("eve", "auth-dan-saw-revocable"))
+        institution.revoke("carla", "auth-dan-saw-revocable")
+        expect_reject("REJECTED_UNAUTHORIZED", "revoked delegated grant", "dan", lambda: institution.borrow("dan", "saw"))
     elif name == "grant_expiry":
         expires_at = len(institution.events) + 3
         institution.grant("alice", "auth-temp-dan-saw", "dan", "borrow", "saw", expires_at=expires_at)
@@ -1184,6 +1205,7 @@ SCENARIOS = [
     "lifecycle_closure",
     "revocation_prospective",
     "federation_failure",
+    "grant_revoke",
     "grant_expiry",
     "merge_communities",
     "portability_migration",
@@ -1452,6 +1474,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "merge_explicit_bootstrap_authority": {"status": "SATISFIED_IN_SIMULATION", "evidence": "merge community bootstrap grant"},
             "merge_bootstrap_use_limit": {"status": "SATISFIED_IN_SIMULATION", "evidence": "one-time bootstrap grant"},
             "grant_expiry": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_expiry"},
+            "delegated_revocation": {"status": "SATISFIED_IN_SIMULATION", "evidence": "grant_revoke"},
             "model_only_limits_listed": {"status": "SATISFIED", "evidence": "limitations + scope"},
         },
         "limitations": [
@@ -1479,6 +1502,7 @@ def self_test() -> None:
         "portability_migration": "BLOCKED_CORRUPT_IMPORT",
         "merge_communities": "REJECTED_UNAUTHORIZED",
         "grant_expiry": "REJECTED_UNAUTHORIZED",
+        "grant_revoke": "REJECTED_UNAUTHORIZED",
     }
     by_name = {result["name"]: result for result in first["scenarios"]}
     for name, code in expected.items():

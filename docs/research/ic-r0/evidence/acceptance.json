@@ -79,7 +79,7 @@
       "status": "SATISFIED_IN_SIMULATION"
     }
   ],
-  "evidence_digest": "sha256:70737835175d293fe4e847cac3e7edf1d3803927e96840708c99d3052d2db026",
+  "evidence_digest": "sha256:abc7951daf1cda5f8f61ada092f85454cf38f5e1400ffa7963ecc7274bf59cb2",
   "external_validation": "PENDING",
   "format": "ic-r0-acceptance/0",
   "non_claims": [
@@ -87,7 +87,7 @@
     "not real-world validation",
     "not a legal or ethical proof"
   ],
-  "scenario_count": 18,
+  "scenario_count": 19,
   "scenario_names": [
     "baseline",
     "dissolution_private_property",
@@ -97,6 +97,7 @@
     "forged_consent",
     "founder_exit",
     "grant_expiry",
+    "grant_revoke",
     "lab_run",
     "lifecycle_closure",
     "majority_erases_dissent",

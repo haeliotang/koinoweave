@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "borrow_events_with_authorization": 16,
+    "borrow_events_with_authorization": 17,
     "compiler_plan_events_mapped": true,
     "compiler_plan_steps": 4,
     "mapped_event_kinds": [
@@ -273,7 +273,8 @@
         "authority_revoked"
       ],
       "scenarios": [
-        "revocation_prospective"
+        "revocation_prospective",
+        "grant_revoke"
       ]
     }
   },

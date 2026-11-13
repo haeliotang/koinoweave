@@ -76,4 +76,5 @@ runtime, and verifies replay equality. A tampered snapshot is rejected with
 not authenticity, and importing does not confer authority to act.
 
 | Authority expiry | `SIMULATED` (event sequence, not wall clock) |
+| Delegated revocation | `SIMULATED` (single designated member) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |

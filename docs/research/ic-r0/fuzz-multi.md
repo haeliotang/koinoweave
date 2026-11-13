@@ -15,7 +15,8 @@ For every seed it checks:
 
 - all machine invariants after each step;
 - merged IDs are unique (a collective and its authority intentionally share one id);
-- merge preserves both sides' namespaced disputes and offline conflicts;
+- merge preserves both sides' namespaced disputes and offline conflicts, and they
+  remain after 20 post-merge actions;
 - dissolution/fission does not drop open obligations;
 - event replay reproduces the final state hash;
 - the final state passes the independent IR semantic audit;

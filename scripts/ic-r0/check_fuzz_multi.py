@@ -148,6 +148,13 @@ def run_seed(seed: int) -> dict:
     plan = ic_r0.compile_institution(document)
     if plan["status"] != "SIMULATION_PLAN_ONLY" or plan["production_usable"] is not False:
         raise AssertionError(f"seed={seed} merged state not compilable: {plan['status']}")
+    final_disputes = {item.id for item in institution.disputes}
+    if not expected_disputes <= final_disputes:
+        raise AssertionError(f"seed={seed} post-merge actions dropped disputes: {expected_disputes - final_disputes}")
+    final_conflicts = {(item["resource"], item["resolution"]) for item in institution.conflicts}
+    for conflict in (left_conflict, peer_conflict):
+        if (conflict["resource"], "OPEN_CONFLICT") not in final_conflicts:
+            raise AssertionError(f"seed={seed} post-merge actions dropped conflict: {conflict['resource']}")
     return {
         "seed": seed,
         "executed": executed,

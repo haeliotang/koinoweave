@@ -42,8 +42,9 @@ the check rejects it. This is an in-memory fixture; it does not modify checked f
 ## Cross-runtime comparison
 
 `scripts/ic-r0/check_ir_cross_runtime.py` runs the Python semantic audit and an
-independent JavaScript audit over the same exported document. Both must report zero
-errors; the comparison is recorded in `evidence/ir-cross-runtime.json`.
+independent JavaScript audit over two documents: the exported workshop IR and
+`examples/conflict.ir.json` (a resolved conflict). Both must report zero errors; the
+comparison is recorded in `evidence/ir-cross-runtime.json`.
 
 This is still two local implementations, not external validation.
 

@@ -25,6 +25,12 @@
       "sha256": "sha256:e3b61b5fd7aedace84e7a3c62d9895f733b1542f6fada9ebd9c919def65b92f6"
     },
     {
+      "bytes": 5559,
+      "path": "docs/research/ic-r0/examples/conflict.ir.json",
+      "role": "resolved-conflict IR fixture",
+      "sha256": "sha256:282f8889b275cfbecd89b4df2091084a07a70720a57a4cc35cd97e3752786029"
+    },
+    {
       "bytes": 7915,
       "path": "docs/research/ic-r0/invariants.md",
       "role": "invariant registry",
@@ -121,10 +127,10 @@
       "sha256": "sha256:3c66bae5c7ad3d56e866466cee91045930b4d12e4f3ce626c2e5a595a36f2958"
     },
     {
-      "bytes": 1532,
+      "bytes": 1715,
       "path": "docs/research/ic-r0/conflict-export.md",
       "role": "offline conflict export",
-      "sha256": "sha256:29ab4f2466573b3d1999738b6fef4caf28c783ec24fea26226fb4c4469917984"
+      "sha256": "sha256:38c72f997b06635b1daad543f78ea685745a577ef2de2cc5703b258116c39acf"
     },
     {
       "bytes": 1040,
@@ -157,10 +163,10 @@
       "sha256": "sha256:4776712c0c31c77745c808587916d39915b085c0824970e67d0dca959d20032c"
     },
     {
-      "bytes": 286,
+      "bytes": 611,
       "path": "docs/research/ic-r0/evidence/ir-cross-runtime.json",
       "role": "Python/JS IR audit comparison",
-      "sha256": "sha256:fc5491a6d0600f22266ef0f7ff675d0df6fc7ed63b2c499237637e01aaa86e57"
+      "sha256": "sha256:b17bd1635c524f9c08153254b3da5560d7396ec3f91542bf919fdc0e827e102d"
     },
     {
       "bytes": 214,
@@ -271,6 +277,12 @@
       "sha256": "sha256:ec18a4a181e46312727f5d20de89a7749bb04ab870ec37c2e6fb61b723dfc483"
     },
     {
+      "bytes": 5278,
+      "path": "scripts/ic-r0/check_ir_semantics.js",
+      "role": "JavaScript IR semantic audit",
+      "sha256": "sha256:53aeae64d0a824aa3ccf3b45c09a5b546c94faf5d8699506ee08647ca66b9a11"
+    },
+    {
       "bytes": 3378,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
@@ -331,10 +343,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 6496,
+      "bytes": 6660,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:0722a6f9ddb944ddeef6ffb70f51ed795579543d03fa1395bad08b9733c61310"
+      "sha256": "sha256:38d34d8e9eb582168f56cbd0cadfe02dcc71f8851d1cf5151b228e287f1bf819"
     }
   ],
   "external_validation": "PENDING",

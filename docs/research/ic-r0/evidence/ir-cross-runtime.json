@@ -1,12 +1,27 @@
 {
-  "document": "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+  "documents": [
+    {
+      "document": "docs/research/ic-r0/evidence/exported-workshop.ir.json",
+      "javascript": {
+        "errors": [],
+        "implementation": "javascript",
+        "status": "OK"
+      },
+      "match": true,
+      "python_errors": []
+    },
+    {
+      "document": "docs/research/ic-r0/examples/conflict.ir.json",
+      "javascript": {
+        "errors": [],
+        "implementation": "javascript",
+        "status": "OK"
+      },
+      "match": true,
+      "python_errors": []
+    }
+  ],
   "format": "ic-r0-ir-cross-runtime/0",
-  "javascript": {
-    "errors": [],
-    "implementation": "javascript",
-    "status": "OK"
-  },
   "match": true,
-  "not_external_validation": true,
-  "python_errors": []
+  "not_external_validation": true
 }

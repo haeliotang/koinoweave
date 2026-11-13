@@ -43,6 +43,11 @@ Artifact: [evidence/conflict-roundtrip.json](evidence/conflict-roundtrip.json).
 
 The compiler never auto-resolves a conflict.
 
+## Cross-runtime audit
+
+`examples/conflict.ir.json` is a resolved-conflict fixture audited by both Python and
+JavaScript semantic validators; see [ir-semantics.md](ir-semantics.md).
+
 ## Boundary
 
 - The conflict is represented as data; no automatic resolution or merge is performed.

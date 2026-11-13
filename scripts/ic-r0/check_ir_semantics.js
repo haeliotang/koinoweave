@@ -53,6 +53,16 @@ for (const grant of Object.values(grants)) {
   if (grant.status === "pending" && authority) errors.push(`pending collective already has authority: ${grant.id}`);
   if (grant.status === "terminated" && authority && authority.active) errors.push(`terminated collective has active authority: ${grant.id}`);
 }
+for (const conflict of doc.conflicts || []) {
+  if (!resources[conflict.resource]) errors.push(`conflict resource missing: ${conflict.resource}`);
+  if (!conflict.branches || conflict.branches.length < 2) errors.push(`conflict needs two branches: ${conflict.resource}`);
+  if (!["OPEN_CONFLICT", "RESOLVED_BY_DECISION"].includes(conflict.resolution)) errors.push(`invalid conflict resolution: ${conflict.resource}`);
+  if (conflict.resolution === "RESOLVED_BY_DECISION") {
+    if (!members[conflict.decided_by]) errors.push(`conflict decision needs a member: ${conflict.resource}`);
+    if (!String(conflict.rationale || "").trim()) errors.push(`conflict decision needs a rationale: ${conflict.resource}`);
+    if (!["adopt_left", "adopt_right", "split"].includes(conflict.decision)) errors.push(`conflict decision invalid: ${conflict.resource}`);
+  }
+}
 for (const decision of doc.merge_decisions || []) {
   if (!["keep_separate", "merge_after_review"].includes(decision.decision)) errors.push(`invalid merge decision: ${decision.candidate_id}`);
   if (!String(decision.rationale || "").trim()) errors.push(`merge decision missing rationale: ${decision.candidate_id}`);

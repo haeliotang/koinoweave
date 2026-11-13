@@ -271,10 +271,10 @@
       "sha256": "sha256:c696035a9c51dc7aefbe2731f5796f082c9be7e3033f5d38a2052a5f0cb211d9"
     },
     {
-      "bytes": 735,
+      "bytes": 823,
       "path": "docs/research/ic-r0/fuzz-federation.md",
       "role": "federation fuzz",
-      "sha256": "sha256:766b0a2e58e8a896478d537b3de28e31acd83ddb5eae2ecc527c4b675b447daa"
+      "sha256": "sha256:270fbb6fc286a402ef912aecf9b4db27494c66470ca9e4fc2b0109170941ee5b"
     },
     {
       "bytes": 741,
@@ -994,7 +994,7 @@
       "bytes": 1662,
       "path": "docs/research/ic-r0/evidence/fuzz-federation.json",
       "role": "research artifact",
-      "sha256": "sha256:383d870563f731f642603788492c338ab248eec53b6d51d7145361cc55e313a6"
+      "sha256": "sha256:34a61c2798497c3e6f394e289b599188db341402efa6bad60c62d52a50a56b33"
     },
     {
       "bytes": 4031,
@@ -1219,10 +1219,10 @@
       "sha256": "sha256:b9d03ed0420445d64f39d11a68760c0f305ae465b187518dff79d24d9d3eb3a2"
     },
     {
-      "bytes": 2819,
+      "bytes": 2983,
       "path": "scripts/ic-r0/check_fuzz_federation.py",
       "role": "audit or test script",
-      "sha256": "sha256:9190672ccdb6445b23cfefd7993b52b19d49365af2f0ea4bda32ac28f196dbe3"
+      "sha256": "sha256:7478a3f5eaf4f8b121fb6277b688a15af258bf20e3f02ad618973ba0941821b4"
     },
     {
       "bytes": 3245,

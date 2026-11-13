@@ -9,9 +9,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 `check_fuzz_federation.py` runs 10 seeds of:
 
-1. join a parent federation with three delegated authorities;
+1. join a parent federation with four delegated authorities, including a grant authority with no local counterpart;
 2. fail the parent federation;
-3. require delegated authority inactive and no active `federation:` authority;
+3. require delegated authority inactive, no active `federation:` authority, and the
+   delegated grant unusable;
 4. export/import and require failed status/delegated set preserved;
 5. require semantic audit clean and compiler still plan-only.
 

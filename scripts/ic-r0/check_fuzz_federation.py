@@ -25,12 +25,14 @@ def main() -> int:
             {"id": f"fed-borrow-{seed}", "holder": "bob", "action": "borrow", "resource": "drill"},
             {"id": f"fed-return-{seed}", "holder": "bob", "action": "return", "resource": "drill"},
             {"id": f"fed-borrow-carla-{seed}", "holder": "carla", "action": "borrow", "resource": "saw"},
+            {"id": f"fed-grant-bob-{seed}", "holder": "bob", "action": "grant", "resource": None},
         ]
         institution.join_federation("alice", f"parent-{seed}", delegated)
         institution.federation_failure()
         assert institution.federation["status"] == "failed"
         assert all(institution.authorities[item["id"]].active is False for item in delegated)
         assert institution.authorities["auth-borrow-bob"].active is True
+        assert institution.authority_for("bob", "grant") is None
         assert not [
             authority for authority in institution.authorities.values()
             if authority.source.startswith("federation:") and authority.active

@@ -51,13 +51,25 @@ def main() -> int:
         [{"id": "peer-fed-guard", "holder": "grace", "action": "borrow", "resource": "kiln"}],
     )
     right_result = attempt(left_normal, right_federated)
+
+    failed_left = ic_r0.base_workshop(SEED)
+    failed_left.join_federation(
+        "alice",
+        "failed-parent",
+        [{"id": "failed-fed-borrow", "holder": "bob", "action": "borrow", "resource": "drill"}],
+    )
+    failed_left.federation_failure()
+    failed_result = attempt(failed_left, ic_r0.peer_workshop(SEED))
     code = left_result["rejection_code"]
     checks = {
         "left_rejected": left_result["rejected"],
         "right_rejected": right_result["rejected"],
+        "failed_federation_rejected": failed_result["rejected"],
         "left_federation_preserved": left.federation["status"] == "active",
         "right_federation_preserved": right_federated.federation["status"] == "active",
-        "no_silent_drop": left_result["rejected"] and right_result["rejected"],
+        "no_silent_drop": left_result["rejected"]
+        and right_result["rejected"]
+        and failed_result["rejected"],
     }
     OUT.write_text(
         json.dumps(

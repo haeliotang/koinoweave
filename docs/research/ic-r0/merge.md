@@ -77,9 +77,9 @@ open conflict and verifies both survive state, export and import.
   question.
 - Merging federated institutions is **not modeled** and is now rejected explicitly for
   either side
-  with `REJECTED_FEDERATION_MERGE_UNSUPPORTED`. The merge never silently drops parent
-  membership or delegated authorities. A future revision may model the federation
-  transition.
+  with `REJECTED_FEDERATION_MERGE_UNSUPPORTED`, including a federation whose parent has
+  already failed. The merge never silently drops parent membership or delegated
+  authorities. A future revision may model the federation transition.
 - The one-use budget is a deliberate research constraint, not a complete governance
   design; it prevents a permanent post-merge grant from silently becoming a new
   single point of authority.

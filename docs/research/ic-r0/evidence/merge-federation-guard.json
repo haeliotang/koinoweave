@@ -1,5 +1,6 @@
 {
   "checks": {
+    "failed_federation_rejected": true,
     "left_federation_preserved": true,
     "left_rejected": true,
     "no_silent_drop": true,

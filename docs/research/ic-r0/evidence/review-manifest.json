@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 9644,
+      "bytes": 9785,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:e755e913754ba09ce249c0c7fe5862009d384593fe99a6ea142ac29271975144"
+      "sha256": "sha256:e0c43abf24ab80a5f51c217b2b8c4cff007a062ebbfbcd5f8ca8c2718cd11136"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2129,
+      "bytes": 2161,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:2699b29716687d1c0eaae423391f33197f41b677c3b0f5b56c8151a9f3b3f79f"
+      "sha256": "sha256:461859013e2b1c504ca4894e7acd7730a4d7ed5b11a6f2fcf74513311e2fc833"
     },
     {
       "bytes": 1371,
@@ -100,7 +100,7 @@
       "bytes": 1433,
       "path": "docs/research/ic-r0/review-runbook.md",
       "role": "external-review runbook",
-      "sha256": "sha256:4ce97a40112f49f14bf3d06527e220ab5cf25fd9adeb6665829a24f078157461"
+      "sha256": "sha256:4773a3d005bd2015918fcb83fbbdc36f22ee1a5bdf721eb008584a2ceac5779f"
     },
     {
       "bytes": 1295,
@@ -227,6 +227,18 @@
       "path": "docs/research/ic-r0/ir-semantics-parity.md",
       "role": "Python/JS illegal-case parity",
       "sha256": "sha256:6d50a8c459894d02f4c99d6d24fff18b20ae5c3450a78d4d592ec3c0cedd012a"
+    },
+    {
+      "bytes": 945,
+      "path": "docs/research/ic-r0/external-submission-example.md",
+      "role": "compiler submission example",
+      "sha256": "sha256:0da3e39a6ca99116f969fd1d82bf306f00fb3151a3277059c2d5a8c799dbe7d2"
+    },
+    {
+      "bytes": 1264,
+      "path": "docs/research/ic-r0/examples/external-compiler-submission.json",
+      "role": "compiler submission example data",
+      "sha256": "sha256:d8c31c6f948c5541c38ae3e51514ae9668d0ac601b2a98a210c3bd6559be646d"
     },
     {
       "bytes": 3865,
@@ -517,10 +529,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 12680,
+      "bytes": 12980,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:9c221ccb0eacb5a4ff7a1dac0d9ba20f6775391bc779bd0c3b04c78a3e9b9965"
+      "sha256": "sha256:0deac073835cc6272d80ad98889a6a1b25d0652c27547f55f68849f7351a1282"
     },
     {
       "bytes": 10053,
@@ -535,10 +547,10 @@
       "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 4980,
+      "bytes": 5093,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:a80299215bb28251114efc272417ebb75b79863e01a33ffc243486ea64ffb8ed"
+      "sha256": "sha256:3ff85c56f3e6f3568e53a4833409bfe606cf70c24ad54ad72008575667640484"
     },
     {
       "bytes": 3826,
@@ -673,16 +685,16 @@
       "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 11581,
+      "bytes": 11780,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:ad58f4cace38258a317c4ac4cec9826428dfe82ff17c13c9261348d4a93a68cf"
+      "sha256": "sha256:38e217249833b9d253966f5e9cdbde0ca1b0e0992b988a7d0a2604b7777b0be3"
     },
     {
-      "bytes": 3716,
+      "bytes": 3786,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "evidence artifact",
-      "sha256": "sha256:4ed4df4f0723d4a477667e1d4e31a181b4a5a94693c3346c113d2654cc8ec88a"
+      "sha256": "sha256:824569d4b098a50df5d7c569d9c396d6ed8372b81aa2c8e0008f30ec2ea42c9a"
     },
     {
       "bytes": 890,
@@ -713,6 +725,12 @@
       "path": "docs/research/ic-r0/evidence/alloy-workshop.log",
       "role": "evidence artifact",
       "sha256": "sha256:8c46e6417a4faf3c48f9e82fdc27c4f4905f5a8ec59816209a353f6834ade128"
+    },
+    {
+      "bytes": 266,
+      "path": "docs/research/ic-r0/evidence/compiler-submission-reference.json",
+      "role": "evidence artifact",
+      "sha256": "sha256:c1efe6e15fd0a8ae1aa57fbfa7818ce7c8063ab3d667437dc7b4d75688d558a2"
     },
     {
       "bytes": 583,

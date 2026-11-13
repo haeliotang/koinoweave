@@ -47,6 +47,7 @@ CHECKS = [
     ("ui-model", ["node", "scripts/ic-r0/test_visual_model.js"]),
     ("external-contract-self-test", [sys.executable, "scripts/ic-r0/check_external_contract.py", "--self-test"]),
     ("compiler-contract-self-test", [sys.executable, "scripts/ic-r0/check_compiler_contract.py", "--self-test"]),
+    ("compiler-submission-reference", [sys.executable, "scripts/ic-r0/check_compiler_submission_reference.py"]),
     ("review-manifest", [sys.executable, "scripts/ic-r0/build_review_package.py"]),
     ("review-manifest-check", [sys.executable, "scripts/ic-r0/check_review_manifest.py"]),
     ("review-bundle", [sys.executable, "scripts/ic-r0/build_review_bundle.py"]),

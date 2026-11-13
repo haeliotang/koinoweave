@@ -69,6 +69,7 @@ protocol evidence must not be cited as validation of an institution model.
 | Export coverage | Every state field has a v1 export mapping | [export-coverage.md](export-coverage.md) |
 | Export mutations | Every mapped field corruption is detected | [export-mutations.md](export-mutations.md) |
 | Semantics parity | Python and JS reject the same 15 illegal cases | [ir-semantics-parity.md](ir-semantics-parity.md) |
+| Compiler submission example | Validated third-party submission format | [external-submission-example.md](external-submission-example.md) |
 | Compiler | Dry-run plan and explicit human-decision outcomes | [compiler.md](compiler.md) |
 | Illegal states | Seven executable invalid-IR fixtures | [illegal-states.md](illegal-states.md) |
 | External-review package | Manifest, integrity check, deterministic bundle and reviewer questions | [review-package.md](review-package.md) |

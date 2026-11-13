@@ -1,0 +1,49 @@
+{
+  "format": "ic-r0-compiler-submission/0",
+  "implementation": "reference-submission-example",
+  "not_external_validation": true,
+  "results": [
+    {
+      "id": "complete",
+      "last_human_decision": false,
+      "production_usable": false,
+      "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "id": "missing-exit-rule",
+      "last_human_decision": null,
+      "production_usable": false,
+      "status": "REQUIRES_HUMAN_DECISION"
+    },
+    {
+      "id": "unsupported-invariant",
+      "last_human_decision": null,
+      "production_usable": false,
+      "status": "UNSUPPORTED_INVARIANT"
+    },
+    {
+      "id": "open-conflict",
+      "last_human_decision": true,
+      "production_usable": false,
+      "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "id": "decided-conflict",
+      "last_human_decision": false,
+      "production_usable": false,
+      "status": "SIMULATION_PLAN_ONLY"
+    },
+    {
+      "id": "dissolved-with-active-authority",
+      "last_human_decision": null,
+      "production_usable": false,
+      "status": "REQUIRES_HUMAN_DECISION"
+    },
+    {
+      "id": "active-collective-without-authority",
+      "last_human_decision": null,
+      "production_usable": false,
+      "status": "REQUIRES_HUMAN_DECISION"
+    }
+  ]
+}

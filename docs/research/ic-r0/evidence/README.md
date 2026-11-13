@@ -44,6 +44,7 @@ real-world validation. It contains:
 - `export-coverage.json`, state-to-export field mapping;
 - `export-consistency-mutations.json`, per-field corruption detection;
 - `ir-semantics-parity.json`, cross-language illegal-case agreement;
+- `compiler-submission-reference.json`, validated submission example;
 - `seed-sweep.json`, multi-seed invariant/replay sweep;
 - `fuzz.json`, randomized adversarial policy sweep;
 - `fuzz-long.json`, 100 additional fuzz seeds;

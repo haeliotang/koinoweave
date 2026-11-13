@@ -17,7 +17,7 @@ python3 scripts/ic-r0/verify_all.py
 Current result:
 
 ```text
-IC-R0 verification: 40/40 checks passed
+IC-R0 verification: 41/41 checks passed
 ```
 
 ## Checks
@@ -62,6 +62,7 @@ IC-R0 verification: 40/40 checks passed
 38. review bundle check
 39. export mutations
 40. Python/JS semantics parity
+41. compiler submission example
 
 ## CI
 

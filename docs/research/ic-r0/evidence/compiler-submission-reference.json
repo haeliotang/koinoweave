@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "example_accepted": true,
+    "negative_fixture_rejected": true,
+    "not_external_validation": true
+  },
+  "errors": [],
+  "format": "ic-r0-compiler-submission-reference/0",
+  "implementation": "reference-submission-example",
+  "status": "OK"
+}

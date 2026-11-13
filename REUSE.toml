@@ -362,3 +362,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = ["docs/research/ic-r0/evidence/export-consistency-mutations.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# IC-R0 cross-language semantics parity output (documentation data).
+[[annotations]]
+path = ["docs/research/ic-r0/evidence/ir-semantics-parity.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "CC-BY-4.0"

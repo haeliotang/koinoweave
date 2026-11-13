@@ -17,10 +17,8 @@ VALID = ROOT / "docs/research/ic-r0/evidence/exported-workshop.ir.json"
 OUT = ROOT / "docs/research/ic-r0/evidence/illegal-ir-cases.json"
 
 
-def main() -> int:
-    base = json.loads(VALID.read_text())
-    assert not check_ir_semantics.check(base), "valid fixture unexpectedly rejected"
 
+def build_cases(base: dict) -> dict:
     cases = {}
 
     no_consent = copy.deepcopy(base)
@@ -105,6 +103,14 @@ def main() -> int:
     decision = copy.deepcopy(base)
     decision["merge_decisions"][0]["rationale"] = " "
     cases["merge-decision-without-rationale"] = decision
+
+    return cases
+
+
+def main() -> int:
+    base = json.loads(VALID.read_text())
+    assert not check_ir_semantics.check(base), "valid fixture unexpectedly rejected"
+    cases = build_cases(base)
 
     results = []
     for name, document in cases.items():

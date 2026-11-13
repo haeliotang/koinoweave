@@ -85,6 +85,13 @@
       "returncode": 0
     },
     {
+      "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_ir_semantics_parity.py",
+      "last_line": "IC-R0 IR semantics parity OK: 15 illegal cases rejected by both",
+      "name": "ir-semantics-parity",
+      "ok": true,
+      "returncode": 0
+    },
+    {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_conflict_roundtrip.py",
       "last_line": "IC-R0 conflict roundtrip OK: open conflict and human decision preserved through v1 IR",
       "name": "conflict-roundtrip",
@@ -240,28 +247,28 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_package.py",
-      "last_line": "IC-R0 review manifest: 121 artifacts, external_validation=PENDING",
+      "last_line": "IC-R0 review manifest: 123 artifacts, external_validation=PENDING",
       "name": "review-manifest",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_manifest.py",
-      "last_line": "IC-R0 review manifest OK: 121 artifacts, hashes match",
+      "last_line": "IC-R0 review manifest OK: 123 artifacts, hashes match",
       "name": "review-manifest-check",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 122 entries, sha256=sha256:ec09d11f53dc3...",
+      "last_line": "IC-R0 review bundle OK: 124 entries, sha256=sha256:8f4f76e7d454c...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/check_review_bundle.py",
-      "last_line": "IC-R0 review bundle check OK: 122 entries, bytes match",
+      "last_line": "IC-R0 review bundle check OK: 124 entries, bytes match",
       "name": "review-bundle-check",
       "ok": true,
       "returncode": 0

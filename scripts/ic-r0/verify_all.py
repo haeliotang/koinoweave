@@ -24,6 +24,7 @@ CHECKS = [
     ("export-coverage", [sys.executable, "scripts/ic-r0/check_export_coverage.py"]),
     ("export-mutations", [sys.executable, "scripts/ic-r0/check_export_mutations.py"]),
     ("ir-semantics", [sys.executable, "scripts/ic-r0/check_ir_semantics.py"]),
+    ("ir-semantics-parity", [sys.executable, "scripts/ic-r0/check_ir_semantics_parity.py"]),
     ("conflict-roundtrip", [sys.executable, "scripts/ic-r0/check_conflict_roundtrip.py"]),
     ("federation-roundtrip", [sys.executable, "scripts/ic-r0/check_federation_roundtrip.py"]),
     ("fission-roundtrip", [sys.executable, "scripts/ic-r0/check_fission_roundtrip.py"]),

@@ -33,7 +33,13 @@ for (const resource of Object.values(resources)) {
 }
 for (const authority of Object.values(authorities)) {
   if (!members[authority.holder]) errors.push(`authority holder is not a member: ${authority.id}`);
+  if (authority.active && members[authority.holder] && members[authority.holder].status !== "active") errors.push(`active authority held by non-active member: ${authority.id}`);
   if (authority.revocable_by != null && !members[authority.revocable_by]) errors.push(`authority revocable_by is not a member: ${authority.id}`);
+}
+if (doc.institution && doc.institution.lifecycle && doc.institution.lifecycle !== "active") {
+  for (const authority of Object.values(authorities)) {
+    if (authority.active) errors.push(`non-active institution has active authority: ${authority.id}`);
+  }
 }
 for (const commitment of Object.values(commitments)) {
   if (!members[commitment.member]) errors.push(`commitment member missing: ${commitment.id}`);

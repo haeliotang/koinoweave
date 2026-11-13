@@ -1,6 +1,6 @@
 {
-  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmpye7os2ir/review.tar.gz",
-  "bytes": 377641,
+  "bundle": "/var/folders/d1/3_cyq4j12sj1fv_kq50x5b8w0000gn/T/tmp7yk811x7/review.tar.gz",
+  "bytes": 378358,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -43,6 +43,7 @@
     "docs/research/ic-r0/evidence/illegal-ir-cases.json",
     "docs/research/ic-r0/evidence/interactive-session.jsonl",
     "docs/research/ic-r0/evidence/ir-cross-runtime.json",
+    "docs/research/ic-r0/evidence/ir-semantics-parity.json",
     "docs/research/ic-r0/evidence/ir-semantics.json",
     "docs/research/ic-r0/evidence/review-manifest.json",
     "docs/research/ic-r0/evidence/seed-sweep.json",
@@ -79,6 +80,7 @@
     "docs/research/ic-r0/institution-ir.schema.json",
     "docs/research/ic-r0/interactive-prototype.md",
     "docs/research/ic-r0/invariants.md",
+    "docs/research/ic-r0/ir-semantics-parity.md",
     "docs/research/ic-r0/merge-semantics.md",
     "docs/research/ic-r0/models/collective.als",
     "docs/research/ic-r0/models/collective.tla",
@@ -125,9 +127,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 122,
+  "entry_count": 124,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:ec09d11f53dc3378a00b7036c5a24eb4c4a7a7ff5e5cc9aa6928695e124a4160",
+  "sha256": "sha256:8f4f76e7d454ca5eb191f0be2f3f76255873e308ac8f43147b38b6747ee8e41b",
   "status": "OK"
 }

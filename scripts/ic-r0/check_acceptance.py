@@ -33,6 +33,7 @@ FISSION_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/fission-roundtrip.json"
 EXIT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/exit-roundtrip.json"
 EXPORT_COVERAGE = ROOT / "docs/research/ic-r0/evidence/export-coverage.json"
 EXPORT_MUTATIONS = ROOT / "docs/research/ic-r0/evidence/export-consistency-mutations.json"
+IR_SEMANTICS_PARITY = ROOT / "docs/research/ic-r0/evidence/ir-semantics-parity.json"
 FORMAL_EVIDENCE = ROOT / "docs/research/ic-r0/evidence/formal-evidence.json"
 REVIEW_BUNDLE = ROOT / "docs/research/ic-r0/evidence/review-bundle.json"
 REVIEW_BUNDLE_CHECK = ROOT / "docs/research/ic-r0/evidence/review-bundle-check.json"
@@ -120,6 +121,9 @@ def main() -> int:
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
     assert len(formal_evidence["results"]) == 14
+    semantics_parity = json.loads(IR_SEMANTICS_PARITY.read_text())
+    assert semantics_parity["status"] == "OK"
+    assert semantics_parity["case_count"] == 15
     export_mutations = json.loads(EXPORT_MUTATIONS.read_text())
     assert export_mutations["status"] == "OK"
     assert export_mutations["mutations"] == 12

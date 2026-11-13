@@ -1,0 +1,98 @@
+{
+  "case_count": 15,
+  "cases": [
+    {
+      "case": "active-member-without-consent",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "private-resource-without-owner",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "active-authority-held-by-exited-member",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "open-commitment-missing-authorization",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "active-collective-without-authority",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "dissolved-with-active-authority",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "conflict-references-missing-resource",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "resolved-conflict-without-valid-decision",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "successor-references-missing-resource",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "successor-inherits-authority",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "duplicate-successor-id",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "active-federation-without-parent",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "failed-federation-missing-delegated",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "retained-commitment-missing",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    },
+    {
+      "case": "merge-decision-without-rationale",
+      "javascript_rejects": true,
+      "match": true,
+      "python_rejects": true
+    }
+  ],
+  "format": "ic-r0-ir-semantics-parity/0",
+  "not_external_validation": true,
+  "status": "OK"
+}

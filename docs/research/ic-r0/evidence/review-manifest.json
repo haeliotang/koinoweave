@@ -1,10 +1,10 @@
 {
   "artifacts": [
     {
-      "bytes": 9523,
+      "bytes": 9644,
       "path": "docs/research/ic-r0/README.md",
       "role": "scope and deliverables",
-      "sha256": "sha256:4e7822ef1ed0ddb6c40dc749bef3d32da933153034deff1ac6a20ec0ab2dff3d"
+      "sha256": "sha256:e755e913754ba09ce249c0c7fe5862009d384593fe99a6ea142ac29271975144"
     },
     {
       "bytes": 7814,
@@ -73,10 +73,10 @@
       "sha256": "sha256:5cfc2bfea49ce95573ebeaec06583af6761dede5bca7e7198c75118615e3111d"
     },
     {
-      "bytes": 2098,
+      "bytes": 2129,
       "path": "docs/research/ic-r0/verification.md",
       "role": "verification runner",
-      "sha256": "sha256:1042e46ef65575e0af5295c3eea6b9f81bf315be5dc7aeab616768e6029036f7"
+      "sha256": "sha256:2699b29716687d1c0eaae423391f33197f41b677c3b0f5b56c8151a9f3b3f79f"
     },
     {
       "bytes": 1371,
@@ -203,6 +203,12 @@
       "path": "docs/research/ic-r0/export-mutations.md",
       "role": "export consistency mutations",
       "sha256": "sha256:34f7ae210ddc7812b6f6165e45f18da6614ef9721fddc006ec7ecee0e891d42d"
+    },
+    {
+      "bytes": 613,
+      "path": "docs/research/ic-r0/ir-semantics-parity.md",
+      "role": "Python/JS illegal-case parity",
+      "sha256": "sha256:6d50a8c459894d02f4c99d6d24fff18b20ae5c3450a78d4d592ec3c0cedd012a"
     },
     {
       "bytes": 3865,
@@ -493,10 +499,10 @@
       "sha256": "sha256:7393a87f0c3f49ccd3c0b8d1243cfdd8a1c7dba7958abedc8caf0615109b6974"
     },
     {
-      "bytes": 12434,
+      "bytes": 12680,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:179d54f584c93a4c5f8116ff69cbd4984cdd901a47580d077368d54c590e790f"
+      "sha256": "sha256:9c221ccb0eacb5a4ff7a1dac0d9ba20f6775391bc779bd0c3b04c78a3e9b9965"
     },
     {
       "bytes": 10053,
@@ -505,16 +511,16 @@
       "sha256": "sha256:3f4c7ae45ea2cb65c8d2170afe79ff9d7cfc7e6d43fc9e5514cd6a4aa66606b3"
     },
     {
-      "bytes": 6402,
+      "bytes": 6839,
       "path": "scripts/ic-r0/check_ir_semantics.js",
       "role": "JavaScript IR semantic audit",
-      "sha256": "sha256:bd97297cfe4ab8837ef9597071c3c45d80d772c821bc51c4c78ec936b19c38e1"
+      "sha256": "sha256:307512e5efb575cfc7e3339dde1775d0f5e3e0ae5aa681f1902feb645f1e5954"
     },
     {
-      "bytes": 4887,
+      "bytes": 4980,
       "path": "scripts/ic-r0/verify_all.py",
       "role": "research verification runner",
-      "sha256": "sha256:f5a7b1e2ec37f3e19782ac7f4984fdbfb15265a7c806b1adcc5c59092908bf15"
+      "sha256": "sha256:a80299215bb28251114efc272417ebb75b79863e01a33ffc243486ea64ffb8ed"
     },
     {
       "bytes": 3826,
@@ -643,22 +649,22 @@
       "sha256": "sha256:b10d85661b78687db77cd07de33cde57ab1dd67e2a49e825f4eeead796038b0c"
     },
     {
-      "bytes": 5219,
+      "bytes": 5306,
       "path": "scripts/ic-r0/check_illegal_states.py",
       "role": "illegal IR fixtures",
-      "sha256": "sha256:54e28bb6eed0a7c009283dc412e0c52f83cfcabf8525b31b505555f467e0b64a"
+      "sha256": "sha256:d20b87b485d9cfb468aee7da3f5508c3347aefa6e4bcb152b74cff18f4107319"
     },
     {
-      "bytes": 11275,
+      "bytes": 11360,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:7a476285167eae9b6dc25293a51ca6d649160591b04bac42de27185c4508876e"
+      "sha256": "sha256:8e2cf0a46d62c70a618eb1aafabbbaa15ad385beffc44bae6d942055cf577e17"
     },
     {
-      "bytes": 3647,
+      "bytes": 3716,
       "path": "docs/research/ic-r0/evidence/README.md",
       "role": "evidence artifact",
-      "sha256": "sha256:8da40fcd89a1383f0a6e32d313288519f978ef25367e337b0981b9a3c90c7dd4"
+      "sha256": "sha256:4ed4df4f0723d4a477667e1d4e31a181b4a5a94693c3346c113d2654cc8ec88a"
     },
     {
       "bytes": 890,
@@ -701,6 +707,12 @@
       "path": "docs/research/ic-r0/evidence/interactive-session.jsonl",
       "role": "evidence artifact",
       "sha256": "sha256:cf3f166a2c410ccbd62bcc64e14a56e4e1fbdf10578a617a21b1132797dc9a52"
+    },
+    {
+      "bytes": 2350,
+      "path": "docs/research/ic-r0/evidence/ir-semantics-parity.json",
+      "role": "evidence artifact",
+      "sha256": "sha256:1c4a2c4ab34e279343c5db54e9f6d7f058ca7b31bb2ea45b0d801829af98d93a"
     },
     {
       "bytes": 790,

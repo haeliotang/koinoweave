@@ -28,6 +28,10 @@ def main() -> int:
             {"id": f"fed-grant-bob-{seed}", "holder": "bob", "action": "grant", "resource": None},
         ]
         institution.join_federation("alice", f"parent-{seed}", delegated)
+        if seed % 2 == 1:
+            institution.borrow("bob", "drill")
+        if seed % 3 == 0:
+            institution.dispute("carla", "drill")
         institution.federation_failure()
         assert institution.federation["status"] == "failed"
         assert all(institution.authorities[item["id"]].active is False for item in delegated)

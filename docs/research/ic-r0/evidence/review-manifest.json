@@ -163,10 +163,10 @@
       "sha256": "sha256:e1812c7dcae1452f20f8b015eb3fc46e26f2bbb13a6d7901219dabf972e04576"
     },
     {
-      "bytes": 1266,
+      "bytes": 1304,
       "path": "docs/research/ic-r0/fuzz-recovery.md",
       "role": "portability/recovery fuzz",
-      "sha256": "sha256:44eca2165d2896abd87c28b96e0d80e2e697b8dbc95e0d20399e0967e243bacb"
+      "sha256": "sha256:c8e3709f57619da5e0c057090380abb7455ba0c8eb20df423b6df3e7614625c8"
     },
     {
       "bytes": 1825,
@@ -478,7 +478,7 @@
       "bytes": 5690,
       "path": "docs/research/ic-r0/evidence/fuzz-recovery.json",
       "role": "recovery fuzz artifact",
-      "sha256": "sha256:529cea669339d5bb1e75b9f1abb10201a30ff081715c51ec1d1b190f4bf27a77"
+      "sha256": "sha256:117f41e6c4b2ad52f55384a43580ca3732296c90cf5ccaafd1fee369bc299f31"
     },
     {
       "bytes": 492,
@@ -715,10 +715,10 @@
       "sha256": "sha256:9856c11446556e66f6bd40995392c7cf39be12f2e33926e8a9e51cdb7a875fad"
     },
     {
-      "bytes": 8418,
+      "bytes": 8823,
       "path": "scripts/ic-r0/check_fuzz_recovery.py",
       "role": "recovery fuzz",
-      "sha256": "sha256:c45adc531b379f50979d6e9d3a4bc5681ebb2b2df8acb3da5517cc09303e0f66"
+      "sha256": "sha256:8e6ddffb5740aa636803bcc4ba3a73ecd919a1f2ce9aa57d1830040dc7f81136"
     },
     {
       "bytes": 3040,

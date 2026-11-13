@@ -30,7 +30,7 @@ def random_state(seed: int) -> ic_r0.Institution:
         active = [m for m, member in institution.members.items() if member.status == "active"]
         open_commitments = [c for c in institution.commitments if c.status == "open"]
         open_disputes = [d for d in institution.disputes if d.status == "open"]
-        options = ["borrow", "dispute", "collective", "grant"]
+        options = ["borrow", "dispute", "collective", "grant", "conflict"]
         if open_commitments:
             options.append("return")
         if open_disputes:
@@ -71,6 +71,14 @@ def random_state(seed: int) -> ic_r0.Institution:
                     if not before <= {c.id for c in institution.commitments if c.status == "open"}:
                         raise AssertionError(f"seed={seed} fission dropped obligations")
                     break
+            elif action == "conflict":
+                conflict = {
+                    "resource": rng.choice(["drill", "saw"]),
+                    "branches": ["left", "right"],
+                    "resolution": "OPEN_CONFLICT",
+                }
+                institution.conflicts.append(conflict)
+                institution.emit("partition_merged", "system", conflict=dict(conflict))
             elif action == "grant":
                 institution.grant(
                     "alice", f"recovery-auth-{seed}-{step}", rng.choice(active or ["bob"]), "borrow", "saw"

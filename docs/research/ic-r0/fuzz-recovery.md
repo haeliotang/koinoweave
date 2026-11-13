@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC-BY-4.0
 checks:
 
 - snapshot export/import preserves the state hash;
-- v1 IR export/import/re-export is canonical-equal;
+- v1 IR export/import/re-export is canonical-equal, including any open offline conflicts;
 - member exit, including founder (alice) exit, keeps the state recoverable;
 - a dedicated founder-exit run per seed: founder exits with an open obligation, the
   institution stays active, a non-founder completes the obligation, and snapshot/IR

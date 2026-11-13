@@ -198,7 +198,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/test_ui_accessibility.py",
-      "last_line": "IC-R0 accessibility checks OK: 4 controls, 10 buttons",
+      "last_line": "IC-R0 accessibility checks OK: 5 controls, 10 buttons",
       "name": "ui-accessibility",
       "ok": true,
       "returncode": 0
@@ -247,7 +247,7 @@
     },
     {
       "command": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 scripts/ic-r0/build_review_bundle.py",
-      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:11812d109dfec...",
+      "last_line": "IC-R0 review bundle OK: 106 entries, sha256=sha256:185f2be962836...",
       "name": "review-bundle",
       "ok": true,
       "returncode": 0

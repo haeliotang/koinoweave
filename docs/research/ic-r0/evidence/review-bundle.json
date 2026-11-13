@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 340459,
+  "bytes": 342860,
   "entries": [
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
@@ -112,6 +112,6 @@
   "entry_count": 106,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:11812d109dfec25d8b625c25637273e43d53c7e3cfd677dbd7a3d29ee3c132d0",
+  "sha256": "sha256:185f2be962836f833f887c1b1f1836aa6696f19c66981b9cbb8b73408e16422f",
   "status": "OK"
 }

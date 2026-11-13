@@ -36,6 +36,15 @@ IC-R0 verification: 13/13 checks passed
 12. visual model tests
 13. review manifest
 
+## CI
+
+`.github/workflows/research-ic-r0.yml` runs the same 13 checks on changes under
+`docs/research/ic-r0/**` or `scripts/ic-r0/**`. It installs Python `jsonschema`, Node
+24 and Chrome for the keyboard check, and sets `REA_CHROME` for the test script.
+
+The workflow is research-only: it has no deployment step, no secrets and no
+protocol-baseline paths.
+
 ## Boundary
 
 This is a local reproducibility runner. It does not run Rust workspace tests, does not

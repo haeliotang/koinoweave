@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: research-ic-r0
+
+on:
+  push:
+    paths:
+      - "docs/research/ic-r0/**"
+      - "scripts/ic-r0/**"
+      - ".github/workflows/research-ic-r0.yml"
+  pull_request:
+    paths:
+      - "docs/research/ic-r0/**"
+      - "scripts/ic-r0/**"
+      - ".github/workflows/research-ic-r0.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install research Python dependencies
+        run: python3 -m pip install --disable-pip-version-check jsonschema
+      - name: Install Chrome for keyboard E2E
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Run IC-R0 verification
+        env:
+          REA_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: python3 scripts/ic-r0/verify_all.py

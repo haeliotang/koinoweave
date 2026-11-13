@@ -20,7 +20,7 @@ OUT = ROOT / "docs/research/ic-r0/evidence/schema-strictness.json"
 def open_objects(schema: object, path: str = "$") -> list[str]:
     found = []
     if isinstance(schema, dict):
-        if schema.get("additionalProperties") is True:
+        if schema.get("type") == "object" and schema.get("additionalProperties") is not False:
             found.append(path)
         for key in ("properties", "patternProperties"):
             for name, child in schema.get(key, {}).items():

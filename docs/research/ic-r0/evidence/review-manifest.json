@@ -295,10 +295,10 @@
       "sha256": "sha256:6bebfe06026502f1762b7dff1d0d3caeac6c88dab9fea43086be92688eb9e384"
     },
     {
-      "bytes": 561,
+      "bytes": 785,
       "path": "docs/research/ic-r0/schema-strictness.md",
       "role": "schema strictness",
-      "sha256": "sha256:8a060876fc45c014e2d27c06c8fbc3f4357dcbc1e9ada2aa1b54812f3aafd00a"
+      "sha256": "sha256:f0237aee16706a271484fd170cbdb9908763186e9d589a1bffb04179c9d83f3d"
     },
     {
       "bytes": 671,
@@ -331,10 +331,10 @@
       "sha256": "sha256:5a112de8355cf51a9c72113c91003b81ea49f1245a91ad1fd8d7a3c1d9320b0c"
     },
     {
-      "bytes": 1267,
+      "bytes": 1883,
       "path": "docs/research/ic-r0/compiler-plan.schema.json",
       "role": "compiler plan schema",
-      "sha256": "sha256:49e706f76223b472c1bacfc05763d77c4fc5ee91d5e6cefaba983d52fb9a99ab"
+      "sha256": "sha256:59226ba4647b52a859c3c5b3b83255da0bb10fa996117b8fa10e6600da688480"
     },
     {
       "bytes": 1288,
@@ -1195,10 +1195,10 @@
       "sha256": "sha256:c94254b97ea91776d16c10575e898d4834823689f9a45e81d107002e0dfa0438"
     },
     {
-      "bytes": 2248,
+      "bytes": 2288,
       "path": "scripts/ic-r0/check_schema_strictness.py",
       "role": "audit or test script",
-      "sha256": "sha256:a84a0ef8ab48ab2c5d25f5c02c2fd32d23500c323053f46f89032925e724cac2"
+      "sha256": "sha256:ea36bed716aa7729fa24573189e53227ec7cb6c5e1c52540e6d9854ceb247b3e"
     },
     {
       "bytes": 3142,

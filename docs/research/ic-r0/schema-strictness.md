@@ -11,7 +11,10 @@ SPDX-License-Identifier: CC-BY-4.0
 sets `additionalProperties: true`. Unknown fields should fail a contract, not be silently
 accepted.
 
-This round closed the last open object: `federation`.
+The audit treats an object without `additionalProperties: false` as open (JSON Schema
+default), not only explicit `true`. This exposed `compiler-plan.schema.json`: its
+top-level and plan-item objects were open and the plan's `invariants` field was not
+declared. Both are fixed.
 
 Result:
 

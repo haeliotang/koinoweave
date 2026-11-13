@@ -12,14 +12,15 @@ from the simulator. It enumerates the reachable states of:
 
 - founder active/exited;
 - grant authority absent/pending/active;
-- dissolve authority absent/pending/active;
+- termination authority absent/pending/active (the same threshold shape covers
+  dissolve and fission);
 - dissolution.
 
 It checks:
 
 - grant/dissolve authority can become active only after **two distinct** approvals;
 - one approval leaves the grant pending with no authority;
-- dissolution after founder exit requires a recovered dissolve authority;
+- dissolution after founder exit requires a recovered termination authority;
 - a recovery path to dissolution exists after founder exit.
 
 Result:

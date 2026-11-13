@@ -250,7 +250,7 @@
       "bytes": 723,
       "path": "docs/research/ic-r0/docs-links.md",
       "role": "documentation link audit",
-      "sha256": "sha256:25001533b450afacb96835f0c23abfb7ee051866b96eb191ae5c6d4b8ee0a0a2"
+      "sha256": "sha256:c1c317ee91b3f559314d1e34c807a1451bf24b6279793bdf115afbaa2a21f018"
     },
     {
       "bytes": 626,
@@ -343,10 +343,10 @@
       "sha256": "sha256:ff57ef6688f2e5c9a4708dfb60c64454949f790f9563f56ce04b8b3b6478d751"
     },
     {
-      "bytes": 2050,
+      "bytes": 2177,
       "path": "docs/research/ic-r0/founder-exit-gap.md",
       "role": "founder-exit authority gap",
-      "sha256": "sha256:bf7b56710b615d5a5ab85336387b93c1af8787f43ccc3659b5c512c312a270f6"
+      "sha256": "sha256:375b6e1e97c3dea03239f63524303956454724d62816e1eb4b0b6b3caccea8c1"
     },
     {
       "bytes": 671,
@@ -877,10 +877,10 @@
       "sha256": "sha256:2d15de56007d0a643424783fc01faad5027483c40905f7c90a3696479c0f20d3"
     },
     {
-      "bytes": 1062,
+      "bytes": 1125,
       "path": "docs/research/ic-r0/s26-state-space.md",
       "role": "research document",
-      "sha256": "sha256:19a970abbe4203f98e382cfe7a7026c0be7331ef7024ecd9e9c7cd94a245710f"
+      "sha256": "sha256:441b42970f4a9b69132c84cd827e7e000440cbcd56db815f43f4366d08cb813b"
     },
     {
       "bytes": 3349,
@@ -988,13 +988,13 @@
       "bytes": 279,
       "path": "docs/research/ic-r0/evidence/doc-claims.json",
       "role": "research artifact",
-      "sha256": "sha256:0bde01a630046484d0bd25ee6cfe727357fd9118b4fc2c9cd1954f336a9ac1e0"
+      "sha256": "sha256:7d72467b9df9ef6c335af69186b24b80533fe5fa5d6b42b61e62157bf2533ba3"
     },
     {
       "bytes": 120,
       "path": "docs/research/ic-r0/evidence/docs-links.json",
       "role": "research artifact",
-      "sha256": "sha256:d0fb7071b58fd17474736ce71254a46171211f98b080a52ea336fd4010605138"
+      "sha256": "sha256:5824072d9e7e32375552fb4da588618c0125dbef08269fa1f1c5a2a42007061c"
     },
     {
       "bytes": 136,

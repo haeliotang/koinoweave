@@ -98,7 +98,15 @@
     "dissolution_procedure": "steward_decision_with_record",
     "minimum_notice_hours": 24
   },
-  "federation": {},
+  "federation": {
+    "parent": null,
+    "status": "none",
+    "delegated_authorities": [],
+    "exit_terms": null
+  },
   "collective_grants": [],
-  "merge_decisions": []
+  "merge_decisions": [],
+  "conflicts": [],
+  "successors": [],
+  "retained_commitments": []
 }

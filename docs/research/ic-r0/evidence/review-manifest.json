@@ -859,10 +859,10 @@
       "sha256": "sha256:cb1c6fe50ef63f190f77467a7e61bc93fa54f2432b36ae805241b40dd9ca8c3e"
     },
     {
-      "bytes": 3113,
+      "bytes": 3233,
       "path": "docs/research/ic-r0/versioning.md",
       "role": "research document",
-      "sha256": "sha256:f06efed4718aec07895f72ac49ec9f21564da408127912c2a166e40b573bb1cd"
+      "sha256": "sha256:2b7fc910579ef572adfb993c855620d7581a978a94a044db83271bdafe6d3e4a"
     },
     {
       "bytes": 1980,
@@ -1027,10 +1027,10 @@
       "sha256": "sha256:b0f65c6755ff2894de2788219cd1a458e39c99c62948b2341c55137195f55f5c"
     },
     {
-      "bytes": 2211,
+      "bytes": 2381,
       "path": "docs/research/ic-r0/examples/workshop.ir.v1.json",
       "role": "research artifact",
-      "sha256": "sha256:c6987033fb7eb65cf73c42e668654ced6aead7227160711f6b6ecdbfd5af20f8"
+      "sha256": "sha256:a799caf5820f78b8b928c6113b0c94a65f319e4d81e454fba41bd35ca2a0914e"
     },
     {
       "bytes": 220,
@@ -1207,10 +1207,10 @@
       "sha256": "sha256:6c92bec274f62d9e48a3f2edad05eececfc0f7bd4d4ab6cd6b17ce7c694c9363"
     },
     {
-      "bytes": 3288,
+      "bytes": 4004,
       "path": "scripts/ic-r0/migrate_ir.py",
       "role": "audit or test script",
-      "sha256": "sha256:65529f43a9681e408056a7d8d8cb9fc6849fe3d42191127d321bb14af237ec7f"
+      "sha256": "sha256:354336e01cb1ed3562bb40ec632c3afc76a98e911968926b846722cd6542fa23"
     },
     {
       "bytes": 1576,

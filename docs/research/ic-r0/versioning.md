@@ -53,9 +53,11 @@ without migration.
 python3 scripts/ic-r0/migrate_ir.py
 ```
 
-The migration adds `remaining_uses: null`, `expires_at: null`, an empty
-`collective_grants` list and an empty `merge_decisions` list, validates the result
-against the v1-draft schema, and checks
+The migration adds `remaining_uses: null`, `expires_at: null`, empty
+`collective_grants`, `merge_decisions`, `conflicts`, `successors` and
+`retained_commitments` lists, plus an empty federation object
+(`status: none`, no parent/delegated authorities). It validates the result against the
+v1-draft schema and checks
 that member ids, consent records, resource ids, commitments, disputes and authority ids
 are preserved. The generated fixture is
 `examples/workshop.ir.v1.json`.

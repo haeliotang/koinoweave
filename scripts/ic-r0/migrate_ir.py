@@ -35,6 +35,14 @@ def migrate(document: dict) -> dict:
     migrated["ir_version"] = "institution-ir/1-draft"
     migrated.setdefault("collective_grants", [])
     migrated.setdefault("merge_decisions", [])
+    migrated.setdefault("conflicts", [])
+    migrated.setdefault("successors", [])
+    migrated.setdefault("retained_commitments", [])
+    federation = migrated.setdefault("federation", {})
+    federation.setdefault("parent", None)
+    federation.setdefault("status", "none" if federation.get("parent") is None else "active")
+    federation.setdefault("delegated_authorities", [])
+    federation.setdefault("exit_terms", None)
     for authority in migrated.get("authorities", []):
         authority.setdefault("remaining_uses", None)
         authority.setdefault("expires_at", None)
@@ -59,6 +67,15 @@ def main() -> int:
     assert all(a["remaining_uses"] is None and a["expires_at"] is None for a in migrated["authorities"])
     assert migrated["collective_grants"] == []
     assert migrated["merge_decisions"] == []
+    assert migrated["conflicts"] == []
+    assert migrated["successors"] == []
+    assert migrated["retained_commitments"] == []
+    assert migrated["federation"] == {
+        "parent": None,
+        "status": "none",
+        "delegated_authorities": [],
+        "exit_terms": None,
+    }
 
     # A forged version must not be accepted as already-migrated.
     forged = copy.deepcopy(source)

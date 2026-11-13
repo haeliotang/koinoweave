@@ -110,7 +110,7 @@ def main() -> int:
     assert review_bundle["not_external_validation"] is True
     formal_evidence = json.loads(FORMAL_EVIDENCE.read_text())
     assert formal_evidence["status"] == "OK"
-    assert len(formal_evidence["results"]) == 12
+    assert len(formal_evidence["results"]) == 14
     user_study = json.loads(USER_STUDY.read_text())
     assert user_study["status"] == "OK"
     assert user_study["not_a_study_result"] is True

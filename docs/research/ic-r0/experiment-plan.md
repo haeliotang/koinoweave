@@ -224,6 +224,11 @@ it is a protocol, not a result.
 `check_fuzz_long.py` runs the randomized policy on 100 additional seeds (21–120),
 checking invariants, replay and compiler-plan validity for each final state.
 
+## Federation TLA+
+
+`federation.tla` checks that parent failure removes delegated authority while retaining
+local authority; a mutation erasing local authority violates `Inv_LocalAlwaysPresent`.
+
 ## Formal-check status
 
 - TLA+ bounded model: checked with TLC, including `ExitLiveness` under

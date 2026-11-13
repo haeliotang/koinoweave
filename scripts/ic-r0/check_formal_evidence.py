@@ -20,6 +20,8 @@ CHECKS = [
     ("tlc-collective-counterexample.log", "collective.tla", ["violated"]),
     ("tlc-conflict.log", "conflict.tla", ["Model checking completed. No error"]),
     ("tlc-conflict-counterexample.log", "conflict.tla", ["violated"]),
+    ("tlc-federation.log", "federation.tla", ["no error"]),
+    ("tlc-federation-counterexample.log", "federation.tla", ["violated"]),
     ("alloy-workshop.log", "workshop.als", ["UNSAT"]),
     ("alloy-counterexample.log", "workshop.als", ["SAT"]),
     ("alloy-collective.log", "collective.als", ["UNSAT"]),
@@ -47,7 +49,7 @@ def main() -> int:
             errors.append(f"{log_name}: missing markers {missing}")
         results.append({"log": log_name, "model": model_name, "markers_ok": not missing})
     metadata = json.loads((EVIDENCE / "ic-r0-evidence.json").read_text())["formal_models"]
-    for key in ["tla_workshop", "tla_collective", "alloy_workshop", "alloy_collective", "alloy_conflict"]:
+    for key in ["tla_workshop", "tla_collective", "tla_federation", "alloy_workshop", "alloy_collective", "alloy_conflict"]:
         if not metadata.get(key):
             errors.append(f"formal_models missing {key}")
     document = {

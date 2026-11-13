@@ -37,16 +37,16 @@
       "sha256": "sha256:98e5a1ce769daf25d5d56db040c55de17e6e0c49af985a84f9a6dae32e2f3fc1"
     },
     {
-      "bytes": 11446,
+      "bytes": 11642,
       "path": "docs/research/ic-r0/experiment-plan.md",
       "role": "lab design and results",
-      "sha256": "sha256:484545e19ae5ad31772b7e6d720acdf7fe512f2c12b8c5417b2122d2967e54cf"
+      "sha256": "sha256:b75d17995cc944747a41294da5f3b4ea2594ea1d6a96b8a018babc890da8c259"
     },
     {
-      "bytes": 5228,
+      "bytes": 5487,
       "path": "docs/research/ic-r0/continuity.md",
       "role": "continuity matrix",
-      "sha256": "sha256:9df22d10766247f552ea6c802053c1380ef963220016f6974983484c24728182"
+      "sha256": "sha256:140fe64d093c39698d4abe419bfe8f791439e316489831cdb0c3a98746f1d927"
     },
     {
       "bytes": 2984,
@@ -181,16 +181,16 @@
       "sha256": "sha256:fedff6361f0aa5d91070080ac3f3279ab63271e637f0eb6cc0074f7e6e6092fe"
     },
     {
-      "bytes": 478115,
+      "bytes": 478162,
       "path": "docs/research/ic-r0/evidence/ic-r0-evidence.json",
       "role": "deterministic scenario evidence",
-      "sha256": "sha256:b082aac86ee5899e98105b73f6452ab6da60b2468a32804ce10e4252dbce6a2a"
+      "sha256": "sha256:cbf1a88bd64e6e5dab6620145f86c6829521dc83980f203a15d6057fc4e60a7d"
     },
     {
       "bytes": 3453,
       "path": "docs/research/ic-r0/evidence/acceptance.json",
       "role": "acceptance artifact",
-      "sha256": "sha256:55cc63ddabdf20255deec755bb4724b6d8ac96219699e9a8a42d7a6747ee3edf"
+      "sha256": "sha256:4c2302756e9880bc71106582cadeb25492e2661db48fc5a772ccd98d77c1f11d"
     },
     {
       "bytes": 9687,
@@ -217,10 +217,10 @@
       "sha256": "sha256:d27933c6f4be2642575da907417fd678cc6c1bc7d1ad77a994d64105979f9cb7"
     },
     {
-      "bytes": 1886,
+      "bytes": 2160,
       "path": "docs/research/ic-r0/evidence/formal-evidence.json",
       "role": "formal model/log consistency",
-      "sha256": "sha256:27e4d809985099f92ff45b6ab22ac910c11b9712603abf2917aa72711030064a"
+      "sha256": "sha256:59a9ef200704d053ba9b6bb4a8b90c2f9a6ef54f8dd0d10c3a79296039f970dd"
     },
     {
       "bytes": 181,
@@ -313,6 +313,12 @@
       "sha256": "sha256:c6438cf67712a04795080c7654c82a31f67b437c1cb90069e9ffa32e19d726af"
     },
     {
+      "bytes": 795,
+      "path": "docs/research/ic-r0/evidence/tlc-federation.log",
+      "role": "federation TLA log",
+      "sha256": "sha256:0a342711e1ccb12fd0c158c1b99e19f60758bbe9b1e1a47b89b07ec811ec77d2"
+    },
+    {
       "bytes": 617,
       "path": "docs/research/ic-r0/evidence/alloy-conflict.log",
       "role": "conflict Alloy log",
@@ -355,6 +361,12 @@
       "sha256": "sha256:3d51d529fb9609840962506767aabf43b939e00a9fb35f252be11a0df644db60"
     },
     {
+      "bytes": 945,
+      "path": "docs/research/ic-r0/models/federation.tla",
+      "role": "federation TLA+ model",
+      "sha256": "sha256:d2d2270b223e32905fd6efba048b44ae9655d3dedf3726daa6622faaaec432a2"
+    },
+    {
       "bytes": 1390,
       "path": "docs/research/ic-r0/models/collective.als",
       "role": "collective Alloy model",
@@ -367,10 +379,10 @@
       "sha256": "sha256:7b05bc41b2ec1348b881a97d5dfdbd815c6a0da78c15dc59f409f59741f8b9be"
     },
     {
-      "bytes": 126942,
+      "bytes": 126997,
       "path": "scripts/ic-r0/ic_r0.py",
       "role": "simulator and compiler",
-      "sha256": "sha256:dc58f9a33020acdfaba3b9177efbf9904461bd9e82f02d51fcd349a54c745774"
+      "sha256": "sha256:5c0cf7a7d13e146ee16fa2637323e4562c7d73d3d4886a6842675774b75a6141"
     },
     {
       "bytes": 10494,
@@ -382,7 +394,7 @@
       "bytes": 10670,
       "path": "scripts/ic-r0/check_acceptance.py",
       "role": "acceptance audit",
-      "sha256": "sha256:4faea200c759a0517c4c3202ab4796556054ccb8e8b9bc729fcb4f2a9e0b6ebf"
+      "sha256": "sha256:1ba86121b652c6fa9b192dffd05fb88485d8c25368e9b6d329c033b73f8034ee"
     },
     {
       "bytes": 8747,
@@ -409,10 +421,10 @@
       "sha256": "sha256:89ccea0968ca7b4a64da2d46112ab015085cbfa10e2e3e209ef87329e5f7fa44"
     },
     {
-      "bytes": 2991,
+      "bytes": 3144,
       "path": "scripts/ic-r0/check_formal_evidence.py",
       "role": "formal evidence audit",
-      "sha256": "sha256:3dbf22b1bf739853ae456058b51e62c4c02c7aa09a0686f958e12a883fca9e25"
+      "sha256": "sha256:1c65803dda68f3fe8e9e3d89c69cdd20f3a5a689ac7f9a405eeace68d8ffb13a"
     },
     {
       "bytes": 7178,
@@ -505,10 +517,10 @@
       "sha256": "sha256:d025fb4ef27938fb67a972551894002ccaa59525b1a303c0a33352cb5d817971"
     },
     {
-      "bytes": 8825,
+      "bytes": 8980,
       "path": "scripts/ic-r0/build_review_package.py",
       "role": "review manifest builder",
-      "sha256": "sha256:9b4337c9756c2d11a5121c24b729328ca78a2acadcd2e2dd4935453f53bd76d3"
+      "sha256": "sha256:e4241c97a55a3a9953079beecaced1bc40575f4ee8c3898dd46c5c4e58cf3934"
     }
   ],
   "external_validation": "PENDING",

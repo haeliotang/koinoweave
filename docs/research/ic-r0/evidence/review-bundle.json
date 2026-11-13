@@ -1,6 +1,6 @@
 {
   "bundle": null,
-  "bytes": 112854,
+  "bytes": 113601,
   "entries": [
     "docs/research/ic-r0/README.md",
     "docs/research/ic-r0/acceptance-report.md",
@@ -35,6 +35,7 @@
     "docs/research/ic-r0/evidence/tla-workshop-trace.json",
     "docs/research/ic-r0/evidence/tlc-collective.log",
     "docs/research/ic-r0/evidence/tlc-conflict.log",
+    "docs/research/ic-r0/evidence/tlc-federation.log",
     "docs/research/ic-r0/evidence/tlc-workshop.log",
     "docs/research/ic-r0/evidence/traceability.json",
     "docs/research/ic-r0/evidence/user-study-protocol.json",
@@ -55,6 +56,7 @@
     "docs/research/ic-r0/models/collective.tla",
     "docs/research/ic-r0/models/conflict.als",
     "docs/research/ic-r0/models/conflict.tla",
+    "docs/research/ic-r0/models/federation.tla",
     "docs/research/ic-r0/models/workshop.tla",
     "docs/research/ic-r0/portability.md",
     "docs/research/ic-r0/review-package.md",
@@ -89,9 +91,9 @@
     "scripts/ic-r0/ic_r0.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 86,
+  "entry_count": 88,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:4ad63e2437ece1e3f07149de6ee1aa10b5eedca6f42df46bdda0000e944e6d02",
+  "sha256": "sha256:1b027af1fdddc08a60bb6d5b9b8b29a343c23a1e4cbbbd5532832cc57bd5a28b",
   "status": "OK"
 }

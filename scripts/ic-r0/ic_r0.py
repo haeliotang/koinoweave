@@ -2389,6 +2389,7 @@ def evidence(seed: int) -> dict[str, Any]:
             "tla_workshop": "models/workshop.tla",
             "tla_collective": "models/collective.tla",
             "tla_collective_liveness": True,
+            "tla_federation": "models/federation.tla",
             "alloy_workshop": "models/workshop.als",
             "alloy_collective": "models/collective.als",
             "alloy_conflict": "models/conflict.als",

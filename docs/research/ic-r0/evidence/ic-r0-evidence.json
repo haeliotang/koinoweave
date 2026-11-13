@@ -731,6 +731,7 @@
     "not_a_real_world_proof": true,
     "tla_collective": "models/collective.tla",
     "tla_collective_liveness": true,
+    "tla_federation": "models/federation.tla",
     "tla_workshop": "models/workshop.tla"
   },
   "format": "ic-r0-evidence/0",

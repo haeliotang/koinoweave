@@ -9,6 +9,7 @@
     "not_a_real_world_proof": true,
     "tla_collective": "models/collective.tla",
     "tla_collective_liveness": true,
+    "tla_federation": "models/federation.tla",
     "tla_workshop": "models/workshop.tla"
   },
   "not_a_recheck": true,
@@ -43,6 +44,16 @@
       "log": "tlc-conflict-counterexample.log",
       "markers_ok": true,
       "model": "conflict.tla"
+    },
+    {
+      "log": "tlc-federation.log",
+      "markers_ok": true,
+      "model": "federation.tla"
+    },
+    {
+      "log": "tlc-federation-counterexample.log",
+      "markers_ok": true,
+      "model": "federation.tla"
     },
     {
       "log": "alloy-workshop.log",

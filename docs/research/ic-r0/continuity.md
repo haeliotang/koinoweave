@@ -86,3 +86,9 @@ not authenticity, and importing does not confer authority to act.
 | Auditable merge decisions | `SIMULATED` (event + rationale, not signature) |
 | Pending collective founder exit | `SIMULATED` (remaining holders must still reach threshold) |
 | Real-world continuity | `EXTERNAL_VALIDATION_PENDING` |
+
+## Federation failure formal model
+
+`models/federation.tla` captures the core rule: parent failure clears delegated
+authority but preserves local authority. TLC checked 5 states / 2 distinct with no
+error; a mutation that erases local authority is rejected.

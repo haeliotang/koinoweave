@@ -11,6 +11,7 @@ SPDX-License-Identifier: CC-BY-4.0
 location and fails if:
 
 - a state field has no mapping;
+- a mapping refers to a field that no longer exists in state;
 - a mapped export target is absent;
 - `export_consistency` rejects the resulting document.
 

@@ -35,6 +35,7 @@ def main() -> int:
     document = ic_r0.export_ir(institution)
     export_keys = set(document.keys())
     missing_state = sorted(state_keys - set(MAPPING))
+    stale_mappings = sorted(set(MAPPING) - state_keys)
     unmapped = []
     for state_key, target in MAPPING.items():
         if target.startswith("institution."):
@@ -46,6 +47,7 @@ def main() -> int:
     consistent = ic_r0.export_consistency(institution, document)
     checks = {
         "all_state_fields_mapped": not missing_state,
+        "no_stale_mappings": not stale_mappings,
         "all_targets_present": not unmapped,
         "export_consistency": consistent,
         "state_field_count": len(state_keys),
@@ -56,11 +58,12 @@ def main() -> int:
             {
                 "format": "ic-r0-export-coverage/0",
                 "status": "OK" if all(
-                    [not missing_state, not unmapped, consistent]
+                    [not missing_state, not stale_mappings, not unmapped, consistent]
                 ) else "FAILED",
                 "checks": checks,
                 "mapping": MAPPING,
                 "missing_state_fields": missing_state,
+                "stale_mappings": stale_mappings,
                 "unmapped_targets": unmapped,
                 "not_real_world_validation": True,
             },
@@ -69,8 +72,8 @@ def main() -> int:
         )
         + "\n"
     )
-    if missing_state or unmapped or not consistent:
-        print(json.dumps({"missing": missing_state, "unmapped": unmapped, "consistent": consistent}, indent=2), file=sys.stderr)
+    if missing_state or stale_mappings or unmapped or not consistent:
+        print(json.dumps({"missing": missing_state, "stale": stale_mappings, "unmapped": unmapped, "consistent": consistent}, indent=2), file=sys.stderr)
         return 1
     print(f"IC-R0 export coverage OK: {len(state_keys)} state fields mapped")
     return 0

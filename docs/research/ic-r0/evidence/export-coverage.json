@@ -4,6 +4,7 @@
     "all_targets_present": true,
     "export_consistency": true,
     "mapping_count": 12,
+    "no_stale_mappings": true,
     "state_field_count": 12
   },
   "format": "ic-r0-export-coverage/0",
@@ -23,6 +24,7 @@
   },
   "missing_state_fields": [],
   "not_real_world_validation": true,
+  "stale_mappings": [],
   "status": "OK",
   "unmapped_targets": []
 }

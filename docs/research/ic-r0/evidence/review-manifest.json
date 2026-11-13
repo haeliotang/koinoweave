@@ -187,10 +187,10 @@
       "sha256": "sha256:449700dfa600045dfc3e5e526399ff0a15191cdfdecb2a51b2a208def56fce9d"
     },
     {
-      "bytes": 1073,
+      "bytes": 1135,
       "path": "docs/research/ic-r0/export-coverage.md",
       "role": "state-to-export coverage",
-      "sha256": "sha256:84716ac30aa57ac2a64b69a8c1595d82fa6554fe6bb490bcc87ae03660aaaa2d"
+      "sha256": "sha256:89c94638271718e7a9bea485d308b061c63a70a03237a6c0800bbcbbfaad2bd2"
     },
     {
       "bytes": 3865,
@@ -361,10 +361,10 @@
       "sha256": "sha256:45f3a149d95aa9f7cddb3698a6670687b376d2fad761486099e9402c21b2f875"
     },
     {
-      "bytes": 777,
+      "bytes": 832,
       "path": "docs/research/ic-r0/evidence/export-coverage.json",
       "role": "state-to-export coverage artifact",
-      "sha256": "sha256:31282d584d1afbe533a83dd1e77d7fc0a3f92ec18beb033417364a1d81bfef95"
+      "sha256": "sha256:18fe4237f0dcb5037b317ef1f3af44cfe6edc44cf850b94533389731c8a770bf"
     },
     {
       "bytes": 252855,
@@ -601,10 +601,10 @@
       "sha256": "sha256:79078a80b7fab96ce9b57407b5c96f8510bc476bf1d65d3ca4e8fd39c300bc8d"
     },
     {
-      "bytes": 2737,
+      "bytes": 2954,
       "path": "scripts/ic-r0/check_export_coverage.py",
       "role": "state-to-export coverage",
-      "sha256": "sha256:5632750f7828058c6d22657dbd6d95c8434490f953e364dc729a57d7d26245e8"
+      "sha256": "sha256:cca853cb0ab08ebcf36c1992d38629f20120c96d0395ab875dbb32f6f15737e2"
     },
     {
       "bytes": 2354,

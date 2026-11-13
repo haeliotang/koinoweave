@@ -1,6 +1,6 @@
 {
   "bundle": "review-2.tar.gz",
-  "bytes": 437853,
+  "bytes": 438764,
   "entries": [
     ".github/workflows/research-ic-r0.yml",
     "docs/research/ic-r0/README.md",
@@ -72,6 +72,7 @@
     "docs/research/ic-r0/evidence/schema-strictness.json",
     "docs/research/ic-r0/evidence/seed-sweep.json",
     "docs/research/ic-r0/evidence/status-consistency.json",
+    "docs/research/ic-r0/evidence/status-vocabulary.json",
     "docs/research/ic-r0/evidence/termination-semantics.json",
     "docs/research/ic-r0/evidence/tla-trace-conformance.json",
     "docs/research/ic-r0/evidence/tla-workshop-trace.json",
@@ -151,6 +152,7 @@
     "docs/research/ic-r0/schema-strictness.md",
     "docs/research/ic-r0/seed-sweep.md",
     "docs/research/ic-r0/status-consistency.md",
+    "docs/research/ic-r0/status-vocabulary.md",
     "docs/research/ic-r0/status.md",
     "docs/research/ic-r0/termination.md",
     "docs/research/ic-r0/tla-trace.md",
@@ -211,6 +213,7 @@
     "scripts/ic-r0/check_schema_strictness.py",
     "scripts/ic-r0/check_seed_sweep.py",
     "scripts/ic-r0/check_status_consistency.py",
+    "scripts/ic-r0/check_status_vocabulary.py",
     "scripts/ic-r0/check_termination_semantics.py",
     "scripts/ic-r0/check_tla_trace.py",
     "scripts/ic-r0/check_tla_workshop_trace.py",
@@ -228,9 +231,9 @@
     "scripts/ic-r0/validate_ir.py",
     "scripts/ic-r0/verify_all.py"
   ],
-  "entry_count": 225,
+  "entry_count": 228,
   "format": "ic-r0-review-bundle/0",
   "not_external_validation": true,
-  "sha256": "sha256:619ee94da88fd2d9abc03a50781111ad20df11705bfd01073ecf8ab1d5bba247",
+  "sha256": "sha256:9af8909e92ddc614f48bbb339616d8deebe30e7a925044cfd2b5fa165373995e",
   "status": "OK"
 }

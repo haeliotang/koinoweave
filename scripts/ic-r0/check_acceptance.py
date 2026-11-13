@@ -54,6 +54,7 @@ RESEARCH_ISOLATION = ROOT / "docs/research/ic-r0/evidence/research-isolation.jso
 STATUS_CONSISTENCY = ROOT / "docs/research/ic-r0/evidence/status-consistency.json"
 REPRODUCE_SCRIPT = ROOT / "docs/research/ic-r0/evidence/reproduce-script.json"
 REJECTION_CODES = ROOT / "docs/research/ic-r0/evidence/rejection-codes.json"
+STATUS_VOCABULARY = ROOT / "docs/research/ic-r0/evidence/status-vocabulary.json"
 CONFLICT_ROUNDTRIP = ROOT / "docs/research/ic-r0/evidence/conflict-roundtrip.json"
 CONFLICT_TRACE = ROOT / "docs/research/ic-r0/evidence/conflict-trace.json"
 COMPILER_CONFLICTS = ROOT / "docs/research/ic-r0/evidence/compiler-conflicts.json"
@@ -131,6 +132,8 @@ def main() -> int:
     conflict_roundtrip = json.loads(CONFLICT_ROUNDTRIP.read_text())
     assert conflict_roundtrip["status"] == "OK"
     assert conflict_roundtrip["not_real_world_validation"] is True
+    status_vocabulary = json.loads(STATUS_VOCABULARY.read_text())
+    assert status_vocabulary["status"] == "OK"
     rejection_codes = json.loads(REJECTION_CODES.read_text())
     assert rejection_codes["status"] == "OK"
     reproduce_script = json.loads(REPRODUCE_SCRIPT.read_text())

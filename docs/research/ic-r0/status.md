@@ -10,6 +10,28 @@ SPDX-License-Identifier: CC-BY-4.0
 IC-R0 is an independent research evidence package. It is not a Koinoweave gate,
 deployment, legal opinion, or claim about real communities.
 
+## Final freeze (Round 256/256)
+
+Internal auto-advance stopped by owner adjudication. IC-R0 is frozen as a research
+baseline; the evidence supports the boundary below and no further internal scenarios,
+seeds, bundles or UI are added.
+
+| Dimension | Verdict |
+|---|---|
+| Internal research implementation | `RESEARCH_BASELINE_FROZEN` |
+| Internal verification | `PRODUCER_VERIFIED`, 66/66 |
+| Model checking | models and experiments exist; S26 formalization still pending |
+| External implementation | `NOT_STARTED` |
+| Independent reproduction | `NOT_STARTED` |
+| User study | `NOT_STARTED` |
+| Real-world institutional continuity | `NOT_ESTABLISHED` |
+| Overall | `SIMULATED / EXTERNAL_VALIDATION_PENDING` |
+
+The next stage is external falsification, not another IC-R0 round. Continuity is split
+into four outcomes: authorized continuation, safe suspension, governed recovery and
+peaceful dissolution. Safe suspension is a valid result; an unauthorized successor is
+not.
+
 ## Six directions
 
 | Direction | Status | Primary evidence |

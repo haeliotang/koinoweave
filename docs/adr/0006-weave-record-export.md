@@ -164,6 +164,33 @@ Residual risk: salt entropy, scope, domain separation and cross-package correlat
 are recorded here but not proven by the L9 structural test; a separate privacy
 evaluation is required before any stronger claim.
 
+## Error codes
+
+The `KW-xxxx` registry (`crates/kw-contract/src/error.rs`, `docs/protocols/error-codes.md`) is
+frozen (Gate G1). The weave bridge does not take numbers from it; it has its own namespace with
+the prefix `KWW-` (Koinoweave weave bridge). The J1a revision first mapped its export errors to
+`KW-7001`..`KW-7004`, which are already `ZK_NOT_IMPLEMENTED`, `NULLIFIER_SCOPE_REUSED` and
+`DEV_ISSUER_DISABLED` in the registry (and `KW-7004` was unassigned there): a reader of `KW-7001`
+could not tell a local-only export refusal from an unimplemented zero-knowledge proof. That
+mapping is replaced; the strings were never printed by `kw` (the CLI wraps the error text
+only), so no saved output depends on them.
+
+| Code | `WeaveError` | Meaning |
+| ---- | ------------ | ------- |
+| KWW-1001 | `LocalOnlyExported` | A local-only record may not leave the device |
+| KWW-1002 | `MissingDeviceDeclaration`, `DeviceDeclarationMismatch` | The co-signed device key declaration is absent or does not match the opened device key |
+| KWW-1003 | `OutputExists` | The export target already exists |
+| KWW-1004 | every other export error | I/O, limits, chain-state and container-write failures |
+
+Rules:
+
+- New bridge codes are added under `KWW-` only (`KWW-1xxx` export; later groups for import and
+  derivation). They are never renumbered or reused, as for the registry.
+- Nothing in this namespace may be added to, or look like, a `KW-xxxx` registry string. The
+  tests in `crates/kw-bridge-weave/src/error.rs` check that every bridge code starts with
+  `KWW-`, is not a registered `KW-` code, and that the four old strings do not occur in the
+  bridge sources.
+
 ## Known risks
 
 - `Device::storage()` still exposes the SQLite connection for reads and lets an

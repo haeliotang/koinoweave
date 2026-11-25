@@ -50,13 +50,92 @@ pub enum WeaveError {
     Container(String),
 }
 
+/// Prefix of every code in this crate. It is deliberately not `KW-`: the `KW-xxxx` registry
+/// (`kw_contract::ErrorCode`, `docs/protocols/error-codes.md`) is frozen, and the bridge
+/// registers its own codes in ADR 0006 ("Error codes") instead of taking numbers from it.
+pub const CODE_PREFIX: &str = "KWW-";
+
 impl WeaveError {
     pub fn code(&self) -> &'static str {
         match self {
-            Self::LocalOnlyExported => "KW-7001",
-            Self::MissingDeviceDeclaration(_) | Self::DeviceDeclarationMismatch => "KW-7002",
-            Self::OutputExists(_) => "KW-7003",
-            _ => "KW-7004",
+            Self::LocalOnlyExported => "KWW-1001",
+            Self::MissingDeviceDeclaration(_) | Self::DeviceDeclarationMismatch => "KWW-1002",
+            Self::OutputExists(_) => "KWW-1003",
+            _ => "KWW-1004",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_errors() -> Vec<(WeaveError, &'static str)> {
+        let io = || std::io::Error::other("x");
+        vec![
+            (WeaveError::LocalOnlyExported, "KWW-1001"),
+            (
+                WeaveError::MissingDeviceDeclaration(PathBuf::from("p")),
+                "KWW-1002",
+            ),
+            (WeaveError::DeviceDeclarationMismatch, "KWW-1002"),
+            (WeaveError::OutputExists(PathBuf::from("p")), "KWW-1003"),
+            (WeaveError::Io(io()), "KWW-1004"),
+            (WeaveError::AlreadyCosigned, "KWW-1004"),
+            (WeaveError::ExportBusy, "KWW-1004"),
+            (WeaveError::MissingExportState, "KWW-1004"),
+            (WeaveError::StateMismatch, "KWW-1004"),
+            (WeaveError::Limit("x".into()), "KWW-1004"),
+            (WeaveError::Container("x".into()), "KWW-1004"),
+        ]
+    }
+
+    /// The bridge reports its own codes under `KWW-`, and none of them is a registered
+    /// `KW-xxxx` string (the frozen registry is `kw_contract::ErrorCode`).
+    #[test]
+    fn codes_use_the_bridge_prefix_and_never_a_frozen_registry_string() {
+        for (error, expected) in sample_errors() {
+            let code = error.code();
+            assert_eq!(code, expected, "code for {error}");
+            assert!(code.starts_with(CODE_PREFIX), "{code}");
+            assert!(
+                !code.starts_with("KW-"),
+                "{code} would sit in the frozen KW- namespace"
+            );
+            assert!(
+                kw_contract::ErrorCode::from_code(code).is_none(),
+                "{code} collides with the frozen registry"
+            );
+        }
+    }
+
+    /// The four colliding J1a strings are gone from the bridge sources (the needles are
+    /// assembled here so this file does not match itself).
+    #[test]
+    fn old_colliding_codes_do_not_appear_in_the_bridge_sources() {
+        let needles: Vec<String> = (1..=4).map(|n| format!("KW-{}{n:03}", 7)).collect();
+        let mut stack = vec![PathBuf::from(env!("CARGO_MANIFEST_DIR"))];
+        let mut scanned = 0;
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    if path.file_name().is_some_and(|name| name != "target") {
+                        stack.push(path);
+                    }
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    for needle in &needles {
+                        assert!(
+                            !text.contains(needle.as_str()),
+                            "{} still mentions {needle}",
+                            path.display()
+                        );
+                    }
+                    scanned += 1;
+                }
+            }
+        }
+        assert!(scanned >= 5, "scanned only {scanned} source files");
     }
 }

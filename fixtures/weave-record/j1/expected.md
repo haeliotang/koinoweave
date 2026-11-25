@@ -1,9 +1,11 @@
 # Expected J1a verification results (revision 3)
 
-Verifiers:
-- S1 Python: `~/.claude/plans/tools/hyphaweave-verify-s1/` (non-editable, `s1/spec-revision`);
-- Rust: `h1/rust-verifier` `7ba8886`;
-- old Python: `~/.claude/plans/tools/hyphaweave-verify-6726dfb/`.
+Verifiers (re-checked 2026-11-25 at Hyphaweave `49dcb71`, the current specification):
+- Rust: `hyphaweave-verify-rs` built from Hyphaweave `49dcb71`;
+- Python reference verifier at the same commit.
+
+Both give identical reports (after normalising `verifier.name`) and identical exit codes on
+every sample below.
 
 ```bash
 hyphaweave-verify container fixtures/weave-record/j1/container-1 \
@@ -28,7 +30,10 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Records: 22 valid, 0 invalid, 0 unverifiable
 - `manifest_digest`: `sha256:d514554910cf3be1a0224079af2c35eacf9ff467acb437efc96da6c7df5c3611`
 - `previous_manifest_digest`: container-1 manifest digest
-- Container notices: `N_PREVIOUS_SIG_UNVERIFIED`
+- Container notices: none. Limitations include `L_PREVIOUS_CONTENT_UNVERIFIED`: the
+  supplied previous container is linked by manifest digest only.
+- Without `--previous` the container reports `N_PREVIOUS_SIG_UNVERIFIED`; the verdict is still
+  `valid`.
 - Record notices: as container-1.
 
 ## Without `--keys`
@@ -36,16 +41,11 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Verdict: `unverifiable`; 2 unverifiable records (owner + device declarations),
   `E_KEY_UNTRUSTED` on both; owner also `N_SELF_ATTESTED_ROOT_KEY`.
 
-## Specification status (2026-11-11)
+## Specification status (2026-11-25)
 
-The results above were checked against S1 at `bd32c74` (S1-FIX2). At S1-FIX3
-(`a721357`) the reference verifier reports `container-2 --previous container-1` as
-`invalid E_MANIFEST_CHAIN` with `N_PREVIOUS_SIG_UNVERIFIED`: that revision of §11.5
-requires the supplied previous manifest's signature key to be declared in `--keys`,
-and the device key that signs every Koinoweave manifest is trusted through the
-owner-cosigned device declaration, never through the keyset. This is tracked as a
-Hyphaweave specification defect to be resolved before S1 is merged; the exporter is
-not changed for it. Re-check this file once S1 is final.
+The `container-2 --previous container-1` link that Hyphaweave S1-FIX3 judged `invalid
+E_MANIFEST_CHAIN` was repaired in the specification (S1-FIX4 W1). At `49dcb71` the pair is `valid` with
+`L_PREVIOUS_CONTENT_UNVERIFIED`, as listed above. The exporter was not changed for it.
 
 ## S1 / chain-head differences
 

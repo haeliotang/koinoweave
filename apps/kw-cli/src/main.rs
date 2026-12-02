@@ -501,6 +501,17 @@ enum DevCmd {
     },
 }
 
+/// Errors of the weave bridge. The codes J2b added (ADR 0007, "Error codes") are printed as
+/// `kw error: [KWW-xxxx] ...`; the J1a export errors keep their J1a wording (ADR 0006).
+fn weave_error(context: &str, error: kw_bridge_weave::WeaveError) -> anyhow::Error {
+    let code = error.code();
+    if kw_bridge_weave::error::codes::ALL.contains(&code) {
+        anyhow!("[{code}] {context}: {error}")
+    } else {
+        anyhow!("{context}: {error}")
+    }
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("kw error: {error}");
@@ -1098,7 +1109,7 @@ fn run() -> Result<()> {
                         test_local_only: false,
                     },
                 )
-                .map_err(|e| anyhow::anyhow!("weave export: {e}"))?;
+                .map_err(|e| weave_error("weave export", e))?;
                 println!(
                     "exported {} records to {} ({} container(s))",
                     summary.records,
@@ -1170,7 +1181,7 @@ fn run() -> Result<()> {
                     let bytes = std::fs::read(declaration)
                         .with_context(|| format!("read {}", declaration.display()))?;
                     let result = kw_bridge_weave::owner::cosign_program(owner_dir, &bytes)
-                        .map_err(|e| anyhow!("weave owner cosign-program: {e}"))?;
+                        .map_err(|e| weave_error("weave owner cosign-program", e))?;
                     kw_weave_intake::fsio::write_new(out, &result.bytes)
                         .map_err(|e| anyhow!("{e}"))?;
                     println!("owner key id: {}", result.owner_key_id);

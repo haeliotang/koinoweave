@@ -372,6 +372,73 @@ fn derive_refuses_a_stored_original_changed_after_import() {
     );
 }
 
+/// `--carry-received` carries stored bytes, never a re-serialization: an original replaced by
+/// the same value in other bytes is refused with a digest mismatch. `cosign-program` refuses a
+/// device declaration. Both print their J2b code.
+#[test]
+fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
+    let kw = Kw::ready();
+    let derived = kw.derive(GRANT2, &kw.path("issuer.key"));
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+    let device_declaration = kw.data.join("weave/device-declaration.json");
+    refused(
+        &kw.run(&[
+            "weave",
+            "owner",
+            "cosign-program",
+            "--owner-dir",
+            s(&kw.path("own")),
+            "--declaration",
+            s(&device_declaration),
+            "--out",
+            s(&kw.path("device.cosigned.json")),
+        ]),
+        "KWW-3017",
+        "cosign-program on a device declaration",
+    );
+    let ok = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.path("carry-ok")),
+        "--carry-received",
+    ]);
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    let name = format!("{}.json", &GRANT2["sha256:".len()..]);
+    let mut changed = 0;
+    for entry in std::fs::read_dir(kw.data.join("weave/intake/store")).unwrap() {
+        let path = entry.unwrap().path().join("records").join(&name);
+        if path.exists() {
+            let value: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let pretty = serde_json::to_vec_pretty(&value).unwrap();
+            assert_ne!(pretty, std::fs::read(&path).unwrap());
+            std::fs::write(&path, pretty).unwrap();
+            changed += 1;
+        }
+    }
+    assert!(changed >= 1);
+    refused(
+        &kw.run(&[
+            "weave",
+            "export",
+            "--out",
+            s(&kw.path("carry-bad")),
+            "--carry-received",
+        ]),
+        "KWW-1005",
+        "carry of a re-serialized original",
+    );
+    assert!(!kw.path("carry-bad").exists());
+}
+
 fn spawn(kw: &Kw, args: &[&str]) -> std::process::Child {
     kw.cmd(args)
         .stdout(Stdio::piped())

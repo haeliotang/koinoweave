@@ -389,20 +389,22 @@ fn grant_window(grant: &Grant, now: i64) -> Result<(Timestamp, Timestamp)> {
     Ok((from, until))
 }
 
-/// Check 5, second half: the KW-001 window is the grant window intersected with the issuer
-/// registration window, and must contain now.
+/// Check 5, second half: the issuer registration must be in force now, and the KW-001 window
+/// is the grant window cut at the end of the issuer registration (the issuer policy itself sets
+/// no window). The registration start is when the key was created, not a limit on what a human
+/// authorized earlier, so it does not move `not_before`.
 fn issuer_window(
     from: Timestamp,
     until: Timestamp,
     issuer: &IssuerRow,
     now: i64,
 ) -> Result<(Timestamp, Timestamp)> {
-    let issuer_from = unix_ts(issuer.valid_from_unix)?;
-    let not_before = if issuer_from > from {
-        issuer_from
-    } else {
-        from
-    };
+    if now < issuer.valid_from_unix || issuer.valid_until_unix.is_some_and(|end| now > end) {
+        return Err(refuse(
+            codes::DERIVE_WINDOW,
+            "the issuer registration is not in force at the current time",
+        ));
+    }
     let expires_at = match issuer.valid_until_unix {
         Some(unix) => {
             let issuer_until = unix_ts(unix)?;
@@ -414,17 +416,13 @@ fn issuer_window(
         }
         None => until,
     };
-    let now_nanos = i128::from(now) * 1_000_000_000;
-    if not_before >= expires_at
-        || now_nanos < not_before.unix_nanos()
-        || now_nanos > expires_at.unix_nanos()
-    {
+    if from >= expires_at {
         return Err(refuse(
             codes::DERIVE_WINDOW,
-            "the grant window and the issuer registration window do not overlap at the current time",
+            "the grant window ends before the issuer registration allows any use",
         ));
     }
-    Ok((not_before, expires_at))
+    Ok((from, expires_at))
 }
 
 /// Check 6: the grantee is the issuer key, registered in the KW-001 trust registry (not

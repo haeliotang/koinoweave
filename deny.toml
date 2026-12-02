@@ -35,3 +35,6 @@ multiple-versions = "warn"
 [sources]
 unknown-registry = "warn"
 unknown-git = "warn"
+# The embedded Hyphaweave H1 verifier library (ADR 0007), pinned to a full commit in
+# crates/kw-weave-intake/Cargo.toml. No other git source is allowed.
+allow-git = ["https://github.com/haeliotang/hyphaweave"]

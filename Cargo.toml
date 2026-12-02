@@ -16,6 +16,7 @@ members = [
     "crates/kw-bridge-aw",
     "crates/kw-bridge-trace",
     "crates/kw-bridge-weave",
+    "crates/kw-weave-intake",
     "apps/koinod",
     "apps/kw-cli",
     "tests/integration",
@@ -33,6 +34,7 @@ default-members = [
     "crates/kw-bridge-aw",
     "crates/kw-bridge-trace",
     "crates/kw-bridge-weave",
+    "crates/kw-weave-intake",
     "apps/koinod",
     "apps/kw-cli",
 ]
@@ -79,6 +81,7 @@ kw-kernel = { path = "crates/kw-kernel" }
 kw-bridge-aw = { path = "crates/kw-bridge-aw" }
 kw-bridge-trace = { path = "crates/kw-bridge-trace" }
 kw-bridge-weave = { path = "crates/kw-bridge-weave" }
+kw-weave-intake = { path = "crates/kw-weave-intake" }
 
 [profile.release]
 lto = "thin"

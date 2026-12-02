@@ -969,6 +969,7 @@ fn run() -> Result<()> {
                         scope,
                         new_chain: *new_chain,
                         max_records_per_container: max_records.unwrap_or(5000),
+                        carry_received: Vec::new(),
                         #[cfg(feature = "test-hooks")]
                         test_local_only: false,
                     },

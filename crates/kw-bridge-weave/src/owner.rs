@@ -226,3 +226,67 @@ pub fn cosign_device(
         declaration_path,
     })
 }
+
+/// Result of [`cosign_program`].
+#[derive(Clone, Debug)]
+pub struct ProgramCosign {
+    pub owner_key_id: String,
+    pub program_key_id: String,
+    /// The co-signed declaration file bytes (canonical JSON plus one LF).
+    pub bytes: Vec<u8>,
+}
+
+/// Add the owner co-signature to a capability issuer's self-signed `program` key declaration
+/// (J2b, ADR 0007). Only a `program` declaration owned by this owner key and signed exactly
+/// once, by its own key, is accepted; device, human, organization and agent declarations are
+/// refused. [`cosign_device`] is unchanged.
+pub fn cosign_program(owner_dir: &Path, declaration: &[u8]) -> Result<ProgramCosign, WeaveError> {
+    let (owner_key, owner_key_id, _) = load_owner(owner_dir)?;
+    let refuse = |why: &str| WeaveError::NotProgramDeclaration(why.to_owned());
+    let mut value: serde_json::Value =
+        serde_json::from_slice(declaration).map_err(|_| refuse("not JSON"))?;
+    if record::file_bytes(&value)? != declaration {
+        return Err(refuse("not a canonical record file"));
+    }
+    let text = |pointer: &str| value.pointer(pointer).and_then(serde_json::Value::as_str);
+    if text("/kind") != Some(crate::KIND_KEY_DECLARED) {
+        return Err(refuse("kind is not weave.key.declared"));
+    }
+    if text("/body/key_type") != Some("program") || text("/actor/type") != Some("program") {
+        return Err(refuse("key_type and actor type must both be `program`"));
+    }
+    let program_key_id = text("/body/key").unwrap_or_default().to_owned();
+    if text("/actor/key") != Some(program_key_id.as_str()) {
+        return Err(refuse("actor key differs from the declared key"));
+    }
+    if text("/body/owner") != Some(owner_key_id.as_str()) {
+        return Err(refuse("declared owner is not this owner key"));
+    }
+    let public = text("/body/public_key").unwrap_or_default();
+    let public: [u8; 32] =
+        base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, public)
+            .map_err(|_| refuse("public key is not base64url"))?
+            .try_into()
+            .map_err(|_| refuse("public key is not 32 bytes"))?;
+    if wr::key_id(&public) != program_key_id {
+        return Err(refuse("key id does not match the public key"));
+    }
+    let verifying = ed25519_dalek::VerifyingKey::from_bytes(&public)
+        .map_err(|_| refuse("public key is not an Ed25519 point"))?;
+    let sigs = value
+        .get("sigs")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+    if sigs != 1 || !record::verify_signature(&value, &program_key_id, &verifying)? {
+        return Err(refuse(
+            "must carry exactly one signature, by the declared key",
+        ));
+    }
+    record::sign(&mut value, &owner_key_id, &owner_key)?;
+    Ok(ProgramCosign {
+        owner_key_id,
+        program_key_id,
+        bytes: record::file_bytes(&value)?,
+    })
+}

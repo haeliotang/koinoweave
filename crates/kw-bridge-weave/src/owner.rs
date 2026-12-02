@@ -11,8 +11,9 @@ use crate::error::WeaveError;
 use crate::record::{self, RecordSpec};
 use crate::wr;
 use ed25519_dalek::SigningKey;
+use getrandom::SysRng;
 use kw_kernel::Device;
-use rand_core::OsRng;
+use rand_core::UnwrapErr;
 use serde_json::json;
 use std::fs;
 use std::io::Write as _;
@@ -110,7 +111,7 @@ pub fn init_owner(
     }
     fs::create_dir_all(out)?;
     fs::create_dir_all(keyset_out)?;
-    let key = SigningKey::generate(&mut OsRng);
+    let key = SigningKey::generate(&mut UnwrapErr(SysRng));
     let public = key.verifying_key().to_bytes();
     let owner_key_id = wr::key_id(&public);
     let mut seed = key.to_bytes();

@@ -64,7 +64,13 @@ pub fn open_regular(path: &Path) -> Result<fs::File> {
     if !opened.file_type().is_file() {
         return Err(refused(format!("{}: not a regular file", path.display())));
     }
-    let linked = fs::symlink_metadata(path)?;
+    // The name may already be gone again (swapped away): that is a refusal, not a storage error.
+    let linked = fs::symlink_metadata(path).map_err(|error| {
+        refused(format!(
+            "{}: replaced while being opened: {error}",
+            path.display()
+        ))
+    })?;
     if !linked.file_type().is_file() || linked.dev() != opened.dev() || linked.ino() != opened.ino()
     {
         return Err(refused(format!(
@@ -255,7 +261,9 @@ fn copy_tree(
         };
         let from = source.join(&name);
         let to = target.join(&name);
-        let meta = fs::symlink_metadata(&from)?;
+        // An entry that vanished since it was listed was swapped away: a refusal.
+        let meta = fs::symlink_metadata(&from)
+            .map_err(|error| refused(format!("{relative}: changed while being read: {error}")))?;
         let kind = meta.file_type();
         if relative == "readable" {
             // K2 / F8: `readable/` is never read or stored. A directory becomes an empty

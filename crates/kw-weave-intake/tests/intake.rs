@@ -1008,9 +1008,9 @@ fn issuer_refusals() {
     resign(&mut human, &[&key(KW_ISSUER_LABEL)]);
     let mut human_bytes = aw_bytes(&human);
     human_bytes.push(b'\n');
-    let refused = kw_bridge_weave::owner::cosign_program(&owner, &human_bytes)
-        .err()
-        .expect("a human declaration is refused");
+    let Err(refused) = kw_bridge_weave::owner::cosign_program(&owner, &human_bytes) else {
+        panic!("a human declaration is refused");
+    };
     assert_eq!(refused.code(), codes::ISSUER_COSIGN_NOT_PROGRAM);
     assert!(
         refused.to_string().contains("must both be `program`"),

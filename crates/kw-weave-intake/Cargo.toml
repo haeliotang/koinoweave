@@ -44,4 +44,6 @@ uuid.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+# Fixture regeneration seeds the test device identity through the storage API.
+kw-storage.workspace = true
 tempfile.workspace = true

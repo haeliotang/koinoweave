@@ -948,6 +948,7 @@ dependencies = [
  "kw-bridge-weave",
  "kw-contract",
  "kw-kernel",
+ "kw-storage",
  "libc",
  "rand_core 0.10.1",
  "rusqlite",

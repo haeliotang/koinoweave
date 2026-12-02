@@ -17,6 +17,7 @@ use crate::model::{
     parse_resource_class, parse_unit,
 };
 use ed25519_dalek::{Signer as _, SigningKey};
+use getrandom::SysRng;
 use kw_allocation::{AllocationLedger, ReservationStatus};
 use kw_contract::{
     CAPABILITY_PROTOCOL, ContractError, Digest, ErrorCode, KeyRing, parse_capability,
@@ -31,7 +32,7 @@ use kw_storage::{
         update_capability_status, upsert_peer_key, upsert_trust_issuer,
     },
 };
-use rand_core::OsRng;
+use rand_core::UnwrapErr;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1123,7 +1124,7 @@ fn load_or_init_identity(
     let device_id = Uuid::new_v4().to_string();
     let device_name = "koinod".to_owned();
     let device_key_id = format!("device-{device_id}");
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::generate(&mut UnwrapErr(SysRng));
     let public_key_hex = hex::encode(signing_key.verifying_key().to_bytes());
     let mut seed = signing_key.to_bytes();
     let sealed = keystore.seal(&seed, SIGNING_AAD)?;

@@ -11,6 +11,7 @@
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand};
 use ed25519_dalek::SigningKey;
+use getrandom::SysRng;
 use kw_contract::{
     Action, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope, CapabilityGrant,
     CapabilitySignature, CapabilitySource, Digest, EvidenceKind, SourceSystem, TimeConfidence,
@@ -19,7 +20,7 @@ use kw_contract::{
 use kw_kernel::{
     CapabilityStatus, DeliveryRequest, Device, KernelError, parse_resource_class, parse_unit,
 };
-use rand_core::OsRng;
+use rand_core::UnwrapErr;
 use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -1040,7 +1041,7 @@ fn run() -> Result<()> {
         },
         Command::Dev { cmd } => match cmd {
             DevCmd::Keygen { out } => {
-                let signing_key = SigningKey::generate(&mut OsRng);
+                let signing_key = SigningKey::generate(&mut UnwrapErr(SysRng));
                 let seed = signing_key.to_bytes();
                 write_secret(out, &hex::encode(seed))?;
                 println!("TEST-ONLY key written to {}", out.display());

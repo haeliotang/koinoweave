@@ -27,6 +27,7 @@ base64.workspace = true
 time.workspace = true
 uuid.workspace = true
 zeroize.workspace = true
+getrandom.workspace = true
 rand_core.workspace = true
 rusqlite.workspace = true
 

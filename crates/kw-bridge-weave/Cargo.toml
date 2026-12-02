@@ -24,6 +24,7 @@ kw-kernel.workspace = true
 kw-ledger.workspace = true
 kw-storage.workspace = true
 libc.workspace = true
+getrandom.workspace = true
 rand_core.workspace = true
 serde.workspace = true
 serde_json.workspace = true

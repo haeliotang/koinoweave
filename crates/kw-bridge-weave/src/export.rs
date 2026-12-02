@@ -8,13 +8,14 @@ use crate::error::WeaveError;
 use crate::record::{self, RecordSpec};
 use crate::wr;
 use base64::Engine as _;
+use getrandom::SysRng;
 use kw_kernel::Device;
 use kw_storage::rows::{
     WeaveExportState, list_capabilities, list_events, list_receipts, weave_export_history_count,
     weave_export_history_last_digest, weave_export_state_get, weave_export_state_list,
     weave_salt_get,
 };
-use rand_core::{OsRng, RngCore};
+use rand_core::{Rng, UnwrapErr};
 use serde_json::{Value, json};
 use std::fs;
 use std::os::fd::AsRawFd;
@@ -132,7 +133,7 @@ fn salt_for(
         }
     }
     let mut raw = [0u8; 16];
-    OsRng.fill_bytes(&mut raw);
+    UnwrapErr(SysRng).fill_bytes(&mut raw);
     let salt = wr::b64_encode(&raw);
     device
         .weave_salt_put(origin_instance, kind, id, &salt)
@@ -153,7 +154,7 @@ fn opaque_id_for(
         return Ok(opaque);
     }
     let mut raw = [0u8; 16];
-    OsRng.fill_bytes(&mut raw);
+    UnwrapErr(SysRng).fill_bytes(&mut raw);
     let opaque = hex::encode(raw);
     device
         .weave_opaque_id_put(origin_instance, kind, id, &opaque)

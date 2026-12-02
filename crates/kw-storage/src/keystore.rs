@@ -28,7 +28,8 @@
 use crate::StorageError;
 use chacha20poly1305::aead::{Aead, Payload};
 use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce};
-use rand_core::{OsRng, RngCore};
+use getrandom::SysRng;
+use rand_core::{Rng, UnwrapErr};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -113,7 +114,7 @@ impl Keystore {
             })?;
         }
         let mut key = [0u8; KEY_FILE_BYTES];
-        OsRng.fill_bytes(&mut key);
+        UnwrapErr(SysRng).fill_bytes(&mut key);
 
         let mut options = fs::OpenOptions::new();
         options.write(true).create_new(true);
@@ -142,7 +143,7 @@ impl Keystore {
     pub fn seal(&self, plaintext: &[u8], aad: &[u8]) -> Result<Vec<u8>, StorageError> {
         let cipher = XChaCha20Poly1305::new((&self.key).into());
         let mut nonce = [0u8; NONCE_BYTES];
-        OsRng.fill_bytes(&mut nonce);
+        UnwrapErr(SysRng).fill_bytes(&mut nonce);
         let ciphertext = cipher
             .encrypt(
                 XNonce::from_slice(&nonce),

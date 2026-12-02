@@ -28,7 +28,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Current schema version (`PRAGMA user_version`).
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 /// Storage-layer failure with a stable `KW-4xxx` code.
 #[derive(Debug, thiserror::Error)]
@@ -143,6 +143,9 @@ impl Storage {
         if version < 4 {
             conn.execute_batch(SCHEMA_V4_SQL)?;
         }
+        if version < 5 {
+            conn.execute_batch(SCHEMA_V5_SQL)?;
+        }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
     }
@@ -250,6 +253,113 @@ CREATE TABLE IF NOT EXISTS weave_record_opaque_ids (
     record_id       TEXT NOT NULL,
     opaque_id       TEXT NOT NULL,
     PRIMARY KEY (origin_instance, record_kind, record_id)
+);
+"#;
+
+/// v5 (J2b, ADR 0007): side tables for received `weave-record/1` containers and for KW-001
+/// capabilities derived from received grants. Additive only. Received originals are stored as
+/// content-addressed files under `data_dir/weave/intake/`; these tables hold only the index,
+/// digests and state. The ledger event kinds are unchanged.
+const SCHEMA_V5_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS weave_imports (
+    import_id                TEXT PRIMARY KEY,
+    state                    TEXT NOT NULL CHECK (state IN ('accepted', 'pending')),
+    form                     TEXT NOT NULL CHECK (form IN ('directory', 'zip')),
+    origin_project           TEXT NOT NULL,
+    origin_instance          TEXT NOT NULL,
+    manifest_digest          TEXT NOT NULL,
+    previous_manifest_digest TEXT,
+    previous_import_id       TEXT,
+    keyset_digest            TEXT NOT NULL,
+    report_sha256            TEXT NOT NULL,
+    verdict                  TEXT NOT NULL,
+    chain_note               TEXT NOT NULL,
+    imported_at_unix         INTEGER NOT NULL,
+    accepted_at_unix         INTEGER
+);
+CREATE INDEX IF NOT EXISTS weave_imports_by_manifest ON weave_imports (manifest_digest);
+
+CREATE TABLE IF NOT EXISTS weave_import_records (
+    import_id               TEXT NOT NULL,
+    position                INTEGER NOT NULL,
+    origin_project          TEXT,
+    origin_instance         TEXT,
+    record_id               TEXT,
+    kind                    TEXT,
+    digest                  TEXT,
+    verdict                 TEXT NOT NULL,
+    errors                  TEXT NOT NULL,
+    notices                 TEXT NOT NULL,
+    grant_action            TEXT,
+    ticket_ref              TEXT,
+    revokes_origin_project  TEXT,
+    revokes_origin_instance TEXT,
+    revokes_id              TEXT,
+    revokes_digest          TEXT,
+    effective_at            TEXT,
+    PRIMARY KEY (import_id, position)
+);
+CREATE INDEX IF NOT EXISTS weave_import_records_by_digest ON weave_import_records (digest);
+
+CREATE TABLE IF NOT EXISTS weave_pending_keys (
+    import_id     TEXT NOT NULL,
+    record_digest TEXT NOT NULL,
+    key_id        TEXT NOT NULL,
+    key_type      TEXT NOT NULL,
+    PRIMARY KEY (import_id, record_digest)
+);
+
+CREATE TABLE IF NOT EXISTS weave_chain_heads (
+    origin_project  TEXT NOT NULL,
+    origin_instance TEXT NOT NULL,
+    manifest_digest TEXT NOT NULL,
+    import_id       TEXT NOT NULL,
+    PRIMARY KEY (origin_project, origin_instance, manifest_digest)
+);
+
+CREATE TABLE IF NOT EXISTS weave_intake_journal (
+    op_id           TEXT PRIMARY KEY,
+    op              TEXT NOT NULL,
+    import_id       TEXT,
+    temp_path       TEXT,
+    started_at_unix INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS weave_intake_audit (
+    seq           INTEGER PRIMARY KEY AUTOINCREMENT,
+    at_unix       INTEGER NOT NULL,
+    action        TEXT NOT NULL,
+    subject       TEXT NOT NULL,
+    decision      TEXT NOT NULL,
+    code          TEXT,
+    detail        TEXT NOT NULL,
+    report_sha256 TEXT
+);
+
+CREATE TABLE IF NOT EXISTS weave_issuer_keys (
+    key_id             TEXT PRIMARY KEY,
+    issuer_id          TEXT NOT NULL,
+    public_key_hex     TEXT NOT NULL,
+    policy_digest      TEXT NOT NULL,
+    valid_from_unix    INTEGER NOT NULL,
+    valid_until_unix   INTEGER,
+    created_at_unix    INTEGER NOT NULL,
+    declaration        BLOB,
+    declaration_digest TEXT,
+    ingested_at_unix   INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS weave_grant_derivations (
+    grant_digest            TEXT PRIMARY KEY,
+    grant_origin_project    TEXT NOT NULL,
+    grant_origin_instance   TEXT NOT NULL,
+    grant_id                TEXT NOT NULL,
+    ticket_ref              TEXT NOT NULL,
+    envelope_id             TEXT NOT NULL UNIQUE,
+    capability_digest       TEXT NOT NULL,
+    issuer_key_id           TEXT NOT NULL,
+    derived_at_unix         INTEGER NOT NULL,
+    UNIQUE (grant_origin_project, grant_origin_instance, ticket_ref)
 );
 "#;
 

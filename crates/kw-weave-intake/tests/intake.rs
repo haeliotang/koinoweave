@@ -730,6 +730,30 @@ fn derive_refusals() {
         let message = format!("{result:?}");
         assert_eq!(code_of(result), *want, "{name}: {message}");
     }
+    // 3: the evidence reference resolves to a valid record in the same original, but of another
+    // kind; only the kind check refuses it.
+    let mut note = sample_value(EVIDENCE2);
+    note["kind"] = json!("axioweave.ticket-note");
+    note["id"] = json!("evidence-note");
+    resign(&mut note, &[&key(AW_NODE_LABEL)]);
+    let reference = json!({"origin": note["origin"], "id": "evidence-note",
+                           "kind": "axioweave.ticket-note", "digest": digest_of(&note)});
+    let other_kind = mutate(
+        "g-eo",
+        "t-eo",
+        |v| v["body"]["grant"]["evidence"] = reference,
+        &[&admin],
+    );
+    import_crafted(
+        &device,
+        root,
+        "evidence-other-kind",
+        &[note, other_kind.clone()],
+    );
+    let result = try_derive(&mut device, root, &digest_of(&other_kind));
+    let message = format!("{result:?}");
+    assert_eq!(code_of(result), codes::DERIVE_EVIDENCE, "{message}");
+    assert!(message.contains("evidence kind must be"), "{message}");
     // 1: unknown digest, malformed digest.
     assert_eq!(
         code_of(try_derive(
@@ -976,6 +1000,22 @@ fn issuer_refusals() {
         kw_bridge_weave::owner::cosign_program(&owner, &sample_record(ADMIN1_DECLARATION)).is_err()
     );
     assert!(kw_bridge_weave::owner::cosign_program(&owner, &aw_org()).is_err());
+    // The issuer declaration turned into a `human` one, self-signed by the declared key and owned
+    // by this owner: everything but the class matches, so only the class check refuses it.
+    let mut human: Value = serde_json::from_slice(&self_signed).unwrap();
+    human["body"]["key_type"] = json!("human");
+    human["actor"]["type"] = json!("human");
+    resign(&mut human, &[&key(KW_ISSUER_LABEL)]);
+    let mut human_bytes = aw_bytes(&human);
+    human_bytes.push(b'\n');
+    let refused = kw_bridge_weave::owner::cosign_program(&owner, &human_bytes)
+        .err()
+        .expect("a human declaration is refused");
+    assert_eq!(refused.code(), codes::ISSUER_COSIGN_NOT_PROGRAM);
+    assert!(
+        refused.to_string().contains("must both be `program`"),
+        "{refused}"
+    );
     let cosigned = kw_bridge_weave::owner::cosign_program(&owner, &self_signed).unwrap();
     issuer::ingest(&device, &cosigned.bytes, NOW).unwrap();
     // Idempotent for the same bytes; a different declaration for the same key is refused.

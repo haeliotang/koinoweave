@@ -133,6 +133,25 @@ pub fn decide(
     previous: Option<&ContainerInput>,
     read_record: &dyn Fn(&str) -> Option<Vec<u8>>,
 ) -> Decision {
+    decide_with(
+        report,
+        input,
+        keyset,
+        &keyset::options(keyset, previous.cloned()),
+        read_record,
+    )
+}
+
+/// [`decide`] for a report H1 produced under `options` (the keyset of `options` is `keyset`).
+/// The simulated re-verification keeps every other option (`previous`, TSA trust) unchanged.
+/// `kw` itself never has TSA trust anchors; the vector runner (G5a) passes the case's own.
+pub fn decide_with(
+    report: &Report,
+    input: &ContainerInput,
+    keyset: &[KeyFile],
+    options: &hyphaweave_verify::VerifyOptions,
+    read_record: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> Decision {
     use crate::error::codes;
     match report.verdict {
         Verdict::Valid => return Decision::Accept,
@@ -159,10 +178,10 @@ pub fn decide(
         );
     }
     let simulated = simulated_keyset(keyset, &added);
-    match hyphaweave_verify::verify_container(
-        input.clone(),
-        &keyset::options(&simulated, previous.cloned()),
-    ) {
+    let mut again_options = options.clone();
+    again_options.keyset = simulated.into_iter().map(|(_, bytes)| bytes).collect();
+    again_options.keyset_supplied = true;
+    match hyphaweave_verify::verify_container(input.clone(), &again_options) {
         Ok(again) if again.verdict == Verdict::Valid => {
             Decision::Pending(added.into_iter().map(|(key, _)| key).collect())
         }

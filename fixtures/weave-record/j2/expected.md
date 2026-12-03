@@ -57,6 +57,12 @@ The receiver needs the Axioweave organization key as well: with {KW} only, the c
 records cannot be traced to a trusted root, so the container is `unverifiable` (never
 `invalid`). This is why `kw weave export --carry-received` says so in its help.
 
+This sample is made through the library API with pinned randomness (README, "Library samples
+and the CLI sample"). The `kw`-made comparison `cli/export-carry/` carries the same two
+originals byte for byte and gets the same verdicts with its own owner declaration in place of
+{KW}; its other bytes, its 9 records (no time-anchor event) and its `QUARANTINED` admission
+differ.
+
 ## export-plain (no carrying, ledger scope)
 
 - `manifest_digest`: `sha256:e3c8341a91f21bc8713fbdd9a7ac5a831d55b88516843411ad7caf94bd999fec`;

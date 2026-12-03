@@ -231,6 +231,81 @@ fn check_carried(carried: &CarriedRecord) -> Result<Value, WeaveError> {
     Ok(value)
 }
 
+/// One key id, one declaration; one (origin, id), one byte string (pitfall 19, ADR 0007). Seeded
+/// with the declarations the export writes itself, then fed every carried record in order.
+struct CarriedUnique {
+    by_digest: std::collections::BTreeMap<String, Option<Vec<u8>>>,
+    by_id: std::collections::BTreeMap<(String, String, String), String>,
+    by_key: std::collections::BTreeMap<String, String>,
+}
+
+impl CarriedUnique {
+    fn new(own: &[Value]) -> Result<Self, WeaveError> {
+        let mut unique = Self {
+            by_digest: Default::default(),
+            by_id: Default::default(),
+            by_key: Default::default(),
+        };
+        for value in own {
+            let digest = wr::record_digest(value)?;
+            unique.note(value, &digest, None)?;
+        }
+        Ok(unique)
+    }
+
+    fn note(
+        &mut self,
+        value: &Value,
+        digest: &str,
+        bytes: Option<&[u8]>,
+    ) -> Result<(), WeaveError> {
+        let text = |pointer: &str| {
+            value
+                .pointer(pointer)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()
+        };
+        let id = (
+            text("/origin/project"),
+            text("/origin/instance"),
+            text("/id"),
+        );
+        if let Some(other) = self.by_id.insert(id.clone(), digest.to_owned()) {
+            return Err(WeaveError::CarryRefused(format!(
+                "{}/{} {}: two different records would be exported ({other} and {digest})",
+                id.0, id.1, id.2
+            )));
+        }
+        if text("/kind") == crate::KIND_KEY_DECLARED
+            && let Some(other) = self.by_key.insert(text("/body/key"), digest.to_owned())
+        {
+            return Err(WeaveError::CarryRefused(format!(
+                "{}: two different declarations would be exported ({other} and {digest}); one key id, one declaration",
+                text("/body/key")
+            )));
+        }
+        self.by_digest
+            .insert(digest.to_owned(), bytes.map(<[u8]>::to_vec));
+        Ok(())
+    }
+
+    /// `Ok(true)`: carry it; `Ok(false)`: the same bytes are already in the export.
+    fn admit(&mut self, carried: &CarriedRecord, value: &Value) -> Result<bool, WeaveError> {
+        if let Some(seen) = self.by_digest.get(&carried.digest) {
+            return match seen {
+                Some(bytes) if *bytes == carried.bytes => Ok(false),
+                _ => Err(WeaveError::CarryRefused(format!(
+                    "{}: carried with bytes other than the copy already in this export",
+                    carried.digest
+                ))),
+            };
+        }
+        self.note(value, &carried.digest, Some(&carried.bytes))?;
+        Ok(true)
+    }
+}
+
 /// Summary of a successful export.
 #[derive(Clone, Debug)]
 pub struct ExportSummary {
@@ -1037,6 +1112,7 @@ pub fn export_container(
             .filter_map(|value| value.get("id").and_then(Value::as_str))
             .collect();
         let mut carried_any = false;
+        let mut unique = CarriedUnique::new(&declarations)?;
         for carried in &options.carry_received {
             let value = check_carried(carried)?;
             if !carried
@@ -1046,9 +1122,13 @@ pub fn export_container(
             {
                 continue;
             }
+            carried_any = true;
+            if !unique.admit(carried, &value)? {
+                // The same bytes once more: carried once.
+                continue;
+            }
             raw.insert(carried.digest.clone(), carried.bytes.clone());
             declarations.push(value);
-            carried_any = true;
         }
         if !carried_any {
             return Err(WeaveError::CarryRefused(

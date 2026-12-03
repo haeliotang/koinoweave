@@ -122,6 +122,9 @@ pub mod codes {
     pub const VERIFY_NOT_REPRODUCED: &str = "KWW-2014";
     /// Intake storage, lock or I/O failure.
     pub const INTAKE_STORAGE: &str = "KWW-2015";
+    /// Import refused: the verifier judged the container, but its manifest origin cannot be
+    /// read back (K4 ④); nothing is stored with an empty origin.
+    pub const IMPORT_FACTS_UNREADABLE: &str = "KWW-2016";
 
     /// Derive: no accepted `weave.grant` with that digest.
     pub const DERIVE_GRANT_UNKNOWN: &str = "KWW-3001";
@@ -178,6 +181,7 @@ pub mod codes {
         VERIFY_UNKNOWN,
         VERIFY_NOT_REPRODUCED,
         INTAKE_STORAGE,
+        IMPORT_FACTS_UNREADABLE,
         DERIVE_GRANT_UNKNOWN,
         DERIVE_NOT_VALID_NOW,
         DERIVE_NOT_HUMAN_ROOT,

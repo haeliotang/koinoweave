@@ -1092,3 +1092,788 @@ mod faults {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// FIX1 (J2b review) through the real `kw` binary.
+
+impl Kw {
+    /// [`Kw::import_crafted`] with its own `created_at`, so two containers with the same record
+    /// list still have different manifests.
+    pub fn import_crafted_at(&self, name: &str, records: &[Value], created_at: &str) {
+        let dir = self.path(name);
+        aw_container(&dir, records, None, created_at);
+        let out = self.ok(&["weave", "import", s(&dir)]);
+        assert!(out.contains("decision: accepted"), "{name}: {out}");
+    }
+
+    /// Derive and return the kernel admission `kw` printed (`ADMITTED` or `QUARANTINED`).
+    fn derived(&self, digest: &str) -> String {
+        let out = self.derive(digest, &self.path("issuer.key"));
+        assert!(
+            out.status.success(),
+            "derive {digest}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .find_map(|l| l.strip_prefix("admission: "))
+            .expect("admission line")
+            .to_owned()
+    }
+}
+
+/// Run `kw` with a timeout; a hang is a failure.
+fn run_with_timeout(kw: &Kw, args: &[&str], limit: Duration) -> Output {
+    let mut child = spawn(kw, args);
+    let start = Instant::now();
+    loop {
+        if child.try_wait().unwrap().is_some() {
+            return child.wait_with_output().unwrap();
+        }
+        if start.elapsed() > limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("kw {args:?} did not finish within {limit:?}");
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The `kw weave grants` paragraph of one grant digest.
+fn grant_block(listing: &str, digest: &str) -> String {
+    let mut lines = listing.lines().skip_while(|l| !l.starts_with(digest));
+    let mut block = vec![
+        lines
+            .next()
+            .unwrap_or_else(|| panic!("{digest} not listed: {listing}")),
+    ];
+    block.extend(lines.take_while(|l| l.starts_with("  ")));
+    block.join("\n")
+}
+
+fn stderr_of(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+/// jia medium 1 (c4): one human key declared twice, only `recorded_at` differs, in two accepted
+/// containers, one grant derived from each. `export --carry-received` refuses the whole export
+/// (KWW-1006, both declaration digests on stderr) and writes nothing.
+#[test]
+fn carry_refuses_two_declarations_of_one_human_key() {
+    let kw = Kw::ready();
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-26T09:02:00.000Z");
+    assert_ne!(digest_of(&d1), digest_of(&d2));
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-c4-1", "t-c4-1", "7");
+    let g2 = grant_by(AW_ADMIN2_LABEL, "g-c4-2", "t-c4-2", "7");
+    kw.import_crafted_at(
+        "c4-1",
+        &[d1.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    kw.import_crafted_at(
+        "c4-2",
+        &[d2.clone(), g2.clone()],
+        "2026-11-26T12:00:00.000Z",
+    );
+    kw.derived(&digest_of(&g1));
+    kw.derived(&digest_of(&g2));
+    let out = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.path("x-c4")),
+        "--carry-received",
+    ]);
+    refused(&out, "KWW-1006", "two declarations of one human key");
+    let stderr = stderr_of(&out);
+    assert!(
+        stderr.contains(&digest_of(&d1)) && stderr.contains(&digest_of(&d2)),
+        "{stderr}"
+    );
+    assert!(!kw.path("x-c4").exists());
+}
+
+/// jia medium 1, the other side: the same declaration bytes in two containers are carried once;
+/// with only one of the two c4 containers the export succeeds. The grant view shows the
+/// granter's `actor.type` and the kernel admission of the derivation (yi low 8, 10).
+#[test]
+fn carry_keeps_one_copy_of_identical_declaration_bytes() {
+    let kw = Kw::ready();
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-c4-1", "t-c4-1", "7");
+    let g3 = grant_by(AW_ADMIN2_LABEL, "g-c4-3", "t-c4-3", "7");
+    kw.import_crafted_at(
+        "c4-1",
+        &[d1.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    let admission = kw.derived(&digest_of(&g1));
+    let only = kw.path("x-one");
+    kw.ok(&["weave", "export", "--out", s(&only), "--carry-received"]);
+    kw.import_crafted_at(
+        "c4-3",
+        &[d1.clone(), g3.clone()],
+        "2026-11-27T12:00:00.000Z",
+    );
+    kw.derived(&digest_of(&g3));
+    let out = kw.path("x-same");
+    kw.ok(&["weave", "export", "--out", s(&out), "--carry-received"]);
+    let mut declarations = Vec::new();
+    for entry in std::fs::read_dir(out.join("records")).unwrap() {
+        let bytes = std::fs::read(entry.unwrap().path()).unwrap();
+        let value: Value = serde_json::from_slice(&bytes).unwrap();
+        if value["kind"] == "weave.key.declared"
+            && value["body"]["key"] == key_id(&key(AW_ADMIN2_LABEL))
+        {
+            declarations.push(bytes);
+        }
+    }
+    assert_eq!(
+        declarations,
+        vec![aw_bytes(&d1)],
+        "one copy, the stored bytes"
+    );
+    for g in [&g1, &g3] {
+        let name = format!("{}.json", &digest_of(g)["sha256:".len()..]);
+        assert_eq!(
+            std::fs::read(out.join("records").join(name)).unwrap(),
+            aw_bytes(g)
+        );
+    }
+    let listing = kw.ok(&["weave", "grants"]);
+    let block = grant_block(&listing, &digest_of(&g1));
+    assert!(
+        block.contains("(actor type human), single human signature"),
+        "{block}"
+    );
+    assert!(
+        block.contains(&format!("(admission {admission})")),
+        "{admission}: {block}"
+    );
+}
+
+/// jia medium 2 (c7x / c7y): one grant as a human single-signed and a human + organization
+/// double-signed copy (same WR digest, other file bytes). In either order of arrival the grant
+/// view flags "same id, different bytes", derivation refuses with KWW-3013, and the view is
+/// the same.
+#[test]
+fn same_grant_id_with_other_signatures_is_refused_in_either_order() {
+    let single = grant("g-c7", "t-c7", "7");
+    let mut double = single.clone();
+    resign(&mut double, &[&key(AW_ADMIN1_LABEL), &key(AW_ORG_LABEL)]);
+    let digest = digest_of(&single);
+    assert_eq!(digest, digest_of(&double));
+    assert_ne!(aw_bytes(&single), aw_bytes(&double));
+    let mut blocks = Vec::new();
+    for (order, first, second) in [("c7x", &single, &double), ("c7y", &double, &single)] {
+        let kw = Kw::ready();
+        kw.import_crafted_at(
+            "first",
+            std::slice::from_ref(first),
+            "2026-11-23T12:00:00.000Z",
+        );
+        kw.import_crafted_at(
+            "second",
+            std::slice::from_ref(second),
+            "2026-11-24T12:00:00.000Z",
+        );
+        let block = grant_block(&kw.ok(&["weave", "grants"]), &digest);
+        assert!(
+            block.contains("same id, different bytes"),
+            "{order}: {block}"
+        );
+        assert!(
+            block.contains("derivable: no [KWW-3013]"),
+            "{order}: {block}"
+        );
+        refused(
+            &kw.derive(&digest, &kw.path("issuer.key")),
+            "KWW-3013",
+            order,
+        );
+        blocks.push(block);
+    }
+    assert_eq!(
+        blocks[0], blocks[1],
+        "the grant view depends on the order of arrival"
+    );
+}
+
+/// jia medium 3 / yi low 5: `issuer ingest` and `owner cosign-program` open their input like
+/// every other received file (K3): a FIFO is refused with KWW-2005 at once, never waited on.
+#[test]
+fn issuer_ingest_and_cosign_program_refuse_a_fifo_without_waiting() {
+    let kw = Kw::ready();
+    let fifo = kw.path("declaration.fifo");
+    mkfifo(&fifo);
+    let limit = Duration::from_secs(20);
+    let out = run_with_timeout(&kw, &["weave", "issuer", "ingest", s(&fifo)], limit);
+    refused(&out, "KWW-2005", "issuer ingest of a FIFO");
+    let out = run_with_timeout(
+        &kw,
+        &[
+            "weave",
+            "owner",
+            "cosign-program",
+            "--owner-dir",
+            s(&kw.path("own")),
+            "--declaration",
+            s(&fifo),
+            "--out",
+            s(&kw.path("fifo.cosigned.json")),
+        ],
+        limit,
+    );
+    refused(&out, "KWW-2005", "cosign-program of a FIFO");
+    assert!(!kw.path("fifo.cosigned.json").exists());
+}
+
+fn import_rows(kw: &Kw) -> Vec<kw_weave_intake::store::ImportRow> {
+    let device = kw_kernel::Device::open(&kw.data).unwrap();
+    kw_weave_intake::store::list_imports(device.storage().connection(), None).unwrap()
+}
+
+/// The first import of the J2a chain on a fresh device, with its layout; verify reproduces it.
+fn verified_first_import() -> (
+    Kw,
+    kw_weave_intake::store::ImportRow,
+    kw_weave_intake::store::Layout,
+) {
+    let kw = Kw::received();
+    let row = import_rows(&kw)
+        .into_iter()
+        .find(|r| r.previous_import_id.is_none())
+        .unwrap();
+    let layout = kw_weave_intake::store::Layout::new(&kw.data);
+    kw.ok(&["weave", "verify", &row.import_id]);
+    (kw, row, layout)
+}
+
+/// M1 / K4 ② cell A: one byte of the stored report changed: `kw weave verify` reports not
+/// reproduced (KWW-2014, "report differs"); restored, it reproduces again.
+#[test]
+fn verify_reports_a_changed_report_byte() {
+    let (kw, row, layout) = verified_first_import();
+    let report = layout.report(&row.report_sha256["sha256:".len()..]);
+    let original = std::fs::read(&report).unwrap();
+    let mut changed = original.clone();
+    let at = changed.iter().position(|&b| b == b'"').unwrap();
+    changed[at + 1] ^= 0x01;
+    std::fs::write(&report, &changed).unwrap();
+    let out = kw.run(&["weave", "verify", &row.import_id]);
+    refused(&out, "KWW-2014", "one byte of the stored report");
+    assert!(
+        stderr_of(&out).contains("report differs"),
+        "{}",
+        stderr_of(&out)
+    );
+    std::fs::write(&report, &original).unwrap();
+    kw.ok(&["weave", "verify", &row.import_id]);
+}
+
+/// M1 / K4 ② cell B1: a file of the keyset snapshot changed: refused before H1 runs (the
+/// snapshot no longer matches its digest, KWW-2014).
+#[test]
+fn verify_reports_a_changed_keyset_snapshot_file() {
+    let (kw, row, layout) = verified_first_import();
+    let snapshot = layout.keyset_snapshot(&row.keyset_digest["sha256:".len()..]);
+    let file = std::fs::read_dir(&snapshot)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let original = std::fs::read(&file).unwrap();
+    let mut changed = original.clone();
+    changed.push(b' ');
+    std::fs::write(&file, &changed).unwrap();
+    let out = kw.run(&["weave", "verify", &row.import_id]);
+    refused(&out, "KWW-2014", "a changed keyset snapshot file");
+    assert!(
+        stderr_of(&out).contains("no longer matches its digest"),
+        "{}",
+        stderr_of(&out)
+    );
+    std::fs::write(&file, &original).unwrap();
+    kw.ok(&["weave", "verify", &row.import_id]);
+}
+
+/// M1 / K4 ② cell B2: the import pointed at another, intact keyset snapshot (the empty keyset a
+/// pending import was judged with). The snapshot itself is sound, so only the report comparison
+/// can see it (KWW-2014, "report differs").
+#[test]
+fn verify_reports_an_import_pointed_at_another_keyset_snapshot() {
+    let kw = Kw::new();
+    kw.ok(&["init"]);
+    let out = kw.run(&["weave", "import", s(&received().join("container-1"))]);
+    assert_eq!(out.status.code(), Some(3), "{}", stderr_of(&out));
+    let pending = import_rows(&kw)[0].clone();
+    kw.ok(&[
+        "weave",
+        "keyset",
+        "add",
+        s(&received().join("keyset/owner-declaration.json")),
+    ]);
+    let promoted = kw.ok(&["weave", "pending", "promote", &pending.import_id]);
+    assert!(promoted.contains("decision: accepted"), "{promoted}");
+    let row = import_rows(&kw)[0].clone();
+    assert_ne!(row.keyset_digest, pending.keyset_digest);
+    kw.ok(&["weave", "verify", &row.import_id]);
+    {
+        let device = kw_kernel::Device::open(&kw.data).unwrap();
+        device
+            .storage()
+            .connection()
+            .execute(
+                "UPDATE weave_imports SET keyset_digest = ?1 WHERE import_id = ?2",
+                [&pending.keyset_digest, &row.import_id],
+            )
+            .unwrap();
+    }
+    let out = kw.run(&["weave", "verify", &row.import_id]);
+    refused(
+        &out,
+        "KWW-2014",
+        "the import pointed at another keyset snapshot",
+    );
+    assert!(
+        stderr_of(&out).contains("report differs"),
+        "{}",
+        stderr_of(&out)
+    );
+}
+
+/// M2: what `--carry-received` refuses through the binary (KWW-1006): a personal grant, and a
+/// grant whose signer's human declaration is not in the same stored original. (Other kinds
+/// cannot reach the exporter from `kw`; the library test covers them.)
+#[test]
+fn carry_refuses_personal_grants_and_declarations_from_elsewhere() {
+    let kw = Kw::ready();
+    let mut personal = grant("g-personal", "t-personal", "7");
+    personal["labels"] = json!({"sensitivity": "personal"});
+    personal["salt"] = json!(kw_bridge_weave::wr::b64_encode(&[7u8; 16]));
+    resign(&mut personal, &[&key(AW_ADMIN1_LABEL)]);
+    kw.import_crafted_at("personal", &[personal.clone()], "2026-11-25T12:00:00.000Z");
+    kw.derived(&digest_of(&personal));
+    let out = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.path("x-p")),
+        "--carry-received",
+    ]);
+    refused(&out, "KWW-1006", "a personal grant");
+    assert!(
+        stderr_of(&out).contains("is not public"),
+        "{}",
+        stderr_of(&out)
+    );
+    assert!(!kw.path("x-p").exists());
+    let kw = Kw::ready();
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let file = kw.path("admin2.json");
+    std::fs::write(&file, aw_bytes(&d2)).unwrap();
+    kw.ok(&["weave", "keyset", "add", s(&file)]);
+    let g = grant_by(AW_ADMIN2_LABEL, "g-elsewhere", "t-elsewhere", "7");
+    kw.import_crafted_at(
+        "elsewhere",
+        std::slice::from_ref(&g),
+        "2026-11-25T12:00:00.000Z",
+    );
+    kw.derived(&digest_of(&g));
+    let out = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.path("x-e")),
+        "--carry-received",
+    ]);
+    refused(&out, "KWW-1006", "declaration not in the same original");
+    assert!(
+        stderr_of(&out).contains("is not in the same original"),
+        "{}",
+        stderr_of(&out)
+    );
+    assert!(!kw.path("x-e").exists());
+}
+
+/// yi low 11: a new chain head is accepted (exit 0) with a notice on stderr; extending the
+/// chain prints none.
+#[test]
+fn a_new_chain_head_prints_a_notice() {
+    let kw = Kw::new();
+    kw.ok(&["init"]);
+    kw.ok(&[
+        "weave",
+        "keyset",
+        "add",
+        s(&received().join("keyset/owner-declaration.json")),
+    ]);
+    for c in ["container-1", "container-2"] {
+        let out = kw.run(&["weave", "import", s(&received().join(c))]);
+        assert!(out.status.success(), "{c}: {}", stderr_of(&out));
+        assert!(
+            !stderr_of(&out).contains("NEW CHAIN HEAD"),
+            "{c}: {}",
+            stderr_of(&out)
+        );
+    }
+    let dir = kw.path("head");
+    aw_container(
+        &dir,
+        &[grant("g-head", "t-head", "7")],
+        None,
+        "2026-11-25T12:00:00.000Z",
+    );
+    let out = kw.run(&["weave", "import", s(&dir)]);
+    assert!(out.status.success(), "{}", stderr_of(&out));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("chain: new chain head"));
+    assert!(
+        stderr_of(&out).contains("kw notice: NEW CHAIN HEAD"),
+        "{}",
+        stderr_of(&out)
+    );
+}
+
+/// yi low 4: `keyset add` / `remove` print the fingerprint (sha256 of the declaration file).
+#[test]
+fn keyset_changes_print_the_fingerprint() {
+    let kw = Kw::new();
+    kw.ok(&["init"]);
+    let file = received().join("keyset/owner-declaration.json");
+    let print = format!(
+        "fingerprint: sha256:{}",
+        sha256_hex(&std::fs::read(&file).unwrap())
+    );
+    assert!(
+        kw.ok(&["weave", "keyset", "add", s(&file)])
+            .contains(&print)
+    );
+    assert!(
+        kw.ok(&["weave", "keyset", "add", s(&file)])
+            .contains(&print)
+    );
+    assert!(
+        kw.ok(&["weave", "keyset", "remove", AW_ORG_KEY_ID])
+            .contains(&print)
+    );
+    let device = kw_kernel::Device::open(&kw.data).unwrap();
+    let rows: i64 = device
+        .storage()
+        .connection()
+        .query_row(
+            "SELECT count(*) FROM weave_intake_audit WHERE action LIKE 'keyset-%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(rows, 3);
+}
+
+/// jia low 1: a directory of the received container swapped (busily, 200 rounds) for a symbolic
+/// link to a foreign directory while `kw` reads it is never followed: every run is accepted with
+/// the real bytes or refused (KWW-2005 / 2001), never KWW-2015, and nothing foreign is stored.
+#[test]
+fn swapped_directories_are_refused_as_input() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let kw = Kw::new();
+    kw.ok(&["init"]);
+    kw.ok(&[
+        "weave",
+        "keyset",
+        "add",
+        s(&received().join("keyset/owner-declaration.json")),
+    ]);
+    let foreign = kw.path("foreign-records");
+    copy_tree(&received().join("container-1/records"), &foreign);
+    for entry in std::fs::read_dir(&foreign).unwrap() {
+        std::fs::write(entry.unwrap().path(), b"{\"foreign\":true}").unwrap();
+    }
+    let mut tally = std::collections::BTreeMap::<String, usize>::new();
+    for round in 0..200 {
+        let dir = kw.path(&format!("dirlink-{round}"));
+        copy_tree(&received().join("container-1"), &dir);
+        let records = dir.join("records");
+        let regular = dir.join("records.regular");
+        std::fs::rename(&records, &regular).unwrap();
+        let other = dir.join("records.other");
+        std::os::unix::fs::symlink(&foreign, &other).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let handle = busy_swapper(records.clone(), regular, other, stop.clone());
+        let out = import_with_timeout(&kw, &dir, Duration::from_secs(30));
+        stop.store(true, Ordering::SeqCst);
+        handle.join().unwrap();
+        record_swap_outcome(&kw, &out, &mut tally, "dir-dirlink");
+    }
+    eprintln!("directory swap outcomes: {tally:?}");
+    let mut stack = vec![kw.data.join("weave/intake/store")];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let meta = std::fs::symlink_metadata(&path).unwrap();
+            assert!(meta.is_dir() || meta.is_file(), "{}", path.display());
+            if meta.is_dir() {
+                stack.push(path);
+            } else {
+                assert_ne!(std::fs::read(&path).unwrap(), b"{\"foreign\":true}");
+            }
+        }
+    }
+}
+
+/// [`swapper`] without the pauses: the renames follow each other as fast as they can, so a
+/// path looked at twice (once to see what it is, once to open it) is caught in between within
+/// a few rounds; the path-based traversal of 1a83ebd reported KWW-2015 here.
+fn busy_swapper(
+    target: PathBuf,
+    regular: PathBuf,
+    other: PathBuf,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> std::thread::JoinHandle<usize> {
+    std::thread::spawn(move || {
+        let mut swaps = 0;
+        while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+            std::fs::rename(&regular, &target).unwrap();
+            std::thread::yield_now();
+            std::fs::rename(&target, &regular).unwrap();
+            std::fs::rename(&other, &target).unwrap();
+            std::thread::yield_now();
+            std::fs::rename(&target, &other).unwrap();
+            swaps += 1;
+        }
+        std::fs::rename(&regular, &target).unwrap();
+        swaps
+    })
+}
+
+/// FIX1 fault points and the test clock (`test-hooks` builds only).
+#[cfg(feature = "test-hooks")]
+mod fix1_faults {
+    use super::*;
+
+    fn hooked(kw: &Kw, args: &[&str], env: &[(&str, &str)]) -> Output {
+        let mut command = kw.cmd(args);
+        for (name, value) in env {
+            command.env(name, value);
+        }
+        command.output().unwrap()
+    }
+
+    /// K4 ④: a container H1 judges valid whose manifest origin cannot be read back is refused
+    /// (KWW-2016), with its report kept and named in the audit row; nothing is stored. The
+    /// injection only blanks what the guard reads; the guard itself is the product code.
+    #[test]
+    fn a_valid_container_without_readable_manifest_facts_is_refused() {
+        let kw = Kw::new();
+        kw.ok(&["init"]);
+        kw.ok(&[
+            "weave",
+            "keyset",
+            "add",
+            s(&received().join("keyset/owner-declaration.json")),
+        ]);
+        let out = hooked(
+            &kw,
+            &["weave", "import", s(&received().join("container-1"))],
+            &[("KW_INTAKE_FAULT", "I-facts-unreadable")],
+        );
+        refused(&out, "KWW-2016", "manifest facts unreadable");
+        assert!(
+            store_entries(&kw).iter().all(|e| e.starts_with('.')),
+            "nothing stored"
+        );
+        assert!(import_rows(&kw).is_empty());
+        let device = kw_kernel::Device::open(&kw.data).unwrap();
+        let (code, sha): (Option<String>, Option<String>) = device
+            .storage()
+            .connection()
+            .query_row(
+                "SELECT code, report_sha256 FROM weave_intake_audit WHERE action = 'import' \
+                 ORDER BY rowid DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(code.as_deref(), Some("KWW-2016"));
+        let sha = sha.expect("report sha256 in the audit row");
+        assert!(stderr_of(&out).contains(&sha), "{}", stderr_of(&out));
+        drop(device);
+        // Without the injection the same container is accepted.
+        let out = kw.ok(&["weave", "import", s(&received().join("container-1"))]);
+        assert!(out.contains("decision: accepted"), "{out}");
+    }
+
+    /// yi low 12: promote interrupted after the re-judgement and before the acceptance is
+    /// written: still pending, and a rerun accepts it.
+    #[test]
+    fn promote_interrupted_after_judging_then_rerun() {
+        let kw = Kw::new();
+        kw.ok(&["init"]);
+        let out = kw.run(&["weave", "import", s(&received().join("container-1"))]);
+        assert_eq!(out.status.code(), Some(3), "{}", stderr_of(&out));
+        let id = import_rows(&kw)[0].import_id.clone();
+        kw.ok(&[
+            "weave",
+            "keyset",
+            "add",
+            s(&received().join("keyset/owner-declaration.json")),
+        ]);
+        let out = hooked(
+            &kw,
+            &["weave", "pending", "promote", &id],
+            &[("KW_INTAKE_FAULT", "P-after-judge")],
+        );
+        assert!(!out.status.success());
+        assert!(
+            stderr_of(&out).contains("FAULT P-after-judge"),
+            "{}",
+            stderr_of(&out)
+        );
+        let rows = import_rows(&kw);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].state, "pending");
+        let promoted = kw.ok(&["weave", "pending", "promote", &id]);
+        assert!(promoted.contains("decision: accepted"), "{promoted}");
+        assert_eq!(import_rows(&kw)[0].state, "accepted");
+    }
+
+    /// jia low 6 / yi low 10: the KW-001 output file is written only after admission. A crash
+    /// after signing or after admission leaves no file; after the write, the file is there; a
+    /// rerun completes each.
+    #[test]
+    fn derive_writes_the_output_only_after_admission() {
+        for (point, present) in [
+            ("D-after-sign", false),
+            ("D-after-admission", false),
+            ("D-after-write", true),
+            ("D-before-record", true),
+        ] {
+            let kw = Kw::ready();
+            let out = kw.path("kw001.json");
+            let key = kw.path("issuer.key");
+            let args = [
+                "weave",
+                "grant",
+                "derive",
+                "--grant",
+                GRANT2,
+                "--issuer-key",
+                s(&key),
+                "--out",
+                s(&out),
+            ];
+            let crashed = hooked(&kw, &args, &[("KW_INTAKE_FAULT", point)]);
+            assert!(
+                stderr_of(&crashed).contains(&format!("FAULT {point}")),
+                "{point}"
+            );
+            assert_eq!(out.exists(), present, "{point}: output file present?");
+            kw.ok(&args);
+            assert!(out.is_file(), "{point}");
+            eprintln!("{point}: output present after the crash = {present}; rerun derived");
+        }
+    }
+
+    /// jia low 5: the grant window is compared at millisecond precision, not at the second.
+    #[test]
+    fn grant_window_is_compared_at_milliseconds() {
+        let kw = Kw::ready();
+        let mut g = grant("g-ms", "t-ms", "7");
+        g["body"]["grant"]["valid_until"] = json!("2026-12-20T00:00:00.500Z");
+        resign(&mut g, &[&key(AW_ADMIN1_LABEL)]);
+        kw.import_crafted_at("ms", &[g.clone()], "2026-11-25T12:00:00.000Z");
+        let digest = digest_of(&g);
+        let key = kw.path("issuer.key");
+        let output = kw.path("ms.json");
+        let late = [("KW_TEST_NOW", "2026-12-20T00:00:00.900Z")];
+        let listing = hooked(&kw, &["weave", "grants"], &late);
+        let block = grant_block(&String::from_utf8_lossy(&listing.stdout), &digest);
+        assert!(block.contains("(expired)"), "{block}");
+        assert!(block.contains("derivable: no [KWW-3006]"), "{block}");
+        let args = [
+            "weave",
+            "grant",
+            "derive",
+            "--grant",
+            &digest,
+            "--issuer-key",
+            s(&key),
+            "--out",
+            s(&output),
+        ];
+        refused(
+            &hooked(&kw, &args, &late),
+            "KWW-3006",
+            "400 ms after valid_until",
+        );
+        let early = hooked(&kw, &args, &[("KW_TEST_NOW", "2026-12-20T00:00:00.400Z")]);
+        assert!(early.status.success(), "{}", stderr_of(&early));
+    }
+
+    /// jia low 4 / yi low 9: `issuer init` interrupted after its weave row or after the trust
+    /// registration is finished by rerunning it; the declaration keeps the first run's time.
+    #[test]
+    fn issuer_init_interrupted_is_finished_by_a_rerun() {
+        for point in ["N-after-row", "N-after-register"] {
+            let kw = Kw::received();
+            let own = kw.path("own");
+            kw.ok(&["weave", "owner", "init", "--out", s(&own)]);
+            kw.ok(&["weave", "owner", "cosign", "--owner-dir", s(&own)]);
+            let key = kw.path("issuer.key");
+            write_issuer_key(&key);
+            let args = [
+                "weave",
+                "issuer",
+                "init",
+                "--issuer-id",
+                "kw-weave-issuer",
+                "--out",
+                s(&key),
+                "--adopt",
+            ];
+            let first = "2026-11-25T00:00:00Z";
+            let crashed = hooked(
+                &kw,
+                &args,
+                &[("KW_INTAKE_FAULT", point), ("KW_TEST_NOW", first)],
+            );
+            assert!(
+                stderr_of(&crashed).contains(&format!("FAULT {point}")),
+                "{point}"
+            );
+            let declaration = kw.path("issuer.key.declaration.json");
+            assert!(!declaration.exists(), "{point}");
+            let rerun = hooked(&kw, &args, &[("KW_TEST_NOW", "2026-11-26T00:00:00Z")]);
+            assert!(rerun.status.success(), "{point}: {}", stderr_of(&rerun));
+            let value: Value =
+                serde_json::from_slice(&std::fs::read(&declaration).unwrap()).unwrap();
+            assert_eq!(value["recorded_at"], "2026-11-25T00:00:00.000Z", "{point}");
+            let trusted = kw.ok(&["trust", "list"]);
+            assert_eq!(
+                trusted
+                    .lines()
+                    .filter(|l| l.contains(ISSUER_KEY_ID))
+                    .count(),
+                1,
+                "{point}: {trusted}"
+            );
+            let cosigned = kw.path("issuer.cosigned.json");
+            kw.ok(&[
+                "weave",
+                "owner",
+                "cosign-program",
+                "--owner-dir",
+                s(&own),
+                "--declaration",
+                s(&declaration),
+                "--out",
+                s(&cosigned),
+            ]);
+            kw.ok(&["weave", "issuer", "ingest", s(&cosigned)]);
+            kw.derived(GRANT2);
+            eprintln!("{point}: interrupted, rerun finished, derived");
+        }
+    }
+}

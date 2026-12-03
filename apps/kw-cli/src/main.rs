@@ -1178,8 +1178,13 @@ fn run() -> Result<()> {
                     declaration,
                     out,
                 } => {
-                    let bytes = std::fs::read(declaration)
-                        .with_context(|| format!("read {}", declaration.display()))?;
+                    // The declaration comes back from another machine: it is opened as every
+                    // received file is (K3), so a FIFO or a link is refused, never waited on.
+                    let bytes = kw_weave_intake::fsio::read_regular(
+                        declaration,
+                        kw_weave_intake::MAX_DECLARATION_BYTES,
+                    )
+                    .map_err(|e| anyhow!("{e}"))?;
                     let result = kw_bridge_weave::owner::cosign_program(owner_dir, &bytes)
                         .map_err(|e| weave_error("weave owner cosign-program", e))?;
                     kw_weave_intake::fsio::write_new(out, &result.bytes)
@@ -1311,23 +1316,33 @@ fn open(data_dir: &Path) -> Result<Device> {
     Device::open(data_dir).kw()
 }
 
-/// Open the device for the weave intake commands and read "now" from its clock. Only a
-/// `test-hooks` build honours `KW_TEST_NOW` (RFC 3339); release builds use the system clock.
+/// Open the device for the weave intake commands and read "now" (unix seconds) from its clock.
+/// Only a `test-hooks` build honours `KW_TEST_NOW` (RFC 3339); release builds use the system
+/// clock.
 fn open_intake(data_dir: &Path) -> Result<(Device, i64)> {
+    let (device, millis) = open_intake_millis(data_dir)?;
+    Ok((device, millis.div_euclid(1000)))
+}
+
+/// [`open_intake`] with "now" in unix milliseconds, the precision grant windows are compared at.
+fn open_intake_millis(data_dir: &Path) -> Result<(Device, i64)> {
+    let millis = |at: OffsetDateTime| -> Result<i64> {
+        i64::try_from(at.unix_timestamp_nanos().div_euclid(1_000_000))
+            .map_err(|_| anyhow!("clock out of range"))
+    };
     #[cfg(feature = "test-hooks")]
     if let Ok(raw) = std::env::var("KW_TEST_NOW") {
         let at = OffsetDateTime::parse(&raw, &time::format_description::well_known::Rfc3339)
             .with_context(|| format!("KW_TEST_NOW `{raw}`"))?;
-        let unix = at.unix_timestamp();
         let device = Device::open_with_clock(
             data_dir,
-            std::sync::Arc::new(kw_kernel::FixedClock::new(unix)),
+            std::sync::Arc::new(kw_kernel::FixedClock::new(at.unix_timestamp())),
         )
         .kw()?;
-        return Ok((device, unix));
+        return Ok((device, millis(at)?));
     }
     let device = open(data_dir)?;
-    Ok((device, OffsetDateTime::now_utc().unix_timestamp()))
+    Ok((device, millis(OffsetDateTime::now_utc())?))
 }
 
 fn intake<T>(result: kw_weave_intake::Result<T>) -> Result<T> {
@@ -1350,6 +1365,14 @@ fn print_outcome(outcome: &kw_weave_intake::import::Outcome) {
     }
     if let Some(chain) = &outcome.chain {
         println!("chain: {chain}");
+        // A container without `previous` starting a second head of an origin that already has
+        // one is accepted (exit 0) but deserves the same attention as a fork (exit 4).
+        if chain == "new chain head" {
+            eprintln!(
+                "kw notice: NEW CHAIN HEAD: this origin already had a chain; this container does \
+                 not extend it and now stands as a separate head"
+            );
+        }
     }
     for key in &outcome.simulated {
         println!(
@@ -1363,7 +1386,8 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
     use kw_weave_intake::{derive, grants, import, issuer, keyset, store::Layout};
     match cmd {
         WeaveCmd::Keyset { cmd } => {
-            let device = open(&cli.data_dir)?;
+            let (device, now) = open_intake(&cli.data_dir)?;
+            let conn = device.storage().connection();
             let layout = Layout::new(device.data_dir());
             intake(layout.ensure())?;
             match cmd {
@@ -1373,16 +1397,19 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                         kw_weave_intake::MAX_DECLARATION_BYTES,
                     )
                     .map_err(|e| anyhow!("{e}"))?;
-                    match intake(keyset::add(&layout, &bytes))? {
+                    let print = keyset::fingerprint(&bytes);
+                    match intake(keyset::add_audited(conn, &layout, &bytes, now))? {
                         keyset::Added::Added {
                             key_id,
                             key_type,
                             file,
                         } => {
-                            println!("added {key_id} ({key_type}) as {file}")
+                            println!("added {key_id} ({key_type}) as {file}");
+                            println!("fingerprint: {print}");
                         }
                         keyset::Added::AlreadyPresent { key_id } => {
-                            println!("{key_id} is already in the keyset (identical bytes)")
+                            println!("{key_id} is already in the keyset (identical bytes)");
+                            println!("fingerprint: {print}");
                         }
                     }
                 }
@@ -1392,8 +1419,9 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                     }
                 }
                 KeysetCmd::Remove { key_id } => {
-                    let file = intake(keyset::remove(&layout, key_id))?;
+                    let (file, print) = intake(keyset::remove_audited(conn, &layout, key_id, now))?;
                     println!("removed {key_id} ({file})");
+                    println!("fingerprint: {print}");
                 }
             }
         }
@@ -1474,8 +1502,8 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
             }
         }
         WeaveCmd::Grants => {
-            let (device, now) = open_intake(&cli.data_dir)?;
-            let views = intake(grants::list(&device, now))?;
+            let (device, now_millis) = open_intake_millis(&cli.data_dir)?;
+            let views = intake(grants::list_at_millis(&device, now_millis))?;
             if cli.json {
                 print_json(&views)?;
             } else {
@@ -1485,9 +1513,9 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                         view.digest, view.origin_project, view.origin_instance, view.id
                     );
                     println!(
-                        "  granter: {} ({}){}",
+                        "  granter: {} (actor type {}){}",
                         view.granter_key.as_deref().unwrap_or("-"),
-                        view.granter_type.as_deref().unwrap_or("-"),
+                        view.granter_actor_type.as_deref().unwrap_or("-"),
                         if view.single_human_signature {
                             ", single human signature"
                         } else {
@@ -1515,10 +1543,15 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                         );
                     }
                     if view.same_id_different_bytes {
-                        println!("  same id, different bytes: no grant under this id is derived");
+                        println!(
+                            "  same id, different bytes: no grant under this id is derived or carried"
+                        );
                     }
                     if let Some(envelope_id) = &view.derived_as {
-                        println!("  derived as capability {envelope_id}");
+                        println!(
+                            "  derived as capability {envelope_id} (admission {})",
+                            view.derived_admission.as_deref().unwrap_or("-")
+                        );
                     }
                     match &view.refusal {
                         None if view.derivable => println!("  derivable: yes"),
@@ -1573,8 +1606,12 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
             }
             IssuerCmd::Ingest { file } => {
                 let (device, now) = open_intake(&cli.data_dir)?;
-                let bytes =
-                    std::fs::read(file).with_context(|| format!("read {}", file.display()))?;
+                // The same opening as every received file (K3): no link followed, no FIFO
+                // waited on.
+                let bytes = intake(kw_weave_intake::fsio::read_regular(
+                    file,
+                    kw_weave_intake::MAX_DECLARATION_BYTES,
+                ))?;
                 let digest = intake(issuer::ingest(&device, &bytes, now))?;
                 println!("issuer declaration ingested: {digest}");
             }
@@ -1585,9 +1622,15 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                 issuer_key,
                 out,
             } => {
-                let (mut device, now) = open_intake(&cli.data_dir)?;
+                let (mut device, now_millis) = open_intake_millis(&cli.data_dir)?;
                 let key = intake(issuer::load_key(issuer_key))?;
-                let derived = intake(derive::derive(&mut device, grant, &key, out, now))?;
+                let derived = intake(derive::derive_at_millis(
+                    &mut device,
+                    grant,
+                    &key,
+                    out,
+                    now_millis,
+                ))?;
                 println!("grant: {}", derived.grant_digest);
                 println!(
                     "capability: {} ({})",

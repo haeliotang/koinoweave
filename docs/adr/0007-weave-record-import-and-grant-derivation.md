@@ -32,8 +32,9 @@ this repository rather than copied.
   full rev `61244dbd08da0ea9f85b86f48f39fb4c0acfcf8d` (`HYPHAWEAVE_REV`, checked against
   `Cargo.lock` by a test), default features only. Its `test-hooks` feature and the command-line
   crate `hyphaweave-verify-rs` (which enables it) are never dependencies;
-  `scripts/check_no_test_hooks.sh` proves both, with positive controls. `deny.toml` allows git
-  from that one repository and nothing else.
+  `scripts/check_no_test_hooks.sh` proves both, with positive controls. `deny.toml` lists git
+  from that one repository only; any other git source is a cargo-deny warning
+  (`unknown-git = "warn"`), not a refusal, and is caught by reading the cargo-deny output.
 - Options are assembled as the command line does: the keyset directory always exists, so
   `keyset_supplied = true` even when it is empty; no TSA trust anchors; `previous` from the
   local chain. Wherever a stored report is compared with the command line, the command line is
@@ -47,16 +48,16 @@ this repository rather than copied.
 | F1 placement | a library crate plus `kw weave ...` subcommands; no daemon or UI change |
 | F2 pinning | git dependency, 40-hex rev, `Cargo.lock` committed, `--locked` |
 | F3 samples | Koinoweave is private, so the J2a samples and the J2 exports are checked in under `fixtures/weave-record/j2/` (Apache-2.0, `REUSE.toml`) |
-| F4 trust roots | `kw weave keyset add` is an explicit operator action; the keyset is device-local (0700) and never migrates |
+| F4 trust roots | `kw weave keyset add` is an explicit operator action; the keyset is device-local (0700) and never migrates. `add` and `remove` print the sha256 fingerprint of the declaration file and write an audit row (`keyset-add` / `keyset-remove`: added, already present, removed or refused with its code; the detail carries the fingerprint) |
 | F5 non-valid | `invalid` and ineligible `unverifiable`: refused, report and audit row kept, original not stored. Eligible `unverifiable`: pending trust (below) |
-| F6 chains | missing predecessor: refused; new chain head for a known origin: accepted and flagged; fork: accepted, flagged, exit 4 |
+| F6 chains | missing predecessor: refused; new chain head for a known origin: accepted and flagged (`chain: new chain head` and a `kw notice: NEW CHAIN HEAD` line on stderr, exit 0); fork: accepted, flagged, exit 4 |
 | F7 projection | nothing is projected into Koinoweave's domain tables; the grant view is a read-only view over the side tables |
 | F8 `readable/` | the zip form is stored whole; for the directory form `readable/` is never read or stored |
 | F9 erasure | not in this slice; stored originals are kept as received |
 | K1 pending | narrowed further, see "Pending trust"; a later valid arrival of a pending manifest is accepted and supersedes the pending entry |
-| K2 root `readable` | a directory becomes an empty `readable/` in staging, so the stored report equals the command line's; a regular file becomes an empty file (H1: `E_CONTAINER_ENTRY`, refused); anything else is refused before verification |
-| K3 swaps | every received file is opened `O_NONBLOCK \| O_NOFOLLOW`, `fstat` must show a regular file with the `lstat` device and inode, then non-blocking is cleared; a name that vanishes or changes meanwhile is a refusal (KWW-2005) |
-| K4 | audit rows carry decision, codes and report sha256; `kw weave verify` re-verifies and compares report bytes (a changed stored byte reports not reproduced); a valid report without readable manifest facts is refused |
+| K2 root `readable` | a directory becomes an empty `readable/` in staging, so the stored report equals the command line's; a regular file becomes an empty file (H1: `E_CONTAINER_ENTRY`, refused); anything else (symbolic link, FIFO, device) is refused before verification (KWW-2005) and, unlike the other refusals, leaves no stored report: H1 never ran |
+| K3 swaps | a received directory is read through descriptors only: each directory is opened `openat(parent, name, O_DIRECTORY \| O_NOFOLLOW)` and listed through its own descriptor, each file opened `openat(parent, name, O_NONBLOCK \| O_NOFOLLOW)` and `fstat` must show a regular file, then non-blocking is cleared; no path is resolved twice, so a directory swapped for a link is never followed. A single received file (zip, `keyset add`, `issuer ingest`, `owner cosign-program`) is opened `O_NONBLOCK \| O_NOFOLLOW` with the `fstat` / `lstat` device and inode check. A name that vanishes or changes meanwhile is a refusal (KWW-2005), never a storage error |
+| K4 | audit rows carry decision, codes and report sha256 (refusals included, in the `report_sha256` column); `kw weave verify` re-verifies and compares report bytes and the keyset snapshot (a changed stored byte, report or snapshot reports not reproduced, KWW-2014); a valid report whose manifest origin cannot be read is refused (KWW-2016, report kept) rather than indexed under an empty origin |
 
 ### Two kinds of trust
 
@@ -69,7 +70,9 @@ this repository rather than copied.
    may sign capabilities this device admits. `kw weave issuer init` registers the issuer
    through the same function `kw trust add` uses; there is no second insertion path.
 
-The help texts of both commands say they are different things.
+The help text of `kw weave keyset` says it is not the issuer trust store. The help of
+`kw trust` is unchanged: this slice only adds `kw` subcommands and does not edit existing
+ones, so this section is where the difference is stated for `kw trust`.
 
 ### Import
 
@@ -123,14 +126,21 @@ not inside it cannot be pending: trust first, then import.
 
 `kw weave grants` lists received `weave.grant` records with `body.action = "grant"`,
 de-duplicated by (origin, id, digest); revocations are shown only as the reason a grant is
-revoked; every grant shows granter, single human signature, grantee, kinds, actions, window,
-expiry, revocation, "same id, different bytes", the derivation if any, and whether it is
-derivable now (the result of the same check `derive` runs).
+revoked; every grant shows granter (its key and the `actor.type` the record states, not the
+class of a key declaration), single human signature, grantee, kinds, actions, window, expiry,
+revocation, "same id, different bytes", the derivation if any with the kernel admission
+outcome it was recorded with (`ADMITTED` or `QUARANTINED`), and whether it is derivable now
+(the result of the same check `derive` runs).
 
 `kw weave issuer init` creates (or, with `--adopt`, takes) the issuer key: outside the
 database, 0600, `O_NOFOLLOW`, create-new; it is registered in the issuer trust store with the
 built-in policy (below) and writes a self-signed `program` declaration owned by the KW
-organization owner key. `kw weave owner cosign-program` adds the owner co-signature and
+organization owner key. The trust store commits in the kernel's own transaction, so the two
+writes cannot share one: the `weave_issuer_keys` row is written first, the registration
+second (a registration that fails removes the row again), the declaration last. An init
+interrupted anywhere in between is finished by running it again with `--adopt` on the same
+key and options; the row's own times are reused, so the declaration is byte-identical. A
+registration revoked or changed since is never re-created by a rerun. `kw weave owner cosign-program` adds the owner co-signature and
 accepts only a `program` declaration owned by that owner and signed exactly once by its own
 key (device, human, organization and agent declarations are refused, KWW-3017);
 `cosign_device` is unchanged. `kw weave issuer ingest` checks both signatures and enables the
@@ -147,14 +157,14 @@ refuses with the code shown, in this order:
 | 2 | human single-signed root grant: `body.action = "grant"`, no `actor.grant` (not a sub-grant), `actor.type = "human"`, `stage = "accepted"`, exactly one signature, by `actor.key`, and no `N_NO_HUMAN_SIGNATURE`. Human + organization signatures are valid under H1 61244db (S6/F1b) and refused here | KWW-3003 |
 | 3 | evidence: kind `axioweave.ticket-handoff`; its origin, id, kind and digest resolve to a `valid` record in the same stored original. Only the reference is checked; the evidence body (personal) is never read, stored or projected | KWW-3004 |
 | 4 | revocation: a `valid` revocation of this (origin, id, digest) in any accepted import refuses, whatever its `effective_at` (past or future). Pending imports do not count | KWW-3005 |
-| 5 | window: now within `[valid_from, valid_until]`; an open-ended grant is refused | KWW-3006 |
+| 5 | window: now within `[valid_from, valid_until]`, compared at millisecond precision (the precision of WR timestamps; the device clock is not truncated to seconds); an open-ended grant is refused | KWW-3006 |
 | 6 | grantee: `grantee.key` is the issuer key's id, the issuer is registered in the trust store (not revoked) and its declaration is ingested | KWW-3007 |
 | 7 | `koinoweave.capability` ∈ `kinds` and `propose` ∈ `actions` (a project convention; the verifier does not check it, G1) | KWW-3008 |
 | 8 | scope (J2a design §3.2): split at the first `=`; `koinoweave.ticket_ref`, `koinoweave.resource_class`, `koinoweave.unit`, `koinoweave.maximum_quantity` exactly once each; any other `koinoweave.` key refused; strings without that prefix ignored; values valid for the KW-001 schema; quantity decimal, unsigned, no leading zero, 1..10^9, copied unscaled | KWW-3009 |
 | 9 | mapping: only `AUTHORIZE_TICKET_HANDOFF` → `RELEASE_RESOURCE` is connected (`kw-bridge-aw`), fixed by the Axioweave contract for this evidence kind; every other action stays `NotConnected` (`KW-6005`) | KWW-3010 |
 | 10 | one derivation per grant: **a second derivation is refused** (not answered with the existing KW-001), so a rerun cannot be mistaken for a second authorization | KWW-3011 |
 | 11 | one derivation per `ticket_ref`: another grant of the same origin with the same ticket refuses both | KWW-3012 |
-| 12 | one (origin, id) with more than one digest refuses every grant of that id | KWW-3013 |
+| 12 | one (origin, id) whose accepted copies differ in their file bytes refuses every copy, whatever the order of arrival (decision 2026-12-03 #2 ①). File bytes, not the WR digest: the digest excludes `sigs`, so a human single-signed and a human + organization double-signed copy share it. Evaluated when the grant is loaded, before check 2, so no copy is derived first | KWW-3013 |
 
 The KW-001 envelope:
 
@@ -175,24 +185,37 @@ registered issuer unusable for a grant already in force.
 
 The envelope is signed with the existing KW-001 signing code and handed to
 `Device::import_capability`, the function `kw capability import` calls; nothing is inserted
-around it. The output file is written create-new; an existing file with identical bytes is
-accepted, so a rerun after a crash completes (fault points after signing, after admission and
-before recording are tested; one grant never has two KW-001). Then one transaction records
-grant (origin, id, digest, `ticket_ref`) → KW-001 (envelope id, digest) and an audit row.
+around it. The output file is written only after the kernel has admitted the envelope,
+create-new; an existing file with identical bytes is accepted (other bytes, or anything but a
+regular file, refuse with KWW-3014 before admission), so a rerun after a crash completes (fault
+points after signing, after admission, after writing and before recording are tested; a crash
+before the write leaves no output file; one grant never has two KW-001). Then one transaction
+records grant (origin, id, digest, `ticket_ref`) → KW-001 (envelope id, digest) and an audit
+row whose decision is the kernel outcome (`ADMITTED` or `QUARANTINED`).
 Delivery and KW-002 receipts are unchanged.
 
 ### Referring back, and carrying
 
 - Every `koinoweave.capability` record of a derived KW-001 carries, in both export scopes,
   `refs: [{"rel": "derived_from", "ref": {origin, id, "kind": "weave.grant", digest}}]`. The
-  record is `personal` as in J1a, so its level is at least the grant's (§8.4). Records not
-  derived from a grant are byte-identical to before (J1 regression, below). An ingested issuer
-  declaration is exported with the device and owner declarations.
+  record is `personal` as in J1a, so its level is at least the grant's (§8.4). Without an
+  ingested issuer declaration and without a derivation, exports are byte-identical to before
+  (J1 regression, below). An ingested issuer declaration is exported with the device and owner
+  declarations.
 - `kw weave export --carry-received` (off by default) also puts the original bytes of each
   grant used for a derivation, and of the human declaration of its signer, into the container
   (§11.2, §11.11). The bytes are read from the stored original and must hash to the indexed
   digest, otherwise the whole export is refused (KWW-1005); they are never parsed and
-  re-serialized. Personal records (the Axioweave evidence) are never carried (KWW-1006).
+  re-serialized. The whole export is refused with KWW-1006 when a record may not be carried:
+  a kind other than `weave.grant` or `weave.key.declared`, a sensitivity other than `public`
+  (the Axioweave evidence is personal and is never carried), a grant whose signer's human
+  declaration is not in the same stored original, a grant whose (origin, id) is stored with
+  other bytes elsewhere (check 12), or two carried records that would give one key id two
+  declarations or one (origin, id) two byte strings (§14.1: one key id, one declaration; for
+  example the same human key declared again with another `recorded_at` in a later container).
+  The same record reached through two derivations is carried once when its bytes are
+  identical. The carry list checks all of these; the exporter checks kind, sensitivity and
+  the duplicates again.
 - With carrying on, the receiver must trust the Axioweave organization key as well, or the
   whole container is `unverifiable` (§14.3 / §14.4, gap G2). The help text says so. Without
   carrying the reference is `missing` (`N_REF_MISSING`, `N_LABEL_PROPAGATION_UNCHECKED`) and
@@ -206,8 +229,8 @@ every new code (`codes::ALL`).
 
 | Group | Codes |
 |---|---|
-| `KWW-1xxx` export | 1005 carried original's digest mismatch, 1006 record may not be carried, 1007 issuer declaration unusable |
-| `KWW-2xxx` import, keyset, pending trust | 2001 invalid, 2002 unverifiable and not eligible, 2003 verifier usage error, 2004 predecessor missing, 2005 input refused (symbolic link, FIFO, device, swapped while read), 2006 too large, 2007 fork (accepted, exit 4), 2008 keyset declaration refused, 2009 keyset conflict, 2010 unknown keyset key, 2011 unknown pending import, 2012 promotion not valid, 2013 unknown import, 2014 not reproduced, 2015 intake storage |
+| `KWW-1xxx` export | 1005 carried original's digest mismatch, 1006 record may not be carried (kind, sensitivity, missing declaration, id stored with other bytes, two declarations of one key id), 1007 issuer declaration unusable |
+| `KWW-2xxx` import, keyset, pending trust | 2001 invalid, 2002 unverifiable and not eligible, 2003 verifier usage error, 2004 predecessor missing, 2005 input refused (symbolic link, FIFO, device, swapped while read), 2006 too large, 2007 fork (accepted, exit 4), 2008 keyset declaration refused, 2009 keyset conflict, 2010 unknown keyset key, 2011 unknown pending import, 2012 promotion not valid, 2013 unknown import, 2014 not reproduced, 2015 intake storage, 2016 valid container whose manifest origin cannot be read |
 | `KWW-3xxx` issuer and derivation | 3001–3013 the twelve checks above, 3014 admission refused by the kernel (or output file conflict), 3015 issuer refused, 3016 issuer key file, 3017 cosign-program on a non-`program` declaration |
 
 Unlike the J1a codes (ADR 0006: never printed by `kw`), every J2b code is printed on stderr as
@@ -216,9 +239,11 @@ promote: 0 accepted, 1 refused, 2 usage, 3 pending, 4 fork.
 
 ### J1 regression guarantee
 
-Exports of a database that has no derived capability are byte-identical to J1a's (salts and
-opaque ids are stored per record and reused). With derivations and without carrying, the
-container differs only by the issuer declaration and the derived records. The J1 sample
+Exports of a database with no ingested issuer declaration and no derived capability are
+byte-identical to J1a's (salts and opaque ids are stored per record and reused). After
+`weave issuer ingest` alone the container already holds the issuer declaration. With
+derivations and without carrying, the container differs only by the issuer declaration and the
+derived records. The J1 sample
 manifests in `fixtures/weave-record/j1/` are unchanged. Schema v5 is additive; v1–v4 and the
 ledger event kinds are untouched.
 
@@ -237,12 +262,12 @@ Koinoweave guards only that each grant and each `ticket_ref` is derived once. J2
 applies: after `grant ingest` Axioweave no longer re-checks the commitment state (J2a design
 §9).
 
-### Quantity unit (known limit)
+### Quantity unit
 
 KW-001 `maximum_quantity` counts `unit`s (`docs/protocols/kw-001-capability.md`). Axioweave
-writes `total_obligated_minor` one to one (J2a design §3.2; decision 2026-11-28 #4 ②). Neither
-side defines a scale for non-money units; Koinoweave copies the signed value and does not
-convert. The meaning is open.
+writes `total_obligated_minor` one to one (J2a design §3.2; decision 2026-11-28 #4 ②). For a
+non-money unit, `*_minor` is an integer count of `unit_code` (decision 2026-12-03 #1 ③; the
+Axioweave documentation states it): Koinoweave copies the signed value and does not convert.
 
 ### Expired grants
 
@@ -274,14 +299,29 @@ Against §3 of the J2 decision draft (G1–G8) and J2a N1–N4:
   `derived_from`; grantee, kinds, actions and window coverage are checked only here.
 - G2 confirmed: carrying makes the whole container `unverifiable` unless the receiver also
   trusts the Axioweave organization key.
+- G3 not exercised here: the binding of a human key to a person inside Axioweave stays an
+  Axioweave-local fact; Koinoweave sees only the key id and its declaration co-signed by the
+  Axioweave organization owner, and trusts it through that owner's declaration in the keyset.
 - G4 confirmed: the quantity and resource bounds are a `scope` string convention.
+- G5 touched, not resolved: a second chain head for a known origin is accepted and flagged
+  (F6), a fork is accepted with exit 4. One origin per node, one chain (J2 D8) keeps the J2
+  samples on a single chain.
 - G6 confirmed: a revocation does not affect `derived_from` references; this repository
   refuses derivation from a revoked grant and leaves issued KW-001 to the revocation slice.
+- G7 avoided: personal records (the Axioweave evidence) are never carried (KWW-1006), so no
+  salt or erasure duty is passed on; the carried grant and declarations are `public`. Exports
+  carrying them report `N_LABEL_PROPAGATION_UNCHECKED`.
+- G8 observed: the received grants carry no `labels` / `salt` (an Axioweave writer
+  constraint); the carry list refuses anything not `public` regardless.
+- N1 not a gap here: the evidence kind `axioweave.ticket-handoff` (with a hyphen) is what
+  check 3 requires; the kind names used by this repository have no underscore.
 - N2 confirmed: without a keyset the grant reports `E_KEY_UNKNOWN` + `N_KEY_UNDECLARED`;
   pending-trust condition 2 is written for it.
 - N3 observed in tests: `cosign-program` output is a `program` declaration; without the owner
   co-signature it is `invalid` (`E_KEY_DECLARED_NOT_COSIGNED`), so ingest requires both
   signatures.
+- N4 (an Axioweave writer gap) does not apply on this side: `previous` is the stored
+  predecessor's bytes, and revocations are read from the accepted imports, not rebuilt.
 - New: a sub-grant (agent actor with `actor.grant`) that H1 judges `valid` is refused by
   check 2 only; the verifier has no notion of "root grant".
 - New: a human + organization double-signed grant is `valid` for both 61244db verifiers; only

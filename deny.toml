@@ -36,5 +36,7 @@ multiple-versions = "warn"
 unknown-registry = "warn"
 unknown-git = "warn"
 # The embedded Hyphaweave H1 verifier library (ADR 0007), pinned to a full commit in
-# crates/kw-weave-intake/Cargo.toml. No other git source is allowed.
+# crates/kw-weave-intake/Cargo.toml. It is the only git source listed here. Any other git
+# source is reported as a warning (`unknown-git = "warn"` above), not refused: a new one is
+# caught by reading the cargo-deny output, not by this file.
 allow-git = ["https://github.com/haeliotang/hyphaweave"]

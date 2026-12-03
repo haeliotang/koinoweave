@@ -1194,6 +1194,124 @@ fn carry_refuses_two_declarations_of_one_human_key() {
     assert!(!kw.path("x-c4").exists());
 }
 
+/// Narrow review medium 1: the same human key declared twice under two different record ids
+/// (so `(origin, id)` differs and only the `/body/key` lookup sees it), in two accepted
+/// containers, one grant derived from each. `export --carry-received` refuses the whole export
+/// with the one-key-one-declaration reason and writes nothing.
+#[test]
+fn carry_refuses_two_declarations_of_one_human_key_under_two_ids() {
+    let kw = Kw::ready();
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let d2 = human_declaration_with_id(
+        AW_ADMIN2_LABEL,
+        "2026-11-26T09:02:00.000Z",
+        "key-declared-second-copy",
+    );
+    assert_ne!(digest_of(&d1), digest_of(&d2));
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-c4-1", "t-c4-1", "7");
+    let g2 = grant_by(AW_ADMIN2_LABEL, "g-c4-2", "t-c4-2", "7");
+    kw.import_crafted_at(
+        "c4-1",
+        &[d1.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    kw.import_crafted_at(
+        "c4-2",
+        &[d2.clone(), g2.clone()],
+        "2026-11-26T12:00:00.000Z",
+    );
+    kw.derived(&digest_of(&g1));
+    kw.derived(&digest_of(&g2));
+    let out = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.path("x-c4-ids")),
+        "--carry-received",
+    ]);
+    refused(
+        &out,
+        "KWW-1006",
+        "two declarations of one key under two ids",
+    );
+    let stderr = stderr_of(&out);
+    assert!(stderr.contains("one key id, one declaration"), "{stderr}");
+    assert!(
+        stderr.contains(&digest_of(&d1)) && stderr.contains(&digest_of(&d2)),
+        "{stderr}"
+    );
+    assert!(!kw.path("x-c4-ids").exists());
+}
+
+/// Narrow review low 1: a derive whose `--out` cannot be written (its directory does not exist)
+/// has already been admitted by the kernel; KWW-2015 says so and says to rerun with another
+/// `--out`. The rerun finishes the derivation: one KW-001 file, one capability, and the file is
+/// byte for byte the one a normal run writes.
+#[test]
+fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() {
+    fn capabilities(kw: &Kw) -> i64 {
+        let device = kw_kernel::Device::open(&kw.data).unwrap();
+        device
+            .storage()
+            .connection()
+            .query_row("SELECT COUNT(*) FROM capabilities", [], |r| r.get(0))
+            .unwrap()
+    }
+    let derive_to = |kw: &Kw, out: &Path| {
+        kw.run(&[
+            "weave",
+            "grant",
+            "derive",
+            "--grant",
+            GRANT2,
+            "--issuer-key",
+            s(&kw.path("issuer.key")),
+            "--out",
+            s(out),
+        ])
+    };
+    let kw = Kw::ready();
+    let before = capabilities(&kw);
+    let bad = kw.path("no-such-dir/sub/kw001.json");
+    let out = derive_to(&kw, &bad);
+    refused(&out, "KWW-2015", "an unwritable --out");
+    let stderr = stderr_of(&out);
+    assert!(
+        stderr.contains("already admitted") && stderr.contains("another --out"),
+        "{stderr}"
+    );
+    assert!(!bad.exists());
+    assert_eq!(capabilities(&kw), before + 1);
+    let good = kw.path("kw001-good.json");
+    let out = derive_to(&kw, &good);
+    assert!(out.status.success(), "{}", stderr_of(&out));
+    assert_eq!(
+        capabilities(&kw),
+        before + 1,
+        "a rerun admits nothing twice"
+    );
+    let files = std::fs::read_dir(kw.path(""))
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("kw001")
+        })
+        .count();
+    assert_eq!(files, 1);
+    let normal = Kw::ready();
+    let path = normal.path("kw001-normal.json");
+    let out = derive_to(&normal, &path);
+    assert!(out.status.success(), "{}", stderr_of(&out));
+    assert_eq!(
+        std::fs::read(&good).unwrap(),
+        std::fs::read(&path).unwrap(),
+        "the file written by the rerun equals the one of a normal run"
+    );
+}
+
 /// jia medium 1, the other side: the same declaration bytes in two containers are carried once;
 /// with only one of the two c4 containers the export succeeds. The grant view shows the
 /// granter's `actor.type` and the kernel admission of the derivation (yi low 8, 10).

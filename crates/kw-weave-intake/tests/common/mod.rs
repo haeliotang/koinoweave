@@ -378,6 +378,15 @@ pub fn human_declaration(label: &str, recorded_at: &str) -> Value {
     value
 }
 
+/// [`human_declaration`] with another record id, re-signed: one key id, two declarations whose
+/// `(origin, id)` differ, so only a lookup by `/body/key` can tell they are two of one key.
+pub fn human_declaration_with_id(label: &str, recorded_at: &str, id: &str) -> Value {
+    let mut value = human_declaration(label, recorded_at);
+    value["id"] = json!(id);
+    resign(&mut value, &[&key(label), &key(AW_ORG_LABEL)]);
+    value
+}
+
 /// A root grant like [`grant`], signed by the human key of `label` instead of admin-1.
 pub fn grant_by(label: &str, id: &str, ticket: &str, quantity: &str) -> Value {
     let human = key(label);

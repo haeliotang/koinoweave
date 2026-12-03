@@ -877,7 +877,17 @@ pub fn derive_at_millis(
     })?;
     crate::fault("D-after-admission");
     if !written {
-        fsio::write_new(out, &bytes)?;
+        fsio::write_new(out, &bytes).map_err(|error| {
+            IntakeError::new(
+                error.code,
+                format!(
+                    "{}; the derivation is already admitted by the kernel: rerun the same \
+                     command with another --out that can be written to finish it (a rerun \
+                     derives nothing twice)",
+                    error.message
+                ),
+            )
+        })?;
     }
     crate::fault("D-after-write");
     let envelope_id = report.capability.envelope_id.clone();

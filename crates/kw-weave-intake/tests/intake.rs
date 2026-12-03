@@ -1228,6 +1228,88 @@ fn carry_list_refuses_two_declarations_of_one_key() {
     eprintln!("carry list: {error}");
 }
 
+/// Narrow review medium 1, library level: the same human key declared twice under two
+/// different record ids (so `(origin, id)` differs and only the `/body/key` lookup can see it)
+/// is refused by the carry list with the one-key-one-declaration reason.
+#[test]
+fn carry_list_refuses_two_declarations_of_one_key_under_two_ids() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let d2 = human_declaration_with_id(
+        AW_ADMIN2_LABEL,
+        "2026-11-26T09:02:00.000Z",
+        "key-declared-second-copy",
+    );
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-c4-1", "t-c4-1", "7");
+    let g2 = grant_by(AW_ADMIN2_LABEL, "g-c4-2", "t-c4-2", "7");
+    import_crafted_at(
+        &device,
+        root,
+        "c4-1",
+        &[d1.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    import_crafted_at(
+        &device,
+        root,
+        "c4-2",
+        &[d2.clone(), g2.clone()],
+        "2026-11-26T12:00:00.000Z",
+    );
+    try_derive(&mut device, root, &digest_of(&g1)).unwrap();
+    try_derive(&mut device, root, &digest_of(&g2)).unwrap();
+    let error = kw_weave_intake::carry::carried(&device).unwrap_err();
+    assert_eq!(error.code, codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(
+        error.message.contains("one key id, one declaration"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains(&digest_of(&d1)) && error.message.contains(&digest_of(&d2)),
+        "{error}"
+    );
+}
+
+/// Narrow review medium 1, exporter level: two declarations of one key under two record ids,
+/// handed to the exporter directly, are refused by the `/body/key` lookup (not the id lookup)
+/// and nothing is written.
+#[test]
+fn exporter_refuses_two_declarations_of_one_key_under_two_ids() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    device.record_time_anchor("test", NOW, 0).unwrap();
+    try_derive(&mut device, root, GRANT2).unwrap();
+    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
+        digest: digest_of(value),
+        bytes: aw_bytes(value),
+        envelope_ids: vec![envelope.clone()],
+    };
+    let grant2 = sample_value(&GRANT2["sha256:".len()..]);
+    let admin1 = sample_value(ADMIN1_DECLARATION);
+    let other = human_declaration_with_id(
+        AW_ADMIN1_LABEL,
+        "2026-11-25T09:02:00.000Z",
+        "key-declared-second-copy",
+    );
+    let out = root.join("x-two-ids");
+    let error = export_with(
+        &mut device,
+        &out,
+        vec![carried(&grant2), carried(&admin1), carried(&other)],
+    )
+    .unwrap_err();
+    assert_eq!(error.code(), codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(
+        error.to_string().contains("one key id, one declaration"),
+        "{error}"
+    );
+    assert!(!out.exists());
+}
+
 /// jia medium 1, exporter level: handed two declarations of one key directly (bypassing the
 /// carry list), the exporter refuses with KWW-1006 and writes nothing; the same record twice
 /// with identical bytes is carried once.

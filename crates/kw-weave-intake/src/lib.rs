@@ -62,6 +62,20 @@ pub fn fault(point: &str) {
 #[inline(always)]
 pub fn fault(_point: &str) {}
 
+/// Named input faults for tests (`test-hooks` builds only, same variable as [`fault`]): `true`
+/// when `KW_INTAKE_FAULT` names `point`. Used only to corrupt an input a check reads, never to
+/// replace the check.
+#[cfg(feature = "test-hooks")]
+pub fn injected(point: &str) -> bool {
+    std::env::var("KW_INTAKE_FAULT").ok().as_deref() == Some(point)
+}
+
+#[cfg(not(feature = "test-hooks"))]
+#[inline(always)]
+pub fn injected(_point: &str) -> bool {
+    false
+}
+
 /// `sha256:<hex>` of bytes, using the embedded verifier's digest function.
 pub fn sha256_prefixed(bytes: &[u8]) -> String {
     hyphaweave_verify::digest::sha256_digest_string(bytes)

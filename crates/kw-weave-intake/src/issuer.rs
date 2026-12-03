@@ -185,52 +185,109 @@ pub fn init(
         key
     };
     let key_id = key_id(&key);
-    let conn = device.storage().connection();
-    let existing: Option<String> = conn
-        .query_row(
-            "SELECT issuer_id FROM weave_issuer_keys WHERE key_id = ?1",
-            [&key_id],
-            |row| row.get(0),
-        )
-        .optional()?;
-    if existing.is_some() {
-        return Err(IntakeError::new(
-            codes::ISSUER_REFUSED,
-            format!("{key_id} is already registered as a capability issuer"),
-        ));
-    }
     let (_, policy_digest) = policy();
     let public_hex = hex::encode(key.verifying_key().to_bytes());
-    // The same function as `kw trust add`; there is no second insertion path.
-    device
-        .add_trusted_issuer(
+    let refused = |message: String| IntakeError::new(codes::ISSUER_REFUSED, message);
+    // The kernel registry commits in its own transaction, so the two writes cannot share one.
+    // The weave row is written first and the registration second; an init interrupted between
+    // them, or before the declaration is written, is finished by running it again with
+    // `--adopt` on the same key and the same options (the row's own times are reused, so the
+    // declaration comes out byte-identical). A registration that fails outright removes the
+    // row again. A registration that was revoked or changed since is never re-created here.
+    let existing: Option<(String, String, String, i64, Option<i64>, i64)> = device
+        .storage()
+        .connection()
+        .query_row(
+            "SELECT issuer_id, public_key_hex, policy_digest, valid_from_unix, valid_until_unix, \
+             created_at_unix FROM weave_issuer_keys WHERE key_id = ?1",
+            [&key_id],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
+            },
+        )
+        .optional()?;
+    let registered = device
+        .list_trusted_issuers()
+        .map_err(|e| refused(format!("[{}] {}", e.code(), e.detail())))?
+        .into_iter()
+        .find(|row| row.key_id == key_id);
+    let (valid_from, created_at, register) = match existing {
+        None => {
+            device.storage().connection().execute(
+                "INSERT INTO weave_issuer_keys (key_id, issuer_id, public_key_hex, policy_digest, \
+                 valid_from_unix, valid_until_unix, created_at_unix) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                rusqlite::params![
+                    key_id,
+                    issuer_id,
+                    public_hex,
+                    policy_digest,
+                    now,
+                    valid_until,
+                    now
+                ],
+            )?;
+            crate::fault("N-after-row");
+            (now, now, true)
+        }
+        Some((row_issuer, row_public, row_policy, row_from, row_until, row_created))
+            if adopt
+                && row_issuer == issuer_id
+                && row_public == public_hex
+                && row_policy == policy_digest
+                && row_until == valid_until =>
+        {
+            let register = match &registered {
+                None => true,
+                Some(row)
+                    if row.issuer_id == issuer_id
+                        && row.public_key_hex == public_hex
+                        && row.accepted_policy_digests == [policy_digest.clone()]
+                        && row.valid_from_unix == Some(row_from)
+                        && row.valid_until_unix == valid_until
+                        && row.revoked_at_unix.is_none() =>
+                {
+                    false
+                }
+                Some(_) => {
+                    return Err(refused(format!(
+                        "{key_id}: its trust registration was revoked or changed since; not re-registered"
+                    )));
+                }
+            };
+            (row_from, row_created, register)
+        }
+        Some(_) => {
+            return Err(refused(format!(
+                "{key_id} is already registered as a capability issuer"
+            )));
+        }
+    };
+    if register {
+        // The same function as `kw trust add`; there is no second insertion path.
+        if let Err(e) = device.add_trusted_issuer(
             issuer_id,
             &key_id,
             &public_hex,
             vec![policy_digest.clone()],
-            Some(now),
+            Some(valid_from),
             valid_until,
-        )
-        .map_err(|e| {
-            IntakeError::new(
-                codes::ISSUER_REFUSED,
-                format!("[{}] {}", e.code(), e.detail()),
-            )
-        })?;
-    device.storage().connection().execute(
-        "INSERT INTO weave_issuer_keys (key_id, issuer_id, public_key_hex, policy_digest, \
-         valid_from_unix, valid_until_unix, created_at_unix) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        rusqlite::params![
-            key_id,
-            issuer_id,
-            public_hex,
-            policy_digest,
-            now,
-            valid_until,
-            now
-        ],
-    )?;
-    let bytes = declaration(&key, &owner, &wr::ts_from_unix(now)?)?;
+        ) {
+            device
+                .storage()
+                .connection()
+                .execute("DELETE FROM weave_issuer_keys WHERE key_id = ?1", [&key_id])?;
+            return Err(refused(format!("[{}] {}", e.code(), e.detail())));
+        }
+    }
+    crate::fault("N-after-register");
+    let bytes = declaration(&key, &owner, &wr::ts_from_unix(created_at)?)?;
     fsio::write_new(declaration_path, &bytes)?;
     Ok(Init {
         issuer_id: issuer_id.to_owned(),

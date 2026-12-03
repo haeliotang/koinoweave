@@ -27,6 +27,8 @@ pub struct Outcome {
     pub chain: Option<String>,
     pub simulated: Vec<SimulatedKey>,
     pub exit: i32,
+    /// `sha256:<hex>` of the stored H1 report of a refusal (the audit row carries it too).
+    pub report_sha256: Option<String>,
 }
 
 impl Outcome {
@@ -44,6 +46,7 @@ impl Outcome {
             } else {
                 crate::exit::REJECTED
             },
+            report_sha256: None,
         }
     }
 }
@@ -57,6 +60,9 @@ pub struct ManifestFacts {
 }
 
 pub fn manifest_facts(root: &Path, form: Form) -> ManifestFacts {
+    if crate::injected("I-facts-unreadable") {
+        return ManifestFacts::default();
+    }
     let Some(bytes) = fsio::read_member(root, form, "manifest.json", limits::MAX_MANIFEST_BYTES)
     else {
         return ManifestFacts::default();
@@ -175,6 +181,8 @@ struct Admission<'a> {
     import_id: &'a str,
     form: Form,
     facts: &'a ManifestFacts,
+    origin_project: &'a str,
+    origin_instance: &'a str,
     manifest_digest: &'a str,
     previous: Option<&'a ImportRow>,
     keyset_digest: &'a str,
@@ -186,13 +194,13 @@ struct Admission<'a> {
 
 /// Chain classification for an accepted container (F6).
 fn classify_chain(conn: &Connection, admission: &Admission<'_>) -> Result<(String, bool)> {
-    let project = admission.facts.origin_project.clone().unwrap_or_default();
-    let instance = admission.facts.origin_instance.clone().unwrap_or_default();
+    let project = admission.origin_project;
+    let instance = admission.origin_instance;
     let mut statement = conn.prepare(
         "SELECT manifest_digest FROM weave_chain_heads WHERE origin_project = ?1 AND origin_instance = ?2",
     )?;
     let heads = statement
-        .query_map([&project, &instance], |row| row.get(0))?
+        .query_map([project, instance], |row| row.get(0))?
         .collect::<std::result::Result<Vec<String>, _>>()?;
     drop(statement);
     Ok(match admission.previous {
@@ -220,8 +228,8 @@ fn admit(
     } else {
         ("pending".to_owned(), false)
     };
-    let project = admission.facts.origin_project.clone().unwrap_or_default();
-    let instance = admission.facts.origin_instance.clone().unwrap_or_default();
+    let project = admission.origin_project;
+    let instance = admission.origin_instance;
     let tx = conn.unchecked_transaction()?;
     tx.execute(
         "DELETE FROM weave_import_records WHERE import_id = ?1",
@@ -380,6 +388,7 @@ fn outcome_for(
             _ if fork => crate::exit::FORK,
             _ => crate::exit::ACCEPTED,
         },
+        report_sha256: None,
     }
 }
 
@@ -406,7 +415,7 @@ pub fn import(conn: &Connection, data_dir: &Path, input: &Path, now: i64) -> Res
             "rejected",
             outcome.code,
             &outcome.message,
-            None,
+            outcome.report_sha256.as_deref(),
         )?;
     }
     Ok(outcome)
@@ -444,6 +453,7 @@ fn import_locked(
             chain: None,
             simulated: Vec::new(),
             exit: crate::exit::ACCEPTED,
+            report_sha256: None,
         });
     }
     let facts = manifest_facts(&staged.root, staged.form);
@@ -509,8 +519,27 @@ fn judge_and_store(
             let sha = store::save_report(layout, &report_bytes)?;
             let mut outcome = Outcome::rejected(code, format!("{reason}; report {sha}"));
             outcome.manifest_digest = (!manifest.is_empty()).then_some(manifest);
+            outcome.report_sha256 = Some(sha);
             return Ok(outcome);
         }
+    };
+    // K4 ④ (ADR 0007): a judged container whose manifest origin cannot be read back is refused
+    // whole, never stored or indexed under an empty origin.
+    let (Some(origin_project), Some(origin_instance)) = (
+        facts.origin_project.as_deref(),
+        facts.origin_instance.as_deref(),
+    ) else {
+        let sha = store::save_report(layout, &report_bytes)?;
+        let mut outcome = Outcome::rejected(
+            codes::IMPORT_FACTS_UNREADABLE,
+            format!(
+                "the verifier judged it {} but its manifest origin cannot be read back; refused; report {sha}",
+                report.verdict.as_str()
+            ),
+        );
+        outcome.manifest_digest = (!manifest.is_empty()).then_some(manifest);
+        outcome.report_sha256 = Some(sha);
+        return Ok(outcome);
     };
     if state == "accepted"
         && let Some(other) = store::accepted_by_manifest(conn, &manifest)?
@@ -526,6 +555,7 @@ fn judge_and_store(
             chain: None,
             simulated: Vec::new(),
             exit: crate::exit::ACCEPTED,
+            report_sha256: None,
         });
     }
     let report_sha = store::save_report(layout, &report_bytes)?;
@@ -543,10 +573,16 @@ fn judge_and_store(
             crate::fault("I-after-rename");
         }
     }
+    if op.is_none() {
+        // Promote: re-judged, not yet written.
+        crate::fault("P-after-judge");
+    }
     let admission = Admission {
         import_id,
         form: staged.form,
         facts,
+        origin_project,
+        origin_instance,
         manifest_digest: &manifest,
         previous: previous.as_ref().map(|(row, _)| row),
         keyset_digest: &keyset_digest,

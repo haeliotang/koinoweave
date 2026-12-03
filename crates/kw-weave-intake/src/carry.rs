@@ -21,7 +21,8 @@ fn mismatch(message: impl Into<String>) -> IntakeError {
 }
 
 /// Records to carry for every recorded derivation, keyed by digest; each lists the envelope
-/// ids it supports.
+/// ids it supports. Refused (KWW-1006): two declarations of one key id, two byte strings for
+/// one (origin, id) or one digest, or a carried grant whose id is stored with other bytes.
 pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
@@ -97,19 +98,82 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
                 ),
             ));
         };
+        // A grant id stored with other bytes elsewhere is never carried (check 12).
+        if let Some(why) = derive::id_bytes_conflict(
+            conn,
+            &layout,
+            grant.pointer("/origin/project").and_then(Value::as_str),
+            grant.pointer("/origin/instance").and_then(Value::as_str),
+            grant.get("id").and_then(Value::as_str),
+        )? {
+            return Err(IntakeError::new(codes::EXPORT_CARRY_REFUSED, why));
+        }
         for (digest, bytes) in [
             (grant_digest.clone(), grant_bytes),
             (declaration_digest, declaration_bytes),
         ] {
-            out.entry(digest.clone())
-                .or_insert_with(|| CarriedRecord {
-                    digest,
-                    bytes,
-                    envelope_ids: Vec::new(),
-                })
-                .envelope_ids
-                .push(envelope_id.clone());
+            let entry = out.entry(digest.clone()).or_insert_with(|| CarriedRecord {
+                digest: digest.clone(),
+                bytes: bytes.clone(),
+                envelope_ids: Vec::new(),
+            });
+            if entry.bytes != bytes {
+                return Err(IntakeError::new(
+                    codes::EXPORT_CARRY_REFUSED,
+                    format!("{digest}: two stored originals hold this record with different bytes"),
+                ));
+            }
+            entry.envelope_ids.push(envelope_id.clone());
         }
     }
-    Ok(out.into_values().collect())
+    let carried: Vec<CarriedRecord> = out.into_values().collect();
+    one_declaration_per_key(&carried)?;
+    Ok(carried)
+}
+
+/// Pitfall 19: one key id, one declaration; one (origin, id), one byte string. Two carried
+/// declarations of the same key (for example the same human key declared again with another
+/// `recorded_at` in a later container) refuse the whole export, naming both digests. The
+/// exporter checks the same again (`kw_bridge_weave::export`).
+fn one_declaration_per_key(carried: &[CarriedRecord]) -> Result<()> {
+    let mut by_key: BTreeMap<String, &str> = BTreeMap::new();
+    let mut by_id: BTreeMap<(String, String, String), &str> = BTreeMap::new();
+    for record in carried {
+        let value: Value =
+            serde_json::from_slice(&record.bytes).map_err(|e| mismatch(e.to_string()))?;
+        let text = |pointer: &str| {
+            value
+                .pointer(pointer)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()
+        };
+        let id = (
+            text("/origin/project"),
+            text("/origin/instance"),
+            text("/id"),
+        );
+        if let Some(other) = by_id.insert(id.clone(), &record.digest) {
+            return Err(IntakeError::new(
+                codes::EXPORT_CARRY_REFUSED,
+                format!(
+                    "{}/{} {}: two different records would be carried ({other} and {})",
+                    id.0, id.1, id.2, record.digest
+                ),
+            ));
+        }
+        if text("/kind") == kw_bridge_weave::KIND_KEY_DECLARED
+            && let Some(other) = by_key.insert(text("/body/key"), &record.digest)
+        {
+            return Err(IntakeError::new(
+                codes::EXPORT_CARRY_REFUSED,
+                format!(
+                    "{}: two different declarations would be carried ({other} and {}); one key id, one declaration",
+                    text("/body/key"),
+                    record.digest
+                ),
+            ));
+        }
+    }
+    Ok(())
 }

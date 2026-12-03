@@ -358,3 +358,36 @@ pub fn crc32(bytes: &[u8]) -> u32 {
     }
     !crc
 }
+
+/// A `human` key declaration like the sample admin-1 declaration, for the key of `label`,
+/// recorded at `recorded_at`, signed by that key and co-signed by the AW organization owner.
+/// Two calls that differ only in `recorded_at` give one key id two different declarations.
+pub fn human_declaration(label: &str, recorded_at: &str) -> Value {
+    let human = key(label);
+    let public = human.verifying_key().to_bytes();
+    let id = wr::key_id(&public);
+    let mut value = sample_value(ADMIN1_DECLARATION);
+    let suffix = id.strip_prefix("ed25519:").unwrap().to_owned();
+    value["actor"]["key"] = json!(id);
+    value["body"]["key"] = json!(id);
+    value["body"]["public_key"] = json!(wr::b64_encode(&public));
+    value["id"] = json!(format!("key-declared-{suffix}"));
+    value["origin"]["instance"] = json!(id);
+    value["recorded_at"] = json!(recorded_at);
+    resign(&mut value, &[&human, &key(AW_ORG_LABEL)]);
+    value
+}
+
+/// A root grant like [`grant`], signed by the human key of `label` instead of admin-1.
+pub fn grant_by(label: &str, id: &str, ticket: &str, quantity: &str) -> Value {
+    let human = key(label);
+    let mut value = grant(id, ticket, quantity);
+    value["actor"]["key"] = json!(key_id(&human));
+    resign(&mut value, &[&human]);
+    value
+}
+
+/// sha256 of the file a record value is written as (`sha256:<hex>`).
+pub fn file_sha(value: &Value) -> String {
+    format!("sha256:{}", hex::encode(Sha256::digest(aw_bytes(value))))
+}

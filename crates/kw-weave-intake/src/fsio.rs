@@ -225,23 +225,193 @@ pub fn stage_input(input: &Path, staging: &Path, cap: u64) -> Result<Staged> {
     }
     let mut budget = cap;
     let mut entries: usize = 0;
-    copy_tree(input, staging, "", &mut staged, &mut budget, &mut entries)?;
+    copy_tree_from(input, staging, &mut staged, &mut budget, &mut entries)?;
     fsync_dir(staging);
     Ok(staged)
 }
 
+/// Descriptor-relative reading of a received directory (K3 for directories too): every
+/// directory is opened with `openat(parent, name, O_DIRECTORY | O_NOFOLLOW)` and listed through
+/// its own descriptor, every file with `openat(parent, name, O_NOFOLLOW | O_NONBLOCK)`. No path
+/// is resolved twice, so a directory swapped for a symbolic link while the tree is read is never
+/// followed, and any entry that vanishes or changes type is a refusal of the input (KWW-2005),
+/// not a storage error.
+#[allow(unsafe_code)]
+mod at {
+    use std::ffi::{CStr, CString, OsString};
+    use std::fs;
+    use std::io;
+    use std::os::fd::{AsRawFd as _, BorrowedFd, FromRawFd as _, OwnedFd, RawFd};
+    use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
+    use std::path::Path;
+
+    fn c_name(name: &std::ffi::OsStr) -> io::Result<CString> {
+        CString::new(name.as_bytes()).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))
+    }
+
+    fn open(parent: RawFd, name: &CStr, flags: libc::c_int) -> io::Result<OwnedFd> {
+        // SAFETY: `name` is a valid NUL-terminated string; `parent` is AT_FDCWD or an open
+        // descriptor borrowed for the duration of the call.
+        let fd = unsafe { libc::openat(parent, name.as_ptr(), flags | libc::O_CLOEXEC) };
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: `fd` was just returned by openat and is owned by nobody else.
+        Ok(unsafe { OwnedFd::from_raw_fd(fd) })
+    }
+
+    /// Open the input directory itself (its last component is not followed).
+    pub fn open_root(path: &Path) -> io::Result<OwnedFd> {
+        let name = c_name(path.as_os_str())?;
+        open(
+            libc::AT_FDCWD,
+            &name,
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW,
+        )
+    }
+
+    /// Open a subdirectory of `parent` by name, never through a link.
+    pub fn open_dir(parent: BorrowedFd<'_>, name: &std::ffi::OsStr) -> io::Result<OwnedFd> {
+        let name = c_name(name)?;
+        open(
+            parent.as_raw_fd(),
+            &name,
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW,
+        )
+    }
+
+    /// Open a file of `parent` by name, never through a link, never blocking on a FIFO.
+    pub fn open_file(parent: BorrowedFd<'_>, name: &std::ffi::OsStr) -> io::Result<fs::File> {
+        let name = c_name(name)?;
+        let fd = open(
+            parent.as_raw_fd(),
+            &name,
+            libc::O_RDONLY | libc::O_NONBLOCK | libc::O_NOFOLLOW,
+        )?;
+        Ok(fs::File::from(fd))
+    }
+
+    /// The kind of an entry, without following it.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Kind {
+        Dir,
+        File,
+        Other,
+    }
+
+    pub fn kind(parent: BorrowedFd<'_>, name: &std::ffi::OsStr) -> io::Result<Kind> {
+        let name = c_name(name)?;
+        let mut stat = std::mem::MaybeUninit::<libc::stat>::uninit();
+        // SAFETY: `stat` is a valid out pointer; `name` is NUL-terminated; `parent` is open.
+        let rc = unsafe {
+            libc::fstatat(
+                parent.as_raw_fd(),
+                name.as_ptr(),
+                stat.as_mut_ptr(),
+                libc::AT_SYMLINK_NOFOLLOW,
+            )
+        };
+        if rc != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: fstatat succeeded and filled the buffer.
+        let mode = unsafe { stat.assume_init() }.st_mode & libc::S_IFMT;
+        Ok(if mode == libc::S_IFDIR {
+            Kind::Dir
+        } else if mode == libc::S_IFREG {
+            Kind::File
+        } else {
+            Kind::Other
+        })
+    }
+
+    fn clear_errno() {
+        // SAFETY: errno is thread-local; the location is valid for this thread.
+        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd"))]
+        unsafe {
+            *libc::__error() = 0;
+        }
+        // SAFETY: as above.
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        unsafe {
+            *libc::__errno_location() = 0;
+        }
+    }
+
+    /// The names in an open directory (without `.` and `..`), read through its descriptor.
+    pub fn list(dir: BorrowedFd<'_>) -> io::Result<Vec<OsString>> {
+        // fdopendir takes ownership of the descriptor it is given, so it gets a duplicate.
+        // SAFETY: `dir` is an open descriptor.
+        let dup = unsafe { libc::fcntl(dir.as_raw_fd(), libc::F_DUPFD_CLOEXEC, 0) };
+        if dup < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: `dup` is an open directory descriptor now owned by the stream.
+        let stream = unsafe { libc::fdopendir(dup) };
+        if stream.is_null() {
+            let error = io::Error::last_os_error();
+            // SAFETY: fdopendir failed, so `dup` is still ours to close.
+            unsafe { libc::close(dup) };
+            return Err(error);
+        }
+        let mut names = Vec::new();
+        let result = loop {
+            // readdir reports an error only through errno, so clear it first.
+            clear_errno();
+            // SAFETY: `stream` is a valid open directory stream.
+            let entry = unsafe { libc::readdir(stream) };
+            if entry.is_null() {
+                let errno = io::Error::last_os_error();
+                break if errno.raw_os_error() == Some(0) {
+                    Ok(())
+                } else {
+                    Err(errno)
+                };
+            }
+            // SAFETY: readdir returned a valid entry whose d_name is NUL-terminated.
+            let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) };
+            let bytes = name.to_bytes();
+            if bytes != b"." && bytes != b".." {
+                names.push(OsString::from_vec(bytes.to_vec()));
+            }
+        };
+        // SAFETY: `stream` is valid and closed exactly once (this also closes `dup`).
+        unsafe { libc::closedir(stream) };
+        result.map(|()| names)
+    }
+}
+
+/// Copy a received directory tree into staging through descriptors only ([`at`]).
+fn copy_tree_from(
+    input: &Path,
+    staging: &Path,
+    staged: &mut Staged,
+    budget: &mut u64,
+    entries: &mut usize,
+) -> Result<()> {
+    let root = at::open_root(input).map_err(|error| {
+        refused(format!(
+            "{}: changed while being read: {error}",
+            input.display()
+        ))
+    })?;
+    copy_tree(&root, staging, "", staged, budget, entries)
+}
+
 fn copy_tree(
-    source: &Path,
+    source: &std::os::fd::OwnedFd,
     target: &Path,
     prefix: &str,
     staged: &mut Staged,
     budget: &mut u64,
     entries: &mut usize,
 ) -> Result<()> {
-    let mut names = Vec::new();
-    for entry in fs::read_dir(source)? {
-        names.push(entry?.file_name());
-    }
+    use std::os::fd::AsFd as _;
+    let changed = |relative: &str, error: std::io::Error| {
+        refused(format!("{relative}: changed while being read: {error}"))
+    };
+    let shown = if prefix.is_empty() { "." } else { prefix };
+    let mut names = at::list(source.as_fd()).map_err(|error| changed(shown, error))?;
     names.sort();
     for name in names {
         *entries += 1;
@@ -251,63 +421,83 @@ fn copy_tree(
                 "too many entries",
             ));
         }
-        let Some(name) = name.to_str().map(str::to_owned) else {
+        let Some(text) = name.to_str().map(str::to_owned) else {
             return Err(refused("entry name is not UTF-8"));
         };
         let relative = if prefix.is_empty() {
-            name.clone()
+            text.clone()
         } else {
-            format!("{prefix}/{name}")
+            format!("{prefix}/{text}")
         };
-        let from = source.join(&name);
-        let to = target.join(&name);
+        let to = target.join(&text);
         // An entry that vanished since it was listed was swapped away: a refusal.
-        let meta = fs::symlink_metadata(&from)
-            .map_err(|error| refused(format!("{relative}: changed while being read: {error}")))?;
-        let kind = meta.file_type();
+        let kind = at::kind(source.as_fd(), &name).map_err(|error| changed(&relative, error))?;
         if relative == "readable" {
             // K2 / F8: `readable/` is never read or stored. A directory becomes an empty
             // `readable/`; a regular file becomes an empty file, so H1 still sees the defect
             // (E_CONTAINER_ENTRY); anything else is refused before verification.
-            if kind.is_dir() {
-                private_dir(&to)?;
-                staged.dirs.push(relative);
-            } else if kind.is_file() {
-                write_new(&to, b"")?;
-                staged.files.insert(relative, Sha256::digest(b"").into());
-            } else {
-                return Err(refused(
-                    "`readable` is neither a directory nor a regular file",
-                ));
+            match kind {
+                at::Kind::Dir => {
+                    private_dir(&to)?;
+                    staged.dirs.push(relative);
+                }
+                at::Kind::File => {
+                    write_new(&to, b"")?;
+                    staged.files.insert(relative, Sha256::digest(b"").into());
+                }
+                at::Kind::Other => {
+                    return Err(refused(
+                        "`readable` is neither a directory nor a regular file",
+                    ));
+                }
             }
             continue;
         }
-        if kind.is_dir() {
-            private_dir(&to)?;
-            staged.dirs.push(relative.clone());
-            copy_tree(&from, &to, &relative, staged, budget, entries)?;
-            fsync_dir(&to);
-        } else if kind.is_file() {
-            let bytes = read_regular(&from, *budget).map_err(|error| {
-                if error.code == codes::IMPORT_TOO_LARGE {
-                    IntakeError::new(
+        match kind {
+            at::Kind::Dir => {
+                // O_NOFOLLOW | O_DIRECTORY: a directory swapped for a link (or anything else)
+                // since `fstatat` fails here instead of being followed.
+                let dir = at::open_dir(source.as_fd(), &name)
+                    .map_err(|error| changed(&relative, error))?;
+                private_dir(&to)?;
+                staged.dirs.push(relative.clone());
+                copy_tree(&dir, &to, &relative, staged, budget, entries)?;
+                fsync_dir(&to);
+            }
+            at::Kind::File => {
+                let file = at::open_file(source.as_fd(), &name)
+                    .map_err(|error| changed(&relative, error))?;
+                if !file
+                    .metadata()
+                    .map_err(|error| changed(&relative, error))?
+                    .file_type()
+                    .is_file()
+                {
+                    return Err(refused(format!("{relative}: replaced while being opened")));
+                }
+                clear_nonblocking(&file)?;
+                let mut bytes = Vec::new();
+                file.take(budget.saturating_add(1))
+                    .read_to_end(&mut bytes)
+                    .map_err(|error| changed(&relative, error))?;
+                if bytes.len() as u64 > *budget {
+                    return Err(IntakeError::new(
                         codes::IMPORT_TOO_LARGE,
                         format!(
                             "container exceeds {} bytes",
                             crate::DEVICE_MAX_CONTAINER_BYTES
                         ),
-                    )
-                } else {
-                    error
+                    ));
                 }
-            })?;
-            *budget -= bytes.len() as u64;
-            write_new(&to, &bytes)?;
-            staged.files.insert(relative, Sha256::digest(&bytes).into());
-        } else {
-            return Err(refused(format!(
-                "{relative}: symbolic links, FIFOs and devices are refused"
-            )));
+                *budget -= bytes.len() as u64;
+                write_new(&to, &bytes)?;
+                staged.files.insert(relative, Sha256::digest(&bytes).into());
+            }
+            at::Kind::Other => {
+                return Err(refused(format!(
+                    "{relative}: symbolic links, FIFOs and devices are refused"
+                )));
+            }
         }
     }
     Ok(())

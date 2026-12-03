@@ -1166,3 +1166,547 @@ fn empty_db_first_export_reaches_the_random_source_and_verifies() {
         .collect::<Vec<_>>();
     assert_eq!(found, vec!["found".to_owned()]);
 }
+
+// ---------------------------------------------------------------------------------------------
+// FIX1 (J2b review): carrying, check 12 by file bytes, audit rows, issuer init.
+
+fn import_crafted_at(device: &Device, root: &Path, name: &str, records: &[Value], at: &str) {
+    let dir = root.join(name);
+    aw_container(&dir, records, None, at);
+    let outcome = import_at(device, &dir);
+    assert_eq!(outcome.decision, "accepted", "{name}: {}", outcome.message);
+}
+
+fn export_with(
+    device: &mut Device,
+    out: &Path,
+    carried: Vec<kw_bridge_weave::export::CarriedRecord>,
+) -> Result<kw_bridge_weave::ExportSummary, kw_bridge_weave::WeaveError> {
+    kw_bridge_weave::export_container(
+        device,
+        out,
+        &kw_bridge_weave::ExportOptions {
+            carry_received: carried,
+            ..Default::default()
+        },
+    )
+}
+
+/// jia medium 1 (c4), library level: the carry list itself refuses two declarations of one
+/// human key (KWW-1006, both digests named) before the exporter is reached.
+#[test]
+fn carry_list_refuses_two_declarations_of_one_key() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-26T09:02:00.000Z");
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-c4-1", "t-c4-1", "7");
+    let g2 = grant_by(AW_ADMIN2_LABEL, "g-c4-2", "t-c4-2", "7");
+    import_crafted_at(
+        &device,
+        root,
+        "c4-1",
+        &[d1.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    import_crafted_at(
+        &device,
+        root,
+        "c4-2",
+        &[d2.clone(), g2.clone()],
+        "2026-11-26T12:00:00.000Z",
+    );
+    try_derive(&mut device, root, &digest_of(&g1)).unwrap();
+    try_derive(&mut device, root, &digest_of(&g2)).unwrap();
+    let error = kw_weave_intake::carry::carried(&device).unwrap_err();
+    assert_eq!(error.code, codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(
+        error.message.contains(&digest_of(&d1)) && error.message.contains(&digest_of(&d2)),
+        "{error}"
+    );
+    eprintln!("carry list: {error}");
+}
+
+/// jia medium 1, exporter level: handed two declarations of one key directly (bypassing the
+/// carry list), the exporter refuses with KWW-1006 and writes nothing; the same record twice
+/// with identical bytes is carried once.
+#[test]
+fn exporter_refuses_two_declarations_of_one_key_and_keeps_one_identical_copy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    device.record_time_anchor("test", NOW, 0).unwrap();
+    try_derive(&mut device, root, GRANT2).unwrap();
+    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
+        digest: digest_of(value),
+        bytes: aw_bytes(value),
+        envelope_ids: vec![envelope.clone()],
+    };
+    let grant2 = sample_value(&GRANT2["sha256:".len()..]);
+    let d1 = human_declaration(AW_ADMIN1_LABEL, "2026-11-25T09:02:00.000Z");
+    let admin1 = sample_value(ADMIN1_DECLARATION);
+    // Two declarations of admin-1 (the sample and one with another `recorded_at`).
+    let out = root.join("x-two");
+    let error = export_with(
+        &mut device,
+        &out,
+        vec![carried(&grant2), carried(&admin1), carried(&d1)],
+    )
+    .unwrap_err();
+    assert_eq!(error.code(), codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(
+        error.to_string().contains(&digest_of(&d1))
+            && error.to_string().contains(&digest_of(&admin1)),
+        "{error}"
+    );
+    assert!(!out.exists());
+    eprintln!("exporter: {error}");
+    // The same declaration twice, identical bytes: carried once.
+    let out = root.join("x-same");
+    export_with(
+        &mut device,
+        &out,
+        vec![carried(&grant2), carried(&admin1), carried(&admin1)],
+    )
+    .unwrap();
+    let declared: Vec<String> = std::fs::read_dir(out.join("records"))
+        .unwrap()
+        .map(|e| std::fs::read(e.unwrap().path()).unwrap())
+        .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .filter(|v| v["kind"] == "weave.key.declared" && v["body"]["key"] == AW_ADMIN1_KEY_ID)
+        .map(|v| v["recorded_at"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(declared, vec!["2026-11-20T09:02:00.000Z".to_owned()]);
+}
+
+/// jia medium (M2), exporter level: a carried record of any kind other than `weave.grant` or
+/// `weave.key.declared` is refused (KWW-1006), as is a non-public one.
+#[test]
+fn exporter_refuses_other_kinds_and_non_public_records() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    device.record_time_anchor("test", NOW, 0).unwrap();
+    try_derive(&mut device, root, GRANT2).unwrap();
+    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let carried = |bytes: Vec<u8>| {
+        let value: Value = serde_json::from_slice(&bytes).unwrap();
+        kw_bridge_weave::export::CarriedRecord {
+            digest: digest_of(&value),
+            bytes,
+            envelope_ids: vec![envelope.clone()],
+        }
+    };
+    // The evidence record: kind `axioweave.ticket-handoff`.
+    let out = root.join("x-kind");
+    let error =
+        export_with(&mut device, &out, vec![carried(sample_record(EVIDENCE2))]).unwrap_err();
+    assert_eq!(error.code(), codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(error.to_string().contains("is never carried"), "{error}");
+    assert!(!out.exists());
+    // A personal grant.
+    let mut personal = grant("g-personal", "t-personal", "7");
+    personal["labels"] = json!({"sensitivity": "personal"});
+    personal["salt"] = json!(kw_bridge_weave::wr::b64_encode(&[7u8; 16]));
+    resign(&mut personal, &[&key(AW_ADMIN1_LABEL)]);
+    let out = root.join("x-personal");
+    let error = export_with(&mut device, &out, vec![carried(aw_bytes(&personal))]).unwrap_err();
+    assert_eq!(error.code(), codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(error.to_string().contains("is not public"), "{error}");
+    assert!(!out.exists());
+}
+
+/// jia medium 2 (c7x / c7y), library level: one grant id stored as a human single-signed and a
+/// human + organization double-signed copy (same WR digest, other file bytes). Whatever the
+/// order of arrival, the grant view flags it, derivation and carrying refuse with KWW-3013 /
+/// KWW-1006, and the view is the same.
+#[test]
+fn check_12_compares_file_bytes_in_either_order() {
+    let single = grant("g-c7", "t-c7", "7");
+    let mut double = single.clone();
+    resign(&mut double, &[&key(AW_ADMIN1_LABEL), &key(AW_ORG_LABEL)]);
+    assert_eq!(digest_of(&single), digest_of(&double));
+    assert_ne!(file_sha(&single), file_sha(&double));
+    let mut seen = Vec::new();
+    for (order, first, second) in [("c7x", &single, &double), ("c7y", &double, &single)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let (mut device, _) = derive_device(root);
+        import_crafted_at(
+            &device,
+            root,
+            "first",
+            std::slice::from_ref(first),
+            "2026-11-23T12:00:00.000Z",
+        );
+        import_crafted_at(
+            &device,
+            root,
+            "second",
+            std::slice::from_ref(second),
+            "2026-11-24T12:00:00.000Z",
+        );
+        let views = kw_weave_intake::grants::list(&device, NOW).unwrap();
+        let view = views.iter().find(|v| v.id == "g-c7").unwrap();
+        assert!(view.same_id_different_bytes, "{order}");
+        assert!(!view.derivable, "{order}");
+        let refusal = view.refusal.clone().unwrap();
+        assert!(refusal.starts_with("[KWW-3013]"), "{order}: {refusal}");
+        assert_eq!(
+            code_of(try_derive(&mut device, root, &digest_of(&single))),
+            codes::DERIVE_ID_BYTES_DIFFER,
+            "{order}"
+        );
+        seen.push((view.same_id_different_bytes, view.derivable, refusal));
+        eprintln!("{order}: flagged, refused");
+    }
+    assert_eq!(
+        seen[0], seen[1],
+        "the view does not depend on the order of arrival"
+    );
+}
+
+/// jia medium 2, carry side: a grant derived before a second copy of its id arrived with other
+/// bytes is no longer carried (KWW-1006).
+#[test]
+fn carry_refuses_a_grant_whose_id_has_other_bytes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let single = grant("g-c7c", "t-c7c", "7");
+    let mut double = single.clone();
+    resign(&mut double, &[&key(AW_ADMIN1_LABEL), &key(AW_ORG_LABEL)]);
+    import_crafted_at(
+        &device,
+        root,
+        "first",
+        std::slice::from_ref(&single),
+        "2026-11-23T12:00:00.000Z",
+    );
+    try_derive(&mut device, root, &digest_of(&single)).unwrap();
+    assert!(kw_weave_intake::carry::carried(&device).is_ok());
+    import_crafted_at(
+        &device,
+        root,
+        "second",
+        &[double],
+        "2026-11-24T12:00:00.000Z",
+    );
+    let error = kw_weave_intake::carry::carried(&device).unwrap_err();
+    assert_eq!(error.code, codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(error.message.contains("different byte strings"), "{error}");
+}
+
+/// yi low 13: a refused import's audit row carries the report sha256 in its column, and the
+/// report is stored under it.
+#[test]
+fn refused_import_audit_row_carries_the_report_sha256() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let device = device(&root.join("dev"));
+    add_key(&device, &aw_org());
+    let bad = root.join("bad");
+    copy_dir(&received().join("container-1"), &bad);
+    let record = bad.join("records").join(format!("{ORG_DECLARATION}.json"));
+    let mut bytes = std::fs::read(&record).unwrap();
+    let at = bytes.iter().position(|&b| b == b'Z').unwrap();
+    bytes[at] = b'X';
+    std::fs::write(&record, bytes).unwrap();
+    let outcome = import_at(&device, &bad);
+    assert_eq!(outcome.decision, "rejected", "{}", outcome.message);
+    let sha = outcome
+        .report_sha256
+        .clone()
+        .expect("refusal report sha256");
+    let (decision, column): (String, Option<String>) = device
+        .storage()
+        .connection()
+        .query_row(
+            "SELECT decision, report_sha256 FROM weave_intake_audit WHERE action = 'import' \
+             ORDER BY rowid DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(decision, "rejected");
+    assert_eq!(column.as_deref(), Some(sha.as_str()));
+    let layout = Layout::new(device.data_dir());
+    assert!(layout.report(&sha["sha256:".len()..]).is_file());
+}
+
+/// yi low 4: keyset add and remove write audit rows carrying the declaration's fingerprint,
+/// refusals included.
+#[test]
+fn keyset_changes_are_audited_with_their_fingerprint() {
+    let tmp = tempfile::tempdir().unwrap();
+    let device = device(&tmp.path().join("dev"));
+    let layout = Layout::new(device.data_dir());
+    layout.ensure().unwrap();
+    let conn = device.storage().connection();
+    let org = aw_org();
+    let print = keyset::fingerprint(&org);
+    keyset::add_audited(conn, &layout, &org, NOW).unwrap();
+    keyset::add_audited(conn, &layout, &org, NOW).unwrap();
+    assert_eq!(
+        keyset::add_audited(
+            conn,
+            &layout,
+            &sample_record(&GRANT2["sha256:".len()..]),
+            NOW
+        )
+        .unwrap_err()
+        .code,
+        codes::KEYSET_REFUSED
+    );
+    let (file, removed) = keyset::remove_audited(conn, &layout, AW_ORG_KEY_ID, NOW).unwrap();
+    assert_eq!(removed, print);
+    assert!(file.ends_with(".json"));
+    assert_eq!(
+        keyset::remove_audited(conn, &layout, AW_ORG_KEY_ID, NOW)
+            .unwrap_err()
+            .code,
+        codes::KEYSET_UNKNOWN_KEY
+    );
+    let mut statement = conn
+        .prepare(
+            "SELECT action, subject, decision, code, detail FROM weave_intake_audit \
+             WHERE action LIKE 'keyset-%' ORDER BY rowid",
+        )
+        .unwrap();
+    let rows: Vec<(String, String, String, Option<String>, String)> = statement
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    let summary: Vec<(&str, &str, Option<&str>)> = rows
+        .iter()
+        .map(|(a, _, d, c, _)| (a.as_str(), d.as_str(), c.as_deref()))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            ("keyset-add", "added", None),
+            ("keyset-add", "already-present", None),
+            ("keyset-add", "refused", Some(codes::KEYSET_REFUSED)),
+            ("keyset-remove", "removed", None),
+            ("keyset-remove", "refused", Some(codes::KEYSET_UNKNOWN_KEY)),
+        ]
+    );
+    assert!(rows[0].4.starts_with(&print), "{:?}", rows[0]);
+    assert_eq!(rows[1].4, print);
+    assert!(rows[3].4.starts_with(&print), "{:?}", rows[3]);
+    for at in [0, 1, 3, 4] {
+        assert_eq!(rows[at].1, AW_ORG_KEY_ID, "{:?}", rows[at]);
+    }
+    assert!(rows[2].4.starts_with(&keyset::fingerprint(&sample_record(
+        &GRANT2["sha256:".len()..]
+    ))));
+}
+
+/// Owner and device co-signature only (what `issuer init` needs before it runs).
+fn owner_ready(device: &mut Device, root: &Path) {
+    let ts = kw_bridge_weave::wr::ts_from_unix(NOW).unwrap();
+    let owner = root.join("owner");
+    write_owner(&owner, &root.join("owner.keyset"), &ts);
+    kw_bridge_weave::owner::cosign_device(&owner, device.data_dir(), device, &ts, false).unwrap();
+}
+
+fn issuer_rows(device: &Device) -> i64 {
+    device
+        .storage()
+        .connection()
+        .query_row("SELECT count(*) FROM weave_issuer_keys", [], |r| r.get(0))
+        .unwrap()
+}
+
+/// yi low 9: the weave row is written before the trust registration; a registration that fails
+/// (here: an issuer id the kernel refuses) removes the row again, so nothing is left half-done
+/// and a corrected run succeeds.
+#[test]
+fn issuer_init_removes_its_row_when_registration_fails() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut device = device(&root.join("dev"));
+    owner_ready(&mut device, root);
+    let key_path = root.join("issuer.key");
+    write_issuer_key(&key_path);
+    let declaration = root.join("issuer.declaration.json");
+    let error = issuer::init(
+        &mut device,
+        &"x".repeat(129),
+        &key_path,
+        true,
+        &declaration,
+        NOW,
+        None,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, codes::ISSUER_REFUSED, "{error}");
+    assert_eq!(
+        issuer_rows(&device),
+        0,
+        "the row of a failed registration is removed"
+    );
+    assert!(!declaration.exists());
+    assert!(device.list_trusted_issuers().unwrap().is_empty());
+    issuer::init(
+        &mut device,
+        "kw-weave-issuer",
+        &key_path,
+        true,
+        &declaration,
+        NOW,
+        None,
+    )
+    .unwrap();
+    assert_eq!(issuer_rows(&device), 1);
+}
+
+/// yi low 9: an init that stopped before writing its declaration is finished by rerunning it
+/// with `--adopt`: the declaration is byte-identical (the row's own time is reused, not the
+/// rerun's). A registration revoked since is never re-created by such a rerun.
+#[test]
+fn issuer_init_rerun_finishes_but_never_re_registers_a_revoked_issuer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut device = device(&root.join("dev"));
+    owner_ready(&mut device, root);
+    let key_path = root.join("issuer.key");
+    write_issuer_key(&key_path);
+    let declaration = root.join("issuer.declaration.json");
+    let init = |device: &mut Device, now: i64| {
+        issuer::init(
+            device,
+            "kw-weave-issuer",
+            &key_path,
+            true,
+            &declaration,
+            now,
+            None,
+        )
+    };
+    init(&mut device, NOW).unwrap();
+    let first = std::fs::read(&declaration).unwrap();
+    std::fs::remove_file(&declaration).unwrap();
+    init(&mut device, NOW + 3600).unwrap();
+    assert_eq!(std::fs::read(&declaration).unwrap(), first);
+    assert_eq!(issuer_rows(&device), 1);
+    assert_eq!(device.list_trusted_issuers().unwrap().len(), 1);
+    std::fs::remove_file(&declaration).unwrap();
+    device
+        .storage()
+        .connection()
+        .execute(
+            "UPDATE trust_issuers SET revoked_at_unix = ?1 WHERE key_id = ?2",
+            rusqlite::params![NOW + 60, ISSUER_KEY_ID],
+        )
+        .unwrap();
+    let error = init(&mut device, NOW + 7200).unwrap_err();
+    assert_eq!(error.code, codes::ISSUER_REFUSED, "{error}");
+    assert!(error.message.contains("revoked or changed"), "{error}");
+    let trusted = device.list_trusted_issuers().unwrap();
+    assert_eq!(
+        trusted[0].revoked_at_unix,
+        Some(NOW + 60),
+        "the revocation stands"
+    );
+    assert!(!declaration.exists());
+}
+
+/// jia medium 1, exporter level: the same record handed over twice with identical bytes is
+/// written once and listed once in the manifest.
+#[test]
+fn exporter_lists_an_identical_carried_copy_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    device.record_time_anchor("test", NOW, 0).unwrap();
+    try_derive(&mut device, root, GRANT2).unwrap();
+    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
+        digest: digest_of(value),
+        bytes: aw_bytes(value),
+        envelope_ids: vec![envelope.clone()],
+    };
+    let grant2 = sample_value(&GRANT2["sha256:".len()..]);
+    let admin1 = sample_value(ADMIN1_DECLARATION);
+    let out = root.join("x-twice");
+    let summary = export_with(
+        &mut device,
+        &out,
+        vec![carried(&grant2), carried(&admin1), carried(&admin1)],
+    )
+    .unwrap();
+    let manifest: Value =
+        serde_json::from_slice(&std::fs::read(out.join("manifest.json")).unwrap()).unwrap();
+    let listed = manifest["records"].as_array().unwrap();
+    let admin1_digest = digest_of(&admin1);
+    assert_eq!(
+        listed
+            .iter()
+            .filter(|r| r["digest"] == admin1_digest.as_str())
+            .count(),
+        1,
+        "listed once in the manifest"
+    );
+    let files = std::fs::read_dir(out.join("records")).unwrap().count();
+    assert_eq!(listed.len(), files, "one manifest entry per record file");
+    assert_eq!(
+        summary.records, files,
+        "the summary counts each record once"
+    );
+}
+
+/// jia medium 1 / carry 1006 list: one declaration digest stored in two originals with other
+/// file bytes (the same human declaration, once with one more signature) is never carried; the
+/// carry list refuses the whole export (KWW-1006).
+#[test]
+fn carry_refuses_a_declaration_stored_with_other_bytes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let single = human_declaration(AW_ADMIN2_LABEL, "2026-11-25T09:02:00.000Z");
+    let mut double = single.clone();
+    // One more signature (admin-1, declared in the same container): same record digest, other
+    // file bytes.
+    resign(
+        &mut double,
+        &[
+            &key(AW_ADMIN2_LABEL),
+            &key(AW_ORG_LABEL),
+            &key(AW_ADMIN1_LABEL),
+        ],
+    );
+    assert_eq!(digest_of(&single), digest_of(&double));
+    assert_ne!(aw_bytes(&single), aw_bytes(&double));
+    let g1 = grant_by(AW_ADMIN2_LABEL, "g-db-1", "t-db-1", "7");
+    let g2 = grant_by(AW_ADMIN2_LABEL, "g-db-2", "t-db-2", "7");
+    import_crafted_at(
+        &device,
+        root,
+        "db-1",
+        &[single.clone(), g1.clone()],
+        "2026-11-25T12:00:00.000Z",
+    );
+    import_crafted_at(
+        &device,
+        root,
+        "db-2",
+        &[sample_value(ADMIN1_DECLARATION), double.clone(), g2.clone()],
+        "2026-11-26T12:00:00.000Z",
+    );
+    try_derive(&mut device, root, &digest_of(&g1)).unwrap();
+    try_derive(&mut device, root, &digest_of(&g2)).unwrap();
+    let error = kw_weave_intake::carry::carried(&device).unwrap_err();
+    assert_eq!(error.code, codes::EXPORT_CARRY_REFUSED, "{error}");
+    assert!(
+        error
+            .message
+            .contains("two stored originals hold this record with different bytes"),
+        "{error}"
+    );
+}

@@ -155,8 +155,56 @@ fn strings(value: &Value, pointer: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Check 12: the file bytes of every accepted copy of one (origin, id). `Some(reason)` when
+/// there is more than one byte string — including copies with the same record digest that
+/// differ only in `sigs`, which the digest does not cover (decision 2026-12-03 #2) — or a copy
+/// cannot be read. The answer does not depend on the order the copies arrived in.
+pub fn id_bytes_conflict(
+    conn: &Connection,
+    layout: &Layout,
+    origin_project: Option<&str>,
+    origin_instance: Option<&str>,
+    id: Option<&str>,
+) -> Result<Option<String>> {
+    let (Some(project), Some(instance), Some(id)) = (origin_project, origin_instance, id) else {
+        return Ok(Some("the record has no origin or id".to_owned()));
+    };
+    let mut statement = conn.prepare(
+        "SELECT DISTINCT r.import_id, r.digest FROM weave_import_records r \
+         JOIN weave_imports i ON i.import_id = r.import_id \
+         WHERE i.state = 'accepted' AND r.origin_project = ?1 AND r.origin_instance = ?2 \
+           AND r.record_id = ?3 ORDER BY r.import_id, r.digest",
+    )?;
+    let copies = statement
+        .query_map([project, instance, id], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for (import_id, digest) in &copies {
+        let bytes = match (store::get_import(conn, import_id)?, digest) {
+            (Some(row), Some(digest)) => {
+                fsio::read_record(&layout.store(import_id), row.form, digest)
+            }
+            _ => None,
+        };
+        seen.insert(match bytes {
+            Some(bytes) => crate::sha256_prefixed(&bytes),
+            None => format!("unreadable copy in {import_id}"),
+        });
+    }
+    Ok((seen.len() > 1).then(|| {
+        format!(
+            "{project}/{instance} {id} is stored as {} different byte strings in {} accepted copies; no grant under this id is derived or carried",
+            seen.len(),
+            copies.len()
+        )
+    }))
+}
+
 /// Check 1: the latest accepted original holding this grant, re-verified now; both the
-/// container and the grant record must be `valid`.
+/// container and the grant record must be `valid`. Check 12 is decided here too, over every
+/// accepted copy, before check 2 looks at the signatures of the copy read.
 pub fn load_grant(conn: &Connection, layout: &Layout, digest: &str) -> Result<(Grant, Report)> {
     if crate::digest_hex(digest).is_none() {
         return Err(refuse(
@@ -206,6 +254,17 @@ pub fn load_grant(conn: &Connection, layout: &Layout, digest: &str) -> Result<(G
             codes::DERIVE_GRANT_UNKNOWN,
             format!("{digest}: not a weave.grant record"),
         ));
+    }
+    // Check 12, decided here so that it does not depend on which copy was read above: every
+    // accepted copy of this (origin, id) must have the same file bytes (decision 2026-12-03 #2).
+    if let Some(why) = id_bytes_conflict(
+        conn,
+        layout,
+        text(&value, "/origin/project"),
+        text(&value, "/origin/instance"),
+        text(&value, "/id"),
+    )? {
+        return Err(refuse(codes::DERIVE_ID_BYTES_DIFFER, why));
     }
     let grant = Grant {
         digest: digest.to_owned(),
@@ -363,8 +422,15 @@ fn unix_ts(unix: i64) -> Result<Timestamp> {
     Ok(Timestamp::from_datetime_utc(at))
 }
 
-/// Check 5, first half: now inside the grant window `[valid_from, valid_until]`.
-fn grant_window(grant: &Grant, now: i64) -> Result<(Timestamp, Timestamp)> {
+/// Unix milliseconds as nanoseconds (for comparing with a parsed WR timestamp).
+pub fn millis_to_nanos(millis: i64) -> i128 {
+    i128::from(millis) * 1_000_000
+}
+
+/// Check 5, first half: now inside the grant window `[valid_from, valid_until]`, compared at
+/// millisecond precision (the precision of WR timestamps), so neither end is off by up to a
+/// second.
+fn grant_window(grant: &Grant, now_millis: i64) -> Result<(Timestamp, Timestamp)> {
     let parse = |name: &str| {
         text(&grant.value, &format!("/body/grant/{name}"))
             .map(Timestamp::parse)
@@ -379,7 +445,7 @@ fn grant_window(grant: &Grant, now: i64) -> Result<(Timestamp, Timestamp)> {
             "the grant has no valid_until; an open-ended grant is not derived",
         )
     })?;
-    let now_nanos = i128::from(now) * 1_000_000_000;
+    let now_nanos = millis_to_nanos(now_millis);
     if now_nanos < from.unix_nanos() || now_nanos > until.unix_nanos() {
         return Err(refuse(
             codes::DERIVE_WINDOW,
@@ -564,7 +630,7 @@ pub fn parse_scope(scope: &[String]) -> std::result::Result<Scope, String> {
     })
 }
 
-/// Checks 10–12 (database facts).
+/// Checks 10 and 11 (database facts; check 12 is in `load_grant`).
 fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Result<()> {
     let derived: Option<String> = conn
         .query_row(
@@ -603,39 +669,41 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
             ),
         ));
     }
-    let digests: i64 = conn.query_row(
-        "SELECT COUNT(DISTINCT r.digest) FROM weave_import_records r \
-         JOIN weave_imports i ON i.import_id = r.import_id \
-         WHERE i.state = 'accepted' AND r.origin_project = ?1 AND r.origin_instance = ?2 AND r.record_id = ?3",
-        rusqlite::params![grant.origin_project, grant.origin_instance, grant.id],
-        |row| row.get(0),
-    )?;
-    if digests > 1 {
-        return Err(refuse(
-            codes::DERIVE_ID_BYTES_DIFFER,
-            format!(
-                "{} is stored with {digests} different digests; no grant under this id is derived",
-                grant.id
-            ),
-        ));
-    }
+    // Check 12 (one id, one byte string) is decided in `load_grant`.
     Ok(())
 }
 
-/// Run checks 1–12 without signing anything (also used by the grant view).
+/// Run checks 1–12 without signing anything (also used by the grant view); `now` in unix
+/// seconds.
 pub fn check(
     device: &Device,
     grant_digest: &str,
     issuer_key_id: &str,
     now: i64,
 ) -> Result<Checked> {
+    check_at_millis(
+        device,
+        grant_digest,
+        issuer_key_id,
+        now.saturating_mul(1000),
+    )
+}
+
+/// [`check`] at a millisecond-precise `now` (unix milliseconds).
+pub fn check_at_millis(
+    device: &Device,
+    grant_digest: &str,
+    issuer_key_id: &str,
+    now_millis: i64,
+) -> Result<Checked> {
+    let now = now_millis.div_euclid(1000);
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let (grant, report) = load_grant(conn, &layout, grant_digest)?;
     check_human_root(&grant, &report)?;
     check_evidence(&grant, &report)?;
     check_revoked(conn, &layout, &grant)?;
-    let (from, until) = grant_window(&grant, now)?;
+    let (from, until) = grant_window(&grant, now_millis)?;
     let issuer = check_grantee(device, &grant, issuer_key_id)?;
     let (not_before, expires_at) = issuer_window(from, until, &issuer, now)?;
     check_kinds_actions(&grant)?;
@@ -747,9 +815,10 @@ pub struct Derived {
     pub out: std::path::PathBuf,
 }
 
-/// `kw weave grant derive`. Writes the signed KW-001 to `out` (create-new; an existing file
-/// with identical bytes is accepted, so a rerun after a crash completes), admits it through
-/// [`Device::import_capability`] and records grant → capability.
+/// `kw weave grant derive`. Admits the signed KW-001 through [`Device::import_capability`], then
+/// writes it to `out` (create-new; an existing file with identical bytes is accepted, so a rerun
+/// after a crash completes; nothing is written when admission refuses) and records grant →
+/// capability with the admission outcome in the audit row.
 pub fn derive(
     device: &mut Device,
     grant_digest: &str,
@@ -757,14 +826,29 @@ pub fn derive(
     out: &Path,
     now: i64,
 ) -> Result<Derived> {
+    derive_at_millis(device, grant_digest, key, out, now.saturating_mul(1000))
+}
+
+/// [`derive`] at a millisecond-precise `now` (unix milliseconds; the grant window is compared
+/// at that precision, database times are whole seconds).
+pub fn derive_at_millis(
+    device: &mut Device,
+    grant_digest: &str,
+    key: &SigningKey,
+    out: &Path,
+    now_millis: i64,
+) -> Result<Derived> {
+    let now = now_millis.div_euclid(1000);
     let layout = Layout::new(device.data_dir());
     layout.ensure()?;
     let _lock = store::lock(&layout)?;
     let issuer_key_id = issuer::key_id(key);
-    let checked = check(device, grant_digest, &issuer_key_id, now)?;
+    let checked = check_at_millis(device, grant_digest, &issuer_key_id, now_millis)?;
     let bytes = envelope(&checked, key)?;
-    match fsio::read_regular(out, (bytes.len() as u64) + 1) {
-        Ok(existing) if existing == bytes => {}
+    // The output is decided before admission and written only after it: an existing file must
+    // hold exactly these bytes (a rerun after a crash), anything else there refuses now.
+    let written = match fsio::read_regular(out, (bytes.len() as u64) + 1) {
+        Ok(existing) if existing == bytes => true,
         Ok(_) => {
             return Err(refuse(
                 codes::DERIVE_ADMISSION,
@@ -780,8 +864,8 @@ pub fn derive(
                 format!("{} exists and is not a regular file", out.display()),
             ));
         }
-        Err(_) => fsio::write_new(out, &bytes)?,
-    }
+        Err(_) => false,
+    };
     crate::fault("D-after-sign");
     // The same function `kw capability import` calls: signature, trust, policy and time are
     // judged by the kernel, not here.
@@ -792,6 +876,10 @@ pub fn derive(
         )
     })?;
     crate::fault("D-after-admission");
+    if !written {
+        fsio::write_new(out, &bytes)?;
+    }
+    crate::fault("D-after-write");
     let envelope_id = report.capability.envelope_id.clone();
     let capability_digest = report.capability.canonical_digest.clone();
     let conn = device.storage().connection();

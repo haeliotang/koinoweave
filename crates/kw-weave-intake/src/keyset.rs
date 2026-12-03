@@ -245,3 +245,83 @@ pub fn remove(layout: &Layout, key_id: &str) -> Result<String> {
         format!("{key_id}: not in the weave keyset"),
     ))
 }
+
+/// `sha256:<hex>` of a declaration file: the fingerprint printed and audited for keyset changes.
+pub fn fingerprint(bytes: &[u8]) -> String {
+    crate::sha256_prefixed(bytes)
+}
+
+/// [`add`] plus one audit row (`keyset-add`) for whatever happened: added, already present,
+/// or refused (with the code). The detail carries the fingerprint of the offered bytes.
+pub fn add_audited(
+    conn: &rusqlite::Connection,
+    layout: &Layout,
+    bytes: &[u8],
+    now: i64,
+) -> Result<Added> {
+    let print = fingerprint(bytes);
+    let result = add(layout, bytes);
+    let (subject, decision, code, detail) = match &result {
+        Ok(Added::Added {
+            key_id,
+            key_type,
+            file,
+        }) => (
+            key_id.clone(),
+            "added",
+            None,
+            format!("{print} {key_type} {file}"),
+        ),
+        Ok(Added::AlreadyPresent { key_id }) => {
+            (key_id.clone(), "already-present", None, print.clone())
+        }
+        Err(error) => (
+            declared(bytes).map_or_else(|| print.clone(), |d| d.key_id),
+            "refused",
+            Some(error.code),
+            format!("{print}: {}", error.message),
+        ),
+    };
+    crate::store::audit(
+        conn,
+        now,
+        "keyset-add",
+        &subject,
+        decision,
+        code,
+        &detail,
+        None,
+    )?;
+    result
+}
+
+/// [`remove`] plus one audit row (`keyset-remove`): removed (with the fingerprint of the
+/// removed file) or refused. Returns the file name and its fingerprint.
+pub fn remove_audited(
+    conn: &rusqlite::Connection,
+    layout: &Layout,
+    key_id: &str,
+    now: i64,
+) -> Result<(String, String)> {
+    let print = current(layout)?
+        .into_iter()
+        .find(|(_, bytes)| declared(bytes).is_some_and(|d| d.key_id == key_id))
+        .map(|(_, bytes)| fingerprint(&bytes));
+    let result = remove(layout, key_id);
+    let (decision, code, detail) = match (&result, &print) {
+        (Ok(file), Some(print)) => ("removed", None, format!("{print} {file}")),
+        (Ok(file), None) => ("removed", None, file.clone()),
+        (Err(error), _) => ("refused", Some(error.code), error.message.clone()),
+    };
+    crate::store::audit(
+        conn,
+        now,
+        "keyset-remove",
+        key_id,
+        decision,
+        code,
+        &detail,
+        None,
+    )?;
+    Ok((result?, print.unwrap_or_default()))
+}

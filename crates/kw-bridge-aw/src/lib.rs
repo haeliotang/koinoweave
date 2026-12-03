@@ -164,6 +164,22 @@ pub fn capability_template(record: &SourceRecord) -> Result<CapabilityTemplate, 
     })
 }
 
+/// Evidence kind of an Axioweave `weave.grant` that may be turned into a KW-001 capability
+/// (J2b, ADR 0007; decision 2026-11-28 #6 ②).
+pub const WEAVE_GRANT_EVIDENCE_KIND: &str = "axioweave.ticket-handoff";
+
+/// The one connected path (J2b, ADR 0007): a human-signed Axioweave root `weave.grant` whose
+/// evidence is an `axioweave.ticket-handoff` record. By the Axioweave export contract that
+/// evidence always records `AUTHORIZE_TICKET_HANDOFF`; the receiver never reads the evidence
+/// body. That action maps to `RELEASE_RESOURCE`; every other action stays
+/// [`BridgeError::NotConnected`] (`KW-6005`).
+pub fn weave_grant_capability_action(aw_action: &str) -> Result<&'static str, BridgeError> {
+    match aw_action {
+        "AUTHORIZE_TICKET_HANDOFF" => Ok("RELEASE_RESOURCE"),
+        _ => Err(BridgeError::NotConnected),
+    }
+}
+
 /// Live connectivity is intentionally absent in v0.1.
 pub fn connect_to_axioweave() -> Result<(), BridgeError> {
     Err(BridgeError::NotConnected)
@@ -214,6 +230,29 @@ mod tests {
             capability_template(&bad_digest),
             Err(BridgeError::InvalidField(_))
         ));
+    }
+
+    #[test]
+    fn only_the_ticket_handoff_grant_path_is_connected() {
+        assert_eq!(
+            weave_grant_capability_action("AUTHORIZE_TICKET_HANDOFF").unwrap(),
+            "RELEASE_RESOURCE"
+        );
+        for action in AW001_ACTIONS {
+            if action == "AUTHORIZE_TICKET_HANDOFF" {
+                continue;
+            }
+            let error = weave_grant_capability_action(action).unwrap_err();
+            assert!(matches!(error, BridgeError::NotConnected), "{action}");
+            assert_eq!(error.code(), "KW-6005");
+        }
+        assert_eq!(
+            weave_grant_capability_action("NOT_A_REAL_ACTION")
+                .unwrap_err()
+                .code(),
+            "KW-6005"
+        );
+        assert!(connect_to_axioweave().is_err());
     }
 
     #[test]

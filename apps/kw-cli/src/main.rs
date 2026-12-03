@@ -137,11 +137,117 @@ enum WeaveCmd {
         /// Test/limit hook: split into chained containers at this record count.
         #[arg(long, hide = true)]
         max_records: Option<usize>,
+        /// Also carry the received Axioweave grants that exported capabilities were derived
+        /// from, with the human key declarations they depend on (stored original bytes).
+        /// A receiver must then also trust the Axioweave organization key, or the whole
+        /// container is unverifiable. Personal records (such as Axioweave evidence) are never
+        /// carried. Off by default.
+        #[arg(long)]
+        carry_received: bool,
     },
     /// Operator owner-key operations. Owner keys stay outside the database.
     Owner {
         #[command(subcommand)]
         cmd: OwnerCmd,
+    },
+    /// The device-local weave-record keyset used to verify received containers.
+    ///
+    /// This is not the KW-001 capability issuer trust registry (`kw trust add`): the keyset
+    /// holds human and organization key declarations from other projects, handed to the
+    /// embedded verifier exactly as files.
+    Keyset {
+        #[command(subcommand)]
+        cmd: KeysetCmd,
+    },
+    /// Containers that would verify if their own root declarations were trusted.
+    Pending {
+        #[command(subcommand)]
+        cmd: PendingCmd,
+    },
+    /// Verify and store a received weave-record/1 container (directory or .zip).
+    ///
+    /// Exit codes: 0 accepted, 1 rejected, 2 usage error, 3 pending trust, 4 accepted fork.
+    Import {
+        /// Container directory or .zip file.
+        input: PathBuf,
+    },
+    /// Re-verify a stored import with the keyset of its time and compare the report bytes.
+    Verify {
+        /// Import id printed by `kw weave import`.
+        import_id: String,
+    },
+    /// List received Axioweave grants and whether each can be derived.
+    Grants,
+    /// The operator's KW-001 capability issuer key for grant derivation.
+    Issuer {
+        #[command(subcommand)]
+        cmd: IssuerCmd,
+    },
+    /// Derive KW-001 capabilities from received grants.
+    Grant {
+        #[command(subcommand)]
+        cmd: GrantCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum KeysetCmd {
+    /// Add one human or organization `weave.key.declared` file (one file per key id).
+    Add { file: PathBuf },
+    /// List the keyset files.
+    List,
+    /// Remove the declaration of a key id.
+    Remove { key_id: String },
+}
+
+#[derive(Subcommand)]
+enum PendingCmd {
+    /// List pending containers and the root declarations they would need trusted.
+    List,
+    /// Re-judge a pending container with the current keyset; accepted only if valid.
+    Promote { import_id: String },
+    /// Drop a pending container and its stored bytes.
+    Drop { import_id: String },
+}
+
+#[derive(Subcommand)]
+enum IssuerCmd {
+    /// Create (or adopt) the issuer key, register it with `kw trust add` semantics and write
+    /// its self-signed `program` declaration for the owner to co-sign.
+    Init {
+        #[arg(long)]
+        issuer_id: String,
+        /// Issuer key file to create (0600, never replaced).
+        #[arg(long)]
+        out: PathBuf,
+        /// Use an existing 0600 key file at --out instead of creating one.
+        #[arg(long)]
+        adopt: bool,
+        /// Declaration file to write (default: <out>.declaration.json).
+        #[arg(long)]
+        declaration_out: Option<PathBuf>,
+        /// End of the issuer registration window (RFC 3339).
+        #[arg(long)]
+        valid_until: Option<String>,
+    },
+    /// Enable the issuer after the owner co-signed its declaration.
+    Ingest { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum GrantCmd {
+    /// Derive one KW-001 capability from a received grant and admit it like
+    /// `kw capability import`.
+    Derive {
+        /// The grant's record digest (`sha256:<64 hex>`), as listed by `kw weave grants`.
+        #[arg(long)]
+        grant: String,
+        /// Issuer key file created by `kw weave issuer init`.
+        #[arg(long)]
+        issuer_key: PathBuf,
+        /// KW-001 file to write.
+        #[arg(long)]
+        out: PathBuf,
     },
 }
 
@@ -164,6 +270,18 @@ enum OwnerCmd {
         /// Replace an existing device declaration with a new declaration id.
         #[arg(long)]
         replace: bool,
+    },
+    /// Add the owner co-signature to a capability issuer's `program` key declaration.
+    CosignProgram {
+        /// Private owner-key directory created by `weave owner init`.
+        #[arg(long)]
+        owner_dir: PathBuf,
+        /// Self-signed declaration written by `weave issuer init`.
+        #[arg(long)]
+        declaration: PathBuf,
+        /// Co-signed declaration to write (never replaced).
+        #[arg(long)]
+        out: PathBuf,
     },
 }
 
@@ -381,6 +499,17 @@ enum DevCmd {
         #[arg(long)]
         out: PathBuf,
     },
+}
+
+/// Errors of the weave bridge. The codes J2b added (ADR 0007, "Error codes") are printed as
+/// `kw error: [KWW-xxxx] ...`; the J1a export errors keep their J1a wording (ADR 0006).
+fn weave_error(context: &str, error: kw_bridge_weave::WeaveError) -> anyhow::Error {
+    let code = error.code();
+    if kw_bridge_weave::error::codes::ALL.contains(&code) {
+        anyhow!("[{code}] {context}: {error}")
+    } else {
+        anyhow!("{context}: {error}")
+    }
 }
 
 fn main() {
@@ -953,8 +1082,14 @@ fn run() -> Result<()> {
                 scope,
                 new_chain,
                 max_records,
+                carry_received,
             } => {
                 let mut device = open(&cli.data_dir)?;
+                let carry_received = if *carry_received {
+                    kw_weave_intake::carry::carried(&device).map_err(|e| anyhow!("{e}"))?
+                } else {
+                    Vec::new()
+                };
                 let scope = match scope.as_str() {
                     "ledger" => kw_bridge_weave::export::ExportScope::Ledger,
                     "receipts" => kw_bridge_weave::export::ExportScope::Receipts,
@@ -969,11 +1104,12 @@ fn run() -> Result<()> {
                         scope,
                         new_chain: *new_chain,
                         max_records_per_container: max_records.unwrap_or(5000),
+                        carry_received,
                         #[cfg(feature = "test-hooks")]
                         test_local_only: false,
                     },
                 )
-                .map_err(|e| anyhow::anyhow!("weave export: {e}"))?;
+                .map_err(|e| weave_error("weave export", e))?;
                 println!(
                     "exported {} records to {} ({} container(s))",
                     summary.records,
@@ -1037,7 +1173,28 @@ fn run() -> Result<()> {
                     println!("device key id: {}", result.device_key_id);
                     println!("device declaration: {}", result.declaration_path.display());
                 }
+                OwnerCmd::CosignProgram {
+                    owner_dir,
+                    declaration,
+                    out,
+                } => {
+                    // The declaration comes back from another machine: it is opened as every
+                    // received file is (K3), so a FIFO or a link is refused, never waited on.
+                    let bytes = kw_weave_intake::fsio::read_regular(
+                        declaration,
+                        kw_weave_intake::MAX_DECLARATION_BYTES,
+                    )
+                    .map_err(|e| anyhow!("{e}"))?;
+                    let result = kw_bridge_weave::owner::cosign_program(owner_dir, &bytes)
+                        .map_err(|e| weave_error("weave owner cosign-program", e))?;
+                    kw_weave_intake::fsio::write_new(out, &result.bytes)
+                        .map_err(|e| anyhow!("{e}"))?;
+                    println!("owner key id: {}", result.owner_key_id);
+                    println!("program key id: {}", result.program_key_id);
+                    println!("co-signed declaration: {}", out.display());
+                }
             },
+            other => weave_intake(&cli, other)?,
         },
         Command::Dev { cmd } => match cmd {
             DevCmd::Keygen { out } => {
@@ -1157,6 +1314,335 @@ fn run() -> Result<()> {
 
 fn open(data_dir: &Path) -> Result<Device> {
     Device::open(data_dir).kw()
+}
+
+/// Open the device for the weave intake commands and read "now" (unix seconds) from its clock.
+/// Only a `test-hooks` build honours `KW_TEST_NOW` (RFC 3339); release builds use the system
+/// clock.
+fn open_intake(data_dir: &Path) -> Result<(Device, i64)> {
+    let (device, millis) = open_intake_millis(data_dir)?;
+    Ok((device, millis.div_euclid(1000)))
+}
+
+/// [`open_intake`] with "now" in unix milliseconds, the precision grant windows are compared at.
+fn open_intake_millis(data_dir: &Path) -> Result<(Device, i64)> {
+    let millis = |at: OffsetDateTime| -> Result<i64> {
+        i64::try_from(at.unix_timestamp_nanos().div_euclid(1_000_000))
+            .map_err(|_| anyhow!("clock out of range"))
+    };
+    #[cfg(feature = "test-hooks")]
+    if let Ok(raw) = std::env::var("KW_TEST_NOW") {
+        let at = OffsetDateTime::parse(&raw, &time::format_description::well_known::Rfc3339)
+            .with_context(|| format!("KW_TEST_NOW `{raw}`"))?;
+        let device = Device::open_with_clock(
+            data_dir,
+            std::sync::Arc::new(kw_kernel::FixedClock::new(at.unix_timestamp())),
+        )
+        .kw()?;
+        return Ok((device, millis(at)?));
+    }
+    let device = open(data_dir)?;
+    Ok((device, millis(OffsetDateTime::now_utc())?))
+}
+
+fn intake<T>(result: kw_weave_intake::Result<T>) -> Result<T> {
+    result.map_err(|e| anyhow!("{e}"))
+}
+
+fn print_outcome(outcome: &kw_weave_intake::import::Outcome) {
+    match outcome.code {
+        Some(code) if outcome.exit != 0 && outcome.decision != "pending" => {
+            eprintln!("kw error: [{code}] {}", outcome.message)
+        }
+        _ => println!("{}", outcome.message),
+    }
+    println!("decision: {}", outcome.decision);
+    if let Some(id) = &outcome.import_id {
+        println!("import id: {id}");
+    }
+    if let Some(digest) = &outcome.manifest_digest {
+        println!("manifest: {digest}");
+    }
+    if let Some(chain) = &outcome.chain {
+        println!("chain: {chain}");
+        // A container without `previous` starting a second head of an origin that already has
+        // one is accepted (exit 0) but deserves the same attention as a fork (exit 4).
+        if chain == "new chain head" {
+            eprintln!(
+                "kw notice: NEW CHAIN HEAD: this origin already had a chain; this container does \
+                 not extend it and now stands as a separate head"
+            );
+        }
+    }
+    for key in &outcome.simulated {
+        println!(
+            "would need trusted: {} ({}) declared by {}",
+            key.key_id, key.key_type, key.record_digest
+        );
+    }
+}
+
+fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
+    use kw_weave_intake::{derive, grants, import, issuer, keyset, store::Layout};
+    match cmd {
+        WeaveCmd::Keyset { cmd } => {
+            let (device, now) = open_intake(&cli.data_dir)?;
+            let conn = device.storage().connection();
+            let layout = Layout::new(device.data_dir());
+            intake(layout.ensure())?;
+            match cmd {
+                KeysetCmd::Add { file } => {
+                    let bytes = kw_weave_intake::fsio::read_regular(
+                        file,
+                        kw_weave_intake::MAX_DECLARATION_BYTES,
+                    )
+                    .map_err(|e| anyhow!("{e}"))?;
+                    let print = keyset::fingerprint(&bytes);
+                    match intake(keyset::add_audited(conn, &layout, &bytes, now))? {
+                        keyset::Added::Added {
+                            key_id,
+                            key_type,
+                            file,
+                        } => {
+                            println!("added {key_id} ({key_type}) as {file}");
+                            println!("fingerprint: {print}");
+                        }
+                        keyset::Added::AlreadyPresent { key_id } => {
+                            println!("{key_id} is already in the keyset (identical bytes)");
+                            println!("fingerprint: {print}");
+                        }
+                    }
+                }
+                KeysetCmd::List => {
+                    for (file, key_id, key_type) in intake(keyset::list(&layout))? {
+                        println!("{key_id}\t{key_type}\t{file}");
+                    }
+                }
+                KeysetCmd::Remove { key_id } => {
+                    let (file, print) = intake(keyset::remove_audited(conn, &layout, key_id, now))?;
+                    println!("removed {key_id} ({file})");
+                    println!("fingerprint: {print}");
+                }
+            }
+        }
+        WeaveCmd::Pending { cmd } => {
+            let (device, now) = open_intake(&cli.data_dir)?;
+            let conn = device.storage().connection();
+            match cmd {
+                PendingCmd::List => {
+                    for entry in intake(import::pending_list(conn))? {
+                        println!(
+                            "{} manifest {} origin {}/{}",
+                            entry.import.import_id,
+                            entry.import.manifest_digest,
+                            entry.import.origin_project,
+                            entry.import.origin_instance
+                        );
+                        for key in entry.keys {
+                            println!("  would need trusted: {} ({})", key.key_id, key.key_type);
+                        }
+                    }
+                }
+                PendingCmd::Promote { import_id } => {
+                    let outcome = intake(import::promote(conn, device.data_dir(), import_id, now))?;
+                    print_outcome(&outcome);
+                    if outcome.exit != 0 {
+                        std::process::exit(outcome.exit);
+                    }
+                }
+                PendingCmd::Drop { import_id } => {
+                    intake(import::pending_drop(
+                        conn,
+                        device.data_dir(),
+                        import_id,
+                        now,
+                    ))?;
+                    println!("dropped {import_id}");
+                }
+            }
+        }
+        WeaveCmd::Import { input } => {
+            let (device, now) = open_intake(&cli.data_dir)?;
+            let outcome = intake(import::import(
+                device.storage().connection(),
+                device.data_dir(),
+                input,
+                now,
+            ))?;
+            print_outcome(&outcome);
+            if outcome.exit != 0 {
+                std::process::exit(outcome.exit);
+            }
+        }
+        WeaveCmd::Verify { import_id } => {
+            let device = open(&cli.data_dir)?;
+            let result = intake(import::verify(
+                device.storage().connection(),
+                device.data_dir(),
+                import_id,
+            ))?;
+            if result.reproduced() {
+                println!("reproduced: {import_id}");
+            } else {
+                eprintln!(
+                    "kw error: [{}] {import_id}: not reproduced (stored bytes {}, report {})",
+                    kw_weave_intake::error::codes::VERIFY_NOT_REPRODUCED,
+                    if result.content_matches {
+                        "match"
+                    } else {
+                        "differ"
+                    },
+                    if result.report_matches {
+                        "matches"
+                    } else {
+                        "differs"
+                    }
+                );
+                std::process::exit(1);
+            }
+        }
+        WeaveCmd::Grants => {
+            let (device, now_millis) = open_intake_millis(&cli.data_dir)?;
+            let views = intake(grants::list_at_millis(&device, now_millis))?;
+            if cli.json {
+                print_json(&views)?;
+            } else {
+                for view in views {
+                    println!(
+                        "{} {}/{} {}",
+                        view.digest, view.origin_project, view.origin_instance, view.id
+                    );
+                    println!(
+                        "  granter: {} (actor type {}){}",
+                        view.granter_key.as_deref().unwrap_or("-"),
+                        view.granter_actor_type.as_deref().unwrap_or("-"),
+                        if view.single_human_signature {
+                            ", single human signature"
+                        } else {
+                            ""
+                        }
+                    );
+                    println!(
+                        "  grantee: {}  kinds: {}  actions: {}",
+                        view.grantee.as_deref().unwrap_or("-"),
+                        view.kinds.join(","),
+                        view.actions.join(",")
+                    );
+                    println!(
+                        "  window: {} .. {}{}",
+                        view.valid_from.as_deref().unwrap_or("-"),
+                        view.valid_until.as_deref().unwrap_or("-"),
+                        if view.expired { " (expired)" } else { "" }
+                    );
+                    for revocation in &view.revoked_by {
+                        println!(
+                            "  revoked by {} ({}), effective_at {}",
+                            revocation.id,
+                            revocation.digest,
+                            revocation.effective_at.as_deref().unwrap_or("-")
+                        );
+                    }
+                    if view.same_id_different_bytes {
+                        println!(
+                            "  same id, different bytes: no grant under this id is derived or carried"
+                        );
+                    }
+                    if let Some(envelope_id) = &view.derived_as {
+                        println!(
+                            "  derived as capability {envelope_id} (admission {})",
+                            view.derived_admission.as_deref().unwrap_or("-")
+                        );
+                    }
+                    match &view.refusal {
+                        None if view.derivable => println!("  derivable: yes"),
+                        Some(reason) => println!("  derivable: no {reason}"),
+                        None => println!("  derivable: no"),
+                    }
+                }
+            }
+        }
+        WeaveCmd::Issuer { cmd } => match cmd {
+            IssuerCmd::Init {
+                issuer_id,
+                out,
+                adopt,
+                declaration_out,
+                valid_until,
+            } => {
+                let (mut device, now) = open_intake(&cli.data_dir)?;
+                let valid_until = valid_until
+                    .as_deref()
+                    .map(|raw| {
+                        Timestamp::parse(raw)
+                            .map(|t| t.unix_seconds())
+                            .map_err(|e| anyhow!("--valid-until: {e:?}"))
+                    })
+                    .transpose()?;
+                let declaration_out = declaration_out.clone().unwrap_or_else(|| {
+                    let mut name = out.as_os_str().to_owned();
+                    name.push(".declaration.json");
+                    PathBuf::from(name)
+                });
+                let init = intake(issuer::init(
+                    &mut device,
+                    issuer_id,
+                    out,
+                    *adopt,
+                    &declaration_out,
+                    now,
+                    valid_until,
+                ))?;
+                println!("issuer id: {}", init.issuer_id);
+                println!("issuer key id: {}", init.key_id);
+                println!("issuer key (0600): {}", init.key_path.display());
+                println!("policy digest: {}", init.policy_digest);
+                println!(
+                    "self-signed declaration: {}",
+                    init.declaration_path.display()
+                );
+                println!(
+                    "Have the owner run `kw weave owner cosign-program`, then `kw weave issuer ingest`."
+                );
+            }
+            IssuerCmd::Ingest { file } => {
+                let (device, now) = open_intake(&cli.data_dir)?;
+                // The same opening as every received file (K3): no link followed, no FIFO
+                // waited on.
+                let bytes = intake(kw_weave_intake::fsio::read_regular(
+                    file,
+                    kw_weave_intake::MAX_DECLARATION_BYTES,
+                ))?;
+                let digest = intake(issuer::ingest(&device, &bytes, now))?;
+                println!("issuer declaration ingested: {digest}");
+            }
+        },
+        WeaveCmd::Grant { cmd } => match cmd {
+            GrantCmd::Derive {
+                grant,
+                issuer_key,
+                out,
+            } => {
+                let (mut device, now_millis) = open_intake_millis(&cli.data_dir)?;
+                let key = intake(issuer::load_key(issuer_key))?;
+                let derived = intake(derive::derive_at_millis(
+                    &mut device,
+                    grant,
+                    &key,
+                    out,
+                    now_millis,
+                ))?;
+                println!("grant: {}", derived.grant_digest);
+                println!(
+                    "capability: {} ({})",
+                    derived.envelope_id, derived.capability_digest
+                );
+                println!("admission: {}", derived.outcome);
+                println!("written: {}", derived.out.display());
+            }
+        },
+        WeaveCmd::Export { .. } | WeaveCmd::Owner { .. } => unreachable!("handled by the caller"),
+    }
+    Ok(())
 }
 
 fn print_json<T: serde::Serialize>(value: &T) -> Result<()> {

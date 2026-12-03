@@ -3,7 +3,9 @@
 
 //! Build and write L0 `weave-record/1` containers from a live Koinoweave device.
 
-use crate::container::{ContainerInfo, ContainerRecord, prepare_container, write_prepared};
+use crate::container::{
+    ContainerInfo, ContainerRecord, prepare_container_with_raw, write_prepared,
+};
 use crate::error::WeaveError;
 use crate::record::{self, RecordSpec};
 use crate::wr;
@@ -51,6 +53,8 @@ pub struct ExportOptions {
     /// Test-only hook for the `local-only` refusal path.
     #[cfg(feature = "test-hooks")]
     pub test_local_only: bool,
+    /// `--carry-received` (J2b, ADR 0007): received records carried verbatim. Empty = off.
+    pub carry_received: Vec<CarriedRecord>,
 }
 
 impl Default for ExportOptions {
@@ -61,7 +65,244 @@ impl Default for ExportOptions {
             new_chain: false,
             #[cfg(feature = "test-hooks")]
             test_local_only: false,
+            carry_received: Vec::new(),
         }
+    }
+}
+
+/// One received record to carry verbatim (`--carry-received`, ADR 0007). The bytes come from
+/// the intake store, which has checked them against its content-addressed original; the
+/// exporter checks again that they carry `digest` and refuses anything that is not a public
+/// `weave.grant` or `weave.key.declared`.
+#[derive(Clone, Debug)]
+pub struct CarriedRecord {
+    /// `sha256:<hex>` record digest from the intake index.
+    pub digest: String,
+    /// The exact stored record file bytes.
+    pub bytes: Vec<u8>,
+    /// Envelope ids of the derived capabilities this record supports. The record is carried
+    /// only when one of them is in the exported set.
+    pub envelope_ids: Vec<String>,
+}
+
+/// The `derived_from` reference of a capability derived from a received grant (ADR 0007), or
+/// `None` for every other capability (whose bytes are unchanged from J1a).
+fn derived_from_ref(device: &Device, envelope_id: &str) -> Result<Option<Value>, WeaveError> {
+    let conn = device.storage().connection();
+    let mut statement = conn
+        .prepare(
+            "SELECT grant_origin_project, grant_origin_instance, grant_id, grant_digest \
+             FROM weave_grant_derivations WHERE envelope_id = ?1",
+        )
+        .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let mut rows = statement
+        .query([envelope_id])
+        .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let Some(row) = rows
+        .next()
+        .map_err(|e| WeaveError::Storage(e.to_string()))?
+    else {
+        return Ok(None);
+    };
+    let get = |index: usize| -> Result<String, WeaveError> {
+        row.get::<_, String>(index)
+            .map_err(|e| WeaveError::Storage(e.to_string()))
+    };
+    Ok(Some(json!({
+        "rel": "derived_from",
+        "ref": {
+            "origin": {"project": get(0)?, "instance": get(1)?},
+            "id": get(2)?,
+            "kind": "weave.grant",
+            "digest": get(3)?,
+        }
+    })))
+}
+
+/// Ingested capability issuer declarations (ADR 0007), as stored by `weave issuer ingest`.
+/// Each must be a `program` declaration owned by this device's owner key, signed by its own key
+/// and co-signed by the owner; anything else refuses the export.
+fn issuer_declarations(
+    device: &Device,
+    owner_declaration: &Value,
+) -> Result<Vec<(Value, Vec<u8>)>, WeaveError> {
+    let conn = device.storage().connection();
+    let mut statement = conn
+        .prepare(
+            "SELECT key_id, declaration FROM weave_issuer_keys \
+             WHERE declaration IS NOT NULL ORDER BY key_id",
+        )
+        .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })
+        .map_err(|e| WeaveError::Storage(e.to_string()))?;
+    let owner_key_id = owner_declaration
+        .get("body")
+        .and_then(|body| body.get("key"))
+        .and_then(Value::as_str)
+        .ok_or_else(|| WeaveError::IssuerDeclaration("owner declaration has no key".into()))?
+        .to_owned();
+    let owner_verifying = verifying_key_of(owner_declaration)?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (key_id, bytes) = row.map_err(|e| WeaveError::Storage(e.to_string()))?;
+        let value: Value = serde_json::from_slice(&bytes)?;
+        if record::file_bytes(&value)? != bytes {
+            return Err(WeaveError::IssuerDeclaration(format!(
+                "{key_id}: stored declaration is not canonical"
+            )));
+        }
+        let body = value.get("body").cloned().unwrap_or(Value::Null);
+        if value.get("kind").and_then(Value::as_str) != Some(crate::KIND_KEY_DECLARED)
+            || body.get("key_type").and_then(Value::as_str) != Some("program")
+            || body.get("key").and_then(Value::as_str) != Some(key_id.as_str())
+            || body.get("owner").and_then(Value::as_str) != Some(owner_key_id.as_str())
+        {
+            return Err(WeaveError::IssuerDeclaration(format!(
+                "{key_id}: not a program declaration owned by {owner_key_id}"
+            )));
+        }
+        let own = verifying_key_of(&value)?;
+        if !record::verify_signature(&value, &key_id, &own)?
+            || !record::verify_signature(&value, &owner_key_id, &owner_verifying)?
+        {
+            return Err(WeaveError::IssuerDeclaration(format!(
+                "{key_id}: signature or owner co-signature does not verify"
+            )));
+        }
+        out.push((value, bytes));
+    }
+    Ok(out)
+}
+
+fn verifying_key_of(declaration: &Value) -> Result<ed25519_dalek::VerifyingKey, WeaveError> {
+    let public = declaration
+        .get("body")
+        .and_then(|body| body.get("public_key"))
+        .and_then(Value::as_str)
+        .ok_or_else(|| WeaveError::IssuerDeclaration("declaration has no public key".into()))?;
+    let public: [u8; 32] = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(public)
+        .map_err(|_| WeaveError::IssuerDeclaration("public key is not base64url".into()))?
+        .try_into()
+        .map_err(|_| WeaveError::IssuerDeclaration("public key is not 32 bytes".into()))?;
+    ed25519_dalek::VerifyingKey::from_bytes(&public)
+        .map_err(|_| WeaveError::IssuerDeclaration("public key is not an Ed25519 point".into()))
+}
+
+/// Check one carried record: its bytes must carry the digest the intake index records, and it
+/// must be a public `weave.grant` or `weave.key.declared`. Personal records (for example the
+/// Axioweave evidence) are refused even when asked for (ADR 0007).
+fn check_carried(carried: &CarriedRecord) -> Result<Value, WeaveError> {
+    let value: Value =
+        serde_json::from_slice(&carried.bytes).map_err(|_| WeaveError::CarryDigestMismatch {
+            digest: carried.digest.clone(),
+            actual: "not JSON".to_owned(),
+        })?;
+    let actual = wr::record_digest(&value)?;
+    if actual != carried.digest {
+        return Err(WeaveError::CarryDigestMismatch {
+            digest: carried.digest.clone(),
+            actual,
+        });
+    }
+    let kind = value.get("kind").and_then(Value::as_str).unwrap_or("");
+    if kind != "weave.grant" && kind != crate::KIND_KEY_DECLARED {
+        return Err(WeaveError::CarryRefused(format!(
+            "{}: kind `{kind}` is never carried",
+            carried.digest
+        )));
+    }
+    match value
+        .get("labels")
+        .and_then(|labels| labels.get("sensitivity"))
+    {
+        None => {}
+        Some(Value::String(level)) if level == "public" => {}
+        Some(other) => {
+            return Err(WeaveError::CarryRefused(format!(
+                "{}: sensitivity {other} is not public",
+                carried.digest
+            )));
+        }
+    }
+    Ok(value)
+}
+
+/// One key id, one declaration; one (origin, id), one byte string (pitfall 19, ADR 0007). Seeded
+/// with the declarations the export writes itself, then fed every carried record in order.
+struct CarriedUnique {
+    by_digest: std::collections::BTreeMap<String, Option<Vec<u8>>>,
+    by_id: std::collections::BTreeMap<(String, String, String), String>,
+    by_key: std::collections::BTreeMap<String, String>,
+}
+
+impl CarriedUnique {
+    fn new(own: &[Value]) -> Result<Self, WeaveError> {
+        let mut unique = Self {
+            by_digest: Default::default(),
+            by_id: Default::default(),
+            by_key: Default::default(),
+        };
+        for value in own {
+            let digest = wr::record_digest(value)?;
+            unique.note(value, &digest, None)?;
+        }
+        Ok(unique)
+    }
+
+    fn note(
+        &mut self,
+        value: &Value,
+        digest: &str,
+        bytes: Option<&[u8]>,
+    ) -> Result<(), WeaveError> {
+        let text = |pointer: &str| {
+            value
+                .pointer(pointer)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()
+        };
+        let id = (
+            text("/origin/project"),
+            text("/origin/instance"),
+            text("/id"),
+        );
+        if let Some(other) = self.by_id.insert(id.clone(), digest.to_owned()) {
+            return Err(WeaveError::CarryRefused(format!(
+                "{}/{} {}: two different records would be exported ({other} and {digest})",
+                id.0, id.1, id.2
+            )));
+        }
+        if text("/kind") == crate::KIND_KEY_DECLARED
+            && let Some(other) = self.by_key.insert(text("/body/key"), digest.to_owned())
+        {
+            return Err(WeaveError::CarryRefused(format!(
+                "{}: two different declarations would be exported ({other} and {digest}); one key id, one declaration",
+                text("/body/key")
+            )));
+        }
+        self.by_digest
+            .insert(digest.to_owned(), bytes.map(<[u8]>::to_vec));
+        Ok(())
+    }
+
+    /// `Ok(true)`: carry it; `Ok(false)`: the same bytes are already in the export.
+    fn admit(&mut self, carried: &CarriedRecord, value: &Value) -> Result<bool, WeaveError> {
+        if let Some(seen) = self.by_digest.get(&carried.digest) {
+            return match seen {
+                Some(bytes) if *bytes == carried.bytes => Ok(false),
+                _ => Err(WeaveError::CarryRefused(format!(
+                    "{}: carried with bytes other than the copy already in this export",
+                    carried.digest
+                ))),
+            };
+        }
+        self.note(value, &carried.digest, Some(&carried.bytes))?;
+        Ok(true)
     }
 }
 
@@ -503,6 +744,7 @@ fn write_one(
     origin: &str,
     scope: &str,
     recorded_at: &str,
+    raw: &std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<ContainerInfo, WeaveError> {
     let mut records = Vec::new();
     for value in values {
@@ -523,11 +765,12 @@ fn write_one(
         Some(state.last_manifest_canonical.as_bytes().to_vec())
     };
     let zip = final_path.extension().and_then(|v| v.to_str()) == Some("zip");
-    let prepared = prepare_container(
+    let prepared = prepare_container_with_raw(
         &temp,
         origin,
         recorded_at,
         records,
+        raw,
         previous,
         origin,
         &|digest| {
@@ -733,7 +976,9 @@ pub fn export_container(
             &wr::ts_from_unix(row.imported_at_unix)?,
             None,
             body,
-            Vec::new(),
+            derived_from_ref(device, &row.envelope_id)?
+                .into_iter()
+                .collect(),
             &salt,
         )?;
         let digest = wr::record_digest(&value)?;
@@ -851,7 +1096,47 @@ pub fn export_container(
     if options.scope == ExportScope::Ledger {
         values.extend(event_records);
     }
-    let declarations = vec![owner_declaration, declaration];
+    let mut declarations = vec![owner_declaration.clone(), declaration];
+    // J2b (ADR 0007): verbatim bytes for the ingested issuer declaration and carried records.
+    let mut raw: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+    for (value, bytes) in issuer_declarations(device, &owner_declaration)? {
+        raw.insert(wr::record_digest(&value)?, bytes);
+        declarations.push(value);
+    }
+    if !options.carry_received.is_empty() {
+        let exported: std::collections::BTreeSet<&str> = values
+            .iter()
+            .filter(|value| {
+                value.get("kind").and_then(Value::as_str) == Some(crate::KIND_CAPABILITY)
+            })
+            .filter_map(|value| value.get("id").and_then(Value::as_str))
+            .collect();
+        let mut carried_any = false;
+        let mut unique = CarriedUnique::new(&declarations)?;
+        for carried in &options.carry_received {
+            let value = check_carried(carried)?;
+            if !carried
+                .envelope_ids
+                .iter()
+                .any(|id| exported.contains(id.as_str()))
+            {
+                continue;
+            }
+            carried_any = true;
+            if !unique.admit(carried, &value)? {
+                // The same bytes once more: carried once.
+                continue;
+            }
+            raw.insert(carried.digest.clone(), carried.bytes.clone());
+            declarations.push(value);
+        }
+        if !carried_any {
+            return Err(WeaveError::CarryRefused(
+                "--carry-received: no capability derived from a received grant is in this export"
+                    .to_owned(),
+            ));
+        }
+    }
 
     #[cfg(feature = "test-hooks")]
     if options.test_local_only
@@ -985,6 +1270,7 @@ pub fn export_container(
             &instance,
             scope,
             &recorded_at,
+            &raw,
         )?;
         paths.push(final_path(out, index + 1, total));
         if first_info.is_none() {

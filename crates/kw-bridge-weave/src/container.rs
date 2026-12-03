@@ -46,7 +46,36 @@ pub fn prepare_container(
     out: &Path,
     origin_instance: &str,
     created_at: &str,
+    records: Vec<ContainerRecord>,
+    previous_manifest: Option<Vec<u8>>,
+    signing_key_id: &str,
+    sign: &dyn Fn(&str) -> Result<[u8; 64], WeaveError>,
+    zip: bool,
+) -> Result<PreparedContainer, WeaveError> {
+    prepare_container_with_raw(
+        out,
+        origin_instance,
+        created_at,
+        records,
+        &std::collections::BTreeMap::new(),
+        previous_manifest,
+        signing_key_id,
+        sign,
+        zip,
+    )
+}
+
+/// [`prepare_container`] with verbatim record files (J2b, ADR 0007): a record whose digest is a
+/// key of `raw` is written with exactly those bytes instead of being re-serialised. The caller
+/// has already checked that the bytes carry that digest (`--carry-received`, the ingested issuer
+/// declaration).
+#[allow(clippy::too_many_arguments)]
+pub fn prepare_container_with_raw(
+    out: &Path,
+    origin_instance: &str,
+    created_at: &str,
     mut records: Vec<ContainerRecord>,
+    raw: &std::collections::BTreeMap<String, Vec<u8>>,
     previous_manifest: Option<Vec<u8>>,
     signing_key_id: &str,
     sign: &dyn Fn(&str) -> Result<[u8; 64], WeaveError>,
@@ -111,7 +140,10 @@ pub fn prepare_container(
             .digest
             .strip_prefix("sha256:")
             .ok_or_else(|| WeaveError::Container("record digest is not sha256".to_owned()))?;
-        let bytes = canonical_record_file(&record.value)?;
+        let bytes = match raw.get(&record.digest) {
+            Some(bytes) => bytes.clone(),
+            None => canonical_record_file(&record.value)?,
+        };
         if bytes.len() > MAX_RECORD_BYTES {
             return Err(WeaveError::Limit(format!(
                 "record {hex} (kind {}, id {}) is {} bytes, exceeds {MAX_RECORD_BYTES}",

@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "kw-weave-intake"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Imports weave-record/1 containers byte for byte, verified by the embedded Hyphaweave H1 verifier, and derives KW-001 capabilities from human-signed weave.grant records (ADR 0007)"
+
+[features]
+default = []
+# Test-only: an injectable clock for the derivation window and named fault points.
+# Never enabled by a default build (scripts/check_no_test_hooks.sh enforces it).
+test-hooks = []
+
+[dependencies]
+# The Hyphaweave H1 verifier library, pinned to a full commit. Upgrading it is a separate commit
+# that changes this rev, `HYPHAWEAVE_REV` in src/lib.rs and Cargo.lock together (ADR 0007).
+# Only the default features are used: the `test-hooks` feature must never be enabled here, and
+# the command-line crate `hyphaweave-verify-rs` (which enables it) is never a dependency
+# (scripts/check_no_test_hooks.sh enforces both).
+hyphaweave-verify = { git = "https://github.com/haeliotang/hyphaweave", rev = "61244dbd08da0ea9f85b86f48f39fb4c0acfcf8d" }
+base64.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+kw-bridge-aw.workspace = true
+kw-bridge-weave.workspace = true
+kw-contract.workspace = true
+kw-kernel.workspace = true
+libc.workspace = true
+rand_core.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+# Fixture regeneration seeds the test device identity through the storage API.
+kw-storage.workspace = true
+tempfile.workspace = true

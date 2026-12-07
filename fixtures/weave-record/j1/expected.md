@@ -41,7 +41,7 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Verdict: `unverifiable`; 2 unverifiable records (owner + device declarations),
   `E_KEY_UNTRUSTED` on both; owner also `N_SELF_ATTESTED_ROOT_KEY`.
 
-## Specification status (2026-11-25)
+## Specification status (2026-11-25, re-checked 2026-12-08)
 
 The `container-2 --previous container-1` link that Hyphaweave S1-FIX3 judged `invalid
 E_MANIFEST_CHAIN` was repaired in the specification (S1-FIX4 W1). At `49dcb71` and still at `0a417e3` (v1.0.0) the pair is `valid` with

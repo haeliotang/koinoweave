@@ -1,6 +1,6 @@
 # Expected J2 verification results
 
-Verifiers: Hyphaweave `61244dbd08da0ea9f85b86f48f39fb4c0acfcf8d`, both the Rust command line
+Verifiers: Hyphaweave `0a417e33487594ccd460faa7f6a2e56c89576a48` (v1.0.0), both the Rust command line
 (`hyphaweave-verify-rs`, built from `verifiers/rust` at that commit) and the Python reference
 verifier at the same commit. On every sample and keyset below the two give the same exit
 code and byte-identical reports once `verifier` is removed.

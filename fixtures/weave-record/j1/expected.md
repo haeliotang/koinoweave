@@ -1,7 +1,7 @@
 # Expected J1a verification results (revision 3)
 
-Verifiers (re-checked 2026-11-25 at Hyphaweave `49dcb71`, the current specification):
-- Rust: `hyphaweave-verify-rs` built from Hyphaweave `49dcb71`;
+Verifiers (re-checked 2026-12-08 at Hyphaweave `0a417e33487594ccd460faa7f6a2e56c89576a48`, v1.0.0, the current specification):
+- Rust: `hyphaweave-verify-rs` built from Hyphaweave `0a417e3`;
 - Python reference verifier at the same commit.
 
 Both give identical reports (after normalising `verifier.name`) and identical exit codes on
@@ -41,10 +41,10 @@ hyphaweave-verify container fixtures/weave-record/j1/container-2 \
 - Verdict: `unverifiable`; 2 unverifiable records (owner + device declarations),
   `E_KEY_UNTRUSTED` on both; owner also `N_SELF_ATTESTED_ROOT_KEY`.
 
-## Specification status (2026-11-25)
+## Specification status (2026-11-25, re-checked 2026-12-08)
 
 The `container-2 --previous container-1` link that Hyphaweave S1-FIX3 judged `invalid
-E_MANIFEST_CHAIN` was repaired in the specification (S1-FIX4 W1). At `49dcb71` the pair is `valid` with
+E_MANIFEST_CHAIN` was repaired in the specification (S1-FIX4 W1). At `49dcb71` and still at `0a417e3` (v1.0.0) the pair is `valid` with
 `L_PREVIOUS_CONTENT_UNVERIFIED`, as listed above. The exporter was not changed for it.
 
 ## S1 / chain-head differences

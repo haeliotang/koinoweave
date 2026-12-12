@@ -539,17 +539,38 @@ fn derive_refusals() {
         mutate("g-two", "t-two", |_| {}, &[&admin, &org]),
         codes::DERIVE_NOT_HUMAN_ROOT,
     ));
-    // 3: evidence kind, unresolved id, wrong digest.
-    cases.push((
-        "evidence-kind",
-        mutate(
-            "g-ek",
-            "t-ek",
-            |v| v["body"]["grant"]["evidence"]["kind"] = json!("axioweave.ticket-note"),
-            &[&admin],
-        ),
-        codes::DERIVE_EVIDENCE,
-    ));
+    // 3: evidence kind claim against its valid target. Since Hyphaweave v1.0.1 (CHANGELOG "The
+    // kind claims of the other reference members (section 6.3)", vector
+    // `grant/evidence-kind-claim-mismatch`) H1 judges such a grant invalid with
+    // `E_REF_KIND_MISMATCH`, so the container is refused at import and derivation check 3 is
+    // never reached for it; the kind check itself is reached below (`evidence-other-kind`).
+    let evidence_kind = mutate(
+        "g-ek",
+        "t-ek",
+        |v| v["body"]["grant"]["evidence"]["kind"] = json!("axioweave.ticket-note"),
+        &[&admin],
+    );
+    let dir = root.join("evidence-kind");
+    aw_container(
+        &dir,
+        std::slice::from_ref(&evidence_kind),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    let outcome = import_at(&device, &dir);
+    assert_eq!(outcome.decision, "rejected", "{}", outcome.message);
+    assert_eq!(
+        outcome.code,
+        Some(codes::IMPORT_INVALID),
+        "{}",
+        outcome.message
+    );
+    assert!(
+        outcome.message.contains("E_REF_KIND_MISMATCH"),
+        "{}",
+        outcome.message
+    );
+    // 3: unresolved id, wrong digest.
     cases.push((
         "evidence-id",
         mutate(
@@ -1085,7 +1106,7 @@ fn keyset_rules() {
 
 /// The KW-DALEK requirement: start from an empty database, export for the first time so that
 /// the random source is reached (SysRng salts and opaque ids, a random owner key), and check
-/// the product with the embedded verifier at 0a417e3.
+/// the product with the embedded verifier at the pinned commit (`HYPHAWEAVE_REV`).
 #[test]
 fn empty_db_first_export_reaches_the_random_source_and_verifies() {
     let tmp = tempfile::tempdir().unwrap();

@@ -30,7 +30,7 @@ pub use error::{IntakeError, Result};
 
 /// The Hyphaweave commit the embedded verifier is built from. Must equal the `rev` of the
 /// `hyphaweave-verify` git dependency in `Cargo.toml` and in `Cargo.lock` (checked by a test).
-pub const HYPHAWEAVE_REV: &str = "0a417e33487594ccd460faa7f6a2e56c89576a48";
+pub const HYPHAWEAVE_REV: &str = "7748caf40757b5ceec3d821cf0986b67e58e2e46";
 
 /// The receiver's own container size limit (bytes read from the input, directory or zip).
 /// The §13 limits of the format are enforced by H1 itself.

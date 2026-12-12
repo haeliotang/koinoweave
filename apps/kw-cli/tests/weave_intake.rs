@@ -226,17 +226,6 @@ fn derive_refusals_print_their_kww_code() {
             mutate("g-two", "t-two", |_| {}, &[&admin, &org]),
             "KWW-3003",
         ),
-        // 3: evidence kind.
-        (
-            "evidence-kind",
-            mutate(
-                "g-ek",
-                "t-ek",
-                |v| v["body"]["grant"]["evidence"]["kind"] = json!("axioweave.ticket-note"),
-                &[&admin],
-            ),
-            "KWW-3004",
-        ),
         // 5: not yet valid.
         (
             "not-yet",
@@ -298,6 +287,50 @@ fn derive_refusals_print_their_kww_code() {
     for (name, value, code) in &cases {
         refused(&kw.derive(&digest_of(value), &issuer), code, name);
     }
+    // 3: an evidence kind claim against its valid target. Since Hyphaweave v1.0.1 (CHANGELOG
+    // "The kind claims of the other reference members (section 6.3)", vector
+    // `grant/evidence-kind-claim-mismatch`) H1 judges such a grant invalid with
+    // `E_REF_KIND_MISMATCH`, so the import is refused and derivation check 3 is not reached.
+    let evidence_kind = mutate(
+        "g-ek",
+        "t-ek",
+        |v| v["body"]["grant"]["evidence"]["kind"] = json!("axioweave.ticket-note"),
+        &[&admin],
+    );
+    let dir = kw.path("evidence-kind");
+    aw_container(
+        &dir,
+        std::slice::from_ref(&evidence_kind),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    let out = kw.run(&["weave", "import", s(&dir)]);
+    refused(&out, "KWW-2001", "evidence kind claim against its target");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("E_REF_KIND_MISMATCH"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // 3: the evidence resolves to a valid record of another kind, claimed as that kind; only
+    // the derivation's kind check refuses it.
+    let mut note = sample_value(EVIDENCE2);
+    note["kind"] = json!("axioweave.ticket-note");
+    note["id"] = json!("evidence-note");
+    resign(&mut note, &[&key(AW_NODE_LABEL)]);
+    let reference = json!({"origin": note["origin"], "id": "evidence-note",
+                           "kind": "axioweave.ticket-note", "digest": digest_of(&note)});
+    let other_kind = mutate(
+        "g-eo",
+        "t-eo",
+        |v| v["body"]["grant"]["evidence"] = reference,
+        &[&admin],
+    );
+    kw.import_crafted("evidence-other-kind", &[note, other_kind.clone()]);
+    refused(
+        &kw.derive(&digest_of(&other_kind), &issuer),
+        "KWW-3004",
+        "evidence of another kind",
+    );
     // 4: container-3 revokes grant-1.
     refused(&kw.derive(GRANT1, &issuer), "KWW-3005", "revoked grant-1");
     // 6 (issuer side): a key that was never registered.

@@ -1070,7 +1070,6 @@ fn parse_bundle_digest16(text: &str) -> Result<[u8; 8], TransportError> {
 mod tests {
     use std::collections::{HashMap, HashSet};
 
-    use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 
     use super::*;

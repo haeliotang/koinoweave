@@ -1085,7 +1085,7 @@ fn keyset_rules() {
 
 /// The KW-DALEK requirement: start from an empty database, export for the first time so that
 /// the random source is reached (SysRng salts and opaque ids, a random owner key), and check
-/// the product with the embedded verifier at 0a417e3.
+/// the product with the embedded verifier at the pinned commit (`HYPHAWEAVE_REV`).
 #[test]
 fn empty_db_first_export_reaches_the_random_source_and_verifies() {
     let tmp = tempfile::tempdir().unwrap();

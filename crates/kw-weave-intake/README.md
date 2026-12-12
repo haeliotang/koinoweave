@@ -55,8 +55,12 @@ kind names. What v1.0.1 changes for Koinoweave, item by item:
   the claim to be `axioweave.ticket-handoff` and to match a valid record of that kind in the
   same stored original, so a grant whose evidence claim contradicts its target was refused
   at derivation (`DERIVE_EVIDENCE`) and is now refused one step earlier, at import
-  (`KWW-2001`; vector `grant/evidence-kind-claim-mismatch`, `valid` under the old pin). The
-  four `-undecided` vectors stay `unverifiable` and are rejected (`KWW-2002`), not pending.
+  (`KWW-2001`; vector `grant/evidence-kind-claim-mismatch`, `valid` under the old pin). Two
+  tests asserted the old place of that refusal and now assert the import refusal with
+  `E_REF_KIND_MISMATCH`: the `evidence-kind` cases of `derive_refusals` (`tests/intake.rs`)
+  and of `derive_refusals_print_their_kww_code` (`apps/kw-cli/tests/weave_intake.rs`); the
+  latter reaches `KWW-3004` through the binary with an evidence record of another kind
+  claimed as that kind, as `tests/intake.rs` already did. The four `-undecided` vectors stay `unverifiable` and are rejected (`KWW-2002`), not pending.
   Export: Koinoweave records carry no `actor.grant`, and the exporter writes no erasure,
   grant or consent record; not affected.
 - **Kind names without a dot (section 7.1), Rust only.** More strict in the embedded

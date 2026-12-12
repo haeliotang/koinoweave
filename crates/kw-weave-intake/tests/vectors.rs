@@ -6,8 +6,8 @@
 //! `--tsa-trust`, `--previous`), and the report goes to the same decision function `kw weave
 //! import` uses, simulated re-verification included.
 //!
-//! Run with `KW_WEAVE_VECTORS=<the vectors directory of hyphaweave 0a417e3>`
-//! (`git archive 0a417e3 vectors`): `cargo test -p kw-weave-intake --test vectors -- --ignored`.
+//! Run with `KW_WEAVE_VECTORS=<the vectors directory of hyphaweave 7748caf>`
+//! (`git archive 7748caf vectors`): `cargo test -p kw-weave-intake --test vectors -- --ignored`.
 
 use hyphaweave_verify::{ContainerInput, Verdict, VerifyOptions, operator, verify_container};
 use kw_weave_intake::decide::{self, Decision};
@@ -16,8 +16,9 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// The pending set, recomputed against the 0a417e3 (v1.0.0) vectors with its Rust and Python
-/// verifiers. It is unchanged from 61244db: the 41 container vectors v1.0.0 adds add no case.
+/// The pending set, recomputed against the 7748caf (v1.0.1) vectors with its Rust and Python
+/// verifiers. It is unchanged from 61244db and 0a417e3 (v1.0.0): neither the 41 container
+/// vectors v1.0.0 adds nor the 19 v1.0.1 adds add a case.
 const PENDING: [&str; 6] = [
     "container/manifest-signer-declared-untrusted",
     "container/self-attested-root-untrusted",
@@ -96,7 +97,7 @@ fn build(root: &Path, case: &Path, expected: &Value) -> Result<Built, String> {
 }
 
 #[test]
-#[ignore = "needs KW_WEAVE_VECTORS (the 0a417e3 vectors directory)"]
+#[ignore = "needs KW_WEAVE_VECTORS (the 7748caf vectors directory)"]
 fn g5a_import_decision_on_the_container_vectors() {
     let root = PathBuf::from(std::env::var("KW_WEAVE_VECTORS").expect("KW_WEAVE_VECTORS"));
     let index: Value =
@@ -107,7 +108,7 @@ fn g5a_import_decision_on_the_container_vectors() {
         .iter()
         .filter(|c| c["target"] == "container")
         .collect();
-    assert_eq!(cases.len(), 726, "container cases");
+    assert_eq!(cases.len(), 745, "container cases");
     let mut processed = 0;
     let mut h1_valid = Vec::new();
     let mut accepted = Vec::new();
@@ -187,16 +188,16 @@ fn g5a_import_decision_on_the_container_vectors() {
     for note in &notes {
         eprintln!("  {note}");
     }
-    assert_eq!(processed, 726);
+    assert_eq!(processed, 745);
     assert_eq!(
         accepted, h1_valid,
         "accepted must be exactly the H1-valid cases"
     );
-    assert_eq!(accepted.len(), 136);
+    assert_eq!(accepted.len(), 143);
     pending.sort();
     assert_eq!(pending, PENDING, "pending set");
     assert_eq!(
         accepted.len() + pending.len() + rejected.values().sum::<usize>(),
-        726
+        745
     );
 }

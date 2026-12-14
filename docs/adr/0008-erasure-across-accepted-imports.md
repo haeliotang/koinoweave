@@ -41,16 +41,28 @@ whenever an erasure is attested in any accepted import. C was decided (decision 
 ### The erasure set
 
 - An erasure is **attested** when an accepted import holds a record of kind `weave.erased`
-  whose `digest` member is the WR digest of the record concerned. Pending and rejected imports
-  do not count (as for revocations in check 4); a placeholder counts once its import is
-  promoted.
+  whose `digest` member is the WR digest of the record concerned. Only the digest member is
+  compared (stricter than H1's origin/id/digest match; the direction is fail-closed): a
+  placeholder under another origin or id whose digest member equals a grant's digest still
+  refuses that grant. Pending and rejected imports do not count (as for revocations in check
+  4); a placeholder counts once its import is promoted.
 - A placeholder is in an accepted import only because H1 judged that container `valid`; it is
   not re-verified at derivation, and a later keyset change does not lift it.
-- The set is read from the stored originals on every call (the `digest` member of each
-  placeholder file); the schema is not changed. A placeholder file that cannot be read, does
-  not parse as a `weave.erased` record with a `sha256:<64 hex>` `digest` member, or whose bytes
-  no longer have the digest its index row records, leaves erasures undecided: every grant is
-  then refused and carrying is refused, naming that placeholder.
+- The set is read from the stored originals once per command (the `digest` member of each
+  placeholder file); the schema is not changed.
+- A placeholder is **unreadable** when its file cannot be read, does not parse as a
+  `weave.erased` record, has no `digest` member that is a digest string (H1 section 2.7:
+  algorithm name `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$` of at most 32 bytes, `:`, 1 to 128 lower-case
+  hex digits), or its bytes no longer have the digest its index row records. An unreadable
+  placeholder leaves erasures undecided: every grant is then refused and carrying is refused,
+  naming that placeholder.
+- A placeholder whose `digest` member is a well-formed digest string other than
+  `sha256:<64 hex>` (another algorithm, or another number of digits) is neither in the erasure
+  set nor unreadable, and the grant view does not list it: every record digest on this device
+  is SHA-256, so it cannot name a grant, evidence or revocation here. H1 judges a container
+  holding one `valid`, so counting it as unreadable would let one valid container refuse every
+  grant for good (accepted imports are never removed). Check 12 still counts it under its own
+  (origin, id) (see below).
 - Cost, measured on the debug build: see "Measurement" below. Reading the set is one indexed
   query plus one record file read per placeholder in accepted imports.
 
@@ -78,8 +90,9 @@ A placeholder shares the (origin, id) of the record it stands for but is not a c
 check 12, a placeholder whose `digest` member is the digest of an accepted live copy of that
 (origin, id) is not counted (check 13 decides it); a placeholder for a digest no accepted live
 copy has stands for another record under the same id and still counts as one more byte string
-(`KWW-3013`); an unreadable placeholder counts as an unreadable copy. Check 12 is therefore no
-longer what refuses an erased grant.
+(`KWW-3013`), and so does a placeholder whose digest member is of another form than
+`sha256:<64 hex>` (it cannot be compared with the live copy); an unreadable placeholder counts
+as an unreadable copy. Check 12 is therefore no longer what refuses an erased grant.
 
 ### Grant view and carrying
 
@@ -91,6 +104,11 @@ longer what refuses an erased grant.
 - `kw weave export --carry-received` refuses the whole export (`KWW-1006`) when an erasure is
   attested for a derived grant, its evidence, a revocation of it, or the human key declaration
   that would be carried with it. The export without carrying is unaffected.
+- Declarations are not symmetric between the two: an erasure of the granter's human key
+  declaration does not refuse derivation (decision C names only the grant, its evidence and its
+  revocations), but it does refuse carrying, because carrying would pass the erased bytes on;
+  the carry direction is the conservative one. Whether check 13 should also cover the
+  declaration is left to candidate KW-DECL-ERASED.
 
 ### Import
 
@@ -105,8 +123,8 @@ affected.
 - A KW-001 derived before the erasure arrived stays issued and admitted; withdrawing issued
   capabilities belongs to the revocation slice. Its grant view row shows both the derivation
   and the erasure, and the grant is no longer carried.
-- Exports never write an erasure, a placeholder or a reference to one (ADR 0006); not
-  affected.
+- Exports never write an erasure, a placeholder or a reference to one (ADR 0006 leaves erasure
+  out of scope; the exporter writes none); not affected.
 
 ### Error code
 
@@ -117,28 +135,40 @@ table is not edited, this section registers the code. Printed on stderr as
 
 ## Measurement
 
-Wall-clock time of the `kw` debug binary through `kw weave grants` (three runs) and one
-`kw weave derive`, with one grant and N placeholders (each with its erasure declaration) in a
-second accepted import. Measured 2026-12-14 on an 8-core laptop under a load average of
-about 8 to 10 from other work, so the numbers are an upper bound rather than a benchmark:
+Wall-clock time of the `kw` debug binary through `kw weave grants` (five runs, median given)
+and one `kw weave grant derive`, with G grants listed (the two sample grants plus G - 2 crafted
+ones in one accepted import) and N placeholders of unrelated records (each with its erasure
+attestation) in a second accepted import. Measured 2026-12-15 on an 8-core laptop, the 4-grant
+rows under a one-minute load average of about 4 to 10 from other work and the 20-grant rows
+under about 6 to 7, so the numbers are an upper bound rather than a benchmark:
 
-| placeholders | `weave grants` (ms) | `weave derive` (ms) |
-|---|---|---|
-| 0 | 188, 198, 194 | 49 |
-| 100 | 273, 308, 263 | 56 |
-| 400 | 1182, 979, 655 | 216 |
+| G | N | `weave grants` (ms, median of 5) | `weave grant derive` (ms) |
+|---|---|---|---|
+| 4 | 0 | 233 | 35 |
+| 4 | 400 | 297 | 95 |
+| 20 | 0 | 2197 / 2593 (two runs) | 75 / 70 |
+| 20 | 400 | 2317 / 2338 (two runs) | 149 / 139 |
 
-The erasure set reads every placeholder file on every call (no index, no schema change). The
-cost grows with the number of placeholders in accepted imports, not with the number of grants.
-If it ever matters, caching the set per import is a follow-up; it does not change the rule.
+The view reads the erasure set once and decides check 13 of every grant against it; one
+derivation (and one carrying export) reads its own. The cost of erasures is therefore
+O(placeholders + grants) for the view and O(placeholders) for one derivation: 400 placeholders
+add about 0.1 s to the view at either grant count. Before this was settled the view re-read the
+set once per grant, O(placeholders x grants): measured the same way, 400 placeholders added
+about 0.33 s at 4 grants (249 to 582 ms) and about 1.4 s at 20 grants (about 2.2 s to 3.6 s).
+The rest of the 20-grant view time is the other checks of each grant (re-running the embedded
+verifier), not erasure. If it ever matters, caching the set per import is a follow-up; it does
+not change the rule.
 
 ## Consequences
 
 - An erasure attested anywhere wins over a live copy elsewhere for the grant, its evidence and
-  its revocations, as placeholder first does inside one H1 context; the refusal names the
-  erasure.
+  its revocations, comparing the digest member only (where H1's placeholder first, inside one
+  context, also matches origin and id); the refusal names the erasure.
 - One placeholder in any accepted import refuses every grant that depends on the erased record,
   including a grant received in an unrelated chain; that is the fail-closed direction chosen.
 - Tests: `apps/kw-cli/tests/weave_erasure_probe.rs` drives all of the above through the `kw`
   binary (both arrival orders, both chain orders, the carry export, an unrelated erasure as
-  control, a placeholder of another record under the same id for check 12).
+  control, a placeholder of another record under the same id for check 12, placeholders with a
+  digest member of another algorithm or length that refuse nothing, a changed or deleted
+  placeholder file that refuses every grant, and an erased organization-signed grant refused by
+  check 13 before check 2).

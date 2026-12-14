@@ -14,10 +14,12 @@
 //! Check 12 (`KWW-3013`) no longer stands in for it. These were the ignored KW-Q34 probes of
 //! the earlier behaviour; each assertion now pins the decided one.
 //!
-//! The grants here are valid until 2099, so the outcome does not depend on the date the tests
-//! run (the sample grant windows end on 2026-12-20). Set `KW_Q34_PROBE_KEEP=<dir>` to keep the
-//! crafted containers there (for checking them with the H1 and Python command lines); otherwise
-//! they live in the temporary directory.
+//! The grants built here are valid until 2099, so the outcome does not depend on the date the
+//! tests run (the sample grant windows end on 2026-12-20). Probe 3 uses sample grant-1; check 13
+//! and the revocation check both run before the validity window, so its refusal does not depend
+//! on the date either. Set `KW_Q34_PROBE_KEEP=<dir>` to keep the crafted containers there (for
+//! checking them with the H1 and Python command lines); otherwise they live in the temporary
+//! directory.
 
 #[path = "../../../crates/kw-weave-intake/tests/common/mod.rs"]
 mod common;

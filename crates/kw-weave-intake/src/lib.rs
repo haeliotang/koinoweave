@@ -18,6 +18,7 @@
 pub mod carry;
 pub mod decide;
 pub mod derive;
+pub mod erasure;
 pub mod error;
 pub mod fsio;
 pub mod grants;

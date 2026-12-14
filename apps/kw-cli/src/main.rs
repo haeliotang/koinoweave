@@ -1547,6 +1547,9 @@ fn weave_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                             "  same id, different bytes: no grant under this id is derived or carried"
                         );
                     }
+                    for line in &view.erasure_attested {
+                        println!("  erasure attested: {line}");
+                    }
                     if let Some(envelope_id) = &view.derived_as {
                         println!(
                             "  derived as capability {envelope_id} (admission {})",

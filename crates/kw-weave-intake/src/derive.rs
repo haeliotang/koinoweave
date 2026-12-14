@@ -6,9 +6,11 @@
 //! kernel function as `kw capability import` (ADR 0007).
 //!
 //! Every check re-reads stored originals and re-runs the embedded verifier with the current
-//! keyset; no cached verdict is trusted. The checks are numbered as in ADR 0007 and each
+//! keyset; no cached verdict is trusted. The checks are numbered as in ADR 0007 (check 13, erasure
+//! attested in an accepted import, as in ADR 0008; its placeholders are not re-verified) and each
 //! refusal carries its own `KWW-30xx` code.
 
+use crate::erasure::{self, Erasures};
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio;
 use crate::issuer::{self, IssuerRow};
@@ -159,6 +161,12 @@ fn strings(value: &Value, pointer: &str) -> Vec<String> {
 /// there is more than one byte string — including copies with the same record digest that
 /// differ only in `sigs`, which the digest does not cover (decision 2026-12-03 #2) — or a copy
 /// cannot be read. The answer does not depend on the order the copies arrived in.
+///
+/// A `weave.erased` placeholder shares the (origin, id) of the record it stands for, but it is
+/// not a copy of that record: a placeholder whose `digest` member is the digest of an accepted
+/// live copy is left to check 13 (ADR 0008), not counted here. A placeholder for a digest no
+/// accepted live copy has stands for another record under the same id and counts as one more
+/// byte string; an unreadable placeholder counts as an unreadable copy.
 pub fn id_bytes_conflict(
     conn: &Connection,
     layout: &Layout,
@@ -170,18 +178,45 @@ pub fn id_bytes_conflict(
         return Ok(Some("the record has no origin or id".to_owned()));
     };
     let mut statement = conn.prepare(
-        "SELECT DISTINCT r.import_id, r.digest FROM weave_import_records r \
+        "SELECT DISTINCT r.import_id, r.digest, r.kind FROM weave_import_records r \
          JOIN weave_imports i ON i.import_id = r.import_id \
          WHERE i.state = 'accepted' AND r.origin_project = ?1 AND r.origin_instance = ?2 \
            AND r.record_id = ?3 ORDER BY r.import_id, r.digest",
     )?;
-    let copies = statement
+    let rows = statement
         .query_map([project, instance, id], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    let (placeholders, copies): (Vec<_>, Vec<_>) = rows
+        .into_iter()
+        .partition(|(_, _, kind)| kind.as_deref() == Some(erasure::PLACEHOLDER_KIND));
+    let live: std::collections::BTreeSet<&str> = copies
+        .iter()
+        .filter_map(|(_, digest, _)| digest.as_deref())
+        .collect();
     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    for (import_id, digest) in &copies {
+    let mut counted = copies.len();
+    for (import_id, digest, _) in &placeholders {
+        match erasure::read_placeholder(conn, layout, import_id, digest.as_deref())? {
+            erasure::Placeholder::Erases(target) if live.contains(target.as_str()) => {}
+            // Another digest under this id (a SHA-256 one no live copy has, or one of another
+            // algorithm that cannot be compared): one more record, fail-closed.
+            erasure::Placeholder::Erases(target) | erasure::Placeholder::OtherDigest(target) => {
+                seen.insert(format!("erased record {target}"));
+                counted += 1;
+            }
+            erasure::Placeholder::Unreadable => {
+                seen.insert(format!("unreadable placeholder in {import_id}"));
+                counted += 1;
+            }
+        }
+    }
+    for (import_id, digest, _) in &copies {
         let bytes = match (store::get_import(conn, import_id)?, digest) {
             (Some(row), Some(digest)) => {
                 fsio::read_record(&layout.store(import_id), row.form, digest)
@@ -197,7 +232,7 @@ pub fn id_bytes_conflict(
         format!(
             "{project}/{instance} {id} is stored as {} different byte strings in {} accepted copies; no grant under this id is derived or carried",
             seen.len(),
-            copies.len()
+            counted
         )
     }))
 }
@@ -358,6 +393,33 @@ fn check_evidence(grant: &Grant, report: &Report) -> Result<()> {
         Err(refuse(
             codes::DERIVE_EVIDENCE,
             "the evidence reference does not resolve to a valid record in the same stored original",
+        ))
+    }
+}
+
+/// Check 13 (ADR 0008), evaluated right after the grant is loaded (checks 1 and 12) and before
+/// check 2: no accepted import holds a `weave.erased` placeholder of the grant, of the record its
+/// evidence reference names, or of a revocation of it. Fail-closed across imports: whichever
+/// import check 1 read, an erasure attested anywhere refuses, and an erased revocation keeps
+/// refusing.
+pub fn check_not_erased(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()> {
+    check_not_erased_in(conn, &Erasures::load(conn, layout)?, grant)
+}
+
+/// [`check_not_erased`] against an erasure set the caller already read.
+fn check_not_erased_in(conn: &Connection, erasures: &Erasures, grant: &Grant) -> Result<()> {
+    let targets = erasure::grant_targets(conn, &grant.digest, &grant.value)?;
+    let attested = erasures.attested(&targets);
+    if attested.is_empty() {
+        Ok(())
+    } else {
+        Err(refuse(
+            codes::DERIVE_ERASURE_ATTESTED,
+            format!(
+                "{}: erasure attested in an accepted import ({}); an erased grant, evidence or revocation is never derived from",
+                grant.digest,
+                attested.join("; ")
+            ),
         ))
     }
 }
@@ -673,7 +735,7 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
     Ok(())
 }
 
-/// Run checks 1–12 without signing anything (also used by the grant view); `now` in unix
+/// Run checks 1–13 without signing anything (also used by the grant view); `now` in unix
 /// seconds.
 pub fn check(
     device: &Device,
@@ -696,10 +758,42 @@ pub fn check_at_millis(
     issuer_key_id: &str,
     now_millis: i64,
 ) -> Result<Checked> {
+    check_inner(device, grant_digest, issuer_key_id, now_millis, None)
+}
+
+/// [`check_at_millis`] with check 13 decided against `erasures`, an erasure set read once by
+/// the caller for many grants (the grant view); one derivation reads its own.
+pub fn check_at_millis_with_erasures(
+    device: &Device,
+    grant_digest: &str,
+    issuer_key_id: &str,
+    now_millis: i64,
+    erasures: &Erasures,
+) -> Result<Checked> {
+    check_inner(
+        device,
+        grant_digest,
+        issuer_key_id,
+        now_millis,
+        Some(erasures),
+    )
+}
+
+fn check_inner(
+    device: &Device,
+    grant_digest: &str,
+    issuer_key_id: &str,
+    now_millis: i64,
+    erasures: Option<&Erasures>,
+) -> Result<Checked> {
     let now = now_millis.div_euclid(1000);
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let (grant, report) = load_grant(conn, &layout, grant_digest)?;
+    match erasures {
+        Some(erasures) => check_not_erased_in(conn, erasures, &grant)?,
+        None => check_not_erased(conn, &layout, &grant)?,
+    }
     check_human_root(&grant, &report)?;
     check_evidence(&grant, &report)?;
     check_revoked(conn, &layout, &grant)?;

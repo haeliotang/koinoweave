@@ -8,6 +8,7 @@
 //! record); the exporter refuses any other kind or a non-public sensitivity again.
 
 use crate::derive;
+use crate::erasure::{self, Erasures};
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio;
 use crate::store::Layout;
@@ -22,7 +23,9 @@ fn mismatch(message: impl Into<String>) -> IntakeError {
 
 /// Records to carry for every recorded derivation, keyed by digest; each lists the envelope
 /// ids it supports. Refused (KWW-1006): two declarations of one key id, two byte strings for
-/// one (origin, id) or one digest, or a carried grant whose id is stored with other bytes.
+/// one (origin, id) or one digest, a carried grant whose id is stored with other bytes, or an
+/// erasure attested in an accepted import for a carried record or the grant's evidence or
+/// revocation (ADR 0008).
 pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
@@ -34,6 +37,7 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    let erasures = Erasures::load(conn, &layout)?;
     let mut out: BTreeMap<String, CarriedRecord> = BTreeMap::new();
     for (grant_digest, envelope_id) in derivations {
         let Some(import) = derive::accepted_imports_with(conn, &grant_digest)?
@@ -98,6 +102,23 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
                 ),
             ));
         };
+        // A grant erased in an accepted import, or whose evidence, revocation or carried
+        // declaration is, is never carried (check 13, ADR 0008).
+        let mut targets = erasure::grant_targets(conn, &grant_digest, &grant)?;
+        targets.push(erasure::Target {
+            role: "declaration",
+            digest: declaration_digest.clone(),
+        });
+        let attested = erasures.attested(&targets);
+        if !attested.is_empty() {
+            return Err(IntakeError::new(
+                codes::EXPORT_CARRY_REFUSED,
+                format!(
+                    "{grant_digest}: erasure attested in an accepted import ({}); the grant is not carried",
+                    attested.join("; ")
+                ),
+            ));
+        }
         // A grant id stored with other bytes elsewhere is never carried (check 12).
         if let Some(why) = derive::id_bytes_conflict(
             conn,

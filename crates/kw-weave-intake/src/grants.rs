@@ -47,7 +47,8 @@ pub struct GrantView {
     /// Accepted copies of this (origin, id) differ in their file bytes (check 12).
     pub same_id_different_bytes: bool,
     /// Erasures attested in accepted imports for the grant, its evidence or a revocation of it
-    /// (check 13, ADR 0008), one line each; non-empty means the grant is not derived or carried.
+    /// (check 13, ADR 0008), one line each; non-empty means the grant is not derived again or
+    /// carried.
     pub erasure_attested: Vec<String>,
     pub derived_as: Option<String>,
     /// The kernel admission outcome recorded with the derivation (`ADMITTED`, `QUARANTINED`).
@@ -193,7 +194,9 @@ pub fn list_at_millis(device: &Device, now_millis: i64) -> Result<Vec<GrantView>
             }
         }
         let grantee = view.grantee.clone().unwrap_or_default();
-        match derive::check_at_millis(device, &digest, &grantee, now_millis) {
+        match derive::check_at_millis_with_erasures(
+            device, &digest, &grantee, now_millis, &erasures,
+        ) {
             Ok(_) => view.derivable = true,
             Err(error) => view.refusal = Some(error.to_string()),
         }

@@ -7,8 +7,8 @@
 //!
 //! Every check re-reads stored originals and re-runs the embedded verifier with the current
 //! keyset; no cached verdict is trusted. The checks are numbered as in ADR 0007 (check 13, erasure
-//! attested in an accepted import, as in ADR 0008) and each refusal carries its own `KWW-30xx`
-//! code.
+//! attested in an accepted import, as in ADR 0008; its placeholders are not re-verified) and each
+//! refusal carries its own `KWW-30xx` code.
 
 use crate::erasure::{self, Erasures};
 use crate::error::{IntakeError, Result, codes};
@@ -204,7 +204,9 @@ pub fn id_bytes_conflict(
     for (import_id, digest, _) in &placeholders {
         match erasure::read_placeholder(conn, layout, import_id, digest.as_deref())? {
             erasure::Placeholder::Erases(target) if live.contains(target.as_str()) => {}
-            erasure::Placeholder::Erases(target) => {
+            // Another digest under this id (a SHA-256 one no live copy has, or one of another
+            // algorithm that cannot be compared): one more record, fail-closed.
+            erasure::Placeholder::Erases(target) | erasure::Placeholder::OtherDigest(target) => {
                 seen.insert(format!("erased record {target}"));
                 counted += 1;
             }
@@ -401,7 +403,11 @@ fn check_evidence(grant: &Grant, report: &Report) -> Result<()> {
 /// import check 1 read, an erasure attested anywhere refuses, and an erased revocation keeps
 /// refusing.
 pub fn check_not_erased(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()> {
-    let erasures = Erasures::load(conn, layout)?;
+    check_not_erased_in(conn, &Erasures::load(conn, layout)?, grant)
+}
+
+/// [`check_not_erased`] against an erasure set the caller already read.
+fn check_not_erased_in(conn: &Connection, erasures: &Erasures, grant: &Grant) -> Result<()> {
     let targets = erasure::grant_targets(conn, &grant.digest, &grant.value)?;
     let attested = erasures.attested(&targets);
     if attested.is_empty() {
@@ -752,11 +758,42 @@ pub fn check_at_millis(
     issuer_key_id: &str,
     now_millis: i64,
 ) -> Result<Checked> {
+    check_inner(device, grant_digest, issuer_key_id, now_millis, None)
+}
+
+/// [`check_at_millis`] with check 13 decided against `erasures`, an erasure set read once by
+/// the caller for many grants (the grant view); one derivation reads its own.
+pub fn check_at_millis_with_erasures(
+    device: &Device,
+    grant_digest: &str,
+    issuer_key_id: &str,
+    now_millis: i64,
+    erasures: &Erasures,
+) -> Result<Checked> {
+    check_inner(
+        device,
+        grant_digest,
+        issuer_key_id,
+        now_millis,
+        Some(erasures),
+    )
+}
+
+fn check_inner(
+    device: &Device,
+    grant_digest: &str,
+    issuer_key_id: &str,
+    now_millis: i64,
+    erasures: Option<&Erasures>,
+) -> Result<Checked> {
     let now = now_millis.div_euclid(1000);
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let (grant, report) = load_grant(conn, &layout, grant_digest)?;
-    check_not_erased(conn, &layout, &grant)?;
+    match erasures {
+        Some(erasures) => check_not_erased_in(conn, erasures, &grant)?,
+        None => check_not_erased(conn, &layout, &grant)?,
+    }
     check_human_root(&grant, &report)?;
     check_evidence(&grant, &report)?;
     check_revoked(conn, &layout, &grant)?;

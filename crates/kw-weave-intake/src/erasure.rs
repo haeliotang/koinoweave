@@ -11,10 +11,13 @@
 //! carried (`KWW-1006`). An erased revocation keeps refusing: an erasure is never read as
 //! lifting a revocation.
 //!
-//! The erasure set is read from the stored originals on every call (the `digest` member of each
-//! placeholder file); nothing is added to the schema. A placeholder whose file cannot be read,
-//! or whose bytes no longer have the digest its index row records, leaves erasures undecided,
-//! and every grant is then refused rather than derived.
+//! The erasure set is read from the stored originals (the `digest` member of each placeholder
+//! file); nothing is added to the schema. A placeholder whose file cannot be read, whose bytes
+//! no longer have the digest its index row records, or whose `digest` member is not a digest
+//! string at all (H1 section 2.7), leaves erasures undecided, and every grant is then refused
+//! rather than derived. A placeholder whose `digest` member is a well-formed digest string of
+//! another algorithm or length than `sha256:<64 hex>` names no record this device can identify
+//! (every digest here is SHA-256): it is neither an erasure of a grant nor unreadable.
 
 use crate::error::Result;
 use crate::fsio;
@@ -29,10 +32,13 @@ pub const PLACEHOLDER_KIND: &str = "weave.erased";
 /// What a placeholder record in a stored original says it stands for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Placeholder {
-    /// The `digest` member: the WR digest of the erased record.
+    /// The `digest` member: the WR digest (`sha256:<64 hex>`) of the erased record.
     Erases(String),
-    /// The file is missing, does not parse, has no well-formed `digest` member, or its bytes do
-    /// not have the digest its index row records.
+    /// The `digest` member is a well-formed digest string (H1 section 2.7) but not
+    /// `sha256:<64 hex>`: it cannot equal the digest of any record this device holds.
+    OtherDigest(String),
+    /// The file is missing, does not parse, has no `digest` member that is a digest string, or
+    /// its bytes do not have the digest its index row records.
     Unreadable,
 }
 
@@ -61,8 +67,12 @@ pub fn read_placeholder(
                 .and_then(Value::as_str)
                 .map(str::to_owned)
         })
-        .filter(|member| crate::digest_hex(member).is_some());
-    Ok(member.map_or(Placeholder::Unreadable, Placeholder::Erases))
+        .filter(|member| hyphaweave_verify::digest::parse_digest_string(member).is_some());
+    Ok(match member {
+        Some(member) if crate::digest_hex(&member).is_some() => Placeholder::Erases(member),
+        Some(member) => Placeholder::OtherDigest(member),
+        None => Placeholder::Unreadable,
+    })
 }
 
 /// Every erasure attested by a placeholder in an accepted import.
@@ -98,6 +108,8 @@ impl Erasures {
                         .or_default()
                         .insert(import_id);
                 }
+                // Names no SHA-256 record: nothing here can depend on it.
+                Placeholder::OtherDigest(_) => {}
                 Placeholder::Unreadable => erasures.unreadable.push(format!(
                     "{} in {import_id}",
                     digest.as_deref().unwrap_or("(no digest)")

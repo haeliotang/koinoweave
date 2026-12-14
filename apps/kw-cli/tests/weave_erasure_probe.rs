@@ -634,3 +634,210 @@ fn placeholder_of_another_record_under_the_same_id_is_check_12() {
     assert!(block.contains("derivable: no [KWW-3013]"), "{block}");
     refused_with(&kw, &derived, &digest, "[KWW-3013]", "check 12");
 }
+
+/// A placeholder whose `digest` member is `target_digest` under an arbitrary (origin, id, kind),
+/// with its `weave.erasure` attestation (as [`erasure_of`], for a target that is not a record
+/// here).
+fn erasure_raw(
+    origin: Value,
+    id: &str,
+    kind: &str,
+    target_digest: &str,
+    tag: &str,
+) -> (Value, Value) {
+    let mut erasure = json!({
+        "actor": {"key": AW_ORG_KEY_ID, "type": "organization"},
+        "body": {
+            "basis": null,
+            "erased": {"digest": target_digest, "id": id, "kind": kind, "origin": origin},
+            "reason": "data-subject-request",
+            "reason_note": null,
+        },
+        "format": "weave-record/1",
+        "id": format!("erasure-q34-{tag}"),
+        "kind": "weave.erasure",
+        "labels": {"sensitivity": "public"},
+        "origin": {"instance": AW_NODE_KEY_ID, "project": "axioweave"},
+        "recorded_at": "2026-11-24T09:00:00.000Z",
+        "stage": "accepted",
+    });
+    resign(&mut erasure, &[&key(AW_ORG_LABEL)]);
+    let placeholder = json!({
+        "attestation": {
+            "digest": digest_of(&erasure),
+            "id": erasure["id"],
+            "kind": "weave.erasure",
+            "origin": origin_of(&erasure),
+        },
+        "digest": target_digest,
+        "format": "weave-record/1",
+        "id": id,
+        "kind": "weave.erased",
+        "origin": origin,
+    });
+    (placeholder, erasure)
+}
+
+/// A in which G is live, then B holding only `placeholder` and `erasure`; both accepted.
+fn a_then_b(case: &str, g: &Value, placeholder: Value, erasure: Value) -> Kw {
+    let kw = Kw::ready(case);
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    aw_container(
+        &a,
+        std::slice::from_ref(g),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    kw
+}
+
+/// A placeholder whose `digest` member is a well-formed digest string (H1 section 2.7) other
+/// than `sha256:<64 hex>`, of a record nothing here depends on, is accepted by H1 and names no
+/// record this device can identify: it is not an erasure of any grant and not unreadable, so an
+/// unrelated grant stays derivable and the view lists no erasure (review of KW-Q34-C, jia 3a-3c).
+fn placeholder_of_another_digest_form_refuses_nothing(tag: &str, member: &str) {
+    let g = grant_long(&format!("g-q34-{tag}"), &format!("t-q34-{tag}"));
+    let digest = digest_of(&g);
+    let (placeholder, erasure) = erasure_raw(
+        json!({"instance": AW_NODE_KEY_ID, "project": "axioweave"}),
+        &format!("unrelated-{tag}"),
+        "example.note",
+        member,
+        tag,
+    );
+    let kw = a_then_b(&format!("digest-form-{tag}"), &g, placeholder, erasure);
+    let listing = kw.ok(&["weave", "grants"]);
+    assert!(!listing.contains("erasure attested"), "{tag}: {listing}");
+    assert!(!listing.contains("cannot be read"), "{tag}: {listing}");
+    let block = kw.grant_block(&digest);
+    assert!(block.contains("derivable: yes"), "{tag}: {block}");
+    let sample = kw.grant_block(GRANT2);
+    assert!(!sample.contains("[KWW-3018]"), "{tag}: {sample}");
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{tag}: {}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+}
+
+#[test]
+fn placeholder_with_a_sha512_digest_refuses_nothing() {
+    placeholder_of_another_digest_form_refuses_nothing(
+        "3a",
+        &format!("sha512:{}", "ab".repeat(64)),
+    );
+}
+
+#[test]
+fn placeholder_with_a_short_sha256_digest_refuses_nothing() {
+    placeholder_of_another_digest_form_refuses_nothing(
+        "3b",
+        &format!("sha256:{}", "ab".repeat(31)),
+    );
+}
+
+#[test]
+fn placeholder_with_another_algorithm_refuses_nothing() {
+    placeholder_of_another_digest_form_refuses_nothing(
+        "3c",
+        &format!("blake3:{}", "cd".repeat(32)),
+    );
+}
+
+/// Contrast to the three above: a stored placeholder file that is changed or deleted after
+/// import cannot be read, and every grant is refused (KWW-3018, "cannot be read") until its
+/// bytes are restored.
+#[test]
+fn changed_or_deleted_placeholder_file_refuses_every_grant() {
+    let g = grant_long("g-q34-4", "t-q34-4");
+    let digest = digest_of(&g);
+    let (placeholder, erasure) = erasure_of(&sample_value(EVIDENCE1), "4");
+    let hex = digest_of(&placeholder)["sha256:".len()..].to_owned();
+    let kw = a_then_b("unreadable", &g, placeholder, erasure);
+    assert!(kw.grant_block(&digest).contains("derivable: yes"));
+    let store = kw.data.join("weave/intake/store");
+    let file = std::fs::read_dir(&store)
+        .unwrap()
+        .map(|entry| {
+            entry
+                .unwrap()
+                .path()
+                .join("records")
+                .join(format!("{hex}.json"))
+        })
+        .find(|file| file.exists())
+        .expect("stored placeholder");
+    let original = std::fs::read(&file).unwrap();
+    let mut changed: Value = serde_json::from_slice(&original).unwrap();
+    changed["digest"] = json!(format!("sha256:{}", "0".repeat(64)));
+    std::fs::write(&file, aw_bytes(&changed)).unwrap();
+    let block = kw.grant_block(&digest);
+    assert!(block.contains("cannot be read"), "changed: {block}");
+    refused_with(&kw, &kw.derive(&digest), &digest, "[KWW-3018]", "changed");
+    std::fs::remove_file(&file).unwrap();
+    let block = kw.grant_block(&digest);
+    assert!(block.contains("cannot be read"), "deleted: {block}");
+    refused_with(&kw, &kw.derive(&digest), &digest, "[KWW-3018]", "deleted");
+    std::fs::write(&file, &original).unwrap();
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "restored: {}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+}
+
+/// Check 13 runs before check 2: an erased grant whose granter is not a human root (an
+/// organization-signed root grant, which check 2 refuses with KWW-3003 on its own) is refused
+/// with KWW-3018 once its erasure is attested.
+#[test]
+fn check_13_comes_before_check_2() {
+    let mut g = grant_long("g-q34-org", "t-q34-org");
+    g["actor"] = json!({"type": "organization", "key": AW_ORG_KEY_ID});
+    resign(&mut g, &[&key(AW_ORG_LABEL)]);
+    let digest = digest_of(&g);
+    let kw = Kw::ready("check13-before-2");
+    let a = kw.container_dir("A");
+    aw_container(
+        &a,
+        std::slice::from_ref(&g),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    refused_with(
+        &kw,
+        &kw.derive(&digest),
+        &digest,
+        "[KWW-3003]",
+        "not erased: check 2",
+    );
+    let (placeholder, erasure) = erasure_of(&g, "org");
+    let b = kw.container_dir("B");
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    refused_with(
+        &kw,
+        &kw.derive(&digest),
+        &digest,
+        "[KWW-3018]",
+        "erased: check 13",
+    );
+}

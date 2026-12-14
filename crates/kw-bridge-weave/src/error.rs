@@ -160,8 +160,12 @@ pub mod codes {
     pub const ISSUER_KEY_FILE: &str = "KWW-3016";
     /// `cosign_program`: the declaration is not a `program` key declaration.
     pub const ISSUER_COSIGN_NOT_PROGRAM: &str = "KWW-3017";
+    /// Derive (check 13, ADR 0008): an accepted import holds a `weave.erased` placeholder of the
+    /// grant, of its evidence or of a revocation of it; carrying refuses such a grant too
+    /// (`KWW-1006`).
+    pub const DERIVE_ERASURE_ATTESTED: &str = "KWW-3018";
 
-    /// Every J2b code, for the registry checks.
+    /// Every J2b code and every code added since (ADR 0008), for the registry checks.
     pub const ALL: &[&str] = &[
         EXPORT_CARRY_DIGEST_MISMATCH,
         EXPORT_CARRY_REFUSED,
@@ -199,6 +203,7 @@ pub mod codes {
         ISSUER_REFUSED,
         ISSUER_KEY_FILE,
         ISSUER_COSIGN_NOT_PROGRAM,
+        DERIVE_ERASURE_ATTESTED,
     ];
 }
 
@@ -256,7 +261,24 @@ mod tests {
                 assert!(codes::ALL.contains(&code), "{code} missing from codes::ALL");
             }
         }
-        assert!(codes::ALL.len() >= 35);
+        assert!(codes::ALL.len() >= 36);
+    }
+
+    /// ADR 0008 adds one code after the last J2b one and registers it: `KWW-3018` (check 13,
+    /// erasure attested in an accepted import). Codes are never renumbered or reused.
+    #[test]
+    fn adr_0008_erasure_code_is_registered_after_the_j2b_codes() {
+        assert_eq!(codes::DERIVE_ERASURE_ATTESTED, "KWW-3018");
+        assert!(codes::ALL.contains(&codes::DERIVE_ERASURE_ATTESTED));
+        let last_3xxx = codes::ALL.iter().filter(|c| c.starts_with("KWW-3")).max();
+        assert_eq!(last_3xxx, Some(&codes::DERIVE_ERASURE_ATTESTED));
+        assert_eq!(
+            codes::ALL
+                .iter()
+                .filter(|c| **c == codes::DERIVE_ERASURE_ATTESTED)
+                .count(),
+            1
+        );
     }
 
     /// The bridge reports its own codes under `KWW-`, and none of them is a registered

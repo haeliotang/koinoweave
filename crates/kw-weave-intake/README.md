@@ -20,6 +20,79 @@ pin moves (its text records the pin of the J2b slice, `61244db`); this section i
 | `61244dbd08da0ea9f85b86f48f39fb4c0acfcf8d` | S6 / B6 draft state (crate version 0.1.0) | J2b |
 | `0a417e33487594ccd460faa7f6a2e56c89576a48` | v1.0.0, `weave-record/1` version 1.0 | KW-V1 |
 | `7748caf40757b5ceec3d821cf0986b67e58e2e46` | v1.0.1, verifier release 1.0.1 of version 1.0 | KW-V101 |
+| `7353a1fa3a38a01b28ea92abecd0821ce3043679` | v1.0.2, verifier release 1.0.2 of version 1.0 | KW-V102 |
+
+### 7748caf to 7353a1f
+
+The range has 15 commits. Compared heading by heading, `CHANGELOG.md` at `7353a1f` adds
+exactly one section, **v1.0.2** (2026-12-13), and leaves every older section (v1.0.1, v1.0.0,
+B6, S6 and below) byte for byte as it was. The specification text, the error-code registry,
+`report_version` (`"1"`) and the frozen set do not change; both verifiers change the order in
+which they resolve a reference (Hyphaweave open question Q34). Every change concerns only an
+input whose verification context holds one record both as a `weave.erased` placeholder (in the
+container) and live (in the keyset, or also in the container, which is `E_ERASE_CONTRADICTION`).
+What v1.0.2 changes for Koinoweave, item by item:
+
+- **Placeholder first (section 10.1, Q34).** Such a reference now resolves to `erased`; 1.0.1
+  tried the live record first and, on six of the twelve vectors whose result changes, the
+  embedded library panicked ("a pass lost a positive fact"). Import (J2b): the weave keyset of
+  `kw` holds only human and organization `weave.key.declared` records (`kw weave keyset add`
+  refuses anything else, `KWW-2008`), so through `kw weave import` the "live in the keyset"
+  case arises only for a container that erases one of those declarations; a container that
+  holds a record next to its own placeholder is `invalid` (`E_ERASE_CONTRADICTION`, `KWW-2001`).
+  The G5a vector run (`tests/vectors.rs`) feeds each vector its own keyset, which can carry
+  other kinds: on the six cases where the old pin's library panicked, five are now `valid` and
+  accepted (`erasure/erased-and-live-in-keyset-claim-other-kind`, `-claim-weave-erased`,
+  `-propagation-unchecked`, `-consent-claim-other-kind`, `-consent-withdrawn`) and one is
+  `invalid` (`erasure/contradiction-ref-claim-other-kind`, `KWW-2001`). Export (J1a): the
+  exporter writes no erasure, placeholder or reference to one; not affected.
+- **Positive reads through such a reference.** A check that needs a valid target no longer
+  finds one. On the vectors: an `actor.grant` naming such a grant, `valid` (accepted) under the
+  old pin, is now `unverifiable` `E_GRANT_UNRESOLVED`, rejected with `KWW-2002`
+  (`erasure/erased-and-live-in-keyset-actor-grant`); a consent withdrawal naming such a consent,
+  `valid` (accepted) under the old pin, is now `invalid` `E_CONSENT_REVOKE_REF`, `KWW-2001`
+  (`-consent-revocation`). An erasure `basis` and a grant revocation's `revokes` follow the
+  same rule (not pinned by a vector). When the erased record is a `weave.key.revoked` held by
+  the keyset, a contradicting `kind` claim goes from `invalid` `E_REF_KIND_MISMATCH`
+  (`KWW-2001`) to `valid` (accepted; `-rung-claim-weave-erased`) and an `actor.grant` naming the
+  revocation from `invalid` `E_GRANT_GRANTER` (`KWW-2001`) to `unverifiable`
+  `E_GRANT_UNRESOLVED` (`KWW-2002`; `-rung-actor-grant`); the `kw` keyset cannot hold a
+  `weave.key.revoked`, so this pair is reached only by the vector run. The derivation (`kw weave
+  derive`) reads what the embedded library reports for one stored original under the current
+  keyset (checks 1, 3 and 4 require a `valid` record), so it follows the new order without a
+  change of its own; it derives only root grants, which carry no `actor.grant`, and the `kw`
+  keyset cannot hold a grant, so a revocation's `revokes` cannot meet a live keyset copy here.
+- **Negative reads through such a reference.** The `kind` claim is not checked, a
+  `derived_from` reference adds `N_LABEL_PROPAGATION_UNCHECKED` and a `labels.consent`
+  reference `N_CONSENT_UNRESOLVED`. Neither notice changes a verdict, and the import decision
+  reads no notice other than `N_KEY_UNDECLARED`; such cases are accepted when `valid`. Two
+  cases that were `valid` and accepted under the old pin stay so, with the reference now
+  reported as `erased` (`-claim-original-kind`, `-no-claim`).
+- **The absent `kind` claim of a placeholder's `attestation`.** No change of behaviour; the new
+  vector `erasure/attestation-kind-claim-absent` is `valid` and accepted under both pins.
+- **Vectors and the import decision.** 15 main vectors are added (959 to 974), all of them
+  container vectors under `erasure/` (745 to 760: 10 `valid`, 3 `unverifiable`, 2 `invalid`);
+  no existing vector changes (every file of the 959 old cases is byte-identical). The import
+  decision on all 760 accepts exactly the 153 H1-valid ones (143 + the 10 new) and leaves the
+  same six cases pending; the three new `unverifiable` cases carry `E_GRANT_UNRESOLVED` and
+  are rejected (`KWW-2002`), not pending. The Rust and Python verifiers at `7353a1f` give
+  identical reports on all 760; the old pin's command line gives identical reports to the new
+  one on the 745 old cases and on 3 of the new ones, and differs on 12 (6 panics, 4 verdicts,
+  2 with the same verdict and a reference now `erased`). The accepted set stays equal to the
+  H1-valid set ("read back within H1 valid").
+- **Export (J1a) and the samples.** J1 and J2 samples give byte-identical reports (apart from
+  `verifier`) and exit codes under the Rust command line and the Python verifier at `7748caf`
+  and `7353a1f`, 28 sample / keyset / `--previous` combinations; the verifier lines of
+  `fixtures/weave-record/j1/expected.md` and `j2/expected.md` now name `7353a1f`.
+- **Stored imports and `kw weave verify`.** `verifier.version` in the report goes from `1.0.1`
+  to `1.0.2`, so, exactly as at the previous pin changes (below), every import stored by a
+  binary built at `7748caf` answers `KWW-2014` (stored bytes match, report differs) under
+  `kw weave verify` with a binary built at `7353a1f`; importing the same bytes again is a
+  duplicate and keeps the old report; `kw weave derive` is not affected. Nothing is added for
+  it by this pin change.
+- **dalek and toolchain.** `Cargo.lock` changes only the `hyphaweave-verify` entry;
+  `curve25519-dalek` stays a single 5.1.0 and `ed25519-dalek` 3.0. `hyphaweave-verify` still
+  declares `rust-version` 1.88, below the workspace's 1.89.
 
 ### 0a417e3 to 7748caf
 

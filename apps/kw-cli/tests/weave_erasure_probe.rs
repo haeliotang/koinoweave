@@ -1,21 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! KW-Q34 probe: a record live in one accepted import and erased (a `weave.erased` placeholder
-//! plus its `weave.erasure` attestation) in another accepted import, through the real `kw`
-//! binary (`weave import`, `weave grants`, `weave grant derive`, `weave export
-//! --carry-received`).
+//! Erasure across accepted imports (ADR 0008): a record live in one accepted import and erased
+//! (a `weave.erased` placeholder plus its `weave.erasure` attestation) in another accepted
+//! import, through the real `kw` binary (`weave import`, `weave grants`, `weave grant derive`,
+//! `weave export --carry-received`).
 //!
 //! Hyphaweave H1 v1.0.2 (Q34) resolves a reference to `erased` when one verification context
-//! holds both the placeholder and the live record. Koinoweave's derivation reads across
-//! accepted imports, which is not one H1 context, and ADR 0007 keeps erasure out of this slice
-//! ("F9 erasure | not in this slice"). These tests pin what the binary does **today**; they are
-//! `#[ignore]` because the behaviour they record is not a decided requirement. A later slice
-//! that decides cross-import erasure turns them into positive tests (the comment on each
-//! assertion says which way it would flip). Run with `-- --ignored --nocapture`.
+//! holds both the placeholder and the live record. Derivation reads across accepted imports,
+//! which is not one H1 context; ADR 0008 makes it fail-closed there: an erasure of the grant,
+//! of its evidence or of a revocation of it attested in any accepted import refuses derivation
+//! with `KWW-3018` (check 13), the grant view lists it, and carrying refuses (`KWW-1006`).
+//! Check 12 (`KWW-3013`) no longer stands in for it. These were the ignored KW-Q34 probes of
+//! the earlier behaviour; each assertion now pins the decided one.
 //!
-//! Set `KW_Q34_PROBE_KEEP=<dir>` to keep the crafted containers there (for checking them with
-//! the H1 and Python command lines); otherwise they live in the temporary directory.
+//! The grants here are valid until 2099, so the outcome does not depend on the date the tests
+//! run (the sample grant windows end on 2026-12-20). Set `KW_Q34_PROBE_KEEP=<dir>` to keep the
+//! crafted containers there (for checking them with the H1 and Python command lines); otherwise
+//! they live in the temporary directory.
 
 #[path = "../../../crates/kw-weave-intake/tests/common/mod.rs"]
 mod common;
@@ -272,14 +274,67 @@ fn evidence2() -> Value {
     sample_value(EVIDENCE2)
 }
 
-/// Probe 1: grant G live in accepted import A, G erased in accepted import B (B does not hold
-/// G). Both arrival orders.
+/// A root grant like [`grant`] whose window runs to 2099, so that no test here expires.
+fn grant_long(id: &str, ticket: &str) -> Value {
+    let mut value = grant(id, ticket, "7");
+    value["body"]["grant"]["valid_from"] = json!("2026-11-20T00:00:00.000Z");
+    value["body"]["grant"]["valid_until"] = json!("2099-12-31T00:00:00.000Z");
+    resign(&mut value, &[&key(AW_ADMIN1_LABEL)]);
+    value
+}
+
+/// The derivation was refused with `code` and wrote nothing.
+fn refused_with(kw: &Kw, derived: &Output, digest: &str, code: &str, what: &str) {
+    assert!(!derived.status.success(), "{what}: derivation succeeded");
+    assert_eq!(first_kww(derived).as_deref(), Some(code), "{what}");
+    let out = kw.root.join(format!("kw001-{}.json", &digest[7..19]));
+    assert!(!out.exists(), "{what}: {} written", out.display());
+}
+
+/// Control: B erases a record G does not depend on (sample evidence 1; G cites evidence 2). G
+/// stays derivable and is derived, so check 13 refuses only for G's own records.
 #[test]
-#[ignore = "KW-Q34 probe: records today's cross-import erasure behaviour, not a decided rule"]
+fn erasure_of_an_unrelated_record_does_not_refuse() {
+    let g = grant_long("g-q34-0", "t-q34-0");
+    let digest = digest_of(&g);
+    let (placeholder, erasure) = erasure_of(&sample_value(EVIDENCE1), "0");
+    let kw = Kw::ready("control0");
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    aw_container(
+        &a,
+        std::slice::from_ref(&g),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(!block.contains("erasure attested"), "{block}");
+    assert!(block.contains("derivable: yes"), "{block}");
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+}
+
+/// Probe 1: grant G live in accepted import A, G erased in accepted import B (B does not hold
+/// G). In both arrival orders the view lists the erasure and derivation refuses with KWW-3018,
+/// not through check 12 (the placeholder is not a second byte string of G).
+#[test]
 fn q34_probe_1_grant_live_in_one_import_erased_in_another() {
-    let g = grant("g-q34-1", "t-q34-1", "7");
+    let g = grant_long("g-q34-1", "t-q34-1");
     let digest = digest_of(&g);
     let (placeholder, erasure) = erasure_of(&g, "1");
+    let mut blocks = Vec::new();
     for order in ["a-then-b", "b-then-a"] {
         let kw = Kw::ready(&format!("probe1-{order}"));
         let a = kw.container_dir("A");
@@ -310,31 +365,36 @@ fn q34_probe_1_grant_live_in_one_import_erased_in_another() {
         }
         let block = kw.grant_block(&digest);
         let derived = kw.derive(&digest);
-        // Today: refused only through check 12 — the placeholder shares G's (origin, id) and
-        // its file bytes differ, so it reads as "same id, different bytes" (KWW-3013), not as
-        // an erasure. A fix that reads placeholders would refuse for the erasure itself.
         assert!(
-            block.contains("same id, different bytes"),
+            block.contains(&format!(
+                "erasure attested: grant {digest} erased in accepted import"
+            )),
             "{order}: {block}"
         );
         assert!(
-            block.contains("derivable: no [KWW-3013]"),
+            !block.contains("same id, different bytes"),
             "{order}: {block}"
         );
-        assert_eq!(
-            first_kww(&derived).as_deref(),
-            Some("[KWW-3013]"),
-            "{order}"
+        assert!(
+            block.contains("derivable: no [KWW-3018]"),
+            "{order}: {block}"
         );
+        refused_with(&kw, &derived, &digest, "[KWW-3018]", order);
+        blocks.push(block);
     }
+    assert_eq!(
+        blocks[0], blocks[1],
+        "the view does not depend on the order"
+    );
 }
 
-/// Probe 1c: G derived first, then the import erasing G arrives; the export with
-/// `--carry-received` and the grant view afterwards.
+/// Probe 1c: G derived first, then the import erasing G arrives. The KW-001 stays issued (ADR
+/// 0008: an erasure does not withdraw a capability derived before it arrived), the view lists
+/// the erasure, and the export with `--carry-received` refuses (KWW-1006) for the erasure, so
+/// the erased grant's bytes are not passed on; the export without carrying still works.
 #[test]
-#[ignore = "KW-Q34 probe: records today's cross-import erasure behaviour, not a decided rule"]
 fn q34_probe_1c_grant_erased_after_derivation() {
-    let g = grant("g-q34-1c", "t-q34-1c", "7");
+    let g = grant_long("g-q34-1c", "t-q34-1c");
     let digest = digest_of(&g);
     let (placeholder, erasure) = erasure_of(&g, "1c");
     let kw = Kw::ready("probe1c");
@@ -359,6 +419,18 @@ fn q34_probe_1c_grant_erased_after_derivation() {
         "{}",
         String::from_utf8_lossy(&derived.stderr)
     );
+    let before = kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.root.join("carry-before")),
+        "--carry-received",
+    ]);
+    assert!(
+        before.status.success(),
+        "carrying works before the erasure arrives: {}",
+        String::from_utf8_lossy(&before.stderr)
+    );
     assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
     let block = kw.grant_block(&digest);
     let carry = kw.run(&[
@@ -371,19 +443,26 @@ fn q34_probe_1c_grant_erased_after_derivation() {
     eprintln!(
         "[probe1c] kw weave export --carry-received: exit {:?}, {}",
         carry.status.code(),
-        first_kww(&carry).unwrap_or_else(|| last_line(&carry.stdout))
+        String::from_utf8_lossy(&carry.stderr).trim()
     );
     let plain = kw.run(&["weave", "export", "--out", s(&kw.root.join("plain"))]);
-    eprintln!(
-        "[probe1c] kw weave export (no carry): exit {:?}, {}",
-        plain.status.code(),
-        first_kww(&plain).unwrap_or_else(|| last_line(&plain.stdout))
+    assert!(block.contains("derived as capability"), "{block}");
+    assert!(
+        block.contains(&format!(
+            "erasure attested: grant {digest} erased in accepted import"
+        )),
+        "{block}"
     );
-    // Today: the KW-001 stays issued (revocation of issued capabilities is another slice); the
-    // view flags "same id, different bytes" and carrying refuses the whole export (KWW-1006)
-    // through check 12, so the erased grant's bytes are not passed on.
-    assert!(block.contains("same id, different bytes"), "{block}");
+    assert!(!block.contains("same id, different bytes"), "{block}");
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    assert!(!carry.status.success());
     assert_eq!(first_kww(&carry).as_deref(), Some("[KWW-1006]"));
+    assert!(
+        String::from_utf8_lossy(&carry.stderr).contains("erasure attested in an accepted import"),
+        "{}",
+        String::from_utf8_lossy(&carry.stderr)
+    );
+    assert!(!kw.root.join("carry").exists());
     assert!(
         plain.status.success(),
         "{}",
@@ -392,11 +471,11 @@ fn q34_probe_1c_grant_erased_after_derivation() {
 }
 
 /// Probe 2: the evidence of grant G is erased in accepted import B; G and the live evidence are
-/// in accepted import A (B holds neither G nor the evidence).
+/// in accepted import A (B holds neither). Check 3 alone would find the evidence in A; check 13
+/// refuses (KWW-3018) and the view names the evidence.
 #[test]
-#[ignore = "KW-Q34 probe: records today's cross-import erasure behaviour, not a decided rule"]
 fn q34_probe_2_evidence_live_in_one_import_erased_in_another() {
-    let g = grant("g-q34-2", "t-q34-2", "7");
+    let g = grant_long("g-q34-2", "t-q34-2");
     let digest = digest_of(&g);
     let (placeholder, erasure) = erasure_of(&evidence2(), "2");
     let kw = Kw::ready("probe2");
@@ -418,28 +497,25 @@ fn q34_probe_2_evidence_live_in_one_import_erased_in_another() {
     assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
     let block = kw.grant_block(&digest);
     let derived = kw.derive(&digest);
-    // Today: found-first across imports — check 3 reads the evidence in A only, so G is
-    // derivable and derived although B attests the evidence's erasure. Under "placeholder
-    // first" across accepted imports this flips to a refusal (KWW-3004).
-    assert!(block.contains("derivable: yes"), "{block}");
     assert!(
-        derived.status.success(),
-        "{}",
-        String::from_utf8_lossy(&derived.stderr)
+        block.contains(&format!(
+            "erasure attested: evidence sha256:{EVIDENCE2} erased in accepted import"
+        )),
+        "{block}"
     );
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    refused_with(&kw, &derived, &digest, "[KWW-3018]", "probe 2");
 }
 
-/// Probe 2b: as probe 2, but B also holds G (identical bytes), so both imports hold G and the
-/// one read by check 1 decides. Which one is read follows the chain position: B as A's
-/// successor, then A as B's successor.
+/// Probe 2b: as probe 2, but B also holds G (identical bytes), so both imports hold G and check
+/// 1 reads the later chain link: B as A's successor, then A as B's successor. Both orders
+/// refuse with the same code (KWW-3018); the outcome no longer follows which import is read.
 #[test]
-#[ignore = "KW-Q34 probe: records today's cross-import erasure behaviour, not a decided rule"]
-fn q34_probe_2b_outcome_follows_which_import_is_read() {
-    let g = grant("g-q34-2b", "t-q34-2b", "7");
+fn q34_probe_2b_outcome_does_not_follow_which_import_is_read() {
+    let g = grant_long("g-q34-2b", "t-q34-2b");
     let digest = digest_of(&g);
     let (placeholder, erasure) = erasure_of(&evidence2(), "2b");
     let b_records = [g.clone(), placeholder, erasure];
-    let mut outcomes = Vec::new();
     for order in ["b-succeeds-a", "a-succeeds-b"] {
         let kw = Kw::ready(&format!("probe2b-{order}"));
         let a = kw.container_dir("A");
@@ -472,24 +548,24 @@ fn q34_probe_2b_outcome_follows_which_import_is_read() {
         }
         let block = kw.grant_block(&digest);
         let derived = kw.derive(&digest);
-        outcomes.push((order, block, first_kww(&derived), derived.status.success()));
+        assert!(
+            block.contains(&format!(
+                "erasure attested: evidence sha256:{EVIDENCE2} erased in accepted import"
+            )),
+            "{order}: {block}"
+        );
+        assert!(
+            block.contains("derivable: no [KWW-3018]"),
+            "{order}: {block}"
+        );
+        refused_with(&kw, &derived, &digest, "[KWW-3018]", order);
     }
-    // Today: the same two accepted imports give opposite answers depending on which one is the
-    // later chain link. B read (it succeeds A): check 3 sees the placeholder's `erased` verdict
-    // and refuses (KWW-3004). A read (it succeeds B): G is derived. A fix makes both refuse.
-    assert_eq!(
-        outcomes[0].2.as_deref(),
-        Some("[KWW-3004]"),
-        "{:?}",
-        outcomes[0]
-    );
-    assert!(outcomes[1].3, "{:?}", outcomes[1]);
 }
 
 /// Probe 3: the sample revocation of grant-1 (live in sample container-3) is erased in accepted
-/// import B.
+/// import B. The erasure does not lift the revocation: grant-1 is still refused, now by check
+/// 13 (KWW-3018), and the view still lists the revocation next to its erasure.
 #[test]
-#[ignore = "KW-Q34 probe: records today's cross-import erasure behaviour, not a decided rule"]
 fn q34_probe_3_revocation_live_in_one_import_erased_in_another() {
     let revocation =
         sample_value("a9ed6665d08bd3a7923bc8fc0988a27d90a8361ac7a21b29061d7610467f4dad");
@@ -506,10 +582,53 @@ fn q34_probe_3_revocation_live_in_one_import_erased_in_another() {
     assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
     let block = kw.grant_block(GRANT1);
     let derived = kw.derive(GRANT1);
-    // Today: found-first across imports, in the fail-closed direction — check 4 still finds the
-    // live revocation in container-3 and refuses (KWW-3005). Under "placeholder first" the
-    // revocation would be `erased`, not a valid revocation in force, and grant-1 would no longer
-    // be refused by check 4.
     assert!(block.contains("revoked by"), "{block}");
-    assert_eq!(first_kww(&derived).as_deref(), Some("[KWW-3005]"));
+    assert!(
+        block.contains(
+            "erasure attested: revocation sha256:a9ed6665d08bd3a7923bc8fc0988a27d90a8361ac7a21b29061d7610467f4dad erased in accepted import"
+        ),
+        "{block}"
+    );
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    refused_with(&kw, &derived, GRANT1, "[KWW-3018]", "probe 3");
+}
+
+/// Check 12 still counts a placeholder that stands for another record under G's id: B erases
+/// G', a grant with G's (origin, id) and other content, never received live. That is one id
+/// with two records (KWW-3013), not an erasure of G, so check 13 names nothing.
+#[test]
+fn placeholder_of_another_record_under_the_same_id_is_check_12() {
+    let g = grant_long("g-q34-v", "t-q34-v");
+    let other = {
+        let mut value = grant_long("g-q34-v", "t-q34-v");
+        value["body"]["grant"]["valid_until"] = json!("2098-12-31T00:00:00.000Z");
+        resign(&mut value, &[&key(AW_ADMIN1_LABEL)]);
+        value
+    };
+    let digest = digest_of(&g);
+    assert_ne!(digest, digest_of(&other));
+    let (placeholder, erasure) = erasure_of(&other, "v");
+    let kw = Kw::ready("check12");
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    aw_container(
+        &a,
+        std::slice::from_ref(&g),
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    let derived = kw.derive(&digest);
+    assert!(block.contains("same id, different bytes"), "{block}");
+    assert!(!block.contains("erasure attested"), "{block}");
+    assert!(block.contains("derivable: no [KWW-3013]"), "{block}");
+    refused_with(&kw, &derived, &digest, "[KWW-3013]", "check 12");
 }

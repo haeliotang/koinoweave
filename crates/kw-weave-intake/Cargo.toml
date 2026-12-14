@@ -23,7 +23,7 @@ test-hooks = []
 # Only the default features are used: the `test-hooks` feature must never be enabled here, and
 # the command-line crate `hyphaweave-verify-rs` (which enables it) is never a dependency
 # (scripts/check_no_test_hooks.sh enforces both).
-hyphaweave-verify = { git = "https://github.com/haeliotang/hyphaweave", rev = "7748caf40757b5ceec3d821cf0986b67e58e2e46", version = "1.0.1" }
+hyphaweave-verify = { git = "https://github.com/haeliotang/hyphaweave", rev = "7353a1fa3a38a01b28ea92abecd0821ce3043679", version = "1.0.2" }
 base64.workspace = true
 ed25519-dalek.workspace = true
 getrandom.workspace = true

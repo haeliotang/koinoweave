@@ -9,16 +9,16 @@ Imports `weave-record/1` containers byte for byte, verified by the embedded Hyph
 verifier, and derives KW-001 capabilities from human-signed `weave.grant` records
 (`docs/adr/0007-weave-record-import-and-grant-derivation.md`).
 
-## Known gap: erasure across imports
+## Erasure across imports
 
-Erasure is not handled (ADR 0007, F9), and derivation reads across accepted imports, which is
-not one H1 verification context: when one accepted import holds a record live and another
-holds its `weave.erased` placeholder, derivation today still uses the live copy — evidence
-erased in another import stops a derivation only when that import is the one check 1 reads
-(the later chain link), an erased revocation still refuses one, and an
-erased grant is refused only because check 12 sees two byte strings under its id (KWW-3013).
-The ignored tests in `apps/kw-cli/tests/weave_erasure_probe.rs` pin this behaviour through the
-`kw` binary (`cargo test -p kw-cli --test weave_erasure_probe -- --ignored`).
+The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by
+`docs/adr/0008-erasure-across-accepted-imports.md`: derivation fails closed. An erasure of a
+grant, of its evidence or of a revocation of it attested by a `weave.erased` placeholder in any
+accepted import refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and
+refuses `kw weave export --carry-received` (`KWW-1006`); an erased revocation keeps refusing.
+Stored originals keep the erased bytes and a KW-001 derived before the erasure arrived stays
+issued (ADR 0008, "What stays outside"). `apps/kw-cli/tests/weave_erasure_probe.rs` tests it
+through the `kw` binary.
 
 ## Hyphaweave pin history
 

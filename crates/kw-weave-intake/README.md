@@ -9,6 +9,17 @@ Imports `weave-record/1` containers byte for byte, verified by the embedded Hyph
 verifier, and derives KW-001 capabilities from human-signed `weave.grant` records
 (`docs/adr/0007-weave-record-import-and-grant-derivation.md`).
 
+## Known gap: erasure across imports
+
+Erasure is not handled (ADR 0007, F9), and derivation reads across accepted imports, which is
+not one H1 verification context: when one accepted import holds a record live and another
+holds its `weave.erased` placeholder, derivation today still uses the live copy — evidence
+erased in another import stops a derivation only when that import is the one check 1 reads
+(the later chain link), an erased revocation still refuses one, and an
+erased grant is refused only because check 12 sees two byte strings under its id (KWW-3013).
+The ignored tests in `apps/kw-cli/tests/weave_erasure_probe.rs` pin this behaviour through the
+`kw` binary (`cargo test -p kw-cli --test weave_erasure_probe -- --ignored`).
+
 ## Hyphaweave pin history
 
 The verifier is the library `hyphaweave-verify`, pinned to one full commit in `Cargo.toml`,

@@ -5,11 +5,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR 0008 — Erasure across accepted imports: grant derivation fails closed
 
-**Status:** implemented candidate (KW-Q34); non-normative with respect to the Hyphaweave
-specification. Builds on ADR 0007, whose text is not edited: this ADR replaces its row
-"F9 erasure | not in this slice" for the grant view, derivation and carrying, adds derivation
-check 13 and code `KWW-3018`, and narrows what check 12 counts. Everything else in ADR 0007
-stands.
+**Status:** implemented candidate (KW-Q34; check 13 extended to the granter's declaration by
+KW-DECL-ERASED); non-normative with respect to the Hyphaweave specification. Builds on ADR
+0007, whose text is not edited: this ADR replaces its row "F9 erasure | not in this slice" for
+the grant view, derivation and carrying, adds derivation check 13 and code `KWW-3018`, and
+narrows what check 12 counts. Everything else in ADR 0007 stands.
 
 ## Context
 
@@ -59,24 +59,37 @@ whenever an erasure is attested in any accepted import. C was decided (decision 
 - A placeholder whose `digest` member is a well-formed digest string other than
   `sha256:<64 hex>` (another algorithm, or another number of digits) is neither in the erasure
   set nor unreadable, and the grant view does not list it: every record digest on this device
-  is SHA-256, so it cannot name a grant, evidence or revocation here. H1 judges a container
-  holding one `valid`, so counting it as unreadable would let one valid container refuse every
-  grant for good (accepted imports are never removed). Check 12 still counts it under its own
-  (origin, id) (see below).
+  is SHA-256, so it cannot name a grant, evidence, revocation or declaration here. H1 judges a
+  container holding one `valid`, so counting it as unreadable would let one valid container
+  refuse every grant for good (accepted imports are never removed). Check 12 still counts it
+  under its own (origin, id) (see below).
 - Cost, measured on the debug build: see "Measurement" below. Reading the set is one indexed
   query plus one record file read per placeholder in accepted imports.
 
-### Check 13: no attested erasure of the grant, its evidence or a revocation of it
+### Check 13: no attested erasure of the grant, its evidence, a revocation of it or the granter's declaration
 
 Added to the twelve checks of ADR 0007, evaluated right after the grant is loaded (checks 1 and
 12) and before check 2:
 
 | # | Check | Code |
 |---|---|---|
-| 13 | no accepted import attests the erasure of the grant itself, of the record its evidence reference names (by the reference's `digest`), or of any revocation of this (origin, id, digest) that an accepted import holds (whatever that revocation's verdict now) | KWW-3018 |
+| 13 | no accepted import attests the erasure of the grant itself, of the record its evidence reference names (by the reference's `digest`), of any revocation of this (origin, id, digest) that an accepted import holds (whatever that revocation's verdict now), or of the granter's human key declaration the grant depends on (see below) | KWW-3018 |
 
 Because it is evaluated before check 3 and does not depend on which import check 1 read, every
 arrival and chain order of the same accepted imports gives the same answer.
+
+**The granter's declaration.** In one stored original, the granter's declaration is the first
+record of kind `weave.key.declared`, in record order, whose `body.key` is the grant's
+`actor.key` and whose `body.key_type` is `human` (one function selects it for check 13 and for
+carrying, `derive::granter_declaration`). Carrying passes on the one in the original check 1
+reads (the latest accepted import holding the grant). Check 13 takes the granter's declaration
+of every accepted original holding the grant, the carried one among them, so that, like the
+rest of check 13, its answer does not follow arrival or chain order: when the same key is
+declared twice (for example with another `recorded_at`) in two originals that both hold the
+grant, an erasure of either refuses. An original holding no such declaration adds nothing;
+check 2 and carrying decide such a grant. Carrying refuses for the same set of targets.
+Another granter's declaration, or a placeholder under the declaration's (origin, id) whose
+`digest` member is of another form than `sha256:<64 hex>`, refuses nothing.
 
 **Revocations.** An erased revocation keeps refusing: an erasure is never read as lifting a
 revocation, so a grant is never made derivable again by erasing what revoked it (option A's
@@ -97,18 +110,19 @@ as an unreadable copy. Check 12 is therefore no longer what refuses an erased gr
 ### Grant view and carrying
 
 - `kw weave grants` prints one line per attested erasure,
-  `erasure attested: <grant|evidence|revocation> <digest> erased in accepted import <id>`
+  `erasure attested: <grant|evidence|revocation|declaration> <digest> erased in accepted import <id>`
   (JSON field `erasure_attested`), next to "same id, different bytes", and the grant is
   `derivable: no [KWW-3018] ...`. When the grant cannot be loaded at all, only an erasure of the
   grant itself is listed.
 - `kw weave export --carry-received` refuses the whole export (`KWW-1006`) when an erasure is
   attested for a derived grant, its evidence, a revocation of it, or the human key declaration
   that would be carried with it. The export without carrying is unaffected.
-- Declarations are not symmetric between the two: an erasure of the granter's human key
-  declaration does not refuse derivation (decision C names only the grant, its evidence and its
-  revocations), but it does refuse carrying, because carrying would pass the erased bytes on;
-  the carry direction is the conservative one. Whether check 13 should also cover the
-  declaration is left to candidate KW-DECL-ERASED.
+- Derivation and carrying cover the same records: the grant, its evidence, its revocations and
+  the granter's human key declaration it depends on. The first version of this ADR (KW-Q34)
+  left the declaration to carrying only; KW-DECL-ERASED (decision 2026-12-15) made check 13
+  cover it too, for the same reason carrying refuses it: an erasure only narrows what may be
+  used, never widens it, so derivation and carrying both take the conservative direction, and
+  a grant whose granter's declaration has been erased is neither derived again nor carried.
 
 ### Import
 
@@ -161,14 +175,18 @@ not change the rule.
 
 ## Consequences
 
-- An erasure attested anywhere wins over a live copy elsewhere for the grant, its evidence and
-  its revocations, comparing the digest member only (where H1's placeholder first, inside one
-  context, also matches origin and id); the refusal names the erasure.
+- An erasure attested anywhere wins over a live copy elsewhere for the grant, its evidence,
+  its revocations and the granter's declaration, comparing the digest member only (where H1's
+  placeholder first, inside one context, also matches origin and id); the refusal names the
+  erasure.
 - One placeholder in any accepted import refuses every grant that depends on the erased record,
   including a grant received in an unrelated chain; that is the fail-closed direction chosen.
 - Tests: `apps/kw-cli/tests/weave_erasure_probe.rs` drives all of the above through the `kw`
   binary (both arrival orders, both chain orders, the carry export, an unrelated erasure as
   control, a placeholder of another record under the same id for check 12, placeholders with a
   digest member of another algorithm or length that refuse nothing, a changed or deleted
-  placeholder file that refuses every grant, and an erased organization-signed grant refused by
-  check 13 before check 2).
+  placeholder file that refuses every grant, an erased organization-signed grant refused by
+  check 13 before check 2, and the granter's declaration erased in either arrival order and in
+  either of two originals holding the grant with two declarations of one key, with controls for
+  a placeholder of another digest form under the declaration's id and for another granter's
+  declaration).

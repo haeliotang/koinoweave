@@ -13,8 +13,9 @@ verifier, and derives KW-001 capabilities from human-signed `weave.grant` record
 
 The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by
 `docs/adr/0008-erasure-across-accepted-imports.md`: derivation fails closed. An erasure of a
-grant, of its evidence or of a revocation of it attested by a `weave.erased` placeholder in any
-accepted import refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and
+grant, of its evidence, of a revocation of it or of the granter's human key declaration it
+depends on (the one carried with it), attested by a `weave.erased` placeholder in any accepted
+import, refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and
 refuses `kw weave export --carry-received` (`KWW-1006`); an erased revocation keeps refusing.
 Stored originals keep the erased bytes and a KW-001 derived before the erasure arrived stays
 issued (ADR 0008, "What stays outside"). `apps/kw-cli/tests/weave_erasure_probe.rs` tests it

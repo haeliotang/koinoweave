@@ -9,8 +9,9 @@
 //! Hyphaweave H1 v1.0.2 (Q34) resolves a reference to `erased` when one verification context
 //! holds both the placeholder and the live record. Derivation reads across accepted imports,
 //! which is not one H1 context; ADR 0008 makes it fail-closed there: an erasure of the grant,
-//! of its evidence or of a revocation of it attested in any accepted import refuses derivation
-//! with `KWW-3018` (check 13), the grant view lists it, and carrying refuses (`KWW-1006`).
+//! of its evidence, of a revocation of it or of a human key declaration of its granter in an
+//! original holding it, attested in any accepted import, refuses derivation with `KWW-3018`
+//! (check 13), the grant view lists it, and carrying refuses (`KWW-1006`).
 //! Check 12 (`KWW-3013`) no longer stands in for it. These were the ignored KW-Q34 probes of
 //! the earlier behaviour; each assertion now pins the decided one.
 //!
@@ -1192,4 +1193,372 @@ fn granter_declaration_erased_in_either_holder_refuses_in_both_orders() {
         blocks[0], blocks[1],
         "the view does not depend on the order"
     );
+}
+
+/// The JSON `erasure_attested` lines of one grant (`kw --json weave grants`).
+fn erasure_lines(kw: &Kw, digest: &str) -> Vec<String> {
+    let json: Value = serde_json::from_str(&kw.ok(&["--json", "weave", "grants"])).unwrap();
+    let view = json
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["digest"] == digest)
+        .unwrap_or_else(|| panic!("{digest} not in the JSON view"))
+        .clone();
+    view["erasure_attested"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l.as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Carrying refuses with `code` and writes nothing; returns its stderr.
+fn carry_refused(kw: &Kw, name: &str, code: &str) -> String {
+    let refused = carry(kw, name);
+    let stderr = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(!refused.status.success(), "{name}: carrying succeeded");
+    assert_eq!(
+        first_kww(&refused).as_deref(),
+        Some(code),
+        "{name}: {stderr}"
+    );
+    assert!(!kw.root.join(name).exists(), "{name}: wrote a directory");
+    stderr
+}
+
+/// The record files of a carried directory (`<hex>.json`).
+fn carried_files(kw: &Kw, name: &str) -> Vec<String> {
+    std::fs::read_dir(kw.root.join(name).join("records"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect()
+}
+
+/// The stored record file with this digest (in whichever stored original holds it; the
+/// callers' digests are held by one original only).
+fn stored_record(kw: &Kw, digest: &str) -> PathBuf {
+    let hex = &digest["sha256:".len()..];
+    let files: Vec<PathBuf> = std::fs::read_dir(kw.data.join("weave/intake/store"))
+        .unwrap()
+        .map(|entry| {
+            entry
+                .unwrap()
+                .path()
+                .join("records")
+                .join(format!("{hex}.json"))
+        })
+        .filter(|file| file.exists())
+        .collect();
+    assert_eq!(files.len(), 1, "{digest}: {files:?}");
+    files[0].clone()
+}
+
+/// A1 (holding G and `d1`) then, at least a second later, A2 (holding G and `d2`): A2 is the
+/// later import, so the original check 1 reads and carrying takes its declaration from. The
+/// pause is what orders them (`imported_at_unix` counts seconds); nothing depends on the date.
+fn a1_then_later_a2(kw: &Kw, g: &Value, d1: &Value, d2: &Value) {
+    import_holders(kw, g, d1, d2, false);
+}
+
+/// The containers A1 (G and `d1`) and A2 (G and `d2`), imported a second apart: A1 first, or
+/// A2 first when `a2_first`. The containers are the same bytes either way.
+fn import_holders(kw: &Kw, g: &Value, d1: &Value, d2: &Value, a2_first: bool) {
+    let a1 = kw.container_dir("A1");
+    let a2 = kw.container_dir("A2");
+    aw_container(
+        &a1,
+        &[d1.clone(), g.clone()],
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    aw_container(
+        &a2,
+        &[d2.clone(), g.clone()],
+        None,
+        "2026-11-23T13:00:00.000Z",
+    );
+    let (first, second) = if a2_first {
+        (("A2", &a2), ("A1", &a1))
+    } else {
+        (("A1", &a1), ("A2", &a2))
+    };
+    assert!(
+        kw.import(first.0, first.1)
+            .0
+            .starts_with("decision: accepted")
+    );
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    assert!(
+        kw.import(second.0, second.1)
+            .0
+            .starts_with("decision: accepted")
+    );
+}
+
+/// One original holds G (by admin-2) and two human declarations of admin-2. H1 verifies G with
+/// the earliest by `(recorded_at, digest)`, which here is the later one in record order (its
+/// digest sorts after the other's, so `aw_container` writes it second); carrying passes on the
+/// first in record order. Check 13 takes both: erasing either refuses derivation (KWW-3018),
+/// the view lists it, and carrying refuses (KWW-1006). Taking only the first in record order
+/// lets the erasure of the one H1 used through (review jia M1).
+#[test]
+fn granter_declaration_erased_h1_used_not_first_in_record_order() {
+    let g = grant_by(AW_ADMIN2_LABEL, "g-decl-6", "t-decl-6", "7");
+    let digest = digest_of(&g);
+    let (early, late) = (0..200)
+        .map(|i| {
+            (
+                human_declaration_with_id(
+                    AW_ADMIN2_LABEL,
+                    "2026-11-21T09:02:00.000Z",
+                    &format!("key-declared-decl-6-early-{i}"),
+                ),
+                human_declaration_with_id(
+                    AW_ADMIN2_LABEL,
+                    "2026-11-22T09:02:00.000Z",
+                    &format!("key-declared-decl-6-late-{i}"),
+                ),
+            )
+        })
+        .find(|(early, late)| digest_of(early) > digest_of(late))
+        .expect("a pair whose earlier-recorded declaration sorts after the later one");
+    for (case, erased) in [("h1-used", &early), ("first-in-record-order", &late)] {
+        let kw = Kw::ready(&format!("decl-two-in-one-{case}"));
+        let a = kw.container_dir("A");
+        let b = kw.container_dir("B");
+        aw_container(
+            &a,
+            &[early.clone(), late.clone(), g.clone()],
+            None,
+            "2026-11-23T12:00:00.000Z",
+        );
+        let (placeholder, erasure) = erasure_of(erased, &format!("decl-6-{case}"));
+        decl_container(
+            &b,
+            &[placeholder, erasure],
+            None,
+            "2026-11-24T12:00:00.000Z",
+        );
+        assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+        let derived = kw.derive(&digest);
+        assert!(
+            derived.status.success(),
+            "{case}: {}",
+            String::from_utf8_lossy(&derived.stderr)
+        );
+        let before = carry(&kw, "carry-before");
+        assert!(before.status.success(), "{case}");
+        assert!(
+            carried_files(&kw, "carry-before")
+                .contains(&format!("{}.json", &digest_of(&late)["sha256:".len()..])),
+            "{case}: carrying passes on the first in record order"
+        );
+        assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+        let line = format!(
+            "erasure attested: declaration {} erased in accepted import",
+            digest_of(erased)
+        );
+        let block = kw.grant_block(&digest);
+        assert!(block.contains(&line), "{case}: {block}");
+        assert!(
+            block.contains("derivable: no [KWW-3018]"),
+            "{case}: {block}"
+        );
+        let again = kw.derive(&digest);
+        refused_with(&kw, &again, &digest, "[KWW-3018]", case);
+        assert!(
+            String::from_utf8_lossy(&again.stderr).contains(&digest_of(erased)),
+            "{case}"
+        );
+        let stderr = carry_refused(&kw, "carry", "[KWW-1006]");
+        assert!(stderr.contains(&digest_of(erased)), "{case}: {stderr}");
+    }
+}
+
+/// Carrying refuses when the erased declaration is not the one it passes on (review jia L1):
+/// G is held by A1 (declaration d1) and the later A2 (d2); G is derived and carried (d2 goes
+/// with it, d1 does not). B then erases d1: carrying refuses with KWW-1006 and names d1.
+/// Checking only the carried declaration (the shape before KW-DECL-ERASED) would carry it.
+#[test]
+fn carrying_refuses_when_another_holders_declaration_is_erased() {
+    let g = grant_by(AW_ADMIN2_LABEL, "g-decl-7", "t-decl-7", "7");
+    let digest = digest_of(&g);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-22T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-23T09:02:00.000Z");
+    let kw = Kw::ready("decl-carry-nonlatest");
+    a1_then_later_a2(&kw, &g, &d1, &d2);
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+    let before = carry(&kw, "carry-before");
+    assert!(
+        before.status.success(),
+        "{}",
+        String::from_utf8_lossy(&before.stderr)
+    );
+    let files = carried_files(&kw, "carry-before");
+    assert!(files.contains(&format!("{}.json", &digest_of(&d2)["sha256:".len()..])));
+    assert!(!files.contains(&format!("{}.json", &digest_of(&d1)["sha256:".len()..])));
+    let b = kw.container_dir("B");
+    let (placeholder, erasure) = erasure_of(&d1, "decl-7");
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let stderr = carry_refused(&kw, "carry", "[KWW-1006]");
+    assert!(
+        stderr.contains(&format!("declaration {}", digest_of(&d1))),
+        "{stderr}"
+    );
+}
+
+/// Both holders' declarations erased (review jia L2): whichever of A1 and A2 arrives later, the
+/// view block and the refusal are the same text, the two declaration lines in digest order.
+#[test]
+fn both_holders_declarations_erased_same_text_in_both_orders() {
+    let g = grant_by(AW_ADMIN2_LABEL, "g-decl-8", "t-decl-8", "7");
+    let digest = digest_of(&g);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-22T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-23T09:02:00.000Z");
+    let mut sorted = [digest_of(&d1), digest_of(&d2)];
+    sorted.sort();
+    let mut blocks = Vec::new();
+    let mut refusals = Vec::new();
+    for order in ["A1 then A2", "A2 then A1"] {
+        let kw = Kw::ready(&format!("decl-both-{}", &order[..2]));
+        import_holders(&kw, &g, &d1, &d2, order == "A2 then A1");
+        for (n, d) in [("1", &d1), ("2", &d2)] {
+            let b = kw.container_dir(&format!("B{n}"));
+            let (placeholder, erasure) = erasure_of(d, &format!("decl-8-{n}"));
+            decl_container(
+                &b,
+                &[placeholder, erasure],
+                None,
+                &format!("2026-11-24T1{n}:00:00.000Z"),
+            );
+            assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+        }
+        let block = kw.grant_block(&digest);
+        let first = block.find(&format!("declaration {}", sorted[0]));
+        let second = block.find(&format!("declaration {}", sorted[1]));
+        assert!(
+            first.is_some() && second.is_some() && first < second,
+            "{order}: {block}"
+        );
+        let derived = kw.derive(&digest);
+        refused_with(&kw, &derived, &digest, "[KWW-3018]", order);
+        blocks.push(block);
+        refusals.push(String::from_utf8_lossy(&derived.stderr).into_owned());
+    }
+    assert_eq!(blocks[0], blocks[1], "the view does not follow the order");
+    assert_eq!(
+        refusals[0], refusals[1],
+        "the refusal does not follow the order"
+    );
+}
+
+/// Two holders carry byte-identical declarations (the same record in two containers): its
+/// erasure is listed once (review jia L3).
+#[test]
+fn same_declaration_in_two_holders_is_listed_once() {
+    let (g, declaration) = admin2_grant_and_declaration("9");
+    let digest = digest_of(&g);
+    let kw = Kw::ready("decl-same-twice");
+    a1_then_later_a2(&kw, &g, &declaration, &declaration);
+    let b = kw.container_dir("B");
+    let (placeholder, erasure) = erasure_of(&declaration, "decl-9");
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let lines = erasure_lines(&kw, &digest);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].starts_with(&format!("declaration {} erased", digest_of(&declaration))),
+        "{lines:?}"
+    );
+}
+
+/// A declaration file of a holder other than the original check 1 reads cannot be read
+/// (review yi, low 1): G is held by A1 (d1) and the later A2 (d2), and is derived. When A1's
+/// stored d1 file is deleted, or changed, derivation refuses with KWW-3002 naming it, carrying
+/// with KWW-1005, and the view says `derivable: no [KWW-3002 ...]` and lists no erasure: it falls
+/// back to the grant, evidence and revocation targets, so even an attested erasure of d2 (the
+/// readable holder's) is not listed while d1 cannot be read. Restoring the file restores
+/// carrying, and then the erasure of d2 is listed and refuses (KWW-3018).
+#[test]
+fn unreadable_declaration_of_another_holder_refuses() {
+    let g = grant_by(AW_ADMIN2_LABEL, "g-decl-10", "t-decl-10", "7");
+    let digest = digest_of(&g);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-22T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-23T09:02:00.000Z");
+    let kw = Kw::ready("decl-unreadable");
+    a1_then_later_a2(&kw, &g, &d1, &d2);
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+    let file = stored_record(&kw, &digest_of(&d1));
+    let original = std::fs::read(&file).unwrap();
+    let unreadable = |what: &str| {
+        let block = kw.grant_block(&digest);
+        assert!(
+            block.contains("derivable: no [KWW-3002]"),
+            "{what}: {block}"
+        );
+        assert!(!block.contains("erasure attested"), "{what}: {block}");
+        let again = kw.derive(&digest);
+        refused_with(&kw, &again, &digest, "[KWW-3002]", what);
+        assert!(
+            String::from_utf8_lossy(&again.stderr).contains(&digest_of(&d1)),
+            "{what}: {}",
+            String::from_utf8_lossy(&again.stderr)
+        );
+        carry_refused(&kw, &format!("carry-{what}"), "[KWW-1005]");
+    };
+    std::fs::remove_file(&file).unwrap();
+    unreadable("deleted");
+    std::fs::write(&file, &original).unwrap();
+    // Restored: G was derived before, so the carry works again (a second derivation is KWW-3011).
+    let restored = carry(&kw, "carry-restored");
+    assert!(
+        restored.status.success(),
+        "{}",
+        String::from_utf8_lossy(&restored.stderr)
+    );
+    let b = kw.container_dir("B");
+    let (placeholder, erasure) = erasure_of(&d2, "decl-10");
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let mut changed: Value = serde_json::from_slice(&original).unwrap();
+    changed["recorded_at"] = json!("2026-11-22T09:03:00.000Z");
+    std::fs::write(&file, aw_bytes(&changed)).unwrap();
+    unreadable("changed");
+    std::fs::write(&file, &original).unwrap();
+    let block = kw.grant_block(&digest);
+    assert!(
+        block.contains(&format!(
+            "erasure attested: declaration {} erased in accepted import",
+            digest_of(&d2)
+        )),
+        "restored: {block}"
+    );
+    refused_with(&kw, &kw.derive(&digest), &digest, "[KWW-3018]", "restored");
 }

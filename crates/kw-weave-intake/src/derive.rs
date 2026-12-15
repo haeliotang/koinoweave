@@ -397,18 +397,149 @@ fn check_evidence(grant: &Grant, report: &Report) -> Result<()> {
     }
 }
 
+/// The human key declarations of the grant's actor in the stored original `import_id`, in
+/// record order: every record of kind `weave.key.declared` whose `body.key` is `actor` and whose
+/// `body.key_type` is `human`. With `first_only` the scan stops at the first such record.
+/// `read` returns the bytes of a record of that original (checked against its digest);
+/// `unparsable` turns a record that does not parse into the caller's error.
+fn granter_declarations_in(
+    conn: &Connection,
+    import_id: &str,
+    actor: &str,
+    read: impl Fn(&str) -> Result<Vec<u8>>,
+    unparsable: impl Fn(String) -> IntakeError,
+    first_only: bool,
+) -> Result<Vec<(String, Vec<u8>)>> {
+    let mut statement = conn.prepare(
+        "SELECT digest FROM weave_import_records WHERE import_id = ?1 AND kind = ?2 ORDER BY position",
+    )?;
+    let candidates = statement
+        .query_map(
+            rusqlite::params![import_id, kw_bridge_weave::KIND_KEY_DECLARED],
+            |row| row.get::<_, Option<String>>(0),
+        )?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut found = Vec::new();
+    for digest in candidates.into_iter().flatten() {
+        let bytes = read(&digest)?;
+        let value: Value = serde_json::from_slice(&bytes).map_err(|e| unparsable(e.to_string()))?;
+        if text(&value, "/body/key") == Some(actor)
+            && text(&value, "/body/key_type") == Some("human")
+        {
+            found.push((digest, bytes));
+            if first_only {
+                break;
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The human key declaration of the grant's actor that carrying passes on with the grant, from
+/// the stored original `import_id` (the one check 1 reads): the first record of kind
+/// `weave.key.declared`, in record order, whose `body.key` is `actor` and whose `body.key_type`
+/// is `human`. Check 13 refuses when the erasure of this one, or of any other human
+/// declaration of `actor` in an original holding the grant, is attested
+/// ([`granter_declarations`], ADR 0008).
+pub fn granter_declaration(
+    conn: &Connection,
+    import_id: &str,
+    actor: &str,
+    read: impl Fn(&str) -> Result<Vec<u8>>,
+    unparsable: impl Fn(String) -> IntakeError,
+) -> Result<Option<(String, Vec<u8>)>> {
+    Ok(
+        granter_declarations_in(conn, import_id, actor, read, unparsable, true)?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// Every human key declaration of `actor` in the stored original `import_id`, in record order.
+/// H1 verifies the grant's signature with one of them, and not necessarily the first in record
+/// order (it takes the earliest by `(recorded_at, digest)`); check 13 therefore takes them all,
+/// so the one H1 used is among its targets whichever that is.
+pub fn granter_declarations(
+    conn: &Connection,
+    import_id: &str,
+    actor: &str,
+    read: impl Fn(&str) -> Result<Vec<u8>>,
+    unparsable: impl Fn(String) -> IntakeError,
+) -> Result<Vec<(String, Vec<u8>)>> {
+    granter_declarations_in(conn, import_id, actor, read, unparsable, false)
+}
+
 /// Check 13 (ADR 0008), evaluated right after the grant is loaded (checks 1 and 12) and before
 /// check 2: no accepted import holds a `weave.erased` placeholder of the grant, of the record its
-/// evidence reference names, or of a revocation of it. Fail-closed across imports: whichever
-/// import check 1 read, an erasure attested anywhere refuses, and an erased revocation keeps
-/// refusing.
+/// evidence reference names, of a revocation of it, or of a human key declaration of the granter
+/// in an original holding the grant ([`check_13_targets`]; the one H1 verified the grant with and
+/// the one carrying passes on are among them).
+/// Fail-closed across imports: whichever import check 1 read, an erasure attested anywhere
+/// refuses, and an erased revocation keeps refusing.
 pub fn check_not_erased(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()> {
-    check_not_erased_in(conn, &Erasures::load(conn, layout)?, grant)
+    check_not_erased_in(conn, layout, &Erasures::load(conn, layout)?, grant)
+}
+
+/// The records whose attested erasure refuses this grant (check 13): [`erasure::grant_targets`]
+/// plus every human key declaration of the granter ([`granter_declarations`]) in every accepted
+/// original holding the grant, each digest once. The one H1 verified the grant with in the
+/// original check 1 reads, and the one carrying passes on, are among them; taking every holder
+/// keeps the answer independent of arrival and chain order. An original holding no such
+/// declaration adds nothing (check 2 and carrying decide such a grant). A declaration file of
+/// any holder that cannot be read or parsed refuses with `unreadable_code` (the stored original
+/// check 1 reads is checked against its id; the other holders' record files are only checked
+/// against their digests here, so a deleted or changed one does reach this). The targets come
+/// out in a fixed order ([`erasure::sort_targets`]), not in the order the imports arrived.
+pub fn check_13_targets(
+    conn: &Connection,
+    layout: &Layout,
+    grant_digest: &str,
+    grant: &Value,
+    unreadable_code: &'static str,
+) -> Result<Vec<erasure::Target>> {
+    let mut targets = erasure::grant_targets(conn, grant_digest, grant)?;
+    let Some(actor) = text(grant, "/actor/key") else {
+        return Ok(targets);
+    };
+    for import in accepted_imports_with(conn, grant_digest)? {
+        let root = layout.store(&import.import_id);
+        let unreadable =
+            |why: String| refuse(unreadable_code, format!("{}: {why}", import.import_id));
+        let read = |digest: &str| -> Result<Vec<u8>> {
+            let bytes = fsio::read_record(&root, import.form, digest)
+                .ok_or_else(|| unreadable(format!("{digest}: record file unreadable")))?;
+            if record_digest_of(&bytes).as_deref() != Some(digest) {
+                return Err(unreadable(format!("{digest}: stored record bytes differ")));
+            }
+            Ok(bytes)
+        };
+        for (digest, _) in granter_declarations(conn, &import.import_id, actor, read, unreadable)? {
+            if !targets.iter().any(|t| t.digest == digest) {
+                targets.push(erasure::Target {
+                    role: "declaration",
+                    digest,
+                });
+            }
+        }
+    }
+    erasure::sort_targets(&mut targets);
+    Ok(targets)
 }
 
 /// [`check_not_erased`] against an erasure set the caller already read.
-fn check_not_erased_in(conn: &Connection, erasures: &Erasures, grant: &Grant) -> Result<()> {
-    let targets = erasure::grant_targets(conn, &grant.digest, &grant.value)?;
+fn check_not_erased_in(
+    conn: &Connection,
+    layout: &Layout,
+    erasures: &Erasures,
+    grant: &Grant,
+) -> Result<()> {
+    let targets = check_13_targets(
+        conn,
+        layout,
+        &grant.digest,
+        &grant.value,
+        codes::DERIVE_NOT_VALID_NOW,
+    )?;
     let attested = erasures.attested(&targets);
     if attested.is_empty() {
         Ok(())
@@ -416,7 +547,7 @@ fn check_not_erased_in(conn: &Connection, erasures: &Erasures, grant: &Grant) ->
         Err(refuse(
             codes::DERIVE_ERASURE_ATTESTED,
             format!(
-                "{}: erasure attested in an accepted import ({}); an erased grant, evidence or revocation is never derived from",
+                "{}: erasure attested in an accepted import ({}); an erased grant, evidence, revocation or granter declaration is never derived from",
                 grant.digest,
                 attested.join("; ")
             ),
@@ -791,7 +922,7 @@ fn check_inner(
     let layout = Layout::new(device.data_dir());
     let (grant, report) = load_grant(conn, &layout, grant_digest)?;
     match erasures {
-        Some(erasures) => check_not_erased_in(conn, erasures, &grant)?,
+        Some(erasures) => check_not_erased_in(conn, &layout, erasures, &grant)?,
         None => check_not_erased(conn, &layout, &grant)?,
     }
     check_human_root(&grant, &report)?;

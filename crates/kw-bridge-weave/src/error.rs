@@ -161,8 +161,8 @@ pub mod codes {
     /// `cosign_program`: the declaration is not a `program` key declaration.
     pub const ISSUER_COSIGN_NOT_PROGRAM: &str = "KWW-3017";
     /// Derive (check 13, ADR 0008): an accepted import holds a `weave.erased` placeholder of the
-    /// grant, of its evidence or of a revocation of it; carrying refuses such a grant too
-    /// (`KWW-1006`).
+    /// grant, of its evidence, of a revocation of it or of a human key declaration of the
+    /// granter in an accepted original holding it; carrying refuses such a grant too (`KWW-1006`).
     pub const DERIVE_ERASURE_ATTESTED: &str = "KWW-3018";
 
     /// Every J2b code and every code added since (ADR 0008), for the registry checks.

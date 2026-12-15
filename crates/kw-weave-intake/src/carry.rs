@@ -8,7 +8,7 @@
 //! record); the exporter refuses any other kind or a non-public sensitivity again.
 
 use crate::derive;
-use crate::erasure::{self, Erasures};
+use crate::erasure::Erasures;
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio;
 use crate::store::Layout;
@@ -24,8 +24,9 @@ fn mismatch(message: impl Into<String>) -> IntakeError {
 /// Records to carry for every recorded derivation, keyed by digest; each lists the envelope
 /// ids it supports. Refused (KWW-1006): two declarations of one key id, two byte strings for
 /// one (origin, id) or one digest, a carried grant whose id is stored with other bytes, or an
-/// erasure attested in an accepted import for a carried record or the grant's evidence or
-/// revocation (ADR 0008).
+/// erasure attested in an accepted import for any target of check 13: the grant, its evidence,
+/// a revocation of it or the granter's human key declaration (the carried one included; ADR
+/// 0008).
 pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
@@ -73,27 +74,11 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        let mut declarations = conn.prepare(
-            "SELECT digest FROM weave_import_records WHERE import_id = ?1 AND kind = ?2 ORDER BY position",
-        )?;
-        let candidates = declarations
-            .query_map(
-                rusqlite::params![import.import_id, kw_bridge_weave::KIND_KEY_DECLARED],
-                |row| row.get::<_, Option<String>>(0),
-            )?
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        let mut declaration = None;
-        for digest in candidates.into_iter().flatten() {
-            let bytes = read(&digest)?;
-            let value: Value =
-                serde_json::from_slice(&bytes).map_err(|e| mismatch(e.to_string()))?;
-            if value.pointer("/body/key").and_then(Value::as_str) == Some(actor.as_str())
-                && value.pointer("/body/key_type").and_then(Value::as_str) == Some("human")
-            {
-                declaration = Some((digest, bytes));
-                break;
-            }
-        }
+        // The first in record order (`derive::granter_declaration`), in the original check 1
+        // reads; check 13 takes it and every other human declaration of the granter in every
+        // original holding the grant.
+        let declaration =
+            derive::granter_declaration(conn, &import.import_id, &actor, read, mismatch)?;
         let Some((declaration_digest, declaration_bytes)) = declaration else {
             return Err(IntakeError::new(
                 codes::EXPORT_CARRY_REFUSED,
@@ -102,13 +87,17 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
                 ),
             ));
         };
-        // A grant erased in an accepted import, or whose evidence, revocation or carried
-        // declaration is, is never carried (check 13, ADR 0008).
-        let mut targets = erasure::grant_targets(conn, &grant_digest, &grant)?;
-        targets.push(erasure::Target {
-            role: "declaration",
-            digest: declaration_digest.clone(),
-        });
+        // A grant erased in an accepted import, or whose evidence, revocation or a granter
+        // declaration of any original holding it is (the carried one among them), is never
+        // carried: the targets of check 13 (ADR 0008). A declaration file of another holder
+        // that cannot be read refuses with KWW-1005, as one of this original does.
+        let targets = derive::check_13_targets(
+            conn,
+            &layout,
+            &grant_digest,
+            &grant,
+            codes::EXPORT_CARRY_DIGEST_MISMATCH,
+        )?;
         let attested = erasures.attested(&targets);
         if !attested.is_empty() {
             return Err(IntakeError::new(

@@ -102,10 +102,14 @@ pub fn resign(value: &mut Value, keys: &[&SigningKey]) {
     }
 }
 
-/// A root grant like the sample grant-2, with its own id and ticket, signed by admin-1.
+/// A root grant like the sample grant-2, with its own id and ticket, signed by admin-1. Its
+/// window runs from the sample's `valid_from` to 2099 (the sample's own window ends on
+/// 2026-12-20), so a test that derives it through a build that reads the system clock does not
+/// depend on the date it runs. Tests of the window itself set `valid_from` / `valid_until`.
 pub fn grant(id: &str, ticket: &str, quantity: &str) -> Value {
     let mut value = sample_value(&GRANT2["sha256:".len()..]);
     value["id"] = json!(id);
+    value["body"]["grant"]["valid_until"] = json!("2099-12-31T00:00:00.000Z");
     let scope = value["body"]["grant"]["scope"].as_array_mut().unwrap();
     for entry in scope.iter_mut() {
         let text = entry.as_str().unwrap().to_owned();

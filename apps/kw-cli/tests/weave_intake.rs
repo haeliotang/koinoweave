@@ -144,6 +144,20 @@ impl Kw {
         ])
     }
 
+    /// Import a crafted grant whose window runs to 2099 and return its digest: the grant the
+    /// default-build tests derive, so that they do not depend on the date they run (the sample
+    /// grants' windows end on 2026-12-20 and a default build reads the system clock).
+    pub fn long_grant(&self) -> String {
+        let g = long_grant_value();
+        self.import_crafted("long-grant", std::slice::from_ref(&g));
+        digest_of(&g)
+    }
+
+    /// The digest [`Kw::long_grant`] returns, without importing it.
+    pub fn long_grant_digest(&self) -> String {
+        digest_of(&long_grant_value())
+    }
+
     /// Write a crafted AW container holding `records` and import it; it must be accepted.
     pub fn import_crafted(&self, name: &str, records: &[Value]) {
         let dir = self.path(name);
@@ -151,6 +165,10 @@ impl Kw {
         let out = self.ok(&["weave", "import", s(&dir)]);
         assert!(out.contains("decision: accepted"), "{name}: {out}");
     }
+}
+
+fn long_grant_value() -> Value {
+    grant("g-long", "t-long", "7")
 }
 
 fn unique() -> String {
@@ -347,8 +365,9 @@ fn derive_refusals_print_their_kww_code() {
             .unwrap();
         file.write_all(&seed).unwrap();
     }
+    let long = kw.long_grant();
     refused(
-        &kw.derive(GRANT2, &stranger),
+        &kw.derive(&long, &stranger),
         "KWW-3007",
         "unregistered issuer",
     );
@@ -371,13 +390,13 @@ fn derive_refusals_print_their_kww_code() {
         "same id, other bytes",
     );
     // grant-2 derives once; the second derivation is refused.
-    let first = kw.derive(GRANT2, &issuer);
+    let first = kw.derive(&long, &issuer);
     assert!(
         first.status.success(),
         "{}",
         String::from_utf8_lossy(&first.stderr)
     );
-    refused(&kw.derive(GRANT2, &issuer), "KWW-3011", "second derivation");
+    refused(&kw.derive(&long, &issuer), "KWW-3011", "second derivation");
 }
 
 /// Check 2: a stored original changed after import fails the re-verification at derive time.
@@ -411,7 +430,8 @@ fn derive_refuses_a_stored_original_changed_after_import() {
 #[test]
 fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
     let kw = Kw::ready();
-    let derived = kw.derive(GRANT2, &kw.path("issuer.key"));
+    let long = kw.long_grant();
+    let derived = kw.derive(&long, &kw.path("issuer.key"));
     assert!(
         derived.status.success(),
         "{}",
@@ -445,7 +465,7 @@ fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
         "{}",
         String::from_utf8_lossy(&ok.stderr)
     );
-    let name = format!("{}.json", &GRANT2["sha256:".len()..]);
+    let name = format!("{}.json", &long["sha256:".len()..]);
     let mut changed = 0;
     for entry in std::fs::read_dir(kw.data.join("weave/intake/store")).unwrap() {
         let path = entry.unwrap().path().join("records").join(&name);
@@ -564,6 +584,7 @@ fn concurrent_import_derive_and_export() {
     }
     // The same grant derived twice at once: exactly one KW-001.
     let ready = Kw::ready();
+    let long = ready.long_grant();
     let key = ready.path("issuer.key");
     let outs = [ready.path("a.json"), ready.path("b.json")];
     let children: Vec<_> = outs
@@ -576,7 +597,7 @@ fn concurrent_import_derive_and_export() {
                     "grant",
                     "derive",
                     "--grant",
-                    GRANT2,
+                    &long,
                     "--issuer-key",
                     s(&key),
                     "--out",
@@ -1088,6 +1109,7 @@ mod faults {
     fn derive_fault_points_then_rerun() {
         for point in DERIVE_POINTS {
             let kw = Kw::ready();
+            let long = kw.long_grant();
             let key = kw.path("issuer.key");
             let out = kw.path("kw001.json");
             let args = [
@@ -1095,7 +1117,7 @@ mod faults {
                 "grant",
                 "derive",
                 "--grant",
-                GRANT2,
+                &long,
                 "--issuer-key",
                 s(&key),
                 "--out",
@@ -1291,12 +1313,13 @@ fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() 
             .unwrap()
     }
     let derive_to = |kw: &Kw, out: &Path| {
+        let long = kw.long_grant_digest();
         kw.run(&[
             "weave",
             "grant",
             "derive",
             "--grant",
-            GRANT2,
+            &long,
             "--issuer-key",
             s(&kw.path("issuer.key")),
             "--out",
@@ -1304,6 +1327,7 @@ fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() 
         ])
     };
     let kw = Kw::ready();
+    kw.long_grant();
     let before = capabilities(&kw);
     let bad = kw.path("no-such-dir/sub/kw001.json");
     let out = derive_to(&kw, &bad);
@@ -1335,6 +1359,7 @@ fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() 
         .count();
     assert_eq!(files, 1);
     let normal = Kw::ready();
+    normal.long_grant();
     let path = normal.path("kw001-normal.json");
     let out = derive_to(&normal, &path);
     assert!(out.status.success(), "{}", stderr_of(&out));
@@ -1902,6 +1927,7 @@ mod fix1_faults {
             ("D-before-record", true),
         ] {
             let kw = Kw::ready();
+            let long = kw.long_grant();
             let out = kw.path("kw001.json");
             let key = kw.path("issuer.key");
             let args = [
@@ -1909,7 +1935,7 @@ mod fix1_faults {
                 "grant",
                 "derive",
                 "--grant",
-                GRANT2,
+                &long,
                 "--issuer-key",
                 s(&key),
                 "--out",
@@ -1932,13 +1958,13 @@ mod fix1_faults {
     fn grant_window_is_compared_at_milliseconds() {
         let kw = Kw::ready();
         let mut g = grant("g-ms", "t-ms", "7");
-        g["body"]["grant"]["valid_until"] = json!("2026-12-20T00:00:00.500Z");
+        g["body"]["grant"]["valid_until"] = json!("2099-06-01T00:00:00.500Z");
         resign(&mut g, &[&key(AW_ADMIN1_LABEL)]);
         kw.import_crafted_at("ms", &[g.clone()], "2026-11-25T12:00:00.000Z");
         let digest = digest_of(&g);
         let key = kw.path("issuer.key");
         let output = kw.path("ms.json");
-        let late = [("KW_TEST_NOW", "2026-12-20T00:00:00.900Z")];
+        let late = [("KW_TEST_NOW", "2099-06-01T00:00:00.900Z")];
         let listing = hooked(&kw, &["weave", "grants"], &late);
         let block = grant_block(&String::from_utf8_lossy(&listing.stdout), &digest);
         assert!(block.contains("(expired)"), "{block}");
@@ -1959,7 +1985,7 @@ mod fix1_faults {
             "KWW-3006",
             "400 ms after valid_until",
         );
-        let early = hooked(&kw, &args, &[("KW_TEST_NOW", "2026-12-20T00:00:00.400Z")]);
+        let early = hooked(&kw, &args, &[("KW_TEST_NOW", "2099-06-01T00:00:00.400Z")]);
         assert!(early.status.success(), "{}", stderr_of(&early));
     }
 
@@ -2023,7 +2049,8 @@ mod fix1_faults {
                 s(&cosigned),
             ]);
             kw.ok(&["weave", "issuer", "ingest", s(&cosigned)]);
-            kw.derived(GRANT2);
+            let long = kw.long_grant();
+            kw.derived(&long);
             eprintln!("{point}: interrupted, rerun finished, derived");
         }
     }

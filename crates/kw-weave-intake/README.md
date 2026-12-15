@@ -13,13 +13,17 @@ verifier, and derives KW-001 capabilities from human-signed `weave.grant` record
 
 The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by
 `docs/adr/0008-erasure-across-accepted-imports.md`: derivation fails closed. An erasure of a
-grant, of its evidence, of a revocation of it or of the granter's human key declaration it
-depends on (the one carried with it), attested by a `weave.erased` placeholder in any accepted
-import, refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and
-refuses `kw weave export --carry-received` (`KWW-1006`); an erased revocation keeps refusing.
-Stored originals keep the erased bytes and a KW-001 derived before the erasure arrived stays
-issued (ADR 0008, "What stays outside"). `apps/kw-cli/tests/weave_erasure_probe.rs` tests it
-through the `kw` binary.
+grant, of its evidence, of a revocation of it or of any human key declaration of its granter
+in an accepted original holding the grant (the one carried with it and the one H1 verified the
+grant with among them), attested by a `weave.erased` placeholder in any accepted import,
+refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and refuses
+`kw weave export --carry-received` (`KWW-1006`); an erased revocation keeps refusing. A
+declaration file of a holder that cannot be read (deleted, or bytes changed) refuses
+derivation with `KWW-3002` and carrying with `KWW-1005`, and the grant view then says
+`derivable: no [KWW-3002] ...` and lists no declaration line (ADR 0008, "A declaration file that
+cannot be read"). Stored originals keep the erased bytes and a KW-001 derived before the
+erasure arrived stays issued (ADR 0008, "What stays outside").
+`apps/kw-cli/tests/weave_erasure_probe.rs` tests it through the `kw` binary.
 
 ## Hyphaweave pin history
 

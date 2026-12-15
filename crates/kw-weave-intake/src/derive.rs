@@ -397,20 +397,19 @@ fn check_evidence(grant: &Grant, report: &Report) -> Result<()> {
     }
 }
 
-/// The human key declaration of the grant's actor that the grant depends on, in the stored
-/// original `import_id` (carrying takes the one check 1 reads): the first record of kind `weave.key.declared`,
-/// in record order, whose `body.key` is `actor` and whose `body.key_type` is `human`. Carrying
-/// passes this record on with the grant, and check 13 refuses when its erasure is attested
-/// (ADR 0008), so both select it here. `read` returns the bytes of a record of that
-/// original (checked against its digest); `unparsable` turns a record that does not parse into
-/// the caller's error.
-pub fn granter_declaration(
+/// The human key declarations of the grant's actor in the stored original `import_id`, in
+/// record order: every record of kind `weave.key.declared` whose `body.key` is `actor` and whose
+/// `body.key_type` is `human`. With `first_only` the scan stops at the first such record.
+/// `read` returns the bytes of a record of that original (checked against its digest);
+/// `unparsable` turns a record that does not parse into the caller's error.
+fn granter_declarations_in(
     conn: &Connection,
     import_id: &str,
     actor: &str,
     read: impl Fn(&str) -> Result<Vec<u8>>,
     unparsable: impl Fn(String) -> IntakeError,
-) -> Result<Option<(String, Vec<u8>)>> {
+    first_only: bool,
+) -> Result<Vec<(String, Vec<u8>)>> {
     let mut statement = conn.prepare(
         "SELECT digest FROM weave_import_records WHERE import_id = ?1 AND kind = ?2 ORDER BY position",
     )?;
@@ -420,22 +419,61 @@ pub fn granter_declaration(
             |row| row.get::<_, Option<String>>(0),
         )?
         .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut found = Vec::new();
     for digest in candidates.into_iter().flatten() {
         let bytes = read(&digest)?;
         let value: Value = serde_json::from_slice(&bytes).map_err(|e| unparsable(e.to_string()))?;
         if text(&value, "/body/key") == Some(actor)
             && text(&value, "/body/key_type") == Some("human")
         {
-            return Ok(Some((digest, bytes)));
+            found.push((digest, bytes));
+            if first_only {
+                break;
+            }
         }
     }
-    Ok(None)
+    Ok(found)
+}
+
+/// The human key declaration of the grant's actor that carrying passes on with the grant, from
+/// the stored original `import_id` (the one check 1 reads): the first record of kind
+/// `weave.key.declared`, in record order, whose `body.key` is `actor` and whose `body.key_type`
+/// is `human`. Check 13 refuses when the erasure of this one, or of any other human
+/// declaration of `actor` in an original holding the grant, is attested
+/// ([`granter_declarations`], ADR 0008).
+pub fn granter_declaration(
+    conn: &Connection,
+    import_id: &str,
+    actor: &str,
+    read: impl Fn(&str) -> Result<Vec<u8>>,
+    unparsable: impl Fn(String) -> IntakeError,
+) -> Result<Option<(String, Vec<u8>)>> {
+    Ok(
+        granter_declarations_in(conn, import_id, actor, read, unparsable, true)?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// Every human key declaration of `actor` in the stored original `import_id`, in record order.
+/// H1 verifies the grant's signature with one of them, and not necessarily the first in record
+/// order (it takes the earliest by `(recorded_at, digest)`); check 13 therefore takes them all,
+/// so the one H1 used is among its targets whichever that is.
+pub fn granter_declarations(
+    conn: &Connection,
+    import_id: &str,
+    actor: &str,
+    read: impl Fn(&str) -> Result<Vec<u8>>,
+    unparsable: impl Fn(String) -> IntakeError,
+) -> Result<Vec<(String, Vec<u8>)>> {
+    granter_declarations_in(conn, import_id, actor, read, unparsable, false)
 }
 
 /// Check 13 (ADR 0008), evaluated right after the grant is loaded (checks 1 and 12) and before
 /// check 2: no accepted import holds a `weave.erased` placeholder of the grant, of the record its
-/// evidence reference names, of a revocation of it, or of the granter's human key declaration
-/// that the grant depends on ([`check_13_targets`]; the one carrying passes on is among them).
+/// evidence reference names, of a revocation of it, or of a human key declaration of the granter
+/// in an original holding the grant ([`check_13_targets`]; the one H1 verified the grant with and
+/// the one carrying passes on are among them).
 /// Fail-closed across imports: whichever import check 1 read, an erasure attested anywhere
 /// refuses, and an erased revocation keeps refusing.
 pub fn check_not_erased(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()> {
@@ -443,11 +481,15 @@ pub fn check_not_erased(conn: &Connection, layout: &Layout, grant: &Grant) -> Re
 }
 
 /// The records whose attested erasure refuses this grant (check 13): [`erasure::grant_targets`]
-/// plus the granter's human key declaration ([`granter_declaration`]) of every accepted original
-/// holding the grant. The one check 1 reads, and carrying passes on, is among them; taking every
-/// holder keeps the answer independent of arrival and chain order. An original holding no such
-/// declaration adds nothing (check 2 and carrying decide such a grant). A declaration file that
-/// cannot be read or parsed refuses with `unreadable_code`.
+/// plus every human key declaration of the granter ([`granter_declarations`]) in every accepted
+/// original holding the grant, each digest once. The one H1 verified the grant with in the
+/// original check 1 reads, and the one carrying passes on, are among them; taking every holder
+/// keeps the answer independent of arrival and chain order. An original holding no such
+/// declaration adds nothing (check 2 and carrying decide such a grant). A declaration file of
+/// any holder that cannot be read or parsed refuses with `unreadable_code` (the stored original
+/// check 1 reads is checked against its id; the other holders' record files are only checked
+/// against their digests here, so a deleted or changed one does reach this). The targets come
+/// out in a fixed order ([`erasure::sort_targets`]), not in the order the imports arrived.
 pub fn check_13_targets(
     conn: &Connection,
     layout: &Layout,
@@ -471,16 +513,16 @@ pub fn check_13_targets(
             }
             Ok(bytes)
         };
-        if let Some((digest, _)) =
-            granter_declaration(conn, &import.import_id, actor, read, unreadable)?
-            && !targets.iter().any(|t| t.digest == digest)
-        {
-            targets.push(erasure::Target {
-                role: "declaration",
-                digest,
-            });
+        for (digest, _) in granter_declarations(conn, &import.import_id, actor, read, unreadable)? {
+            if !targets.iter().any(|t| t.digest == digest) {
+                targets.push(erasure::Target {
+                    role: "declaration",
+                    digest,
+                });
+            }
         }
     }
+    erasure::sort_targets(&mut targets);
     Ok(targets)
 }
 

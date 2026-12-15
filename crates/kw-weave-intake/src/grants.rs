@@ -165,8 +165,11 @@ pub fn list_at_millis(device: &Device, now_millis: i64) -> Result<Vec<GrantView>
         };
         match derive::load_grant(conn, &layout, &digest) {
             Ok((grant, report)) => {
-                // The targets of check 13, the granter's declaration included; when that
-                // declaration cannot be read, the derivability check below names why.
+                // The targets of check 13, the granter's declarations included. When a
+                // declaration file of a holder cannot be read, the view falls back to the
+                // grant, evidence and revocation targets (no declaration line, even for an
+                // erased declaration of a readable holder) and the derivability check below
+                // refuses with KWW-3002 and names the file.
                 let targets = match derive::check_13_targets(
                     conn,
                     &layout,

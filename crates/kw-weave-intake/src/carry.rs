@@ -74,8 +74,9 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        // Selected as check 13 selects it (`derive::granter_declaration`), in the original
-        // check 1 reads.
+        // The first in record order (`derive::granter_declaration`), in the original check 1
+        // reads; check 13 takes it and every other human declaration of the granter in every
+        // original holding the grant.
         let declaration =
             derive::granter_declaration(conn, &import.import_id, &actor, read, mismatch)?;
         let Some((declaration_digest, declaration_bytes)) = declaration else {
@@ -86,9 +87,10 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
                 ),
             ));
         };
-        // A grant erased in an accepted import, or whose evidence, revocation or granter
-        // declaration is (the carried one among them), is never carried: the targets of
-        // check 13 (ADR 0008).
+        // A grant erased in an accepted import, or whose evidence, revocation or a granter
+        // declaration of any original holding it is (the carried one among them), is never
+        // carried: the targets of check 13 (ADR 0008). A declaration file of another holder
+        // that cannot be read refuses with KWW-1005, as one of this original does.
         let targets = derive::check_13_targets(
             conn,
             &layout,

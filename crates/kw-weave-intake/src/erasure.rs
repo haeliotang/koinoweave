@@ -7,9 +7,9 @@
 //! context, so the H1 rule "placeholder first" (Q34) does not reach across them by itself. Here
 //! the rule is fail-closed: when any accepted import holds a `weave.erased` placeholder whose
 //! `digest` member is the digest of the grant, of its evidence reference, of a revocation of it
-//! or of the granter's human key declaration it depends on, the grant is not derived
-//! (`KWW-3018`), the grant view says so, and the grant is not carried (`KWW-1006`). An erased revocation keeps refusing: an erasure is never read as
-//! lifting a revocation.
+//! or of a human key declaration of the granter in an original holding the grant, the grant is
+//! not derived (`KWW-3018`), the grant view says so, and the grant is not carried (`KWW-1006`).
+//! An erased revocation keeps refusing: an erasure is never read as lifting a revocation.
 //!
 //! The erasure set is read from the stored originals (the `digest` member of each placeholder
 //! file); nothing is added to the schema. A placeholder whose file cannot be read, whose bytes
@@ -157,10 +157,28 @@ pub struct Target {
     pub digest: String,
 }
 
+/// Put targets in a fixed order: by role (grant, evidence, revocation, declaration), then by
+/// digest. The lines of the grant view, of its JSON and of a refusal follow it, so they do not
+/// depend on the order in which the imports holding the targets arrived (ADR 0008).
+pub fn sort_targets(targets: &mut [Target]) {
+    let rank = |role: &str| match role {
+        "grant" => 0,
+        "evidence" => 1,
+        "revocation" => 2,
+        _ => 3,
+    };
+    targets.sort_by(|a, b| {
+        rank(a.role)
+            .cmp(&rank(b.role))
+            .then_with(|| a.digest.cmp(&b.digest))
+    });
+}
+
 /// The records whose erasure refuses this grant: the grant itself, the record its evidence
 /// reference names, and every revocation of it indexed in an accepted import (whatever that
-/// revocation's verdict now: an erased revocation still refuses). The granter's declaration is
-/// added by the caller (`derive::check_13_targets`, carrying), which knows the original read.
+/// revocation's verdict now: an erased revocation still refuses). The granter's declarations
+/// are added by `derive::check_13_targets` (derivation, the grant view and carrying all call
+/// it), which reads them from every original holding the grant.
 pub fn grant_targets(conn: &Connection, grant_digest: &str, grant: &Value) -> Result<Vec<Target>> {
     let text = |pointer: &str| grant.pointer(pointer).and_then(Value::as_str).unwrap_or("");
     let mut targets = vec![Target {

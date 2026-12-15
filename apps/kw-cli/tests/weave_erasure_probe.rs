@@ -841,3 +841,355 @@ fn check_13_comes_before_check_2() {
         "erased: check 13",
     );
 }
+
+/// A root grant by admin-2 (window to 2099) and admin-2's human key declaration, both to be
+/// held live in accepted import A (KW-DECL-ERASED).
+fn admin2_grant_and_declaration(tag: &str) -> (Value, Value) {
+    let declaration = human_declaration(AW_ADMIN2_LABEL, "2026-11-22T09:02:00.000Z");
+    let g = grant_by(
+        AW_ADMIN2_LABEL,
+        &format!("g-decl-{tag}"),
+        &format!("t-decl-{tag}"),
+        "7",
+    );
+    assert_eq!(
+        g["body"]["grant"]["valid_until"],
+        "2099-12-31T00:00:00.000Z"
+    );
+    (g, declaration)
+}
+
+fn carry(kw: &Kw, name: &str) -> Output {
+    kw.run(&[
+        "weave",
+        "export",
+        "--out",
+        s(&kw.root.join(name)),
+        "--carry-received",
+    ])
+}
+
+/// Check 13 covers the granter's human key declaration (KW-DECL-ERASED): G (by admin-2) and
+/// admin-2's declaration are live in accepted import A; G is derived and carried. Then
+/// accepted import B attests the erasure of that declaration. The view lists it
+/// (`erasure attested: declaration ...`, also in the JSON field `erasure_attested`), derivation
+/// refuses with KWW-3018, carrying refuses with KWW-1006 and writes nothing, the export without
+/// carrying still works.
+#[test]
+fn granter_declaration_erased_refuses_derivation() {
+    let (g, declaration) = admin2_grant_and_declaration("1");
+    let digest = digest_of(&g);
+    let declaration_digest = digest_of(&declaration);
+    let (placeholder, erasure) = erasure_of(&declaration, "decl-1");
+    let kw = Kw::ready("decl-erased");
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    aw_container(
+        &a,
+        &[declaration.clone(), g.clone()],
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-24T12:00:00.000Z",
+    );
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(!block.contains("erasure attested"), "{block}");
+    assert!(block.contains("derivable: yes"), "{block}");
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+    let before = carry(&kw, "carry-before");
+    assert!(
+        before.status.success(),
+        "carrying works before the erasure arrives: {}",
+        String::from_utf8_lossy(&before.stderr)
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(
+        block.contains(&format!(
+            "erasure attested: declaration {declaration_digest} erased in accepted import"
+        )),
+        "{block}"
+    );
+    assert!(!block.contains("same id, different bytes"), "{block}");
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    let json: Value = serde_json::from_str(&kw.ok(&["--json", "weave", "grants"])).unwrap();
+    let view = json
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["digest"] == digest.as_str())
+        .unwrap();
+    let lines: Vec<&str> = view["erasure_attested"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l.as_str().unwrap())
+        .collect();
+    assert_eq!(lines.len(), 1, "{view}");
+    assert!(
+        lines[0].starts_with(&format!("declaration {declaration_digest} erased")),
+        "{view}"
+    );
+    assert_eq!(view["derivable"], false, "{view}");
+    let again = kw.derive(&digest);
+    refused_with(&kw, &again, &digest, "[KWW-3018]", "declaration erased");
+    assert!(
+        String::from_utf8_lossy(&again.stderr).contains("declaration"),
+        "{}",
+        String::from_utf8_lossy(&again.stderr)
+    );
+    let refused = carry(&kw, "carry");
+    assert!(!refused.status.success());
+    assert_eq!(first_kww(&refused).as_deref(), Some("[KWW-1006]"));
+    assert!(!kw.root.join("carry").exists());
+    let plain = kw.run(&["weave", "export", "--out", s(&kw.root.join("plain"))]);
+    assert!(
+        plain.status.success(),
+        "{}",
+        String::from_utf8_lossy(&plain.stderr)
+    );
+}
+
+/// The erasure arrives first (B, then A holding G and the declaration live): derivation refuses
+/// with KWW-3018 and the view lists the declaration, as in the other order.
+#[test]
+fn granter_declaration_erased_before_the_grant_arrives() {
+    let (g, declaration) = admin2_grant_and_declaration("2");
+    let digest = digest_of(&g);
+    let (placeholder, erasure) = erasure_of(&declaration, "decl-2");
+    let kw = Kw::ready("decl-erased-first");
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    decl_container(
+        &b,
+        &[placeholder, erasure],
+        None,
+        "2026-11-22T12:00:00.000Z",
+    );
+    aw_container(
+        &a,
+        &[declaration.clone(), g.clone()],
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(
+        block.contains(&format!(
+            "erasure attested: declaration {} erased in accepted import",
+            digest_of(&declaration)
+        )),
+        "{block}"
+    );
+    assert!(block.contains("derivable: no [KWW-3018]"), "{block}");
+    refused_with(
+        &kw,
+        &kw.derive(&digest),
+        &digest,
+        "[KWW-3018]",
+        "declaration erased first",
+    );
+}
+
+/// Control: a placeholder under the declaration's (origin, id, kind) whose `digest` member is
+/// a well-formed digest string other than `sha256:<64 hex>` (the KW-Q34-C-FIX1 rule) names no
+/// record here: G stays derivable and the view lists no erasure.
+#[test]
+fn granter_declaration_placeholder_of_another_digest_form_refuses_nothing() {
+    for (tag, member) in [
+        ("3a", format!("sha512:{}", "ab".repeat(64))),
+        ("3b", format!("sha256:{}", "ab".repeat(31))),
+    ] {
+        let (g, declaration) = admin2_grant_and_declaration(tag);
+        let digest = digest_of(&g);
+        let (placeholder, erasure) = erasure_raw(
+            origin_of(&declaration),
+            declaration["id"].as_str().unwrap(),
+            "weave.key.declared",
+            &member,
+            &format!("decl-{tag}"),
+        );
+        let kw = Kw::ready(&format!("decl-digest-form-{tag}"));
+        let a = kw.container_dir("A");
+        let b = kw.container_dir("B");
+        aw_container(
+            &a,
+            &[declaration.clone(), g.clone()],
+            None,
+            "2026-11-23T12:00:00.000Z",
+        );
+        decl_container(
+            &b,
+            &[placeholder, erasure],
+            None,
+            "2026-11-24T12:00:00.000Z",
+        );
+        assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+        assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+        let listing = kw.ok(&["weave", "grants"]);
+        assert!(!listing.contains("erasure attested"), "{tag}: {listing}");
+        assert!(!listing.contains("cannot be read"), "{tag}: {listing}");
+        let block = kw.grant_block(&digest);
+        assert!(block.contains("derivable: yes"), "{tag}: {block}");
+        let derived = kw.derive(&digest);
+        assert!(
+            derived.status.success(),
+            "{tag}: {}",
+            String::from_utf8_lossy(&derived.stderr)
+        );
+        let carried = carry(&kw, "carry");
+        assert!(
+            carried.status.success(),
+            "{tag}: {}",
+            String::from_utf8_lossy(&carried.stderr)
+        );
+    }
+}
+
+/// Control: the erased declaration is another granter's (admin-1's sample declaration). G, by
+/// admin-2, stays derivable and is derived and carried; the sample grant-2, by admin-1, is now
+/// refused by check 13 (which runs before its validity window, so not by the date) and its view
+/// names the declaration.
+#[test]
+fn erasure_of_another_granters_declaration_does_not_refuse() {
+    let (g, declaration) = admin2_grant_and_declaration("4");
+    let digest = digest_of(&g);
+    let admin1 = sample_value(ADMIN1_DECLARATION);
+    let (placeholder, erasure) = erasure_of(&admin1, "decl-4");
+    let kw = Kw::ready("decl-other");
+    let a = kw.container_dir("A");
+    let b = kw.container_dir("B");
+    aw_container(
+        &a,
+        &[declaration.clone(), g.clone()],
+        None,
+        "2026-11-23T12:00:00.000Z",
+    );
+    // B holds the organization and node declarations only (admin-1's is what it erases).
+    let files: Vec<(String, Vec<u8>)> = {
+        let mut files: Vec<(String, Vec<u8>)> = [ORG_DECLARATION, NODE_DECLARATION]
+            .iter()
+            .map(|hex| (format!("sha256:{hex}"), sample_record(hex)))
+            .chain(
+                [placeholder, erasure]
+                    .iter()
+                    .map(|value| (digest_of(value), aw_bytes(value))),
+            )
+            .collect();
+        files.sort();
+        files
+    };
+    write_container(&b, &files, None, "2026-11-24T12:00:00.000Z");
+    assert!(kw.import("A", &a).0.starts_with("decision: accepted"));
+    assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+    let block = kw.grant_block(&digest);
+    assert!(!block.contains("erasure attested"), "{block}");
+    assert!(block.contains("derivable: yes"), "{block}");
+    let derived = kw.derive(&digest);
+    assert!(
+        derived.status.success(),
+        "{}",
+        String::from_utf8_lossy(&derived.stderr)
+    );
+    let carried = carry(&kw, "carry");
+    assert!(
+        carried.status.success(),
+        "{}",
+        String::from_utf8_lossy(&carried.stderr)
+    );
+    let sample = kw.grant_block(GRANT2);
+    assert!(
+        sample.contains(&format!(
+            "erasure attested: declaration {} erased in accepted import",
+            digest_of(&admin1)
+        )),
+        "{sample}"
+    );
+    assert!(sample.contains("derivable: no [KWW-3018]"), "{sample}");
+}
+
+/// Same key, two declarations: G (by admin-2) is live in accepted imports A1 and A2, which hold
+/// two different declarations of admin-2 (only `recorded_at` differs). B erases the one in A1.
+/// Whichever of A1 and A2 arrives later (and so is the original check 1 reads and carrying
+/// takes its declaration from), derivation refuses with KWW-3018 and the view names the erased
+/// declaration: check 13 takes the granter's declaration of every accepted original holding
+/// the grant, so the answer does not follow the arrival order.
+#[test]
+fn granter_declaration_erased_in_either_holder_refuses_in_both_orders() {
+    let g = grant_by(AW_ADMIN2_LABEL, "g-decl-5", "t-decl-5", "7");
+    let digest = digest_of(&g);
+    let d1 = human_declaration(AW_ADMIN2_LABEL, "2026-11-22T09:02:00.000Z");
+    let d2 = human_declaration(AW_ADMIN2_LABEL, "2026-11-23T09:02:00.000Z");
+    assert_ne!(digest_of(&d1), digest_of(&d2));
+    let mut blocks = Vec::new();
+    for order in ["A1 then A2", "A2 then A1"] {
+        let (placeholder, erasure) = erasure_of(&d1, "decl-5");
+        let kw = Kw::ready(&format!("decl-two-{}", &order[..2]));
+        let a1 = kw.container_dir("A1");
+        let a2 = kw.container_dir("A2");
+        let b = kw.container_dir("B");
+        aw_container(
+            &a1,
+            &[d1.clone(), g.clone()],
+            None,
+            "2026-11-23T12:00:00.000Z",
+        );
+        aw_container(
+            &a2,
+            &[d2.clone(), g.clone()],
+            None,
+            "2026-11-23T13:00:00.000Z",
+        );
+        decl_container(
+            &b,
+            &[placeholder, erasure],
+            None,
+            "2026-11-24T12:00:00.000Z",
+        );
+        let (first, second) = if order == "A1 then A2" {
+            (("A1", &a1), ("A2", &a2))
+        } else {
+            (("A2", &a2), ("A1", &a1))
+        };
+        assert!(
+            kw.import(first.0, first.1)
+                .0
+                .starts_with("decision: accepted")
+        );
+        assert!(
+            kw.import(second.0, second.1)
+                .0
+                .starts_with("decision: accepted")
+        );
+        assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
+        let block = kw.grant_block(&digest);
+        assert!(
+            block.contains(&format!(
+                "erasure attested: declaration {} erased in accepted import",
+                digest_of(&d1)
+            )),
+            "{order}: {block}"
+        );
+        assert!(
+            block.contains("derivable: no [KWW-3018]"),
+            "{order}: {block}"
+        );
+        refused_with(&kw, &kw.derive(&digest), &digest, "[KWW-3018]", order);
+        blocks.push(block);
+    }
+    assert_eq!(
+        blocks[0], blocks[1],
+        "the view does not depend on the order"
+    );
+}

@@ -18,7 +18,7 @@ in an accepted original holding the grant (the one carried with it and the one H
 grant with among them), attested by a `weave.erased` placeholder in any accepted import,
 refuses derivation (check 13, `KWW-3018`), is listed by `kw weave grants`, and refuses
 `kw weave export --carry-received` (`KWW-1006`); an erased revocation keeps refusing. A
-declaration file of a holder that cannot be read (deleted, or bytes changed) refuses
+declaration file of a holder that cannot be read (deleted, or bytes changed; any key's) refuses
 derivation with `KWW-3002` and carrying with `KWW-1005`, and the grant view then says
 `derivable: no [KWW-3002] ...` and lists no declaration line (ADR 0008, "A declaration file that
 cannot be read"). Stored originals keep the erased bytes and a KW-001 derived before the

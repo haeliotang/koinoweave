@@ -112,7 +112,9 @@ decided.
 content id; the other holders' record files are only checked against their digests when check
 13 reads them. A declaration file of another holder that is deleted, or whose bytes no longer
 have its digest, therefore does reach check 13 (KW-DECL-ERASED's report called this path
-practically unreachable; it is not). Each place refuses rather than guesses:
+practically unreachable; it is not). Check 13 reads every `weave.key.declared` record of a
+holding original before it compares keys, so this holds for any declaration file of that
+original, whichever key it declares. Each place refuses rather than guesses:
 
 - derivation refuses with `KWW-3002` (as when the grant file cannot be read), naming the file;
 - carrying refuses with `KWW-1005` (its existing code for stored bytes that do not match);

@@ -6,8 +6,8 @@
 //! Revocations (also kind `weave.grant`) are not listed as grants; they appear as the reason a
 //! grant is revoked. Whether a grant can be derived is answered by running the derivation
 //! checks without signing ([`crate::derive::check`]) against its grantee key. Erasures attested
-//! in an accepted import for the grant, its evidence or a revocation of it are listed with it
-//! (ADR 0008).
+//! in an accepted import for the grant, its evidence, a revocation of it or the granter's human
+//! key declaration it depends on are listed with it (ADR 0008).
 
 use crate::derive;
 use crate::erasure::{self, Erasures};
@@ -46,9 +46,10 @@ pub struct GrantView {
     pub revoked_by: Vec<Revocation>,
     /// Accepted copies of this (origin, id) differ in their file bytes (check 12).
     pub same_id_different_bytes: bool,
-    /// Erasures attested in accepted imports for the grant, its evidence or a revocation of it
-    /// (check 13, ADR 0008), one line each; non-empty means the grant is not derived again or
-    /// carried.
+    /// Erasures attested in accepted imports for the grant, its evidence, a revocation of it or
+    /// the granter's human key declaration it depends on (check 13, ADR 0008), one line each
+    /// (`<grant|evidence|revocation|declaration> <digest> erased in accepted import <ids>`);
+    /// non-empty means the grant is not derived again or carried.
     pub erasure_attested: Vec<String>,
     pub derived_as: Option<String>,
     /// The kernel admission outcome recorded with the derivation (`ADMITTED`, `QUARANTINED`).
@@ -164,8 +165,19 @@ pub fn list_at_millis(device: &Device, now_millis: i64) -> Result<Vec<GrantView>
         };
         match derive::load_grant(conn, &layout, &digest) {
             Ok((grant, report)) => {
-                view.erasure_attested =
-                    erasures.attested(&erasure::grant_targets(conn, &digest, &grant.value)?);
+                // The targets of check 13, the granter's declaration included; when that
+                // declaration cannot be read, the derivability check below names why.
+                let targets = match derive::check_13_targets(
+                    conn,
+                    &layout,
+                    &digest,
+                    &grant.value,
+                    crate::error::codes::DERIVE_NOT_VALID_NOW,
+                ) {
+                    Ok(targets) => targets,
+                    Err(_) => erasure::grant_targets(conn, &digest, &grant.value)?,
+                };
+                view.erasure_attested = erasures.attested(&targets);
                 let value = &grant.value;
                 let text = |p: &str| value.pointer(p).and_then(Value::as_str).map(str::to_owned);
                 view.granter_key = text("/actor/key");

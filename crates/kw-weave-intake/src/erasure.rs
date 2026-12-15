@@ -6,9 +6,9 @@
 //! Derivation reads records from several accepted imports, which is not one H1 verification
 //! context, so the H1 rule "placeholder first" (Q34) does not reach across them by itself. Here
 //! the rule is fail-closed: when any accepted import holds a `weave.erased` placeholder whose
-//! `digest` member is the digest of the grant, of its evidence reference or of a revocation of
-//! it, the grant is not derived (`KWW-3018`), the grant view says so, and the grant is not
-//! carried (`KWW-1006`). An erased revocation keeps refusing: an erasure is never read as
+//! `digest` member is the digest of the grant, of its evidence reference, of a revocation of it
+//! or of the granter's human key declaration it depends on, the grant is not derived
+//! (`KWW-3018`), the grant view says so, and the grant is not carried (`KWW-1006`). An erased revocation keeps refusing: an erasure is never read as
 //! lifting a revocation.
 //!
 //! The erasure set is read from the stored originals (the `digest` member of each placeholder
@@ -152,14 +152,15 @@ impl Erasures {
 /// A record whose erasure refuses a grant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
-    /// `grant`, `evidence`, `revocation` or (carrying) `declaration`.
+    /// `grant`, `evidence`, `revocation` or `declaration`.
     pub role: &'static str,
     pub digest: String,
 }
 
 /// The records whose erasure refuses this grant: the grant itself, the record its evidence
 /// reference names, and every revocation of it indexed in an accepted import (whatever that
-/// revocation's verdict now: an erased revocation still refuses).
+/// revocation's verdict now: an erased revocation still refuses). The granter's declaration is
+/// added by the caller (`derive::check_13_targets`, carrying), which knows the original read.
 pub fn grant_targets(conn: &Connection, grant_digest: &str, grant: &Value) -> Result<Vec<Target>> {
     let text = |pointer: &str| grant.pointer(pointer).and_then(Value::as_str).unwrap_or("");
     let mut targets = vec![Target {

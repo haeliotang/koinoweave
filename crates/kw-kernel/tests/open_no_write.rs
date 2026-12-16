@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Opening an initialised, up-to-date device commits nothing to its database.
+//!
+//! `kw` commands open the device before they take the intake lock. A commit there (for example
+//! rewriting `PRAGMA user_version` on every open) lands between another process's read and its
+//! write inside a deferred transaction, and that process gets SQLITE_BUSY that `busy_timeout`
+//! does not wait out.
+//!
+//! The witness is `PRAGMA data_version` read on a second connection held open across the
+//! reopen: SQLite changes it on that connection exactly when another connection commits to the
+//! file. Unlike file mtime or WAL size it does not depend on timestamp granularity, page reuse
+//! or checkpoints.
+
+use kw_kernel::Device;
+use rusqlite::Connection;
+
+fn data_version(conn: &Connection) -> i64 {
+    conn.query_row("PRAGMA data_version", [], |row| row.get(0))
+        .unwrap()
+}
+
+#[test]
+fn reopening_an_up_to_date_device_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let first = Device::open(dir.path()).unwrap();
+    let device_id = first.device_id().to_owned();
+    drop(first);
+
+    let observer = Connection::open(dir.path().join("kw.db")).unwrap();
+    let before = data_version(&observer);
+    // The witness itself: a commit from another connection does change it.
+    let writer = Connection::open(dir.path().join("kw.db")).unwrap();
+    writer
+        .execute_batch("CREATE TABLE witness_probe(x); DROP TABLE witness_probe;")
+        .unwrap();
+    drop(writer);
+    let after_probe = data_version(&observer);
+    assert_ne!(
+        before, after_probe,
+        "data_version must see another connection's commit"
+    );
+
+    let again = Device::open(dir.path()).unwrap();
+    assert_eq!(again.device_id(), device_id);
+    drop(again);
+    assert_eq!(
+        data_version(&observer),
+        after_probe,
+        "opening an up-to-date device committed to the database"
+    );
+    let version: i64 = observer
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, kw_storage::SCHEMA_VERSION);
+}
+
+#[test]
+fn reopening_an_older_schema_still_upgrades_it() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(Device::open(dir.path()).unwrap());
+    let conn = Connection::open(dir.path().join("kw.db")).unwrap();
+    conn.pragma_update(None, "user_version", kw_storage::SCHEMA_VERSION - 1)
+        .unwrap();
+    let before = data_version(&conn);
+    drop(Device::open(dir.path()).unwrap());
+    assert_ne!(data_version(&conn), before);
+    let version: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(version, kw_storage::SCHEMA_VERSION);
+}

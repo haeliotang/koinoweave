@@ -146,7 +146,13 @@ impl Storage {
         if version < 5 {
             conn.execute_batch(SCHEMA_V5_SQL)?;
         }
-        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        // Only a database below the current version is written to. Opening an up-to-date
+        // database must not commit anything: commands open the device before they take the
+        // intake lock, and a write here would invalidate another process's read snapshot
+        // between its read and its write (SQLITE_BUSY that busy_timeout does not wait out).
+        if version < SCHEMA_VERSION {
+            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        }
         Ok(())
     }
 

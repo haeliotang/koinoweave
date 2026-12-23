@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Opening an initialised, up-to-date device commits nothing to its database.
+//! Opening an initialised, up-to-date device commits nothing to its database and never asks
+//! for its write lock.
 //!
 //! `kw` commands open the device before they take the intake lock. A commit there (for example
 //! rewriting `PRAGMA user_version` on every open) lands between another process's read and its
@@ -12,6 +13,11 @@
 //! reopen: SQLite changes it on that connection exactly when another connection commits to the
 //! file. Unlike file mtime or WAL size it does not depend on timestamp granularity, page reuse
 //! or checkpoints.
+//!
+//! `data_version` does not move for a statement that takes the write lock and changes no page
+//! (an UPDATE to the same values, a DELETE of no row, an empty BEGIN IMMEDIATE), yet the lock
+//! alone can fail that other process the same way. So a second test reopens the device while
+//! another connection holds the write lock: any statement that needs it fails there.
 
 use kw_kernel::Device;
 use rusqlite::Connection;
@@ -54,6 +60,31 @@ fn reopening_an_up_to_date_device_writes_nothing() {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
     assert_eq!(version, kw_storage::SCHEMA_VERSION);
+}
+
+#[test]
+fn reopening_an_up_to_date_device_takes_no_write_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(Device::open(dir.path()).unwrap());
+
+    let holder = Connection::open(dir.path().join("kw.db")).unwrap();
+    holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+    // The witness itself: a write that changes nothing does need the lock.
+    let writer = Connection::open(dir.path().join("kw.db")).unwrap();
+    writer.busy_timeout(std::time::Duration::ZERO).unwrap();
+    assert!(
+        writer.execute_batch("DELETE FROM meta WHERE 0").is_err(),
+        "the write lock must be held"
+    );
+    drop(writer);
+
+    let again = Device::open(dir.path());
+    assert!(
+        again.is_ok(),
+        "opening an up-to-date device asked for the write lock: {:?}",
+        again.err()
+    );
+    holder.execute_batch("ROLLBACK").unwrap();
 }
 
 #[test]

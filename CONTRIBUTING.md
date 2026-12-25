@@ -34,6 +34,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
 ```
 
+The [`ci` workflow](.github/workflows/ci.yml) runs these and a few further checks on every pull
+request and on `main`. A green run is not an independent review or a gate record.
+
 Do not modify frozen evidence records, fixtures, protocol schemas or archived review/adoption
 records. If a change needs an evidence update, open a separate proposal; do not edit the old
 record in place.

@@ -8,7 +8,22 @@ use crate::abi::{kw_ffi_close, kw_ffi_command, kw_ffi_free, kw_ffi_last_error, k
 use crate::commands::{MAX_REQUEST_BYTES, REJECTED_STATE_COMMANDS};
 use kw_kernel::Device;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::path::Path;
+
+fn snapshot_dir(path: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(path).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_file() {
+            files.insert(
+                entry.file_name().to_string_lossy().into_owned(),
+                std::fs::read(entry.path()).unwrap(),
+            );
+        }
+    }
+    files
+}
 
 fn initialize_device(path: &Path) -> Device {
     let mut device = Device::open(path).unwrap();
@@ -155,6 +170,80 @@ fn state_changing_commands_are_explicitly_rejected() {
         assert_eq!(response["code"], "KW-6005", "{command}");
     }
     unsafe { kw_ffi_close(handle) };
+}
+
+#[test]
+fn open_zero_byte_database_is_rejected_without_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let device = initialize_device(dir.path());
+    drop(device);
+    let bad = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        dir.path().join("keystore.key"),
+        bad.path().join("keystore.key"),
+    )
+    .unwrap();
+    std::fs::write(bad.path().join("kw.db"), b"").unwrap();
+    let before = snapshot_dir(bad.path());
+    let path = bad.path().to_str().unwrap();
+    let handle = unsafe { open_handle(path) };
+    assert!(
+        handle.is_null(),
+        "zero-byte database must not be initialized"
+    );
+    let error = unsafe { last_error() };
+    assert_eq!(error["ok"], false);
+    assert!(
+        matches!(error["code"].as_str(), Some("KW-4002") | Some("KW-6004")),
+        "unexpected code: {error}"
+    );
+    let after = snapshot_dir(bad.path());
+    assert_eq!(
+        before, after,
+        "rejected read-only open must not mutate the filesystem"
+    );
+    assert_eq!(
+        std::fs::metadata(bad.path().join("kw.db")).unwrap().len(),
+        0
+    );
+}
+
+#[test]
+fn read_only_open_does_not_mutate_an_initialized_device() {
+    let dir = tempfile::tempdir().unwrap();
+    let device = initialize_device(dir.path());
+    let dir_string = device_dir(&device);
+    drop(device);
+    let db = dir.path().join("kw.db");
+    let keystore = dir.path().join("keystore.key");
+    let before_db = std::fs::read(&db).unwrap();
+    let before_keystore = std::fs::read(&keystore).unwrap();
+    let before_events = snapshot_dir(dir.path()).keys().cloned().collect::<Vec<_>>();
+    let handle = unsafe { open_handle(&dir_string) };
+    assert!(!handle.is_null());
+    let status = unsafe { call(handle, r#"{"cmd":"status"}"#) };
+    assert_eq!(status["ok"], true);
+    unsafe { kw_ffi_close(handle) };
+    assert_eq!(
+        std::fs::read(&db).unwrap(),
+        before_db,
+        "read-only open must not modify the database file"
+    );
+    assert_eq!(
+        std::fs::read(&keystore).unwrap(),
+        before_keystore,
+        "read-only open must not modify the keystore"
+    );
+    // SQLite may materialise WAL/SHM sidecars for a read-only WAL connection;
+    // these are SQLite bookkeeping, not protocol state. No protocol table may
+    // change, and the database/keystore bytes above are unchanged.
+    let after_files = snapshot_dir(dir.path()).keys().cloned().collect::<Vec<_>>();
+    let unexpected: Vec<_> = after_files
+        .iter()
+        .filter(|name| !before_events.contains(name) && !name.starts_with("kw.db-"))
+        .cloned()
+        .collect();
+    assert!(unexpected.is_empty(), "unexpected files: {unexpected:?}");
 }
 
 #[test]

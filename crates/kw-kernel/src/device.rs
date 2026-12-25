@@ -103,6 +103,31 @@ impl Device {
         })
     }
 
+    /// Open an **existing initialized** device directory strictly read-only.
+    ///
+    /// Unlike [`Device::open`] this never creates directories, identity keys,
+    /// schema or events. Missing, empty, corrupted, wrong-schema or
+    /// missing-identity databases are rejected with an error and no mutation.
+    /// Writes through this handle will be refused by SQLite's read-only
+    /// connection; the T02 FFI surface only issues read commands.
+    pub fn open_existing_readonly(data_dir: impl AsRef<Path>) -> Result<Self, KernelError> {
+        let data_dir = data_dir.as_ref().to_path_buf();
+        let keystore = Keystore::load(data_dir.join("keystore.key"))?;
+        let storage = Storage::open_read_only(data_dir.join("kw.db"))?;
+        kw_storage::verify_event_chain(storage.connection())?;
+        let identity = load_identity_from(&storage, &keystore)?;
+        Ok(Self {
+            storage,
+            keystore,
+            data_dir,
+            device_id: identity.device_id,
+            device_name: identity.device_name,
+            device_key_id: identity.device_key_id,
+            signing_key: identity.signing_key,
+            clock: Arc::new(SystemClock::new()),
+        })
+    }
+
     // -- identity & storage access -----------------------------------------
 
     pub fn device_id(&self) -> &str {
@@ -1086,39 +1111,57 @@ fn validate_weave_digest(digest: &str) -> Result<(), KernelError> {
     Ok(())
 }
 
+/// Load identity material from an already-open database. Never writes.
+fn load_identity_from(storage: &Storage, keystore: &Keystore) -> Result<Identity, KernelError> {
+    let conn = storage.connection();
+    let device_id = meta_get(conn, "device_id")?.ok_or_else(|| {
+        KernelError::new(
+            ErrorCode::DeviceNotInitialized,
+            "database has no device identity; read-only open does not initialize it",
+        )
+    })?;
+    let device_name = meta_get(conn, "device_name")?.ok_or_else(|| {
+        KernelError::new(ErrorCode::DeviceNotInitialized, "device_name meta missing")
+    })?;
+    let device_key_id = meta_get(conn, "device_key_id")?.ok_or_else(|| {
+        KernelError::new(
+            ErrorCode::DeviceNotInitialized,
+            "device_key_id meta missing",
+        )
+    })?;
+    let sealed = get_secret(conn, DEVICE_SIGNING_SECRET)?.ok_or_else(|| {
+        KernelError::new(
+            ErrorCode::DeviceNotInitialized,
+            "device signing secret missing",
+        )
+    })?;
+    let mut seed_bytes = keystore.open(&sealed, SIGNING_AAD)?;
+    if seed_bytes.len() != 32 {
+        seed_bytes.zeroize();
+        return Err(KernelError::internal(
+            "device signing seed has wrong length",
+        ));
+    }
+    let mut seed = [0u8; 32];
+    seed.copy_from_slice(&seed_bytes);
+    seed_bytes.zeroize();
+    let signing_key = SigningKey::from_bytes(&seed);
+    seed.zeroize();
+    Ok(Identity {
+        device_id,
+        device_name,
+        device_key_id,
+        signing_key,
+    })
+}
+
 fn load_or_init_identity(
     storage: &mut Storage,
     keystore: &Keystore,
     clock: &dyn Clock,
 ) -> Result<Identity, KernelError> {
-    {
-        let conn = storage.connection();
-        if let Some(device_id) = meta_get(conn, "device_id")? {
-            let device_name = meta_get(conn, "device_name")?
-                .ok_or_else(|| KernelError::internal("device_name meta missing"))?;
-            let device_key_id = meta_get(conn, "device_key_id")?
-                .ok_or_else(|| KernelError::internal("device_key_id meta missing"))?;
-            let sealed = get_secret(conn, DEVICE_SIGNING_SECRET)?
-                .ok_or_else(|| KernelError::internal("device signing secret missing"))?;
-            let mut seed_bytes = keystore.open(&sealed, SIGNING_AAD)?;
-            if seed_bytes.len() != 32 {
-                seed_bytes.zeroize();
-                return Err(KernelError::internal(
-                    "device signing seed has wrong length",
-                ));
-            }
-            let mut seed = [0u8; 32];
-            seed.copy_from_slice(&seed_bytes);
-            seed_bytes.zeroize();
-            let signing_key = SigningKey::from_bytes(&seed);
-            seed.zeroize();
-            return Ok(Identity {
-                device_id,
-                device_name,
-                device_key_id,
-                signing_key,
-            });
-        }
+    if meta_get(storage.connection(), "device_id")?.is_some() {
+        return load_identity_from(storage, keystore);
     }
 
     let device_id = Uuid::new_v4().to_string();

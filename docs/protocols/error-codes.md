@@ -75,6 +75,7 @@ them.
 | KW-3010 | `RECEIPT_DUPLICATE_DIGEST` | Same receipt digest appears more than once in the observed set |
 | KW-3011 | `SETTLEMENT_NOT_FINAL` | Caller attempted to treat an offline acceptance as final settlement |
 | KW-3012 | `RECEIPT_RESOURCE_MISMATCH` | Receipt resource class or unit differs from the capability it references |
+| KW-3013 | `RECEIPT_ID_COLLISION` | An imported receipt reuses an existing `receipt_id` with different canonical content; the import is rejected atomically |
 
 ## Storage, ledger, replay (KW-4xxx)
 

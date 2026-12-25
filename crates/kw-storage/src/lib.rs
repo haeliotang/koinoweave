@@ -23,12 +23,45 @@ pub mod rows;
 pub use keystore::Keystore;
 pub use rows::*;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Current schema version (`PRAGMA user_version`).
 pub const SCHEMA_VERSION: i64 = 5;
+
+/// Tables that must exist before a read-only open is accepted: every table of the current
+/// schema (a test compares this list with a freshly created database).
+const REQUIRED_TABLES: [&str; 28] = [
+    "meta",
+    "events",
+    "secrets",
+    "trust_issuers",
+    "peer_keys",
+    "capabilities",
+    "stock",
+    "reservations",
+    "proposals",
+    "receipts",
+    "conflicts",
+    "reconciliation_runs",
+    "outbox",
+    "time_anchors",
+    "weave_record_salts",
+    "weave_export_state",
+    "weave_export_history",
+    "weave_export_chain",
+    "weave_export_chain_history",
+    "weave_record_opaque_ids",
+    "weave_imports",
+    "weave_import_records",
+    "weave_pending_keys",
+    "weave_chain_heads",
+    "weave_intake_journal",
+    "weave_intake_audit",
+    "weave_issuer_keys",
+    "weave_grant_derivations",
+];
 
 /// Storage-layer failure with a stable `KW-4xxx` code.
 #[derive(Debug, thiserror::Error)]
@@ -99,6 +132,62 @@ impl Storage {
         if quick != "ok" {
             return Err(StorageError::corrupt(format!(
                 "SQLite quick_check reported: {quick}"
+            )));
+        }
+        Ok(Self { conn, path })
+    }
+
+    /// Open an **existing, initialized** database strictly read-only.
+    ///
+    /// This never creates a file, migrates a schema, writes a journal pragma,
+    /// or appends an event. It rejects missing, empty, corrupted, wrong-version
+    /// or schema-incomplete databases with an error and no filesystem mutation.
+    /// Read-only opens are used by the T02 FFI boundary so that "display state"
+    /// can never initialize a device.
+    pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self, StorageError> {
+        let path = path.as_ref().to_path_buf();
+        if !path.exists() {
+            return Err(StorageError::Schema(format!(
+                "database {} does not exist; read-only open never creates it",
+                path.display()
+            )));
+        }
+        if fs::metadata(&path)?.len() == 0 {
+            return Err(StorageError::Schema(format!(
+                "database {} is empty; read-only open never initializes it",
+                path.display()
+            )));
+        }
+        let conn = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        // Connection-local guard; it does not write to the database.
+        conn.pragma_update(None, "query_only", true)?;
+        conn.pragma_update(None, "foreign_keys", "ON")?;
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version != SCHEMA_VERSION {
+            return Err(StorageError::Schema(format!(
+                "database schema version {version} is not the supported {SCHEMA_VERSION}; read-only open never migrates"
+            )));
+        }
+        for table in REQUIRED_TABLES {
+            let exists = conn
+                .query_row(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                    [table],
+                    |row| row.get::<_, i64>(0),
+                )
+                .optional()?
+                .is_some();
+            if !exists {
+                return Err(StorageError::Schema(format!(
+                    "database is missing required table `{table}`"
+                )));
+            }
+        }
+        let quick: String = conn.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+        if quick != "ok" {
+            return Err(StorageError::corrupt(format!(
+                "read-only quick_check reported: {quick}"
             )));
         }
         Ok(Self { conn, path })
@@ -534,6 +623,52 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let storage = Storage::open(dir.path().join("kw.db")).unwrap();
         (dir, storage)
+    }
+
+    /// The table list a read-only open requires must follow the schema.
+    #[test]
+    fn required_tables_match_the_current_schema() {
+        let (_dir, storage) = temp_storage();
+        let mut statement = storage
+            .connection()
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            )
+            .unwrap();
+        let actual: std::collections::BTreeSet<String> = statement
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let required = REQUIRED_TABLES.iter().map(|t| t.to_string()).collect();
+        assert_eq!(actual, required);
+    }
+
+    #[test]
+    fn read_only_open_refuses_writes() {
+        let (dir, storage) = temp_storage();
+        drop(storage);
+        let storage = Storage::open_read_only(dir.path().join("kw.db")).unwrap();
+        assert!(meta_set(storage.connection(), "device_id", "dev-1").is_err());
+        assert_eq!(meta_get(storage.connection(), "device_id").unwrap(), None);
+    }
+
+    /// An older schema or a missing table is refused, never migrated or repaired.
+    #[test]
+    fn read_only_open_never_migrates_or_repairs() {
+        for damage in [
+            "PRAGMA user_version = 4",
+            "DROP TABLE weave_grant_derivations",
+        ] {
+            let (dir, storage) = temp_storage();
+            storage.connection().execute_batch(damage).unwrap();
+            drop(storage);
+            let path = dir.path().join("kw.db");
+            let before = fs::read(&path).unwrap();
+            let error = Storage::open_read_only(&path).err().expect(damage);
+            assert_eq!(error.code(), "KW-4002", "{damage}: {error}");
+            assert_eq!(fs::read(&path).unwrap(), before, "{damage}");
+        }
     }
 
     #[test]

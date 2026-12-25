@@ -46,6 +46,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+/// Result of storing one imported receipt; collisions are errors, not outcomes.
+enum ReceiptInsertOutcome {
+    Imported,
+    Duplicate,
+}
+
+fn receipt_id_collision(existing: &str, incoming: &str, digest: &str) -> KernelError {
+    KernelError::new(
+        ErrorCode::ReceiptIdCollision,
+        format!(
+            "receipt_id reuse with different canonical content (incoming digest {digest}, stored {} bytes, incoming {} bytes)",
+            existing.len(),
+            incoming.len()
+        ),
+    )
+}
+
 /// Internal transaction outcome: success value or a rejected operation whose
 /// audit event was already appended (the transaction must commit before the
 /// caller turns it into an error, otherwise the rejection record would roll
@@ -228,9 +245,32 @@ impl Device {
                     let witness_count = receipt.witnesses.len() as u32;
                     let origin_hint = Some(bundle.origin_device_id.clone());
                     let now = self.now();
-                    let inserted = self.with_tx(|conn, _, _| {
-                        if get_receipt_by_digest(conn, &digest)?.is_some() {
-                            return Ok(false);
+                    let receipt_id = receipt.receipt_id.clone();
+                    let insertion = self.with_tx(|conn, _, _| {
+                        // Identity is the canonical receipt content, not a
+                        // caller-supplied digest alone. A digest match with
+                        // different canonical bytes is a collision (defence in
+                        // depth against hash collisions), and same id + same
+                        // canonical content is an idempotent duplicate.
+                        if let Some(existing) = get_receipt_by_digest(conn, &digest)? {
+                            if existing.canonical_json == canonical_json {
+                                return Ok(ReceiptInsertOutcome::Duplicate);
+                            }
+                            return Err(receipt_id_collision(
+                                &existing.canonical_json,
+                                &canonical_json,
+                                &digest,
+                            ));
+                        }
+                        if let Some(existing) = get_receipt_by_id(conn, &receipt.receipt_id)? {
+                            if existing.canonical_json == canonical_json {
+                                return Ok(ReceiptInsertOutcome::Duplicate);
+                            }
+                            return Err(receipt_id_collision(
+                                &existing.canonical_json,
+                                &canonical_json,
+                                &digest,
+                            ));
                         }
                         let row = ReceiptRow {
                             receipt_id: receipt.receipt_id.clone(),
@@ -250,7 +290,27 @@ impl Device {
                             origin: "imported".to_owned(),
                             received_at_unix: now,
                         };
-                        insert_receipt(conn, &row)?;
+                        if !insert_receipt(conn, &row)? {
+                            // The insert was declined by a uniqueness constraint.
+                            // Reclassify without writing anything; never append a
+                            // receipt-ingested event for a row that was not stored.
+                            if let Some(existing) = get_receipt_by_id(conn, &receipt_id)? {
+                                if existing.canonical_json == canonical_json {
+                                    return Ok(ReceiptInsertOutcome::Duplicate);
+                                }
+                                return Err(receipt_id_collision(
+                                    &existing.canonical_json,
+                                    &canonical_json,
+                                    &digest,
+                                ));
+                            }
+                            if get_receipt_by_digest(conn, &digest)?.is_some() {
+                                return Ok(ReceiptInsertOutcome::Duplicate);
+                            }
+                            return Err(KernelError::internal(
+                                "receipt insert was declined without an identifiable existing row",
+                            ));
+                        }
                         let payload = events::ReceiptIngested {
                             receipt_digest: digest.clone(),
                             canonical_json,
@@ -263,12 +323,22 @@ impl Device {
                             &events::payload(&payload)?,
                             now,
                         )?;
-                        Ok(true)
-                    })?;
-                    if inserted {
-                        report.receipts_imported += 1;
-                    } else {
-                        report.receipts_duplicate += 1;
+                        Ok(ReceiptInsertOutcome::Imported)
+                    });
+                    match insertion {
+                        Ok(ReceiptInsertOutcome::Imported) => report.receipts_imported += 1,
+                        Ok(ReceiptInsertOutcome::Duplicate) => report.receipts_duplicate += 1,
+                        Err(error) => {
+                            // Collision rejection is atomic: the transaction above
+                            // rolled back, so no receipt row, no event and no
+                            // outbox/projection side effect remains.
+                            report.receipts_rejected += 1;
+                            report.issues.push(ImportIssue {
+                                item: receipt_id,
+                                code: error.code().to_owned(),
+                                detail: error.detail(),
+                            });
+                        }
                     }
                 }
             }

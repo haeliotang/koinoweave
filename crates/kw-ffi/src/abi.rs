@@ -137,7 +137,11 @@ unsafe fn open_impl(data_dir: *const u8, data_dir_len: usize) -> Result<Box<KwFf
             "device is not initialized (kw.db/keystore.key missing); read-only FFI does not create devices",
         ));
     }
-    let device = Device::open(path).map_err(|error| error_json(error.code(), error.detail()))?;
+    // Strict read-only initialization: never create a database, identity,
+    // schema or event. Empty/corrupt/missing-schema/missing-identity databases
+    // are rejected by the storage/kernel checks below.
+    let device = Device::open_existing_readonly(path)
+        .map_err(|error| error_json(error.code(), error.detail()))?;
     Ok(Box::new(KwFfiDevice { device }))
 }
 

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::support::{code_of, new_key, world};
+use crate::support::{code_of, new_key, sign_value, world};
 use kw_contract::*;
-use kw_crypto::{Policy, Status, Suite, Tightening, Usage};
+use kw_crypto::{Policy, Purpose, Status, Suite, Tightening, Usage};
 use serde_json::json;
 
 fn bytes(envelope: &CapabilityEnvelope) -> Vec<u8> {
@@ -135,6 +135,53 @@ fn signing_refuses_other_keys_and_invalid_content() {
         code_of(sign_capability(&mut envelope, &w.issuer.key, &forbidden)),
         "KW-8002"
     );
+}
+
+/// A value that was deserialized, not parsed, gets the same checks: the issuer is the signer.
+#[test]
+fn verify_does_not_trust_a_value_that_was_not_parsed() {
+    let w = world();
+    let judge = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut document = serde_json::to_value(w.unsigned_capability()).unwrap();
+        change(&mut document);
+        sign_value(&mut document, &w.issuer.key, Purpose::CapabilityIssue);
+        let envelope: CapabilityEnvelope = serde_json::from_value(document).unwrap();
+        code_of(envelope.verify(&w.context()))
+    };
+    assert_eq!(judge(&|_| {}), "VALID");
+    let other = json!(w.executor.id());
+    assert_eq!(
+        judge(&|d| d["authority"]["issuer_id"] = other.clone()),
+        "KW-1211"
+    );
+    assert_eq!(
+        judge(&|d| d["source"]["contract_version"] = json!("weave-record/1")),
+        "KW-1001"
+    );
+    assert_eq!(judge(&|d| d["protocol"] = json!("kw-other")), "KW-1002");
+    assert_eq!(judge(&|d| d["version"] = json!("0.1.0")), "KW-1003");
+}
+
+#[test]
+fn a_failed_signing_leaves_no_signature() {
+    let w = world();
+    let good = w.capability();
+    let refused = |change: &dyn Fn(&mut CapabilityEnvelope), key, policy| {
+        let mut envelope = good.clone();
+        change(&mut envelope);
+        let code = code_of(sign_capability(&mut envelope, key, policy));
+        assert_eq!(envelope.signature.value, "");
+        code
+    };
+    let key = &w.issuer.key;
+    let assurance =
+        |e: &mut CapabilityEnvelope| e.source.assurance = SourceAssurance::ClassicalOnly;
+    assert_eq!(refused(&assurance, key, &w.policy), "KW-1001");
+    let issuer = |e: &mut CapabilityEnvelope| e.authority.issuer_id = w.executor.id().clone();
+    assert_eq!(refused(&issuer, key, &w.policy), "KW-1211");
+    assert_eq!(refused(&|_| {}, &w.executor.key, &w.policy), "KW-8004");
+    let forbidden = Policy::with_tightenings(&[Tightening::forbid(key.suite(), None)]);
+    assert_eq!(refused(&|_| {}, key, &forbidden), "KW-8002");
 }
 
 /// Policy and usage: the table of `signatures-0.2.md` section 7 as an artifact sees it.

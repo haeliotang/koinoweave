@@ -245,14 +245,19 @@ class Identity:
         )
 
     def key_states(self) -> list[dict[str, Any]]:
-        """State of every (epoch, key_id), sorted. ``none``: the document assigns no state."""
+        """State of every (epoch, key_id), sorted. ``none``: not compromised, but the identity is not ACTIVE."""
         state, head = self.state()
         line = self.line(head)
         current = self.in_force(line).digest if state == "ACTIVE" else None
         result: dict[tuple[int, str], dict[str, Any]] = {}
+        # By key_id in the whole identity: a compromised key is so at every epoch and branch.
+        recovers = [r for r in self.records.values() if r.type == "recover"]
+        compromised = {
+            entry.key.key_id for entry in self.key_entries() if any(self._compromised_by(entry, r) for r in recovers)
+        }
         for entry in self.key_entries():
             verdict, until = "none", None
-            if any(self._compromised_by(entry, r) for r in self.records.values() if r.type == "recover"):
+            if entry.key.key_id in compromised:
                 verdict = "compromised"
             elif entry.record == current:
                 verdict = "active"

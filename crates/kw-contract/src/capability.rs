@@ -17,7 +17,7 @@ use crate::strict;
 use crate::time::Timestamp;
 use crate::util::{
     MAX_ARTIFACT_BYTES, MAX_MINIMUM_WITNESSES, MAX_OFFLINE_USES, MAX_QUANTITY, canonical_text,
-    canonical_without, chars_between, check_header, is_uuid_v4, require, typed,
+    canonical_without, chars_between, check_header, check_typed_header, is_uuid_v4, require, typed,
 };
 use kw_crypto::{Policy, Purpose, SecretKey};
 use serde::{Deserialize, Serialize};
@@ -311,9 +311,17 @@ impl CapabilityEnvelope {
         Ok(envelope)
     }
 
-    /// Steps P4 to P7 on the typed value. Types already guarantee enum values, digest, id and
+    /// Steps P2 to P7 on the typed value. Types already guarantee enum values, digest, id and
     /// timestamp forms.
     fn check(&self) -> Result<(), ContractError> {
+        self.check_content()?;
+        self.signature.check_structure()?;
+        self.check_signer()
+    }
+
+    /// Everything of P2 to P4 except the signature block.
+    fn check_content(&self) -> Result<(), ContractError> {
+        check_typed_header(&self.protocol, &self.version, CAPABILITY_PROTOCOL)?;
         require(is_uuid_v4(&self.envelope_id), "envelope_id")?;
         let source = &self.source;
         require(
@@ -335,11 +343,14 @@ impl CapabilityEnvelope {
             constraints.effective_minimum_witnesses() <= MAX_MINIMUM_WITNESSES,
             "constraints.minimum_witnesses",
         )?;
-        self.signature.check_structure()?;
         require(
             source.assurance_is_consistent(),
             "source.assurance for this source",
-        )?;
+        )
+    }
+
+    /// P5 and P7.
+    fn check_signer(&self) -> Result<(), ContractError> {
         self.signature.signer.suite()?;
         if self.authority.issuer_id != self.signature.signer.identity_id {
             return Err(ContractError::new(
@@ -361,8 +372,9 @@ impl CapabilityEnvelope {
         Ok(Digest::with_domain(CONTENT_DOMAIN, &self.signing_bytes()?))
     }
 
-    /// Steps P8 and P9.
+    /// Steps P8 and P9. P2 to P7 run again, because a value need not come from [`Self::parse`].
     pub fn verify(self, context: &VerifyContext) -> Result<VerifiedCapability, ContractError> {
+        self.check()?;
         let message = self.signing_bytes()?;
         let signer = context.verify(
             &self.signature.signer,
@@ -470,13 +482,18 @@ pub fn parse_capability(
     CapabilityEnvelope::parse(bytes)?.verify(context)
 }
 
-/// Sign in place. `key` must be the key named by `signature` (`KW-8004`), and the signed envelope
-/// must pass P4 to P7, so an invalid capability is never produced.
+/// Sign in place. `key` must be the key named by `signature` (`KW-8004`), and the envelope must
+/// pass P2 to P7, which is checked before anything is signed. On an error `signature.value` is
+/// empty.
 pub fn sign_capability(
     envelope: &mut CapabilityEnvelope,
     key: &SecretKey,
     policy: &Policy,
 ) -> Result<(), ContractError> {
+    envelope.signature.value.clear();
+    envelope.check_content()?;
+    envelope.signature.signer.check_structure()?;
+    envelope.check_signer()?;
     let message = envelope.signing_bytes()?;
     envelope.signature.value = sign_as(
         &envelope.signature.signer,
@@ -485,5 +502,5 @@ pub fn sign_capability(
         &message,
         policy,
     )?;
-    CapabilityEnvelope::parse(canonical_text(envelope)?.as_bytes()).map(drop)
+    Ok(())
 }

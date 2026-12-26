@@ -98,13 +98,32 @@ pub(crate) fn check_header(document: &Value, protocol: &str) -> Result<(), Contr
             .and_then(Value::as_str)
             .ok_or_else(|| ContractError::schema(format!("`{name}` is missing or not a string")))
     };
-    if member("protocol")? != protocol {
+    check_protocol(member("protocol")?, protocol)?;
+    check_version(member("version")?)
+}
+
+/// P2 and P3 for a typed value, which may not have come from a parser.
+pub(crate) fn check_typed_header(
+    protocol: &str,
+    version: &str,
+    expected: &str,
+) -> Result<(), ContractError> {
+    check_protocol(protocol, expected)?;
+    check_version(version)
+}
+
+fn check_protocol(got: &str, protocol: &str) -> Result<(), ContractError> {
+    if got != protocol {
         return Err(ContractError::new(
             ErrorCode::UnsupportedProtocol,
             format!("expected protocol `{protocol}`"),
         ));
     }
-    if member("version")? != PROTOCOL_VERSION {
+    Ok(())
+}
+
+fn check_version(got: &str) -> Result<(), ContractError> {
+    if got != PROTOCOL_VERSION {
         return Err(ContractError::new(
             ErrorCode::UnsupportedVersion,
             format!("expected version `{PROTOCOL_VERSION}`"),

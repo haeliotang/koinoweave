@@ -10,8 +10,8 @@ use crate::keys::{IdentityId, KeyRef, RegisteredKey, SignatureBlock, VerifyConte
 use crate::strict;
 use crate::time::Timestamp;
 use crate::util::{
-    MAX_ARTIFACT_BYTES, PROTOCOL_VERSION, canonical_text, canonical_without, check_header, require,
-    typed,
+    MAX_ARTIFACT_BYTES, PROTOCOL_VERSION, canonical_text, canonical_without, check_header,
+    check_typed_header, require, typed,
 };
 use kw_crypto::{Policy, Purpose, SecretKey};
 use serde::{Deserialize, Serialize};
@@ -76,7 +76,9 @@ impl LedgerCheckpoint {
         Ok(checkpoint)
     }
 
+    /// Steps P2 to P7 on the typed value.
     fn check(&self) -> Result<(), ContractError> {
+        check_typed_header(&self.protocol, &self.version, CHECKPOINT_PROTOCOL)?;
         require((1..=i64::MAX as u64).contains(&self.seq), "seq")?;
         self.signature.check_structure()?;
         self.signature.signer.suite()?;
@@ -92,8 +94,9 @@ impl LedgerCheckpoint {
         canonical_text(self)
     }
 
-    /// Steps P8 and P9.
+    /// Steps P8 and P9. P2 to P7 run again, because a value need not come from [`Self::parse`].
     pub fn verify(&self, context: &VerifyContext) -> Result<RegisteredKey, ContractError> {
+        self.check()?;
         context.verify(
             &self.signature.signer,
             &self.signature.value,

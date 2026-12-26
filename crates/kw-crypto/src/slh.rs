@@ -7,6 +7,7 @@
 //! leaves this module and PK.root is recomputed here.
 
 use crate::error::{CryptoError, Result};
+use crate::stack;
 use slh_dsa::{Sha2_192s, Signature, SigningKey, VerifyingKey};
 use zeroize::Zeroizing;
 
@@ -19,24 +20,26 @@ const SECRET: usize = 96;
 
 /// Compute the full 96-byte secret key, including PK.root.
 pub(crate) fn expand(seeds: &[u8; SEEDS]) -> Zeroizing<Vec<u8>> {
-    let key =
-        SigningKey::<Sha2_192s>::slh_keygen_internal(&seeds[..24], &seeds[24..48], &seeds[48..]);
-    let mut bytes = key.to_bytes();
-    let secret = Zeroizing::new(bytes.to_vec());
-    zeroize::Zeroize::zeroize(bytes.as_mut_slice());
-    secret
+    stack::wiped_after(|| {
+        let key = SigningKey::<Sha2_192s>::slh_keygen_internal(
+            &seeds[..24],
+            &seeds[24..48],
+            &seeds[48..],
+        );
+        let mut bytes = key.to_bytes();
+        let secret = Zeroizing::new(bytes.to_vec());
+        zeroize::Zeroize::zeroize(bytes.as_mut_slice());
+        secret
+    })
 }
 
 /// Recompute the public key; a stored PK.root that does not match is refused.
 pub(crate) fn derive_public(secret: &[u8]) -> Result<Vec<u8>> {
-    let seeds: Zeroizing<[u8; SEEDS]> = Zeroizing::new(
-        secret
-            .get(..SEEDS)
-            .filter(|_| secret.len() == SECRET)
-            .and_then(|seeds| seeds.try_into().ok())
-            .ok_or(CryptoError::SecretKeyMalformed("length"))?,
-    );
-    let expanded = expand(&seeds);
+    let seeds = secret
+        .first_chunk()
+        .filter(|_| secret.len() == SECRET)
+        .ok_or(CryptoError::SecretKeyMalformed("length"))?;
+    let expanded = expand(seeds);
     if expanded[SEEDS..] != secret[SEEDS..] {
         return Err(CryptoError::SecretKeyMalformed(
             "PK.root does not match the seeds",
@@ -51,11 +54,13 @@ pub(crate) fn sign(
     context: &[u8],
     randomizer: &[u8; RANDOMIZER],
 ) -> Result<Vec<u8>> {
-    let key = SigningKey::<Sha2_192s>::try_from(secret)
-        .map_err(|_| CryptoError::SecretKeyMalformed("length"))?;
-    key.try_sign_with_context(message, context, Some(randomizer))
-        .map(|signature| signature.to_bytes().to_vec())
-        .map_err(|_| CryptoError::RandomFailure)
+    stack::wiped_after(|| {
+        let key = SigningKey::<Sha2_192s>::try_from(secret)
+            .map_err(|_| CryptoError::SecretKeyMalformed("length"))?;
+        key.try_sign_with_context(message, context, Some(randomizer))
+            .map(|signature| signature.to_bytes().to_vec())
+            .map_err(|_| CryptoError::RandomFailure)
+    })
 }
 
 pub(crate) fn verify(

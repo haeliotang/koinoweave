@@ -277,16 +277,23 @@ class SecretKey:
 _LEVELS = ("Forbidden", "HistoryOnly", "Allowed", "Preferred")
 
 
+IDENTITY_PURPOSES = ("identity-control", "identity-proof-of-possession", "identity-recovery")
+
+
+def _builtin_status(suite: str, purpose: str) -> str:
+    if (suite == SLH) != (purpose == "identity-recovery"):
+        return "Forbidden"
+    return "Allowed" if suite == ED25519 else "Preferred"
+
+
 class Policy:
     """Built-in 0.2 policy plus tightenings that only lower a status."""
 
     def __init__(self) -> None:
-        self._status = {(s, p): "Forbidden" for s in SUITES for p in PURPOSES}
-        for purpose in PURPOSES:
-            if purpose != "identity-recovery":
-                self._status[P384, purpose] = "Preferred"
-                self._status[ED25519, purpose] = "Allowed"
-        self._status[SLH, "identity-recovery"] = "Preferred"
+        self._status = {(s, p): _builtin_status(s, p) for s in SUITES for p in PURPOSES}
+
+    def status(self, suite: str, purpose: str) -> str:
+        return self._status[suite, purpose]
 
     def tighten(self, suite: str, status: str = "Forbidden", purpose: str | None = None) -> None:
         if suite not in SIZES:
@@ -298,7 +305,8 @@ class Policy:
     def permits(self, suite: str, purpose: str, usage: str) -> bool:
         status = self._status[suite, purpose]
         if usage == "VouchedHistory":
-            return True
+            # Tightenings do not matter here, the built-in policy does: no other key can act as recovery root.
+            return purpose in IDENTITY_PURPOSES and _builtin_status(suite, purpose) != "Forbidden"
         if usage == "History":
             return status != "Forbidden"
         if usage == "New":

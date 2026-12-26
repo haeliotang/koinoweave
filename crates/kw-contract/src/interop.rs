@@ -14,8 +14,8 @@ use crate::strict;
 use crate::time::Timestamp;
 use crate::util::{
     MAX_ARTIFACT_BYTES, MAX_LARGE_FILE_BYTES, PROTOCOL_VERSION, canonical_text, canonical_without,
-    check_header, decode_base64_array, encode_base64, is_prefixed_hex, require, to_json_value,
-    typed,
+    check_header, check_typed_header, decode_base64_array, encode_base64, is_prefixed_hex, require,
+    to_json_value, typed,
 };
 use kw_crypto::weave::{WrPublicKey, WrSecretKey};
 use kw_crypto::{Policy, Purpose, SecretKey};
@@ -92,7 +92,9 @@ impl InteropKeyBinding {
         Ok(binding)
     }
 
+    /// Steps P2 to P7 on the typed value.
     fn check(&self) -> Result<(), ContractError> {
+        check_typed_header(&self.protocol, &self.version, BINDING_PROTOCOL)?;
         require(
             is_prefixed_hex(&self.wr_key_id, "ed25519:", 32),
             "wr_key_id",
@@ -119,8 +121,10 @@ impl InteropKeyBinding {
     }
 
     /// Steps P8 and P9, then the three checks of the WR key. Whether the WR key is already bound
-    /// to another identity, and whether the binding is current, are local decisions.
+    /// to another identity, and whether the binding is current, are local decisions. P2 to P7 run
+    /// again, because a value need not come from [`Self::parse`].
     pub fn verify(&self, context: &VerifyContext) -> Result<VerifiedBinding, ContractError> {
+        self.check()?;
         let signer = context.verify(
             &self.signature.signer,
             &self.signature.value,

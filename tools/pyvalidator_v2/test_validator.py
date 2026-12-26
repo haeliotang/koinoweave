@@ -104,14 +104,34 @@ class DocumentedValues(Case):
 
 class Crypto(Case):
     def test_policy_table(self) -> None:
-        purpose, expected = "receipt-execute", {
-            "Preferred": (True, True, True), "Allowed": (True, True, True),
-            "HistoryOnly": (False, True, True), "Forbidden": (False, False, True)}
-        for status, row in expected.items():
+        expected = {"Preferred": (True, True), "Allowed": (True, True), "HistoryOnly": (False, True), "Forbidden": (False, False)}
+        for purpose, vouched in (("receipt-execute", False), ("identity-control", True)):
+            for status, row in expected.items():
+                policy = crypto.Policy()
+                policy.tighten(crypto.P384, status, purpose)
+                got = tuple(policy.permits(crypto.P384, purpose, u) for u in ("New", "History", "VouchedHistory"))
+                self.assertEqual(got, (*row, vouched))
+                self.assertTrue(policy.permits(crypto.P384, "receipt-witness", "New"))
+
+    def test_vouched_history_needs_a_pair_that_could_ever_sign(self) -> None:
+        for forbid in ((), crypto.SUITES):
             policy = crypto.Policy()
-            policy.tighten(crypto.P384, status, purpose)
-            self.assertEqual(tuple(policy.permits(crypto.P384, purpose, u) for u in ("New", "History", "VouchedHistory")), row)
-            self.assertTrue(policy.permits(crypto.P384, "receipt-witness", "New"))
+            for suite in forbid:
+                policy.tighten(suite)
+            self.assertEqual({(s, p) for s in crypto.SUITES for p in crypto.PURPOSES if policy.permits(s, p, "VouchedHistory")}, {
+                (crypto.P384, "identity-control"), (crypto.P384, "identity-proof-of-possession"),
+                (crypto.ED25519, "identity-control"), (crypto.ED25519, "identity-proof-of-possession"),
+                (crypto.SLH, "identity-recovery")})
+
+    def test_policy_file_of_the_rust_code(self) -> None:
+        document = load(FIXTURES.parent / "security" / "crypto-policy.json")
+        policy, names = crypto.Policy(), {"preferred": "Preferred", "allowed": "Allowed", "forbidden": "Forbidden"}
+        rows = {(e["suite"], e["purpose"]): e for e in document["entries"]}
+        self.assertEqual(set(rows), {(s, p) for s in crypto.SUITES for p in crypto.PURPOSES})
+        self.assertEqual(len(rows), len(document["entries"]))
+        for (suite, purpose), row in rows.items():
+            self.assertEqual(names[row["status"]], policy.status(suite, purpose))
+            self.assertEqual(row["verify_vouched_history"], policy.permits(suite, purpose, "VouchedHistory"))
 
     def test_policy_never_loosens(self) -> None:
         policy = crypto.Policy()

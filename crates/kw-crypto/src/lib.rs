@@ -26,6 +26,7 @@ mod backend;
 mod composite;
 mod encoding;
 mod slh;
+mod stack;
 
 pub mod aead;
 pub mod error;

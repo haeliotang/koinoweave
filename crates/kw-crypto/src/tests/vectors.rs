@@ -187,7 +187,7 @@ fn wycheproof_ecdsa_p384() {
 
 #[test]
 fn wycheproof_ed25519() {
-    let (mut accepted, mut refused) = (0, 0);
+    let (mut accepted, mut refused, mut acceptable) = (0, 0, 0);
     for group in list(&load("wycheproof-ed25519.json")["testGroups"]) {
         let public = unhex(&group["publicKey"]["pk"]);
         for case in list(&group["tests"]) {
@@ -202,12 +202,14 @@ fn wycheproof_ed25519() {
             match case["result"].as_str().unwrap() {
                 "valid" => assert!(aws, "case {}", case["tcId"]),
                 "invalid" => assert!(!aws, "case {}", case["tcId"]),
-                "acceptable" => {}
+                "acceptable" => acceptable += usize::from(aws),
                 other => panic!("unexpected result {other}"),
             }
             if aws { accepted += 1 } else { refused += 1 }
         }
     }
-    println!("ed25519: {accepted} accepted, {refused} refused");
-    assert!(accepted > 0 && refused > 0);
+    assert_eq!((accepted, refused), (20, 34));
+    // Of the ten `acceptable` cases these have a public key or R of mixed order, which section 5
+    // of signatures-0.2.md does not refuse; the other five are of small order.
+    assert_eq!(acceptable, 5);
 }

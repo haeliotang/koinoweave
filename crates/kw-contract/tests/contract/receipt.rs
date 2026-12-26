@@ -302,3 +302,22 @@ fn a_witness_key_cannot_execute() {
         "KW-8011"
     );
 }
+
+/// Two entries of one witness, properly signed: only the structural checks stop them, also for a
+/// value that was never parsed.
+#[test]
+fn verify_does_not_trust_a_value_that_was_not_parsed() {
+    let w = world();
+    let mut receipt = w.receipt();
+    assert_eq!(code_of(receipt.clone().verify(&w.context())), "VALID");
+    receipt.witnesses[1] = receipt.witnesses[0].clone();
+    assert_eq!(code_of(receipt.check_witnesses(&w.context())), "KW-1011");
+    assert_eq!(
+        code_of(receipt.draft().verify_witness(0, "AAAA", &w.context())),
+        "KW-1011"
+    );
+    assert_eq!(code_of(receipt.verify(&w.context())), "KW-1011");
+    let mut old = w.receipt();
+    old.version = "0.1.0".to_owned();
+    assert_eq!(code_of(old.verify(&w.context())), "KW-1003");
+}

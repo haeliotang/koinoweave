@@ -24,6 +24,14 @@ slh-dsa.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
 
+# Not used directly. argon2 and slh-dsa hash secrets with these and do not switch on their
+# `zeroize` feature, so without it the hash states over the passphrase and SK.prf are not wiped.
+# It reaches argon2 and slh-dsa only while they resolve to these versions; tests/dependencies.rs
+# checks that there is one version of each.
+blake2 = { version = "0.11", default-features = false, features = ["zeroize"] }
+hmac = { version = "0.13", default-features = false, features = ["zeroize"] }
+sha2-of-slh-dsa = { package = "sha2", version = "0.11", default-features = false, features = ["zeroize"] }
+
 # Second, independent implementations. Tests only: never in the production closure.
 [dev-dependencies]
 curve25519-dalek = "5.1"

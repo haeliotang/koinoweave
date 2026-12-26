@@ -322,16 +322,14 @@ pub fn key_rows(state: Option<&IdentityState>) -> Vec<Value> {
         .keys
         .iter()
         .map(|key| {
-            let (name, until) = match &key.state {
-                KeyState::Active => ("active", None),
-                KeyState::Retired { accept_until } => ("retired", Some(accept_until)),
-                KeyState::Compromised => ("compromised", None),
-                KeyState::Inactive => ("none", None),
+            let until = match &key.state {
+                KeyState::Retired { accept_until } => Some(accept_until),
+                _ => None,
             };
             let row = json!({
                 "epoch": key.epoch,
                 "key_id": key.key_id,
-                "state": name,
+                "state": key.state.as_str(),
                 "accept_until": until,
             });
             ((key.epoch, key.key_id.clone()), row)

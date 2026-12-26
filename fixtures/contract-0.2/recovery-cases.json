@@ -1,0 +1,316 @@
+{
+  "format": "kw-recovery-fixtures/1",
+  "cases": [
+    {
+      "id": "rec2-001-genesis",
+      "file": "recovery/rec2-001-genesis.json",
+      "passphrase": "TEST ONLY correct horse",
+      "identity_id": "kwi2-84b7bbb1afb3bf64c593f031a5ee9996ed133bf1ca9acd221cf4c56c9a571483",
+      "key_id": "kwk2-4bddaf12f53de1a0535c404f67c3f55b6160b95ae1efc18428e5ade0e2a37922",
+      "expected": "VALID"
+    },
+    {
+      "id": "rec2-002-chain",
+      "file": "recovery/rec2-002-chain.json",
+      "passphrase": "TEST ONLY correct horse",
+      "identity_id": "kwi2-84b7bbb1afb3bf64c593f031a5ee9996ed133bf1ca9acd221cf4c56c9a571483",
+      "key_id": "kwk2-4bddaf12f53de1a0535c404f67c3f55b6160b95ae1efc18428e5ade0e2a37922",
+      "expected": "VALID"
+    },
+    {
+      "id": "rec2-003-new-recovery-key",
+      "file": "recovery/rec2-003-new-recovery-key.json",
+      "passphrase": "TEST ONLY correct horse",
+      "identity_id": "kwi2-525e98be2a130ccaf4de83f649ff4dc025adce5359047c0c7c3fd247c73f067a",
+      "key_id": "kwk2-85ac857727301b7d11e74fcd50cc0485c8c2df9c4df2336f656a0e3e5ec963bb",
+      "expected": "VALID"
+    },
+    {
+      "id": "rec2-004-wrong-passphrase",
+      "file": "recovery/rec2-004-wrong-passphrase.json",
+      "passphrase": "TEST ONLY correct horsf",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-005-passphrase-with-newline",
+      "file": "recovery/rec2-005-passphrase-with-newline.json",
+      "passphrase": "TEST ONLY correct horse\n",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-006-kdf-changed",
+      "file": "recovery/rec2-006-kdf-changed.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-007-identity-changed",
+      "file": "recovery/rec2-007-identity-changed.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-008-nonce-changed",
+      "file": "recovery/rec2-008-nonce-changed.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-009-ciphertext-changed",
+      "file": "recovery/rec2-009-ciphertext-changed.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-010-tag-changed",
+      "file": "recovery/rec2-010-tag-changed.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-011-chain-extended",
+      "file": "recovery/rec2-011-chain-extended.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-4004"
+    },
+    {
+      "id": "rec2-012-format-missing",
+      "file": "recovery/rec2-012-format-missing.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-013-format-number",
+      "file": "recovery/rec2-013-format-number.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-014-format-other",
+      "file": "recovery/rec2-014-format-other.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1002"
+    },
+    {
+      "id": "rec2-015-kdf-memory-low",
+      "file": "recovery/rec2-015-kdf-memory-low.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-016-kdf-memory-high",
+      "file": "recovery/rec2-016-kdf-memory-high.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-017-kdf-passes-low",
+      "file": "recovery/rec2-017-kdf-passes-low.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-018-kdf-passes-high",
+      "file": "recovery/rec2-018-kdf-passes-high.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-019-kdf-lanes-high",
+      "file": "recovery/rec2-019-kdf-lanes-high.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-020-kdf-other",
+      "file": "recovery/rec2-020-kdf-other.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-021-suite-composite",
+      "file": "recovery/rec2-021-suite-composite.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-022-aead-other",
+      "file": "recovery/rec2-022-aead-other.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-023-extra-member",
+      "file": "recovery/rec2-023-extra-member.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-024-chain-empty",
+      "file": "recovery/rec2-024-chain-empty.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-025-ciphertext-short",
+      "file": "recovery/rec2-025-ciphertext-short.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-026-trailing-text",
+      "file": "recovery/rec2-026-trailing-text.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-027-secret-with-wrong-root",
+      "file": "recovery/rec2-027-secret-with-wrong-root.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8006"
+    },
+    {
+      "id": "rec2-028-secret-of-other-key",
+      "file": "recovery/rec2-028-secret-of-other-key.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8004"
+    },
+    {
+      "id": "rec2-029-old-recovery-key",
+      "file": "recovery/rec2-029-old-recovery-key.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8004"
+    },
+    {
+      "id": "rec2-030-identity-of-other-chain",
+      "file": "recovery/rec2-030-identity-of-other-chain.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8004"
+    },
+    {
+      "id": "rec2-031-chain-signature-altered",
+      "file": "recovery/rec2-031-chain-signature-altered.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    },
+    {
+      "id": "rec2-032-chain-genesis-twice",
+      "file": "recovery/rec2-032-chain-genesis-twice.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-033-chain-last-record-twice",
+      "file": "recovery/rec2-033-chain-last-record-twice.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-034-chain-earlier-record-again",
+      "file": "recovery/rec2-034-chain-earlier-record-again.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-035-chain-descending",
+      "file": "recovery/rec2-035-chain-descending.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-036-chain-with-branch",
+      "file": "recovery/rec2-036-chain-with-branch.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-037-chain-ends-at-rotate",
+      "file": "recovery/rec2-037-chain-ends-at-rotate.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-038-chain-rotate-after-recover",
+      "file": "recovery/rec2-038-chain-rotate-after-recover.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-039-chain-ends-at-revoke",
+      "file": "recovery/rec2-039-chain-ends-at-revoke.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-040-chain-signature-before-later-structure",
+      "file": "recovery/rec2-040-chain-signature-before-later-structure.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    },
+    {
+      "id": "rec2-041-chain-structure-of-second-record",
+      "file": "recovery/rec2-041-chain-structure-of-second-record.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "rec2-042-chain-order-before-signature",
+      "file": "recovery/rec2-042-chain-order-before-signature.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-043-chain-with-gap",
+      "file": "recovery/rec2-043-chain-with-gap.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-8007"
+    },
+    {
+      "id": "rec2-044-chain-record-0-1-0",
+      "file": "recovery/rec2-044-chain-record-0-1-0.json",
+      "passphrase": "TEST ONLY correct horse",
+      "expected": "INVALID",
+      "error": "KW-1003"
+    }
+  ]
+}

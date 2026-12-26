@@ -5,10 +5,9 @@
 //! public records it belongs to (`kw-004-identity-0.2.md` section 6). Bytes only: file modes,
 //! durable writing, reading a passphrase and the order of steps belong to the caller.
 
-use crate::canonical::Digest;
 use crate::chain::IdentityChain;
 use crate::error::{ContractError, ErrorCode};
-use crate::identity::{CheckedRecord, invalid};
+use crate::identity::{CheckedRecord, RecordBody, invalid};
 use crate::keys::IdentityId;
 use crate::strict;
 use crate::util::{
@@ -104,7 +103,7 @@ pub fn seal_recovery_file(
             m_kib: params.m_kib(),
             t: params.t(),
             p: params.p(),
-            salt: encode_base64(&*salt),
+            salt: encode_base64(salt.as_slice()),
         },
         aead: AEAD_NAME.to_owned(),
         nonce: encode_base64(nonce.as_bytes()),
@@ -129,7 +128,8 @@ pub fn seal_recovery_file(
 
 /// Open a recovery file. Codes: `KW-1001` size, JSON, schema or KDF bounds; `KW-1002` another
 /// `format`; `KW-4004` wrong passphrase or any change; `KW-8006` bad secret encoding; the code of
-/// a chain record that is not valid; `KW-8004` if identity or key do not fit the chain.
+/// the first chain record that is not valid; `KW-8007` if the chain is not one line in ascending
+/// order that ends at a `recover` or genesis; `KW-8004` if identity or key do not fit the chain.
 ///
 /// The passphrase is used as given. The caller removes the one trailing line break of a
 /// passphrase file.
@@ -172,14 +172,18 @@ pub fn open_recovery_file(bytes: &[u8], passphrase: &str) -> Result<OpenedRecove
         .and_then(Value::as_str)
         .and_then(|id| IdentityId::parse(id).ok())
         .unwrap_or_else(|| file.identity_id.clone());
-    let chain = IdentityChain::load(chain_id, &file.chain)?;
-    let last: Option<Digest> = chain.records().last().map(|checked| checked.digest());
-    let path = last.map(|last| chain.path_to(&last)).unwrap_or_default();
-    if path.len() != file.chain.len() {
-        return Err(invalid("the records in the file are not one line"));
+    let chain = IdentityChain::load_line(chain_id, &file.chain)?;
+    let line = chain.records();
+    if !line.last().is_some_and(|last| {
+        matches!(
+            last.record().body,
+            RecordBody::Genesis { .. } | RecordBody::Recover { .. }
+        )
+    }) {
+        return Err(invalid("the chain does not end at a recover or genesis"));
     }
     if *chain.identity_id() != file.identity_id
-        || recovery_key_in_force(&path) != Some(recovery_key.public_key())
+        || recovery_key_in_force(&line) != Some(recovery_key.public_key())
     {
         return Err(mismatch());
     }

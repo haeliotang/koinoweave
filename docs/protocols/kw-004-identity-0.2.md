@@ -92,15 +92,17 @@ Two records are *unrelated* if neither is an ancestor of the other. Records that
 
 In CONFLICT no new artifact is accepted (KW-8008), in STOPPED and REVOKED neither (KW-8010); identity records still are.
 
-**Key states.** A key (identity, epoch, `key_id`) of V is `compromised` if for any `recover` record X in V
+**Key states.** `compromised` belongs to the `key_id` in the whole identity: if the condition below holds for one record that introduces a key,
+the key is compromised at every epoch and on every branch where it stands. The condition holds if for any `recover` record X in V
 
-- it is the key in force at X's parent, or
-- it is introduced by a record that is neither X, nor an ancestor, nor a descendant of X, or
+- the key is the key in force at X's parent, or
+- the record that introduces it is neither X, nor an ancestor, nor a descendant of X, or
 - its epoch is in X's `compromised_epochs` and its record is an ancestor of X, or
 - X's reason is `algorithm-failure`, its record is an ancestor of X, and its suite is the suite of the key in force at X's parent.
 
 `compromised` wins over every other state, is final, and is refused for every new acceptance (KW-8009). Otherwise the current key of an ACTIVE identity is `active`, and every
-other key in force at an ancestor of the head is `retired`, with `accept_until` from the `rotate` that replaced it. Artifacts accepted earlier stay in history and replay.
+other key in force at an ancestor of the head is `retired`, with `accept_until` from the `rotate` that replaced it. If the identity is not ACTIVE, a key that is not
+compromised has no state (`none`) and is not accepted. Artifacts accepted earlier stay in history and replay.
 
 **accept_until** limits only the first acceptance of a capability, by the device's assessed time interval [earliest, latest], in every time policy:
 
@@ -119,7 +121,8 @@ Input is a set of records; order in the file has no meaning. Writers sort by (`i
 
 1. Run the document checks on each record; drop failures and report each.
 2. Drop every record whose `record_digest` is already held: a no-op without re-checking its signatures. Of several supplied copies of one
-   digest, the first in file order whose signatures pass is used.
+   digest, the first in file order whose signatures pass is used. If none passes, or the record is refused for another reason, that is one refusal with the code of the
+   first copy, not one for each copy.
 3. In order of `seq`, check section 2 (a parent that is neither held nor supplied, or that failed step 1 or 3, is KW-8007 here) and then the signatures: expected key (KW-8004), then cryptographic validity (KW-1005). Note per record whether the policy
    for usage `New` permits every signature.
 4. A recovery-signed record that passed step 3 with all its own signatures permitted under `New` *vouches* for all its ancestors. Vouched records use `VouchedHistory`: their
@@ -163,6 +166,9 @@ Every order of arrival, delivered as parent-closed sets, gives the same row.
 | 14 | set 13 and `C<-R2(S)` | R2 refused, KW-8002; head stays C |
 | 15 | `G(S)<-C(S, algorithm-failure)` | C invalid, KW-8007 |
 
+Example for the scope of `compromised`: in `G<-R1(K1)` and `G<-C(K2)<-R2(K1)`, R1 is superseded by C, so K1 is compromised also at epoch 65537. The identity is ACTIVE with head R2, but
+nothing is accepted from its current key until a further `recover`.
+
 A record reports its first failure in the order of section 4 (key, cryptography, policy, parent validity).
 
 ## 6. Recovery file `kw-recovery-key/1`
@@ -187,6 +193,9 @@ Schema `specs/kw-recovery-key/1/schema.json`. One strict JSON object, at most 8 
   cryptographic validity but without policy (its codes) and
   require `identity_id` to match and the derived public key to be the recovery key in force at the last chain record (KW-8004). KDF bounds are checked before any derivation.
   Policy is left out so that a chain of a forbidden suite can still be recovered: the new `recover` is imported together with this chain by section 4 and vouches for it. Opening the file grants nothing by itself.
+- `chain` is exactly that ancestry: ascending `seq`, no record twice, no other branch, nothing after the last `recover` (or genesis). The records are checked one after the other in file order, each
+  completely before the next: document checks, then that `previous_digest` names the record before it (null for the first), then section 2, then signatures. The first failure is the
+  result. A record out of place, or a last record of type `rotate` or `revoke`, is KW-8007.
 - The file has mode 0600. It is written to a temporary name, synced, renamed without replacing, the directory synced, then read back, decrypted and compared.
   Order for creation and every `recover`: build keys and record; make the (new) recovery file durable; commit the database; only then allow export.
 

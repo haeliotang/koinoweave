@@ -5,7 +5,8 @@
 
 use super::Prng;
 use super::vectors::{list, load, unhex};
-use crate::slh;
+use crate::sign::sign_with;
+use crate::{Policy, Purpose, SecretKey, Suite, slh};
 use fips205::slh_dsa_sha2_192s as other;
 use fips205::traits::{SerDes as _, Signer as _, Verifier as _};
 
@@ -54,6 +55,39 @@ fn acvp_sigver() {
         }
     }
     assert_eq!((accepted, refused), (1, 6));
+}
+
+/// `sign` uses its second draw (the first is the entropy probe) as the randomizer. Two sources give
+/// two signatures, so a constant randomizer would be noticed.
+#[test]
+fn signing_is_hedged_with_the_drawn_randomizer() {
+    let suite = Suite::SlhDsaSha2_192s;
+    let secret = slh::expand(&Prng::new("hedged key").array());
+    let key = SecretKey::from_secret_bytes(suite, &secret).unwrap();
+    let [first, second] = [0x11, 0x22].map(|fill: u8| {
+        let mut draw = 0;
+        let mut random = |buffer: &mut [u8]| {
+            draw += 1;
+            buffer.fill(fill + draw);
+            Ok(())
+        };
+        let policy = Policy::builtin();
+        let purpose = Purpose::IdentityRecovery;
+        let signature = sign_with(&key, purpose, b"m", &policy, &mut random).unwrap();
+        assert_eq!(draw, 2);
+        let expected = slh::sign(&secret, b"m", CONTEXT, &[fill + 2; slh::RANDOMIZER]);
+        assert_eq!(signature, expected.unwrap());
+        signature
+    });
+    assert_ne!(first, second);
+    for signature in [first, second] {
+        assert!(verify(
+            key.public_key().as_bytes(),
+            b"m",
+            CONTEXT,
+            &signature
+        ));
+    }
 }
 
 #[test]

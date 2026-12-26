@@ -27,7 +27,7 @@ use crate::strict;
 use crate::time::{TimeConfidence, Timestamp};
 use crate::util::{
     MAX_ARTIFACT_BYTES, MAX_PARENT_EVENT_DIGESTS, MAX_QUANTITY, MAX_WITNESSES_TOPOUT,
-    PROTOCOL_VERSION, canonical_text, canonical_without, chars_between, check_header, is_uuid_v4,
+    canonical_text, canonical_without, chars_between, check_header, check_typed_header, is_uuid_v4,
     require, typed,
 };
 use kw_crypto::{Policy, Purpose, SecretKey};
@@ -185,15 +185,14 @@ impl ReceiptDraft {
         Ok(draft)
     }
 
-    /// Structure (P4), suites (P5) and distinct signers (P6).
+    /// Header (P2, P3), structure (P4), suites (P5) and distinct signers (P6).
     pub fn check(&self) -> Result<(), ContractError> {
         self.check_structure()?;
         self.check_signers()
     }
 
     fn check_structure(&self) -> Result<(), ContractError> {
-        require(self.protocol == RECEIPT_PROTOCOL, "protocol")?;
-        require(self.version == PROTOCOL_VERSION, "version")?;
+        check_typed_header(&self.protocol, &self.version, RECEIPT_PROTOCOL)?;
         require(is_uuid_v4(&self.receipt_id), "receipt_id")?;
         require(is_uuid_v4(&self.operation_id), "operation_id")?;
         require(
@@ -277,7 +276,8 @@ impl ReceiptDraft {
         )
     }
 
-    /// Verify one witness value against the slot at `index` (`KW-1001` if there is none).
+    /// Verify one witness value against the slot at `index` (`KW-1001` if there is none). The
+    /// draft is checked first.
     pub fn verify_witness(
         &self,
         index: usize,
@@ -288,6 +288,7 @@ impl ReceiptDraft {
             .witnesses
             .get(index)
             .ok_or_else(|| ContractError::schema(format!("the draft has no witness {index}")))?;
+        self.check()?;
         check_signature_value(value)?;
         context.verify(slot, value, Purpose::ReceiptWitness, &self.signing_bytes()?)
     }
@@ -366,14 +367,19 @@ impl ReceiptEnvelope {
         let document = strict::parse_object(bytes, MAX_ARTIFACT_BYTES)?;
         check_header(&document, RECEIPT_PROTOCOL)?;
         let receipt: Self = typed(&document)?;
-        let draft = receipt.draft();
+        receipt.check()?;
+        Ok(receipt)
+    }
+
+    /// Steps P2 to P6 on the typed value.
+    fn check(&self) -> Result<(), ContractError> {
+        let draft = self.draft();
         draft.check_structure()?;
-        for value in receipt.witnesses.iter().map(|w| &w.value) {
+        for value in self.witnesses.iter().map(|w| &w.value) {
             check_signature_value(value)?;
         }
-        check_signature_value(&receipt.signature.value)?;
-        draft.check_signers()?;
-        Ok(receipt)
+        check_signature_value(&self.signature.value)?;
+        draft.check_signers()
     }
 
     /// The draft this receipt was completed from.
@@ -408,11 +414,13 @@ impl ReceiptEnvelope {
     }
 
     /// Check every witness signature. The outer error is only for a registry that cannot be
-    /// read; what is wrong with a witness is in its [`WitnessCheck`].
+    /// read and for P2 to P6, which run again because a value need not come from
+    /// [`Self::parse`]; what is wrong with a witness is in its [`WitnessCheck`].
     pub fn check_witnesses(
         &self,
         context: &VerifyContext,
     ) -> Result<Vec<WitnessCheck>, ContractError> {
+        self.check()?;
         let message = self.draft().signing_bytes()?;
         let check = |witness: &SignatureBlock| {
             let result = context.verify(
@@ -438,6 +446,7 @@ impl ReceiptEnvelope {
     /// not an error here: see [`VerifiedReceipt::require_importable`] and
     /// [`VerifiedReceipt::require_all_witnesses`].
     pub fn verify(self, context: &VerifyContext) -> Result<VerifiedReceipt, ContractError> {
+        self.check()?;
         let executor = context.verify(
             &self.signature.signer,
             &self.signature.value,

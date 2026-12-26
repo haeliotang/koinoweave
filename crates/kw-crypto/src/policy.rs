@@ -20,8 +20,9 @@ pub enum Usage {
     /// ONLY ledger replay, audit display or export of an accepted artifact, and reconciliation
     /// of accepted receipts. MUST NOT grant, restore or consume authority.
     History,
-    /// ONLY identity records that are ancestors of a valid recovery-signed record. Refused for
-    /// every purpose that does not sign identity records.
+    /// ONLY identity records that are ancestors of a valid recovery-signed record. It ignores
+    /// tightenings, but is refused for every purpose that does not sign identity records and for
+    /// every pair that the built-in policy forbids.
     VouchedHistory,
 }
 
@@ -47,12 +48,12 @@ impl Status {
         matches!(self, Self::Preferred | Self::Allowed)
     }
 
-    pub const fn permits_verifying(self, usage: Usage) -> bool {
-        match usage {
-            Usage::New => matches!(self, Self::Preferred | Self::Allowed),
-            Usage::History => !matches!(self, Self::Forbidden),
-            Usage::VouchedHistory => true,
-        }
+    const fn permits_new(self) -> bool {
+        matches!(self, Self::Preferred | Self::Allowed)
+    }
+
+    const fn permits_history(self) -> bool {
+        !matches!(self, Self::Forbidden)
     }
 }
 
@@ -61,6 +62,9 @@ impl Status {
 #[serde(deny_unknown_fields)]
 pub struct Tightening {
     pub suite: Suite,
+    /// `null` in JSON. The member is mandatory: a record that lost it must not turn into a
+    /// restriction of every purpose.
+    #[serde(deserialize_with = "Option::deserialize")]
     pub purpose: Option<Purpose>,
     pub status: Status,
 }
@@ -93,6 +97,12 @@ const fn builtin_status(suite: Suite, purpose: Purpose) -> Status {
         (Suite::MlDsa87EcdsaP384, _) => Status::Preferred,
         (Suite::MlDsa65Ed25519, _) => Status::Allowed,
     }
+}
+
+/// No release could ever sign with a pair that is forbidden built in, so no record can need it: in
+/// particular, a lattice or curve key never acts as recovery root.
+const fn permits_vouched_history(suite: Suite, purpose: Purpose) -> bool {
+    purpose.signs_identity_records() && builtin_status(suite, purpose).permits_history()
 }
 
 impl Policy {
@@ -142,8 +152,12 @@ impl Policy {
 
     /// `KW-8002` unless this suite may be verified for this purpose and usage.
     pub fn check_verify(&self, suite: Suite, purpose: Purpose, usage: Usage) -> Result<()> {
-        let in_scope = usage != Usage::VouchedHistory || purpose.signs_identity_records();
-        let allowed = in_scope && self.status(suite, purpose).permits_verifying(usage);
+        let status = self.status(suite, purpose);
+        let allowed = match usage {
+            Usage::New => status.permits_new(),
+            Usage::History => status.permits_history(),
+            Usage::VouchedHistory => permits_vouched_history(suite, purpose),
+        };
         permitted(allowed, suite, purpose)
     }
 
@@ -172,19 +186,15 @@ impl Policy {
             statuses: Status::ALL.map(|status| StatusRow {
                 status,
                 sign: status.permits_signing(),
-                verify_new: status.permits_verifying(Usage::New),
-                verify_history: status.permits_verifying(Usage::History),
-                verify_vouched_history: status.permits_verifying(Usage::VouchedHistory),
+                verify_new: status.permits_new(),
+                verify_history: status.permits_history(),
             }),
-            vouched_history_purposes: Purpose::ALL
-                .into_iter()
-                .filter(|purpose| purpose.signs_identity_records())
-                .collect(),
             entries: pairs
-                .map(|(suite, purpose)| Tightening {
+                .map(|(suite, purpose)| EntryRow {
                     suite,
-                    purpose: Some(purpose),
+                    purpose,
                     status: self.status(suite, purpose),
+                    verify_vouched_history: permits_vouched_history(suite, purpose),
                 })
                 .collect(),
             reserved: Reserved {
@@ -214,8 +224,7 @@ struct Document {
     suites: [SuiteRow; 3],
     purposes: [PurposeRow; 8],
     statuses: [StatusRow; 4],
-    vouched_history_purposes: Vec<Purpose>,
-    entries: Vec<Tightening>,
+    entries: Vec<EntryRow>,
     reserved: Reserved,
 }
 
@@ -240,6 +249,14 @@ struct StatusRow {
     sign: bool,
     verify_new: bool,
     verify_history: bool,
+}
+
+/// `verify_vouched_history` stands here because it depends on the pair, not on the status.
+#[derive(Serialize)]
+struct EntryRow {
+    suite: Suite,
+    purpose: Purpose,
+    status: Status,
     verify_vouched_history: bool,
 }
 

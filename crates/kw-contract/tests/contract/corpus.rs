@@ -37,14 +37,22 @@ fn canonicalization_vectors_match_independent_implementation() {
 #[test]
 fn fixtures_contract_0_2() {
     let corpus = fixtures().join("contract-0.2");
-    if !corpus.join("manifest.json").exists() {
-        println!("SKIPPED: fixtures/contract-0.2/manifest.json does not exist");
-        return;
+    for name in [
+        "manifest.json",
+        "key-states.json",
+        "recovery-cases.json",
+        "sidecar-cases.json",
+        "vectors.json",
+    ] {
+        assert!(corpus.join(name).is_file(), "{name} is missing");
     }
     let result = runner::run(&corpus);
     println!("{} checks, {} skipped", result.checks, result.skipped);
     assert!(result.failures.is_empty(), "{}", result.failures.join("\n"));
-    assert!(result.checks > 0);
+    // A regenerated corpus may grow; it must not lose cases, and what this crate cannot judge
+    // (33 receipt bundles, 16 prepared composite messages, 4 ledger events) is counted exactly.
+    assert!(result.checks >= 1134, "{} checks", result.checks);
+    assert_eq!(result.skipped, 33 + 16 + 4);
 }
 
 /// The samples of `examples/write_interop_samples.rs` agree with their own manifest here. The

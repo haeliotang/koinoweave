@@ -15,7 +15,7 @@ SPDX-License-Identifier: CC-BY-4.0
   - [x] 0.2 规范与 schema
   - [x] `kw-contract` 0.2（严格 JSON、身份记录、检查点）
   - [x] Python 0.2 独立校验器
-  - [ ] 上述四项的对抗审查与修复（密码层审查完成：1 major、7 minor；契约层因额度中断后续跑）
+  - [x] 上述四项的对抗审查与修复（16 条全部成立，15 条已修；KWC-8 等 kw-storage 迁移后处理）
   - [ ] 存储 v6、内核授权、轮换/恢复/撤销
   - [ ] weave 边界、CLI、koinod、FFI
 - [ ] 协议、夹具、Python 校验器、CI 门禁

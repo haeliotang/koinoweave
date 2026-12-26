@@ -1,0 +1,41 @@
+{
+  "format": "kw-sidecar-fixtures/1",
+  "cases": [
+    {
+      "id": "side2-001-two-bindings",
+      "file": "sidecar/side2-001-two-bindings.json",
+      "bindings": 2,
+      "expected": "VALID"
+    },
+    {
+      "id": "side2-002-top-level-object",
+      "file": "sidecar/side2-002-top-level-object.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "side2-003-trailing-text",
+      "file": "sidecar/side2-003-trailing-text.json",
+      "expected": "INVALID",
+      "error": "KW-1001"
+    },
+    {
+      "id": "side2-004-element-of-other-protocol",
+      "file": "sidecar/side2-004-element-of-other-protocol.json",
+      "expected": "INVALID",
+      "error": "KW-1002"
+    },
+    {
+      "id": "side2-005-records-missing",
+      "file": "sidecar/side2-005-records-missing.json",
+      "expected": "INVALID",
+      "error": "KW-1006"
+    },
+    {
+      "id": "side2-006-altered-binding",
+      "file": "sidecar/side2-006-altered-binding.json",
+      "expected": "INVALID",
+      "error": "KW-1005"
+    }
+  ]
+}

@@ -125,3 +125,18 @@ fn identity_records_file() {
     let large = [good.clone(), vec![b' '; MAX_CARRIER_BYTES]].concat();
     assert_eq!(code_of(IdentityRecordsFile::parse(&large)), "KW-1001");
 }
+
+/// The owner is the signer, also for values that were never parsed.
+#[test]
+fn verify_does_not_trust_a_value_that_was_not_parsed() {
+    let w = world();
+    let context = w.context();
+    let mut checkpoint = w.checkpoint();
+    assert_eq!(code_of(checkpoint.verify(&context)), "VALID");
+    checkpoint.identity_id = w.issuer.id().clone();
+    assert_eq!(code_of(checkpoint.verify(&context)), "KW-1211");
+    let mut binding = w.binding();
+    assert_eq!(code_of(binding.verify(&context)), "VALID");
+    binding.identity_id = w.issuer.id().clone();
+    assert_eq!(code_of(binding.verify(&context)), "KW-1211");
+}

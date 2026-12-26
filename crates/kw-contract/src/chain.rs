@@ -45,8 +45,9 @@ fn check_signature(
     message: &[u8],
     value: &str,
 ) -> Result<(), ContractError> {
-    // `VouchedHistory` permits every status. The caller applies the policy for `New` itself,
-    // because which usage applies depends on the record's descendants.
+    // `VouchedHistory` ignores tightenings, but not the built-in policy: a composite key never
+    // passes as recovery key, whatever the checks before this one. The caller applies the policy
+    // for `New` itself, because which usage applies depends on the record's descendants.
     Ok(kw_crypto::verify(
         key,
         purpose,
@@ -178,7 +179,8 @@ pub enum KeyState {
     Retired { accept_until: Timestamp },
     /// Final. Refused for every new acceptance.
     Compromised,
-    /// None of the above: the identity is not ACTIVE, so nothing is accepted from this key now.
+    /// None of the above, `none` in text: the identity is not ACTIVE, so nothing is accepted from
+    /// this key now.
     Inactive,
 }
 
@@ -197,7 +199,7 @@ impl KeyState {
             Self::Active => "active",
             Self::Retired { .. } => "retired",
             Self::Compromised => "compromised",
-            Self::Inactive => "inactive",
+            Self::Inactive => "none",
         }
     }
 
@@ -327,6 +329,30 @@ impl IdentityChain {
         self.import_with(records, Some(policy), foreign, check_signature)
     }
 
+    /// Like [`Self::load`], for a chain that must be exactly one line in ascending order: each
+    /// record is checked in full, with the one before it as its parent, before the next. A
+    /// repeated or reordered record or a second branch is `KW-8007`.
+    pub(crate) fn load_line(
+        identity_id: IdentityId,
+        records: &[Value],
+    ) -> Result<Self, ContractError> {
+        let mut chain = Self::new(identity_id);
+        let mut last = None;
+        for value in records {
+            let checked = CheckedRecord::new(value)?;
+            if checked.record().previous_digest != last {
+                return Err(invalid("a record does not follow the one before it"));
+            }
+            last = Some(checked.digest());
+            let record = std::slice::from_ref(value);
+            let report = chain.import_with(record, None, &no_other_identities, check_signature)?;
+            if let Some(issue) = report.issues.into_iter().next() {
+                return Err(issue.error);
+            }
+        }
+        Ok(chain)
+    }
+
     fn import_with(
         &mut self,
         records: &[Value],
@@ -335,8 +361,10 @@ impl IdentityChain {
         check: SignatureCheck,
     ) -> Result<ImportReport, ContractError> {
         let mut report = ImportReport::default();
-        // Copies of one record differ in their signatures only.
+        // Copies of one record differ in their signatures only. There is one issue for each
+        // refused digest, not for each copy.
         let mut copies: BTreeMap<(u32, Digest), Vec<(usize, CheckedRecord)>> = BTreeMap::new();
+        let mut foreign_records = BTreeSet::new();
         for (position, value) in records.iter().enumerate() {
             let checked = match CheckedRecord::new(value) {
                 Ok(checked) => checked,
@@ -347,11 +375,10 @@ impl IdentityChain {
             };
             let digest = checked.digest();
             if checked.record().identity_id != self.identity_id {
-                report.refuse(
-                    position,
-                    Some(digest),
-                    invalid("record of another identity"),
-                );
+                if foreign_records.insert(digest) {
+                    let error = invalid("record of another identity");
+                    report.refuse(position, Some(digest), error);
+                }
             } else if self.records.contains_key(&digest) {
                 report.known.push(digest);
             } else {
@@ -872,7 +899,7 @@ impl IdentityChain {
     ) -> Result<IdentityRecord, ContractError> {
         let nonce = kw_crypto::rng::array::<32>()?;
         let body = RecordBody::Genesis {
-            nonce: encode_base64(&*nonce),
+            nonce: encode_base64(nonce.as_slice()),
             epoch: 0,
             key: key.public_key().into(),
             recovery_key: recovery_key.public_key().into(),

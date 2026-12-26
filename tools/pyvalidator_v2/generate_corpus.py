@@ -799,7 +799,8 @@ class Builder:
         vc = r.revoke(c)
         vrc = r.revoke(c, "recovery")
         c_after = r.recover(c, "chain/c-after", 2)
-        records = {"g": g, "r1": r1, "rx": rx, "c": c, "ry": ry, "r3": r3, "v": v, "cg": cg, "k2": k2, "c8": c8,
+        back = r.rotate(cg, "chain/r1")  # the key of r1 again, at epoch 65537 of another branch
+        records = {"back": back, "g": g, "r1": r1, "rx": rx, "c": c, "ry": ry, "r3": r3, "v": v, "cg": cg, "k2": k2, "c8": c8,
                    "vr": vr, "c2": c2, "r2": r2, "c11": c11, "vc": vc, "vrc": vrc, "c-after": c_after}
         self.chain = records
         files = {name: self.corpus.put("identities/chain/%s.json" % name, carrier(record))
@@ -832,6 +833,10 @@ class Builder:
         orders("example-10-two-generations", ["g cg c2"], "ACTIVE", c2, {g: lost, cg: lost, c2: "active"})
         orders("example-11-listed-epoch", ["g r1 r2 c11"], "ACTIVE", c11,
                {g: lost, r1: ("retired", "2026-12-02T00:00:00.5Z"), r2: lost, c11: "active"})
+        # `compromised` belongs to the key_id, not to an epoch or branch.
+        orders("key-back-on-other-branch", ["g cg back"], "ACTIVE", back, {g: lost, cg: old, back: "active"})
+        orders("compromised-key-at-another-epoch", ["g r1 cg back", "g cg back r1", "g cg r1 back"], "ACTIVE", back,
+               {g: lost, r1: lost, cg: old, back: lost})
         orders("rotate-against-revoke", ["g r1 v", "g v r1"], "CONFLICT", None, {g: "none", r1: "none"})
         orders("rotate-against-revoke-recovered", ["g r1 v c", "g v r1 c", "g r1 c v"], "ACTIVE", c,
                {g: old, r1: lost, c: "active"})
@@ -875,6 +880,7 @@ class Builder:
         p2 = r.recover(p1, "strong/c1", suite=P384, reason="device-loss", new_recovery=fresh)
         p3 = r.recover(p2, "strong/c2", 2, P384, reason="device-loss")
         self.strong = [p0, p1, p2, p3]
+        self.state("foreign-record-repeated", carrier(g, p0, broken(p0), r1, p0), [], "ACTIVE", r1, [(p0, "KW-8007")])
         self.state("p384-with-new-recovery-key", carrier(p0, p1, p2, p3), [], "ACTIVE", p3,
                    keys={p0: old, p1: lost, p2: lost, p3: "active"})
         strong = self.corpus.put("identities/strong.json", carrier(p0, p1, p2))
@@ -1313,6 +1319,22 @@ class Builder:
         altered = clone(g.raw)
         altered["signatures"][0]["value"] = b64encode(flip(b64decode(altered["signatures"][0]["value"]), 7))
         add("chain-signature-altered", document([altered], g.recovery.data), "KW-1005")
+        # The chain is exactly one ancestry in ascending order that ends at a recover or genesis
+        first_bad, late_bad = clone(g.raw), clone(r1.raw)
+        first_bad["signatures"][0]["value"] = altered["signatures"][0]["value"]
+        late_bad["seq"] = "x"
+        cg, vr = self.chain["cg"], self.chain["vr"]
+        add("chain-genesis-twice", document([g, g], g.recovery.data), "KW-8007")
+        add("chain-last-record-twice", document([g, r1, c, c], c.recovery.data), "KW-8007")
+        add("chain-earlier-record-again", document([g, r1, c, g], c.recovery.data), "KW-8007")
+        add("chain-descending", document([c, r1, g], c.recovery.data), "KW-8007")
+        add("chain-with-branch", document([g, r1, cg], cg.recovery.data), "KW-8007")
+        add("chain-ends-at-rotate", document([g, r1], g.recovery.data), "KW-8007")
+        add("chain-rotate-after-recover", document([g, r1, c, self.chain["r3"]], c.recovery.data), "KW-8007")
+        add("chain-ends-at-revoke", document([g, vr], g.recovery.data), "KW-8007")
+        add("chain-signature-before-later-structure", document([first_bad, late_bad], g.recovery.data), "KW-1005")
+        add("chain-structure-of-second-record", document([g, late_bad, c], c.recovery.data), "KW-1001")
+        add("chain-order-before-signature", document([g, first_bad], g.recovery.data), "KW-8007")
         add("chain-with-gap", document([g, c], c.recovery.data), "KW-8007")
         add("chain-record-0-1-0", document([{**g.raw, "version": "0.1.0"}], g.recovery.data), "KW-1003")
 

@@ -15,7 +15,7 @@ import errors
 import schema
 from crypto import SLH, Policy, SecretKey
 from errors import KwError
-from identity import Identity, Registry
+from identity import Identity, Registry, check_record_document
 
 LIMIT = 8 * 1024 * 1024
 FORMAT = "kw-recovery-key/1"
@@ -62,13 +62,18 @@ def open_file(raw: bytes, passphrase: str) -> tuple[SecretKey, Identity]:
     # The chain speaks for its own identity here; the file's identity_id is compared afterwards.
     name = chain[0].get("identity_id")
     registry = Registry()
-    for issue in registry.import_records(name if isinstance(name, str) else "", chain, Policy(), False):
-        raise KwError(str(issue["code"]), "chain")
+    previous: str | None = None
+    for raw_record in chain:  # one complete record after the other; the first failure is the result
+        record = check_record_document(raw_record)
+        if record.parent != previous:
+            raise KwError(errors.RECORD, "record does not follow the one before it")
+        for issue in registry.import_records(name, [raw_record], Policy(), False):
+            raise KwError(str(issue["code"]), "chain")
+        previous = record.digest
     identity = registry.identities[name]
-    last = max(identity.records.values(), key=lambda record: record.seq)
-    line = identity.line(last.digest)
-    if len(line) != len(identity.records):
-        raise KwError(errors.RECORD, "chain is not a single line")
+    line = identity.line(previous)
+    if line[0].type not in ("genesis", "recover"):
+        raise KwError(errors.RECORD, "chain does not end at a recover or genesis")
     if document["identity_id"] != name:
         raise KwError(errors.KEY_MISMATCH, "identity_id")
     if Identity.recovery_in_force(line) != key.public:

@@ -63,156 +63,171 @@
       "status": "preferred",
       "sign": true,
       "verify_new": true,
-      "verify_history": true,
-      "verify_vouched_history": true
+      "verify_history": true
     },
     {
       "status": "allowed",
       "sign": true,
       "verify_new": true,
-      "verify_history": true,
-      "verify_vouched_history": true
+      "verify_history": true
     },
     {
       "status": "history-only",
       "sign": false,
       "verify_new": false,
-      "verify_history": true,
-      "verify_vouched_history": true
+      "verify_history": true
     },
     {
       "status": "forbidden",
       "sign": false,
       "verify_new": false,
-      "verify_history": false,
-      "verify_vouched_history": true
+      "verify_history": false
     }
-  ],
-  "vouched_history_purposes": [
-    "identity-control",
-    "identity-proof-of-possession",
-    "identity-recovery"
   ],
   "entries": [
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "capability-issue",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "receipt-execute",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "receipt-witness",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "identity-control",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": true
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "identity-proof-of-possession",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": true
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "identity-recovery",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "ledger-checkpoint",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA87-ECDSA-P384-SHA512",
       "purpose": "interop-key-binding",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "capability-issue",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "receipt-execute",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "receipt-witness",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "identity-control",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": true
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "identity-proof-of-possession",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": true
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "identity-recovery",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "ledger-checkpoint",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": false
     },
     {
       "suite": "id-MLDSA65-Ed25519-SHA512",
       "purpose": "interop-key-binding",
-      "status": "allowed"
+      "status": "allowed",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "capability-issue",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "receipt-execute",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "receipt-witness",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "identity-control",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "identity-proof-of-possession",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "identity-recovery",
-      "status": "preferred"
+      "status": "preferred",
+      "verify_vouched_history": true
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "ledger-checkpoint",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     },
     {
       "suite": "SLH-DSA-SHA2-192s",
       "purpose": "interop-key-binding",
-      "status": "forbidden"
+      "status": "forbidden",
+      "verify_vouched_history": false
     }
   ],
   "reserved": {

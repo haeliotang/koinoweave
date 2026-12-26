@@ -704,6 +704,70 @@ fn copies_of_one_record() {
     assert_eq!(report.issues[0].error.code_str(), "KW-1005");
 }
 
+/// One issue for each refused digest also holds for records of another identity.
+#[test]
+fn copies_of_a_foreign_record_are_one_issue() {
+    let (w, g) = World::new();
+    let genesis = w.values[&g].clone();
+    let mut other_genesis = genesis.clone();
+    other_genesis["issued_at"] = "2026-01-01T00:00:01Z".into();
+    let other = IdentityId::from_digest(Digest::from_bytes([9; 32]));
+    let mut chain = IdentityChain::new(other);
+    let values = [&genesis, &genesis, &other_genesis, &genesis].map(Value::clone);
+    let report = import(&mut chain, &values);
+    let issues: Vec<_> = report
+        .issues
+        .iter()
+        .map(|issue| (issue.position, issue.error.code_str()))
+        .collect();
+    assert_eq!(issues, [(0, "KW-8007"), (2, "KW-8007")]);
+    assert_eq!(report.issues[0].record_digest, Some(g));
+}
+
+/// `compromised` belongs to the key id: a key that was superseded at epoch 1 is not accepted when
+/// it comes back at a later epoch of the surviving branch.
+#[test]
+fn a_compromised_key_is_compromised_at_every_epoch() {
+    let (mut w, g) = World::new();
+    let key = w.fresh_key();
+    let superseded = w.rotate_to(&g, &key).unwrap();
+    let c = w.recover(&g).unwrap();
+    let again = w.rotate_to(&c, &key).unwrap();
+    let chain = w.holding(&[g, superseded, c, again]);
+    let state = chain.state().unwrap();
+    assert_eq!(
+        (state.status, state.head),
+        (IdentityStatus::Active, Some(again))
+    );
+    for epoch in [1, RECOVER_EPOCH_STEP + 1] {
+        let entry = state.key(epoch, &key.key_id()).unwrap();
+        assert_eq!(entry.state.as_str(), "compromised");
+    }
+    assert_eq!(chain.current_signer().unwrap_err().code_str(), "KW-8009");
+}
+
+#[test]
+fn key_state_names() {
+    let until = time("2026-01-01T00:00:00Z");
+    let names = [
+        KeyState::Active,
+        KeyState::Retired {
+            accept_until: until,
+        },
+        KeyState::Compromised,
+        KeyState::Inactive,
+    ]
+    .map(|state| state.as_str());
+    assert_eq!(names, ["active", "retired", "compromised", "none"]);
+}
+
+/// The policy layer refuses a composite key as recovery key by itself.
+#[test]
+fn a_composite_recovery_signature_is_refused_without_the_suite_class_check() {
+    let error = check_signature(&small_key(1), Purpose::IdentityRecovery, b"m", "AAAA");
+    assert_eq!(error.unwrap_err().code_str(), "KW-8002");
+}
+
 #[test]
 fn acceptance_times_of_a_retired_key() {
     let until = |text: &str| KeyState::Retired {

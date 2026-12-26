@@ -27,7 +27,7 @@ pub enum AeadError {
 }
 
 /// A 256-bit sealing key: redacted in `Debug`, not cloneable, zeroized on drop.
-pub struct AeadKey(Zeroizing<[u8; KEY_LEN]>);
+pub struct AeadKey(Box<Zeroizing<[u8; KEY_LEN]>>);
 
 impl AeadKey {
     pub fn generate() -> Result<Self> {
@@ -36,13 +36,12 @@ impl AeadKey {
 
     /// Import exactly 32 bytes, else `KW-8006`.
     pub fn from_secret_bytes(bytes: &[u8]) -> Result<Self> {
-        let bytes = bytes
-            .try_into()
-            .map_err(|_| CryptoError::SecretKeyMalformed("length"))?;
-        Ok(Self(Zeroizing::new(bytes)))
+        rng::boxed_copy(bytes)
+            .map(Self)
+            .ok_or(CryptoError::SecretKeyMalformed("length"))
     }
 
-    pub(crate) fn from_array(bytes: Zeroizing<[u8; KEY_LEN]>) -> Self {
+    pub(crate) fn from_array(bytes: Box<Zeroizing<[u8; KEY_LEN]>>) -> Self {
         Self(bytes)
     }
 
@@ -68,7 +67,7 @@ pub struct Nonce([u8; NONCE_LEN]);
 
 impl Nonce {
     pub fn generate() -> Result<Self> {
-        rng::array().map(|bytes| Self(*bytes))
+        rng::array().map(|bytes| Self(**bytes))
     }
 
     pub const fn as_bytes(&self) -> &[u8; NONCE_LEN] {

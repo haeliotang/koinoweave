@@ -118,7 +118,11 @@ A policy maps (suite, purpose) to a status; a pair not listed is `Forbidden`.
 |---|---|---|---|---|
 | `Preferred`, `Allowed` | yes | yes | yes | yes |
 | `HistoryOnly` | KW-8002 | KW-8002 | yes | yes |
-| `Forbidden` | KW-8002 | KW-8002 | KW-8002 | yes |
+| `Forbidden` | KW-8002 | KW-8002 | KW-8002 | only if the built-in status is not `Forbidden` |
+
+`VouchedHistory` is further limited to the purposes `identity-control`, `identity-proof-of-possession` and
+`identity-recovery`; for any other purpose it is KW-8002. So it ignores tightenings only, and a composite key can
+never act as recovery key, nor `SLH-DSA-SHA2-192s` as anything else.
 
 Built-in 0.2 policy: `id-MLDSA87-ECDSA-P384-SHA512` is `Preferred` and `id-MLDSA65-Ed25519-SHA512` is `Allowed`
 for every purpose except `identity-recovery`; `SLH-DSA-SHA2-192s` is `Preferred` for `identity-recovery` only;

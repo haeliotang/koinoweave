@@ -10,6 +10,7 @@ mod rustcrypto;
 mod slh;
 mod symmetric;
 mod vectors;
+mod weave;
 
 use crate::backend::{EC384_HEAD, EC384_TAIL};
 use crate::composite::Composite;

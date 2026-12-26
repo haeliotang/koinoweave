@@ -150,7 +150,8 @@ Rows apply to every kind that has the member. "Any" means whatever the rest cont
 | `format` another string | KW-1002 |
 | wrong passphrase; any change to a public member or the ciphertext that passes the schema | KW-4004 |
 | decrypted secret not a valid encoding | KW-8006 |
-| chain invalid | code of the record |
+| chain record invalid | code of the first such record in file order |
+| chain record repeated, out of order or on another branch; last record a `rotate` or `revoke` | KW-8007 |
 | `identity_id` or derived public key does not fit the chain | KW-8004 |
 
 KW-1004 has no document fixture: strict JSON refuses every such input first. It is tested on in-memory values.

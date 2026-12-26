@@ -4,6 +4,7 @@
 //! Argon2id version 1.3, from a passphrase to a sealing key.
 
 use crate::aead::{AeadKey, KEY_LEN};
+use crate::stack;
 use argon2::{Algorithm, Argon2, Block, Version};
 use std::ops::RangeInclusive;
 use zeroize::Zeroizing;
@@ -84,9 +85,15 @@ pub fn derive(
         .try_reserve_exact(count)
         .map_err(|_| KdfError::Memory)?;
     memory.resize(count, Block::default());
-    let mut key = Zeroizing::new([0; KEY_LEN]);
-    argon2
-        .hash_password_into_with_memory(passphrase, salt, key.as_mut_slice(), memory.as_mut_slice())
-        .map_err(|_| KdfError::Passphrase)?;
+    let mut key = Box::new(Zeroizing::new([0; KEY_LEN]));
+    stack::wiped_after(|| {
+        argon2.hash_password_into_with_memory(
+            passphrase,
+            salt,
+            key.as_mut_slice(),
+            memory.as_mut_slice(),
+        )
+    })
+    .map_err(|_| KdfError::Passphrase)?;
     Ok(AeadKey::from_array(key))
 }

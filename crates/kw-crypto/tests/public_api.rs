@@ -112,18 +112,18 @@ fn expected_status(suite: Suite, purpose: Purpose) -> Status {
 
 #[test]
 fn every_status_and_action() {
-    // status, sign, New, History, VouchedHistory
+    // status, sign, New, History. VouchedHistory depends on the built-in status only.
     let table = [
-        (Status::Preferred, [true, true, true, true]),
-        (Status::Allowed, [true, true, true, true]),
-        (Status::HistoryOnly, [false, false, true, true]),
-        (Status::Forbidden, [false, false, false, true]),
+        (Status::Preferred, [true, true, true]),
+        (Status::Allowed, [true, true, true]),
+        (Status::HistoryOnly, [false, false, true]),
+        (Status::Forbidden, [false, false, false]),
     ];
     for suite in Suite::ALL {
         for purpose in Purpose::ALL {
             let builtin = expected_status(suite, purpose);
             assert_eq!(Policy::builtin().status(suite, purpose), builtin);
-            for (status, [signing, new, history, vouched]) in table {
+            for (status, [signing, new, history]) in table {
                 if status > builtin {
                     continue;
                 }
@@ -140,7 +140,8 @@ fn every_status_and_action() {
                 assert_eq!(check(Usage::New), expect(new));
                 assert_eq!(check(Usage::History), expect(history));
                 let identity = purpose.name().starts_with("identity-");
-                assert_eq!(check(Usage::VouchedHistory), expect(vouched && identity));
+                let vouched = identity && builtin != Status::Forbidden;
+                assert_eq!(check(Usage::VouchedHistory), expect(vouched));
             }
         }
     }
@@ -179,6 +180,60 @@ fn tightening_only_lowers() {
     assert_eq!(serde_json::to_value(parsed).unwrap(), json);
 }
 
+/// A record that lost its purpose must not become a restriction of every purpose.
+#[test]
+fn a_tightening_without_a_member_is_refused() {
+    let complete = serde_json::json!({
+        "suite": "SLH-DSA-SHA2-192s", "purpose": "identity-recovery", "status": "forbidden",
+    });
+    assert!(serde_json::from_value::<Tightening>(complete.clone()).is_ok());
+    for member in ["suite", "purpose", "status"] {
+        let mut json = complete.clone();
+        json.as_object_mut().unwrap().remove(member);
+        let error = serde_json::from_value::<Tightening>(json).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("missing field `{member}`"))
+        );
+    }
+}
+
+/// A lattice or curve key never acts as recovery root, nor the recovery suite as anything else,
+/// under any usage. The literal list of the only pairs that `VouchedHistory` permits.
+#[test]
+fn vouched_history_needs_a_pair_that_could_ever_sign() {
+    let mut permitted = Vec::new();
+    for policy in [
+        Policy::builtin(),
+        Policy::with_tightenings(&Suite::ALL.map(|suite| Tightening::forbid(suite, None))),
+    ] {
+        for suite in Suite::ALL {
+            for purpose in Purpose::ALL {
+                match policy.check_verify(suite, purpose, Usage::VouchedHistory) {
+                    Ok(()) => permitted.push((suite.id(), purpose.name())),
+                    Err(error) => assert_eq!(error.code(), "KW-8002"),
+                }
+            }
+        }
+    }
+    let once = [
+        ("id-MLDSA87-ECDSA-P384-SHA512", "identity-control"),
+        (
+            "id-MLDSA87-ECDSA-P384-SHA512",
+            "identity-proof-of-possession",
+        ),
+        ("id-MLDSA65-Ed25519-SHA512", "identity-control"),
+        ("id-MLDSA65-Ed25519-SHA512", "identity-proof-of-possession"),
+        ("SLH-DSA-SHA2-192s", "identity-recovery"),
+    ];
+    assert_eq!(
+        permitted,
+        [once, once].concat(),
+        "the same after a tightening"
+    );
+}
+
 #[test]
 fn committed_policy_file_is_current() {
     let path = concat!(
@@ -192,7 +247,10 @@ fn committed_policy_file_is_current() {
     );
     let json: serde_json::Value = serde_json::from_str(&committed).unwrap();
     assert_eq!(json["format"], "kw-crypto-policy/1");
-    assert_eq!(json["entries"].as_array().unwrap().len(), 24);
+    let entries = json["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 24);
+    let vouched = |entry: &&serde_json::Value| entry["verify_vouched_history"] == true;
+    assert_eq!(entries.iter().filter(vouched).count(), 5);
     let forbid = Tightening::forbid(Suite::MlDsa65Ed25519, None);
     assert_ne!(Policy::with_tightenings(&[forbid]).to_json(), committed);
 }
@@ -373,7 +431,7 @@ fn verify_never_panics_on_random_signatures() {
 fn weave_signatures() {
     use ed25519_dalek::Signer as _;
     let seed = rng::array::<32>().unwrap();
-    let key = WrSecretKey::from_secret_bytes(&*seed).unwrap();
+    let key = WrSecretKey::from_secret_bytes(seed.as_slice()).unwrap();
     let dalek = ed25519_dalek::SigningKey::from_bytes(&seed);
     let public = *key.public_key();
     assert_eq!(public.as_bytes(), &dalek.verifying_key().to_bytes());

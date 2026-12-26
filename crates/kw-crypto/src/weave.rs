@@ -116,7 +116,7 @@ impl fmt::Debug for WrPublicKey {
 
 /// An Ed25519 secret key for weave records. Same protections as [`crate::SecretKey`].
 pub struct WrSecretKey {
-    seed: Zeroizing<[u8; 32]>,
+    seed: Box<Zeroizing<[u8; 32]>>,
     public: WrPublicKey,
 }
 
@@ -127,13 +127,10 @@ impl WrSecretKey {
 
     /// Import a 32-byte seed, else `KW-8006`.
     pub fn from_secret_bytes(seed: &[u8]) -> Result<Self> {
-        let seed = seed
-            .try_into()
-            .map_err(|_| CryptoError::SecretKeyMalformed("length"))?;
-        Self::from_seed(Zeroizing::new(seed))
+        Self::from_seed(rng::boxed_copy(seed).ok_or(CryptoError::SecretKeyMalformed("length"))?)
     }
 
-    fn from_seed(seed: Zeroizing<[u8; 32]>) -> Result<Self> {
+    fn from_seed(seed: Box<Zeroizing<[u8; 32]>>) -> Result<Self> {
         let public = AwsLc::trad_public(TradAlg::Ed25519, seed.as_slice())
             .ok()
             .and_then(|public| WrPublicKey::from_bytes(&public).ok())

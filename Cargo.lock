@@ -349,7 +349,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
 dependencies = [
  "generic-array",
- "rand_core 0.6.4",
  "typenum",
 ]
 
@@ -820,16 +819,9 @@ dependencies = [
 name = "kw-bridge-trace"
 version = "0.1.0"
 dependencies = [
- "hex",
- "kw-contract",
  "kw-kernel",
- "kw-ledger",
- "serde",
  "serde_json",
- "sha2 0.10.9",
- "tempfile",
  "thiserror",
- "time",
 ]
 
 [[package]]
@@ -946,13 +938,9 @@ dependencies = [
 name = "kw-identity"
 version = "0.1.0"
 dependencies = [
- "base64",
- "ed25519-dalek",
  "hex",
- "kw-contract",
  "serde",
  "sha2 0.10.9",
- "tempfile",
  "thiserror",
 ]
 
@@ -979,25 +967,18 @@ dependencies = [
 name = "kw-kernel"
 version = "0.1.0"
 dependencies = [
- "base64",
- "ed25519-dalek",
- "getrandom 0.4.3",
- "hex",
  "kw-allocation",
  "kw-contract",
- "kw-identity",
+ "kw-crypto",
  "kw-ledger",
  "kw-settlement",
  "kw-storage",
- "rand_core 0.10.1",
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tempfile",
  "thiserror",
  "time",
- "uuid",
  "zeroize",
 ]
 
@@ -1009,9 +990,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "tempfile",
  "thiserror",
- "time",
 ]
 
 [[package]]
@@ -1031,20 +1010,17 @@ dependencies = [
 name = "kw-storage"
 version = "0.1.0"
 dependencies = [
- "chacha20poly1305",
- "getrandom 0.4.3",
+ "base64",
  "hex",
  "kw-contract",
+ "kw-crypto",
  "kw-ledger",
- "rand_core 0.10.1",
+ "libc",
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tempfile",
  "thiserror",
- "time",
- "uuid",
  "zeroize",
 ]
 
@@ -1766,7 +1742,6 @@ version = "1.29.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a06f08a856b009bc7bbaf7d3e79808595d032dd19074c0c2ef26e49e03e6bdc"
 dependencies = [
- "getrandom 0.4.3",
  "js-sys",
  "serde_core",
  "wasm-bindgen",

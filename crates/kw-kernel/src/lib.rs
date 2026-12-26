@@ -6,9 +6,13 @@
 //! Offline-first device kernel for Koinoweave.
 //!
 //! A [`Device`] owns:
-//! - a sealed device signing key and a local SQLite database ([`kw-storage`]);
-//! - a hash-chained event log ([`kw-ledger`]) that records every state change;
-//! - local trust material for capability issuers and peer/witness keys;
+//! - a logical identity with a sealed signing key, and a local SQLite database
+//!   ([`kw_storage`]);
+//! - a hash-chained event log ([`kw_ledger`]) that records every state change;
+//! - the replacement of its own keys by rotation or recovery, and signed checkpoints of
+//!   the event log;
+//! - pinned identities, and the local decisions about them: issuer trust, peer roles
+//!   and the crypto policy;
 //! - a bounded time-confidence model (anchors plus drift) used for
 //!   authorization-window decisions;
 //! - physical stock/reservation accounting ([`kw_allocation`]);
@@ -19,7 +23,7 @@
 //! The kernel never contacts the network. Offline bundle exchange is explicit;
 //! the durable outbox records receipts awaiting a future sync adapter.
 //!
-//! ## What the kernel does not do (v0.1)
+//! ## What the kernel does not do
 //!
 //! - No anonymous ZK qualification proofs, no nullifiers (Gate G3).
 //! - No electronic cash / bearer tokens; settlement is provisional receipt
@@ -32,34 +36,56 @@
 
 #![forbid(unsafe_code)]
 
+mod authorize;
 mod bundle;
+mod capability;
+mod checkpoint;
 mod clock;
+mod context;
 mod delivery;
 mod device;
 mod error;
 mod events;
+mod exchange;
+mod identity;
 mod model;
+mod reconcile;
+mod recorded;
+mod rekey;
 mod replay;
+mod rotation;
+mod trust;
 
 pub use bundle::{BUNDLE_FORMAT, ReceiptBundle};
+pub use checkpoint::CheckpointReport;
 pub use clock::{
     Clock, FixedClock, SystemClock, TimeAssessment, TimeDecision, WindowCheck, check_window,
     decide_time,
 };
 pub use device::Device;
 pub use error::KernelError;
+pub use exchange::ExportedBundle;
+pub use identity::{DeviceOptions, RecoveryFile, RecoverySink};
 pub use model::{
-    AdmissionOutcome, AuditSnapshot, BundleHeader, CapabilityReport, CapabilityStatus,
-    CapabilityView, DeliveryProposalView, DeliveryRequest, DeviceStatus, ImportIssue, ImportReport,
-    ReceiptView, ReconciliationSummary, StockView, parse_action, parse_resource_class, parse_unit,
+    AdmissionOutcome, AuditSnapshot, CapabilityReport, CapabilityStatus, CapabilityView,
+    DeliveryProposalView, DeliveryRequest, DeviceStatus, IdentityImportReport, ImportIssue,
+    ImportReport, PeerView, ReceiptView, ReconciliationSummary, StockView, TrustIssuerView,
+    parse_action, parse_resource_class, parse_unit,
+};
+pub use rekey::{
+    Held, KeyChange, OUTDATED_RECOVERY_WARNING, RecoverOptions, RotateOptions, UNKNOWN_USE_WARNING,
+    new_identity, recover_identity, rotate_identity,
 };
 pub use replay::ReplayReport;
+pub use rotation::{KeyChangeReport, KeyStep};
+pub use trust::IssuerTerms;
 
 /// Crate version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub use kw_contract::{Digest, TimeConfidence};
+pub use kw_contract::{Digest, OpenedRecovery, RecoverReason, SignatureBlock, TimeConfidence};
 pub use kw_settlement::{
     CapabilityQuota, CapabilityReconciliation, Conflict, ConflictKind, ObservedSetStatus,
     ReceiptObservation, ReceiptSource, ReconciliationReport, Severity, conflict_code,
 };
+pub use kw_storage::PeerRole;

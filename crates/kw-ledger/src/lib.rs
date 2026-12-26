@@ -9,13 +9,15 @@
 //!
 //! ## Invariants
 //!
-//! - Every event has a deterministic `event_id` derived from its content.
+//! - Every event has a deterministic `event_id` derived from its position and content, so the
+//!   same content may be recorded again: an event says that something happened, not that it is new.
 //! - Events are numbered from 1 and each carries the hash of its predecessor.
 //! - Recomputing a chain must reproduce every id and hash; any mismatch is
 //!   `KW-4005`.
-//! - Ingesting the same event twice is a no-op at the storage layer (`event_id`
-//!   is unique), which is the ledger half of the "same event must not change
-//!   state twice" invariant.
+//! - Whether an operation may take effect twice is decided by the operation's own key (envelope
+//!   digest, receipt digest, proposal id) before it writes an event. The ledger never drops one.
+//!
+//! The byte layout is generation 2, `docs/protocols/kw-005-ledger-checkpoint-0.2.md`.
 //!
 //! The ledger does not claim tamper-proofness against an attacker who can rewrite
 //! the entire local database; it makes silent local corruption or partial
@@ -34,7 +36,7 @@ pub const GENESIS_PREV_HASH: &str =
 pub struct EventRecord {
     /// 1-based position in the local chain.
     pub seq: u64,
-    /// `sha256:` content identity (idempotency key).
+    /// `sha256:` identity of this position and content.
     pub event_id: String,
     /// `sha256:` hash of the previous entry, or [`GENESIS_PREV_HASH`].
     pub prev_hash: String,
@@ -66,10 +68,11 @@ impl LedgerError {
 }
 
 /// Deterministic event id: `sha256:` over a domain-separated, length-prefixed
-/// encoding of the event content.
-pub fn event_id(kind: &str, payload_json: &str, created_at_unix: i64) -> String {
+/// encoding of the event's position and content.
+pub fn event_id(seq: u64, kind: &str, payload_json: &str, created_at_unix: i64) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"kw-event-id-v1");
+    hasher.update(b"kw-event-id-v2");
+    hasher.update(seq.to_le_bytes());
     hash_field(&mut hasher, kind.as_bytes());
     hash_field(&mut hasher, payload_json.as_bytes());
     hasher.update(created_at_unix.to_le_bytes());
@@ -87,7 +90,7 @@ pub fn event_hash(
     created_at_unix: i64,
 ) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"kw-event-hash-v1");
+    hasher.update(b"kw-event-hash-v2");
     hasher.update(seq.to_le_bytes());
     hash_field(&mut hasher, event_id.as_bytes());
     hash_field(&mut hasher, prev_hash.as_bytes());
@@ -109,7 +112,7 @@ pub fn next_event(
         Some(record) => (record.seq + 1, record.hash.clone()),
         None => (1, GENESIS_PREV_HASH.to_owned()),
     };
-    let id = event_id(kind, payload_json, created_at_unix);
+    let id = event_id(seq, kind, payload_json, created_at_unix);
     let hash = event_hash(seq, &id, &prev_hash, kind, payload_json, created_at_unix);
     EventRecord {
         seq,
@@ -147,11 +150,16 @@ pub fn verify_chain(events: &[EventRecord]) -> Result<(), LedgerError> {
                 reason: "prev_hash does not match predecessor".to_owned(),
             });
         }
-        let expected_id = event_id(&event.kind, &event.payload_json, event.created_at_unix);
+        let expected_id = event_id(
+            event.seq,
+            &event.kind,
+            &event.payload_json,
+            event.created_at_unix,
+        );
         if event.event_id != expected_id {
             return Err(LedgerError::BrokenChain {
                 seq: event.seq,
-                reason: "event_id does not match content".to_owned(),
+                reason: "event_id does not match position and content".to_owned(),
             });
         }
         let expected_hash = event_hash(
@@ -273,11 +281,46 @@ mod tests {
     }
 
     #[test]
-    fn ids_are_content_addressed() {
-        assert_eq!(event_id("k", "p", 5), event_id("k", "p", 5));
-        assert_ne!(event_id("k", "p", 5), event_id("k", "p", 6));
-        assert_ne!(event_id("k", "p", 5), event_id("k2", "p", 5));
-        assert_ne!(event_id("k", "p", 5), event_id("k", "p2", 5));
+    fn ids_are_bound_to_position_and_content() {
+        assert_eq!(event_id(1, "k", "p", 5), event_id(1, "k", "p", 5));
+        assert_ne!(event_id(1, "k", "p", 5), event_id(2, "k", "p", 5));
+        assert_ne!(event_id(1, "k", "p", 5), event_id(1, "k", "p", 6));
+        assert_ne!(event_id(1, "k", "p", 5), event_id(1, "k2", "p", 5));
+        assert_ne!(event_id(1, "k", "p", 5), event_id(1, "k", "p2", 5));
+    }
+
+    /// The same content in the same second is a second event, not a duplicate to drop.
+    #[test]
+    fn repeated_content_gives_a_new_event() {
+        let first = next_event(None, "time_anchor", "{}", 7);
+        let second = next_event(Some(&first), "time_anchor", "{}", 7);
+        assert_eq!(second.seq, 2);
+        assert_ne!(first.event_id, second.event_id);
+        verify_chain(&[first, second]).unwrap();
+    }
+
+    /// The shared vectors were computed by the independent Python implementation.
+    #[test]
+    fn matches_the_generation_2_vectors() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/contract-0.2/vectors.json"
+        );
+        let vectors: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let expected: Vec<EventRecord> = serde_json::from_value(vectors["events"].clone()).unwrap();
+        assert!(expected.len() >= 4);
+        let mut events: Vec<EventRecord> = Vec::new();
+        for event in &expected {
+            events.push(next_event(
+                events.last(),
+                &event.kind,
+                &event.payload_json,
+                event.created_at_unix,
+            ));
+        }
+        assert_eq!(events, expected);
+        verify_chain(&expected).unwrap();
     }
 
     #[test]

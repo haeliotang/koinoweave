@@ -19,6 +19,9 @@
 //! alone can fail that other process the same way. So a second test reopens the device while
 //! another connection holds the write lock: any statement that needs it fails there.
 
+mod common;
+
+use common::*;
 use kw_kernel::Device;
 use rusqlite::Connection;
 
@@ -29,9 +32,9 @@ fn data_version(conn: &Connection) -> i64 {
 
 #[test]
 fn reopening_an_up_to_date_device_writes_nothing() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = device_dir(0);
     let first = Device::open(dir.path()).unwrap();
-    let device_id = first.device_id().to_owned();
+    let identity_id = first.identity_id().to_owned();
     drop(first);
 
     let observer = Connection::open(dir.path().join("kw.db")).unwrap();
@@ -49,7 +52,7 @@ fn reopening_an_up_to_date_device_writes_nothing() {
     );
 
     let again = Device::open(dir.path()).unwrap();
-    assert_eq!(again.device_id(), device_id);
+    assert_eq!(again.identity_id(), identity_id);
     drop(again);
     assert_eq!(
         data_version(&observer),
@@ -64,7 +67,7 @@ fn reopening_an_up_to_date_device_writes_nothing() {
 
 #[test]
 fn reopening_an_up_to_date_device_takes_no_write_lock() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = device_dir(0);
     drop(Device::open(dir.path()).unwrap());
 
     let holder = Connection::open(dir.path().join("kw.db")).unwrap();
@@ -87,18 +90,33 @@ fn reopening_an_up_to_date_device_takes_no_write_lock() {
     holder.execute_batch("ROLLBACK").unwrap();
 }
 
+/// There is no migration: a database of any other version belongs to another generation of the
+/// protocol and is left exactly as it is.
 #[test]
-fn reopening_an_older_schema_still_upgrades_it() {
-    let dir = tempfile::tempdir().unwrap();
-    drop(Device::open(dir.path()).unwrap());
-    let conn = Connection::open(dir.path().join("kw.db")).unwrap();
-    conn.pragma_update(None, "user_version", kw_storage::SCHEMA_VERSION - 1)
-        .unwrap();
-    let before = data_version(&conn);
-    drop(Device::open(dir.path()).unwrap());
-    assert_ne!(data_version(&conn), before);
-    let version: i64 = conn
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .unwrap();
-    assert_eq!(version, kw_storage::SCHEMA_VERSION);
+fn another_schema_version_is_refused_and_left_unchanged() {
+    let dir = device_dir(0);
+    for version in [
+        kw_storage::SCHEMA_VERSION - 1,
+        kw_storage::SCHEMA_VERSION + 1,
+    ] {
+        let conn = Connection::open(dir.path().join("kw.db")).unwrap();
+        conn.pragma_update(None, "user_version", version).unwrap();
+        drop(conn);
+        let files = || -> Vec<_> {
+            let mut files: Vec<_> = std::fs::read_dir(dir.path())
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                // SQLite may make its -shm and -wal files to read a WAL database.
+                .filter(|path| path.ends_with("kw.db") || path.extension().unwrap() == "key")
+                .map(|path| (path.clone(), std::fs::read(path).unwrap()))
+                .collect();
+            files.sort();
+            assert_eq!(files.len(), 2);
+            files
+        };
+        let before = files();
+        assert_eq!(code(Device::open(dir.path())), "KW-4002");
+        assert_eq!(code(Device::open_existing_readonly(dir.path())), "KW-4002");
+        assert!(before == files(), "a refused open changed the directory");
+    }
 }

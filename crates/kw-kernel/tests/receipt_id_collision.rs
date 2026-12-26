@@ -6,144 +6,42 @@
 //! canonical receipt content; a collision is rejected atomically, leaving no
 //! row, no event, and an unchanged replay digest.
 
-use ed25519_dalek::SigningKey;
-use kw_contract::{
-    Action, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope, CapabilityGrant,
-    CapabilitySignature, CapabilitySource, Causality, Digest, DisclosurePolicy, EvidenceKind,
-    ExecutionRecord, ExecutionStatus, PrivacyRecord, ReceiptEnvelope, ReceiptResource,
-    ReceiptSignature, ResourceClass, SourceSystem, TimeConfidence, TimePolicy, Timestamp, Unit,
-    public_key_hex, sign_capability, sign_receipt_executor,
-};
-use kw_kernel::{Device, FixedClock};
-use std::sync::Arc;
-use time::OffsetDateTime;
-use uuid::Uuid;
+mod common;
 
-const NOW: i64 = 1_800_000_000;
+use common::*;
+use kw_kernel::{FixedClock, PeerRole};
+
 const RECEIPT_ID: &str = "11111111-1111-4111-8111-111111111111";
-
-fn ts(unix: i64) -> Timestamp {
-    Timestamp::from_datetime_utc(OffsetDateTime::from_unix_timestamp(unix).unwrap())
-}
 
 #[test]
 fn same_receipt_id_with_different_content_is_rejected_atomically() {
-    let issuer = SigningKey::from_bytes(&[41u8; 32]);
-    let peer = SigningKey::from_bytes(&[42u8; 32]);
-    let policy = Digest::of_bytes(b"a1-policy");
     let clock = FixedClock::new(NOW);
-    let dir = tempfile::tempdir().unwrap();
-    let mut device = Device::open_with_clock(dir.path(), Arc::new(clock)).unwrap();
+    let (_dir, mut device) = ready_device(0, &clock);
     device
-        .add_trusted_issuer(
-            "issuer",
-            "issuer-key",
-            &public_key_hex(&issuer),
-            vec![policy.to_prefixed_hex()],
-            None,
-            None,
-        )
+        .add_peer(peer().id(), &peer().file(), "peer", &[PeerRole::Executor])
         .unwrap();
-    device.record_time_anchor("a1", NOW, 0).unwrap();
-    device
-        .add_peer_key("peer", &public_key_hex(&peer), "peer")
-        .unwrap();
-
-    let mut capability = CapabilityEnvelope {
-        protocol: "kw-capability".into(),
-        version: "0.1.0".into(),
-        envelope_id: Uuid::new_v4().to_string(),
-        source: CapabilitySource {
-            system: SourceSystem::Test,
-            contract_version: "test".into(),
-            record_digest: Digest::of_bytes(b"r"),
-        },
-        authority: CapabilityAuthority {
-            issuer_id: "issuer".into(),
-            key_id: "issuer-key".into(),
-            policy_digest: policy,
-            authorization_digest: Digest::of_bytes(b"a"),
-        },
-        capability: CapabilityGrant {
-            ticket_ref: "AW/TEST/a1".into(),
-            action: Action::ReleaseResource,
-            resource_class: ResourceClass::Food,
-            unit: Unit::Ration,
-            maximum_quantity: 10,
-        },
-        constraints: CapabilityConstraints {
-            not_before: ts(NOW - 3600),
-            expires_at: ts(NOW + 86_400),
-            maximum_offline_uses: 2,
-            minimum_witnesses: None,
-            allow_pending_review: Some(true),
-            time_policy: Some(TimePolicy::Strict),
-        },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
-    };
-    sign_capability(&mut capability, &issuer).unwrap();
-    device
-        .import_capability(&serde_json::to_vec(&capability).unwrap())
-        .unwrap();
-    let capability_digest = capability.digest().unwrap();
+    let capability = capability(|_| {});
+    admit(&mut device, &capability);
+    let capability_digest = capability.content_digest().unwrap();
 
     let make_receipt = |operation: &str, quantity: u64| {
-        let mut receipt = ReceiptEnvelope {
-            protocol: "kw-execution-receipt".into(),
-            version: "0.1.0".into(),
-            receipt_id: RECEIPT_ID.into(),
-            source_capability_digest: capability_digest,
-            operation_id: operation.into(),
-            resource: ReceiptResource {
-                resource_class: ResourceClass::Food,
-                quantity,
-                unit: Unit::Ration,
+        foreign_receipt(
+            &peer().signer(),
+            &peer().key,
+            &capability_digest,
+            &[],
+            NOW,
+            |draft| {
+                draft.receipt_id = RECEIPT_ID.into();
+                draft.operation_id = operation.into();
+                draft.resource.quantity = quantity;
             },
-            execution: ExecutionRecord {
-                status: ExecutionStatus::LocallyCompleted,
-                evidence_digest: Digest::of_bytes(b"e"),
-                evidence_kind: EvidenceKind::DeliveryAttestation,
-                time_confidence: TimeConfidence::TrustedAnchor,
-                executed_at: ts(NOW),
-            },
-            privacy: Some(PrivacyRecord {
-                disclosure_policy: DisclosurePolicy::Minimal,
-                nullifier_scope: None,
-                nullifier_hash: None,
-            }),
-            causality: Causality {
-                parent_event_digests: vec![],
-            },
-            witnesses: vec![],
-            signature: ReceiptSignature {
-                key_id: "peer".into(),
-                algorithm: "Ed25519".into(),
-                value: String::new(),
-            },
-        };
-        sign_receipt_executor(&mut receipt, &peer).unwrap();
-        receipt
+        )
     };
-    let bundle = |receipt: &ReceiptEnvelope| {
-        serde_json::json!({
-            "format": "kw-receipt-bundle/1",
-            "bundle_id": Uuid::new_v4().to_string(),
-            "created_at_unix": NOW,
-            "origin_device_id": "peer-device",
-            "origin_device_key_id": "peer",
-            "origin_public_key_hex": public_key_hex(&peer),
-            "capabilities": [serde_json::to_value(&capability).unwrap()],
-            "receipts": [serde_json::to_value(receipt).unwrap()],
-        })
-    };
-
     let first = make_receipt("22222222-2222-4222-8222-222222222222", 1);
     let collision = make_receipt("33333333-3333-4333-8333-333333333333", 2);
-    let first_bundle = serde_json::to_vec(&bundle(&first)).unwrap();
-    let collision_bundle = serde_json::to_vec(&bundle(&collision)).unwrap();
+    let first_bundle = bundle(&[], &[&capability], &[&first]);
+    let collision_bundle = bundle(&[], &[&capability], &[&collision]);
 
     // Baseline state after admitting the capability.
     let baseline_replay = device.verify_replay().unwrap();

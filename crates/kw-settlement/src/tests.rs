@@ -50,7 +50,7 @@ fn receipt(
         executor_key_id: "executor-test".to_owned(),
         executed_at_unix: 1_500,
         time_confidence: "TRUSTED_ANCHOR".to_owned(),
-        witness_count: 2,
+        effective_witness_count: 2,
         execution_status: "LOCALLY_COMPLETED".to_owned(),
         source: ReceiptSource::Local,
     }
@@ -345,10 +345,10 @@ fn witness_shortfall_is_warning_and_zero_minimum_is_enforced() {
     quota.minimum_witnesses = 2;
 
     let mut pending = receipt("receipt-pending", &digest(1), &capability_digest, "op-1", 1);
-    pending.witness_count = 1;
+    pending.effective_witness_count = 1;
     pending.execution_status = "PENDING_REVIEW".to_owned();
     let mut uncorroborated = receipt("receipt-zero", &digest(2), &capability_digest, "op-2", 1);
-    uncorroborated.witness_count = 0;
+    uncorroborated.effective_witness_count = 0;
 
     let report = reconcile(
         &[quota.clone()],
@@ -357,7 +357,7 @@ fn witness_shortfall_is_warning_and_zero_minimum_is_enforced() {
     );
     let conflict = single_conflict(&report, ConflictKind::WitnessShortfall);
     assert_eq!(conflict.severity, Severity::Warning);
-    assert_eq!(conflict.observed, 0, "lowest observed witness count");
+    assert_eq!(conflict.observed, 0, "lowest effective witness count");
     assert_eq!(conflict.limit, 2);
     assert_eq!(
         conflict.receipt_ids,
@@ -474,7 +474,7 @@ fn rich_input() -> (Vec<CapabilityQuota>, Vec<ReceiptObservation>) {
     let quota_b = quota("cap-b", &digest_b);
 
     let mut r1 = receipt("receipt-r1", &digest(0x31), &digest_a, "op-r1", 2);
-    r1.witness_count = 1;
+    r1.effective_witness_count = 1;
     let mut r2 = receipt("receipt-r2", &digest(0x32), &digest_a, "op-r2", 4);
     r2.executed_at_unix = 300;
     let mut r3 = receipt("receipt-r3", &digest(0x33), &digest_a, "op-r3", 1);

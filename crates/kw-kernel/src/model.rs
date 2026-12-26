@@ -7,6 +7,7 @@ use crate::clock::TimeAssessment;
 use crate::error::KernelError;
 use kw_contract::{Action, Digest, EvidenceKind, ResourceClass, Unit};
 use kw_settlement::ReconciliationReport;
+use kw_storage::{CapabilityRow, ReceiptRow};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -88,9 +89,14 @@ impl std::fmt::Display for AdmissionOutcome {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CapabilityView {
     pub envelope_id: String,
-    pub canonical_digest: String,
+    pub content_digest: String,
     pub issuer_id: String,
+    pub key_epoch: u32,
     pub key_id: String,
+    pub suite: String,
+    /// `POST_QUANTUM`, `CLASSICAL_ONLY` or `NOT_ESTABLISHED`: the issuer's claim about the
+    /// source record.
+    pub assurance: String,
     pub action: String,
     pub resource_class: String,
     pub unit: String,
@@ -104,8 +110,84 @@ pub struct CapabilityView {
     pub local_uses: u32,
     pub local_executed_quantity: u64,
     pub status: CapabilityStatus,
+    /// `ACTIVE`, `SUSPENDED` or `REVOKED` (final): whether the authorization stood when it was
+    /// last judged. Separate from `status`; a delivery needs `ADMITTED` and `ACTIVE`.
+    pub authority_state: String,
     pub conflict_flag: bool,
     pub imported_at_unix: i64,
+}
+
+impl From<&CapabilityRow> for CapabilityView {
+    fn from(row: &CapabilityRow) -> Self {
+        Self {
+            envelope_id: row.envelope_id.clone(),
+            content_digest: row.content_digest.clone(),
+            issuer_id: row.issuer_id.clone(),
+            key_epoch: row.key_epoch,
+            key_id: row.key_id.clone(),
+            suite: row.suite.clone(),
+            assurance: row.assurance.clone(),
+            action: row.action.clone(),
+            resource_class: row.resource_class.clone(),
+            unit: row.unit.clone(),
+            maximum_quantity: row.maximum_quantity,
+            maximum_offline_uses: row.maximum_offline_uses,
+            minimum_witnesses: row.minimum_witnesses,
+            allow_pending_review: row.allow_pending_review,
+            time_policy: row.time_policy.clone(),
+            not_before_unix: row.not_before_unix,
+            expires_at_unix: row.expires_at_unix,
+            local_uses: row.local_uses,
+            local_executed_quantity: row.local_executed_quantity,
+            status: CapabilityStatus::parse(&row.status).unwrap_or(CapabilityStatus::Quarantined),
+            authority_state: row.authority_state.as_str().to_owned(),
+            conflict_flag: row.conflict_flag,
+            imported_at_unix: row.imported_at_unix,
+        }
+    }
+}
+
+/// A trusted issuer. The key fields are those of the key in force and absent if the identity is
+/// not ACTIVE; `state` is the state of the identity.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrustIssuerView {
+    pub identity_id: String,
+    pub label: String,
+    pub key_epoch: Option<u32>,
+    pub key_id: Option<String>,
+    pub suite: Option<String>,
+    pub accepted_policy_digests: Vec<String>,
+    pub accepted_assurance: Vec<String>,
+    pub valid_from_unix: Option<i64>,
+    pub valid_until_unix: Option<i64>,
+    pub revoked_at_unix: Option<i64>,
+    pub state: String,
+    pub added_at_unix: i64,
+}
+
+/// A peer. Key fields and `state` as in [`TrustIssuerView`]; `roles` are the unrevoked ones.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PeerView {
+    pub identity_id: String,
+    pub label: String,
+    pub key_epoch: Option<u32>,
+    pub key_id: Option<String>,
+    pub suite: Option<String>,
+    pub roles: Vec<String>,
+    pub revoked_at_unix: Option<i64>,
+    pub state: String,
+    pub added_at_unix: i64,
+}
+
+/// Result of importing identity records.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct IdentityImportReport {
+    pub identity_id: String,
+    /// State of the identity afterwards.
+    pub state: String,
+    pub records_added: u32,
+    pub records_known: u32,
+    pub issues: Vec<ImportIssue>,
 }
 
 /// Report returned by `import_capability`.
@@ -133,20 +215,20 @@ pub struct StockView {
 /// Request to prepare a delivery from a capability and a stock item.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DeliveryRequest {
-    /// `sha256:` digest of the admitted capability envelope.
+    /// `sha256:` content digest of the admitted capability envelope.
     pub capability_digest: String,
     pub item_id: String,
     pub quantity: u64,
     /// Digest of the evidence object captured by the operator (photo/log hash).
     pub evidence_digest: Digest,
     pub evidence_kind: EvidenceKind,
-    /// Declared witness key ids. Witness devices sign the prepared receipt draft
-    /// independently; this list fixes the set before signing.
-    pub witness_key_ids: Vec<String>,
+    /// Identity ids of the witnesses. Their devices sign the prepared receipt draft
+    /// independently; preparing fixes the set and the current key of each.
+    pub witness_identity_ids: Vec<String>,
 }
 
 /// A prepared (not yet committed) delivery. Witnesses sign
-/// `receipt_draft` outside the kernel and return signatures for commit.
+/// `receipt_draft` outside the kernel and return signature blocks for commit.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DeliveryProposalView {
     pub proposal_id: String,
@@ -171,29 +253,83 @@ pub struct ReceiptView {
     pub quantity: u64,
     pub resource_class: String,
     pub unit: String,
+    pub executor_identity_id: String,
+    pub executor_key_epoch: u32,
     pub executor_key_id: String,
+    /// Time of commit, claimed by the executor. `executed_at_unix` is the time of preparation.
+    pub signed_at_unix: i64,
     pub executed_at_unix: i64,
     pub time_confidence: String,
     pub execution_status: String,
     pub witness_count: u32,
+    /// Fixed when the receipt was stored. Reconciliation counts again.
     pub verified_witness_count: u32,
     pub origin: String,
     pub canonical_json: String,
     pub received_at_unix: i64,
 }
 
-/// One problem encountered while importing a bundle.
+impl From<&ReceiptRow> for ReceiptView {
+    fn from(row: &ReceiptRow) -> Self {
+        Self {
+            receipt_id: row.receipt_id.clone(),
+            receipt_digest: row.receipt_digest.clone(),
+            capability_digest: row.capability_digest.clone(),
+            operation_id: row.operation_id.clone(),
+            quantity: row.quantity,
+            resource_class: row.resource_class.clone(),
+            unit: row.unit.clone(),
+            executor_identity_id: row.executor_identity_id.clone(),
+            executor_key_epoch: row.executor_key_epoch,
+            executor_key_id: row.executor_key_id.clone(),
+            signed_at_unix: row.signed_at_unix,
+            executed_at_unix: row.executed_at_unix,
+            time_confidence: row.time_confidence.clone(),
+            execution_status: row.execution_status.clone(),
+            witness_count: row.witness_count,
+            verified_witness_count: row.verified_witness_count,
+            origin: row.origin.clone(),
+            canonical_json: row.canonical_json.clone(),
+            received_at_unix: row.received_at_unix,
+        }
+    }
+}
+
+/// One refused part of an imported file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ImportIssue {
-    pub item: String,
+    /// `identity_record`, `capability` or `receipt`.
+    pub kind: String,
+    /// Index in the array of that kind.
+    pub position: u64,
+    /// The id that the item claims, if it has a readable one.
+    pub item: Option<String>,
     pub code: String,
     pub detail: String,
+}
+
+impl ImportIssue {
+    pub(crate) fn new(
+        kind: &str,
+        position: usize,
+        item: Option<&str>,
+        error: &KernelError,
+    ) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            position: position as u64,
+            item: item.map(crate::events::bounded),
+            code: error.code().to_owned(),
+            detail: crate::events::bounded(&error.detail()),
+        }
+    }
 }
 
 /// Report returned by `import_receipt_bundle`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ImportReport {
     pub bundle_id: String,
+    pub identity_records_imported: u32,
     pub capabilities_imported: u32,
     pub capabilities_quarantined: u32,
     pub capabilities_already_ingested: u32,
@@ -214,13 +350,20 @@ pub struct ReconciliationSummary {
     pub capability_statuses: BTreeMap<String, CapabilityStatus>,
 }
 
-/// Device status snapshot for CLI/daemon display.
+/// Device status snapshot for CLI/daemon display. The key is the one this device holds; it is
+/// the key in force only if `identity_diverged` is false.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DeviceStatus {
-    pub device_id: String,
+    pub identity_id: String,
+    pub key_epoch: u32,
+    pub key_id: String,
+    pub suite: String,
+    pub public_key: String,
+    pub wr_key_id: String,
+    pub identity_state: String,
+    /// All signing is stopped (`KW-8012`).
+    pub identity_diverged: bool,
     pub device_name: String,
-    pub device_key_id: String,
-    pub device_public_key_hex: String,
     pub data_dir: String,
     pub event_count: u64,
     pub last_event_seq: Option<u64>,
@@ -230,16 +373,21 @@ pub struct DeviceStatus {
     pub capability_status_counts: BTreeMap<String, u32>,
 }
 
-/// Opt-in minimal audit snapshot for a Traceweave-style exporter.
+/// Opt-in audit snapshot for a Traceweave-style exporter.
 ///
 /// Contains no secret material. Disclosure policy belongs to the operator; the
 /// kernel never exports automatically.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AuditSnapshot {
+    /// `kw-audit-export/2`
     pub format: String,
-    pub device_id: String,
+    pub identity_id: String,
+    pub key_epoch: u32,
+    pub key_id: String,
+    pub suite: String,
+    pub public_key: String,
+    pub wr_key_id: String,
     pub device_name: String,
-    pub device_key_id: String,
     pub exported_at_unix: i64,
     pub chain_verified: bool,
     pub events: Vec<kw_ledger::EventRecord>,
@@ -289,12 +437,4 @@ pub fn parse_action(value: &str) -> Result<Action, KernelError> {
             format!("unsupported capability action `{value}`"),
         )),
     }
-}
-
-/// Convenience bundle metadata type used by the CLI when listing receipts.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BundleHeader {
-    pub bundle_id: String,
-    pub created_at_unix: i64,
-    pub origin_device_id: String,
 }

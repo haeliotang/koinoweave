@@ -1,18 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Identity and anonymous-qualification boundaries.
+//! Boundaries for a future *anonymous* qualification.
 //!
-//! # Gate G3 — NOT IMPLEMENTED in v0.1
+//! This is not the logical identity of protocol 0.2: that is KW-004, in `kw-contract::identity`
+//! and `kw-contract::chain`. This crate signs nothing and holds no production key.
 //!
-//! Koinoweave v0.1 does **not** implement anonymous membership proofs,
+//! # Gate G3 — NOT IMPLEMENTED
+//!
+//! Koinoweave does **not** implement anonymous membership proofs,
 //! Semaphore/Groth16 circuits, Merkle membership admission, anonymous
 //! reputation, or nullifier-based sybil resistance. This crate exists so the
 //! kernel and CLI can share a stable vocabulary while the real mechanism is
 //! researched behind Gate G3.
 //!
-//! What v0.1 authorization actually relies on: KW-001 capability envelopes signed
-//! by issuer keys that are locally trusted. That is authorization, not anonymity:
+//! What authorization actually relies on: KW-001 capability envelopes signed
+//! by issuer identities that are locally trusted. That is authorization, not anonymity:
 //! an issuer knows who it authorized, and a device holds a signing key that is
 //! not anonymous.
 //!
@@ -57,7 +60,7 @@ impl std::fmt::Display for IdentityErrorCode {
 
 #[derive(Debug, thiserror::Error)]
 pub enum IdentityError {
-    #[error("anonymous qualification proofs are not implemented in v0.1 (Gate G3)")]
+    #[error("anonymous qualification proofs are not implemented (Gate G3)")]
     ZkNotImplemented,
     #[error("invalid event scope: {0}")]
     InvalidScope(String),
@@ -99,7 +102,7 @@ impl EventScope {
 
 /// Boundary for an anonymous qualification verifier.
 ///
-/// The v0.1 kernel has no proof system, so [`NotImplementedZk`] is the only
+/// The kernel has no proof system, so [`NotImplementedZk`] is the only
 /// implementation and always returns [`IdentityError::ZkNotImplemented`].
 pub trait AnonymousQualification {
     /// Verify an anonymous proof for `scope`. Implementations must not log or
@@ -107,7 +110,7 @@ pub trait AnonymousQualification {
     fn verify(&self, proof: &[u8], scope: &EventScope) -> Result<(), IdentityError>;
 }
 
-/// The only qualification verifier shipped in v0.1: refuses honestly.
+/// The only qualification verifier shipped: refuses honestly.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct NotImplementedZk;
 

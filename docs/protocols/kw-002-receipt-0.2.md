@@ -58,8 +58,9 @@ Then, in order:
 
 No device time is used and there is no quarantine for receipts. `signed_at` is the signer's own claim; protection against
 backdating is `compromised`, not `retired`. The verified-witness count is fixed at import. Reconciliation computes its own
-count: distinct witness identities other than the executor that verify under usage `History`, whose key is not
-`compromised`, and that hold an unrevoked witness role now.
+count: distinct witness identities other than the executor that verify under usage `History`, whose identity is not
+`REVOKED`, whose key is not `compromised`, and that hold an unrevoked witness role now. A device cannot register its own
+identity as a peer; its own identity counts as holding the witness role, never the executor role.
 
 ## Example
 

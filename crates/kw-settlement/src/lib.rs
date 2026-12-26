@@ -49,7 +49,7 @@
 //! | Sum of receipt quantities exceeds `maximum_quantity` | [`ConflictKind::OverQuantity`] | Critical |
 //! | Receipt count exceeds `maximum_offline_uses` | [`ConflictKind::OverUse`] | Critical |
 //! | Execution time outside the capability validity window | [`ConflictKind::TimeAnomaly`] | Warning |
-//! | Witness count below `minimum_witnesses` | [`ConflictKind::WitnessShortfall`] | Warning |
+//! | Effective (verified) witness count below `minimum_witnesses` | [`ConflictKind::WitnessShortfall`] | Warning |
 //! | Resource class or unit differs from the quota | [`ConflictKind::ResourceMismatch`] | Critical |
 //! | Receipt digest belongs to no supplied quota | [`ConflictKind::UnknownCapability`] | Critical |
 //!
@@ -167,8 +167,10 @@ pub struct ReceiptObservation {
     /// Time-confidence string as carried by the receipt:
     /// `TRUSTED_ANCHOR`, `DEGRADED`, or `UNVERIFIED`.
     pub time_confidence: String,
-    /// Number of witness signatures carried by the receipt.
-    pub witness_count: u32,
+    /// Number of distinct witnesses that count now: verified under the kernel's rules, not the
+    /// executor, key not compromised, holding an unrevoked witness role. It is not the number of
+    /// witness entries the receipt carries; anyone can add entries.
+    pub effective_witness_count: u32,
     /// Execution status string as carried by the receipt:
     /// `LOCALLY_COMPLETED` or `PENDING_REVIEW`.
     pub execution_status: String,
@@ -194,7 +196,7 @@ pub enum ConflictKind {
     DuplicateReceiptDigest,
     /// A receipt's execution time is outside the capability validity window.
     TimeAnomaly,
-    /// A receipt has fewer witnesses than `minimum_witnesses` requires.
+    /// A receipt has fewer effective (verified) witnesses than `minimum_witnesses` requires.
     WitnessShortfall,
     /// A receipt's resource class or unit differs from the capability quota.
     ResourceMismatch,
@@ -576,12 +578,12 @@ fn reconcile_known_capability(
         let short: Vec<&ReceiptObservation> = observed
             .iter()
             .copied()
-            .filter(|receipt| receipt.witness_count < quota.minimum_witnesses)
+            .filter(|receipt| receipt.effective_witness_count < quota.minimum_witnesses)
             .collect();
         if !short.is_empty() {
             let lowest = short
                 .iter()
-                .map(|receipt| receipt.witness_count)
+                .map(|receipt| receipt.effective_witness_count)
                 .min()
                 .unwrap_or(0);
             let pending_review = short
@@ -602,7 +604,7 @@ fn reconcile_known_capability(
                 u64::from(lowest),
                 u64::from(quota.minimum_witnesses),
                 format!(
-                    "{} receipt(s) below minimum_witnesses {}; lowest observed witness_count is {lowest}{pending_note}",
+                    "{} receipt(s) below minimum_witnesses {}; lowest effective witness count is {lowest}{pending_note}",
                     short.len(),
                     quota.minimum_witnesses
                 ),

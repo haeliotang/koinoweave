@@ -12,30 +12,17 @@ authors.workspace = true
 
 [dependencies]
 kw-contract.workspace = true
+kw-crypto.workspace = true
 kw-ledger.workspace = true
 kw-storage.workspace = true
 kw-allocation.workspace = true
 kw-settlement.workspace = true
-kw-identity.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-sha2.workspace = true
-hex.workspace = true
-ed25519-dalek.workspace = true
-base64.workspace = true
 time.workspace = true
-uuid.workspace = true
 zeroize.workspace = true
-getrandom.workspace = true
-rand_core.workspace = true
 rusqlite.workspace = true
 
 [dev-dependencies]
-ed25519-dalek.workspace = true
-kw-contract.workspace = true
-hex.workspace = true
-serde_json.workspace = true
 tempfile.workspace = true
-time.workspace = true
-uuid.workspace = true

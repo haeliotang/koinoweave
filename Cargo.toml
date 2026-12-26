@@ -54,7 +54,7 @@ anyhow = "1.0"
 argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys", "alloc", "unstable"] }
 base64 = "0.22"
-chacha20poly1305 = { version = "0.10", features = ["std"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 crc32fast = "1.5"
 ed25519-dalek = { version = "3.0", features = ["rand_core"] }
@@ -71,7 +71,7 @@ subtle = "2.6"
 tempfile = "3"
 thiserror = "2.0"
 time = { version = "0.3", features = ["formatting", "parsing", "serde", "macros"] }
-uuid = { version = "1.10", features = ["v4", "serde"] }
+uuid = { version = "1.10", features = ["serde"] }
 zeroize = { version = "1.8", features = ["derive"] }
 
 # Koinoweave internal crates

@@ -16,6 +16,14 @@
 //! - a text encoding for physical channels such as QR, NFC or USB paste
 //!   ([`encode_text_bundle`], [`decode_text_bundle`]).
 //!
+//! # Sizes with protocol 0.2
+//!
+//! Post-quantum signatures make receipts several times longer than in 0.1. With the preferred
+//! suite a typical receipt (executor and one witness) has about 14 kB: 24 QR lines at the
+//! recommended 600 bytes per line, or 64 default frames. Without a witness it is 13 lines, with
+//! two witnesses 32. There is no fountain coding, so every line must arrive. All limits still fit:
+//! the largest artifact is 256 KiB and the largest bundle 1 MiB.
+//!
 //! # Non-claims
 //!
 //! - **Frame headers are unauthenticated.** Nobody should make a security decision from a frame
@@ -1737,6 +1745,31 @@ mod tests {
         // Oversized body.
         let mut queue = RelayQueue::new(4, 4, 8);
         assert_code(queue.admit(vec![0u8; 9], 7, 0), "KW-5003");
+    }
+
+    /// FI-08: what a 0.2 receipt costs on a QR channel. The module documentation gives these
+    /// numbers. Signature lengths vary by a few bytes, which does not move them.
+    #[test]
+    fn a_typical_0_2_receipt_needs_24_qr_lines() {
+        for (name, qr_lines, frames) in [
+            ("rcp2-positive-001-p384", 13, 34),
+            ("rcp2-positive-016-one-witness", 24, 64),
+            ("rcp2-positive-012-two-witnesses", 32, 86),
+        ] {
+            let path = format!(
+                "{}/../../fixtures/contract-0.2/receipt/positive/{name}.json",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let receipt = std::fs::read(path).expect("fixture");
+            let lines = encode_text_bundle(&receipt, 600).expect("encode");
+            assert_eq!(lines.len(), qr_lines, "{name}: {} bytes", receipt.len());
+            let body = decode_text_bundle(&lines, DEFAULT_MAX_MESSAGE_BYTES).expect("decode");
+            assert_eq!(body, receipt);
+            let count = fragment(&receipt, DEFAULT_FRAME_PAYLOAD, DEFAULT_MAX_MESSAGE_BYTES)
+                .expect("fragment")
+                .len();
+            assert_eq!(count, frames, "{name}: {} bytes", receipt.len());
+        }
     }
 
     #[test]

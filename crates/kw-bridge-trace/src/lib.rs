@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Optional minimal audit export for Traceweave-style consumers.
+//! Optional audit export for Traceweave-style consumers.
 //!
 //! # Status: optional adapter, not a Traceweave integration
 //!
@@ -18,7 +18,7 @@
 use kw_kernel::AuditSnapshot;
 
 /// Export format identifier.
-pub const EXPORT_FORMAT: &str = "kw-traceweave-export/1";
+pub const EXPORT_FORMAT: &str = "kw-traceweave-export/2";
 
 #[derive(Debug, thiserror::Error)]
 pub enum TraceBridgeError {
@@ -42,12 +42,16 @@ pub fn build_audit_export(snapshot: &AuditSnapshot) -> Result<serde_json::Value,
     }
     Ok(serde_json::json!({
         "format": EXPORT_FORMAT,
-        "note": "Optional minimal audit export. Not a Traceweave canonical record; the recipient must validate signatures and digests independently. Contains no secret material.",
+        "note": "Optional audit export with the complete local event log, receipts and capabilities. Not a Traceweave canonical record; the recipient must validate signatures and digests independently. Contains no secret keys, but does contain operational data.",
         "exported_at_unix": snapshot.exported_at_unix,
         "device": {
-            "device_id": snapshot.device_id,
+            "identity_id": snapshot.identity_id,
+            "key_epoch": snapshot.key_epoch,
+            "key_id": snapshot.key_id,
+            "suite": snapshot.suite,
+            "public_key": snapshot.public_key,
+            "wr_key_id": snapshot.wr_key_id,
             "device_name": snapshot.device_name,
-            "device_key_id": snapshot.device_key_id,
         },
         "chain_verified_locally": snapshot.chain_verified,
         "event_count": snapshot.events.len(),
@@ -70,10 +74,14 @@ mod tests {
 
     fn snapshot(chain_verified: bool) -> AuditSnapshot {
         AuditSnapshot {
-            format: "kw-audit-export/1".to_owned(),
-            device_id: "device-id".to_owned(),
+            format: "kw-audit-export/2".to_owned(),
+            identity_id: "identity-id".to_owned(),
+            key_epoch: 1,
+            key_id: "key-id".to_owned(),
+            suite: "suite".to_owned(),
+            public_key: "public-key".to_owned(),
+            wr_key_id: "wr-key-id".to_owned(),
             device_name: "koinod".to_owned(),
-            device_key_id: "device-key".to_owned(),
             exported_at_unix: 1_800_000_000,
             chain_verified,
             events: Vec::new(),
@@ -93,7 +101,19 @@ mod tests {
                 .unwrap()
                 .contains("Not a Traceweave canonical record")
         );
-        assert_eq!(value["device"]["device_id"], "device-id");
+        assert_eq!(value["format"], "kw-traceweave-export/2");
+        assert_eq!(
+            value["device"],
+            serde_json::json!({
+                "identity_id": "identity-id",
+                "key_epoch": 1,
+                "key_id": "key-id",
+                "suite": "suite",
+                "public_key": "public-key",
+                "wr_key_id": "wr-key-id",
+                "device_name": "koinod",
+            })
+        );
     }
 
     #[test]

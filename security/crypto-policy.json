@@ -1,0 +1,221 @@
+{
+  "format": "kw-crypto-policy/1",
+  "default": "forbidden",
+  "suites": [
+    {
+      "id": "id-MLDSA87-ECDSA-P384-SHA512",
+      "public_key_bytes": 2689,
+      "secret_key_bytes": 96,
+      "signature_bytes_min": 4635,
+      "signature_bytes_max": 4731
+    },
+    {
+      "id": "id-MLDSA65-Ed25519-SHA512",
+      "public_key_bytes": 1984,
+      "secret_key_bytes": 64,
+      "signature_bytes_min": 3373,
+      "signature_bytes_max": 3373
+    },
+    {
+      "id": "SLH-DSA-SHA2-192s",
+      "public_key_bytes": 48,
+      "secret_key_bytes": 96,
+      "signature_bytes_min": 16224,
+      "signature_bytes_max": 16224
+    }
+  ],
+  "purposes": [
+    {
+      "name": "capability-issue",
+      "context": "koinoweave/2/capability-issue"
+    },
+    {
+      "name": "receipt-execute",
+      "context": "koinoweave/2/receipt-execute"
+    },
+    {
+      "name": "receipt-witness",
+      "context": "koinoweave/2/receipt-witness"
+    },
+    {
+      "name": "identity-control",
+      "context": "koinoweave/2/identity-control"
+    },
+    {
+      "name": "identity-proof-of-possession",
+      "context": "koinoweave/2/identity-proof-of-possession"
+    },
+    {
+      "name": "identity-recovery",
+      "context": "koinoweave/2/identity-recovery"
+    },
+    {
+      "name": "ledger-checkpoint",
+      "context": "koinoweave/2/ledger-checkpoint"
+    },
+    {
+      "name": "interop-key-binding",
+      "context": "koinoweave/2/interop-key-binding"
+    }
+  ],
+  "statuses": [
+    {
+      "status": "preferred",
+      "sign": true,
+      "verify_new": true,
+      "verify_history": true,
+      "verify_vouched_history": true
+    },
+    {
+      "status": "allowed",
+      "sign": true,
+      "verify_new": true,
+      "verify_history": true,
+      "verify_vouched_history": true
+    },
+    {
+      "status": "history-only",
+      "sign": false,
+      "verify_new": false,
+      "verify_history": true,
+      "verify_vouched_history": true
+    },
+    {
+      "status": "forbidden",
+      "sign": false,
+      "verify_new": false,
+      "verify_history": false,
+      "verify_vouched_history": true
+    }
+  ],
+  "vouched_history_purposes": [
+    "identity-control",
+    "identity-proof-of-possession",
+    "identity-recovery"
+  ],
+  "entries": [
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "capability-issue",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "receipt-execute",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "receipt-witness",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "identity-control",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "identity-proof-of-possession",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "identity-recovery",
+      "status": "forbidden"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "ledger-checkpoint",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+      "purpose": "interop-key-binding",
+      "status": "preferred"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "capability-issue",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "receipt-execute",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "receipt-witness",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "identity-control",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "identity-proof-of-possession",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "identity-recovery",
+      "status": "forbidden"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "ledger-checkpoint",
+      "status": "allowed"
+    },
+    {
+      "suite": "id-MLDSA65-Ed25519-SHA512",
+      "purpose": "interop-key-binding",
+      "status": "allowed"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "capability-issue",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "receipt-execute",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "receipt-witness",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "identity-control",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "identity-proof-of-possession",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "identity-recovery",
+      "status": "preferred"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "ledger-checkpoint",
+      "status": "forbidden"
+    },
+    {
+      "suite": "SLH-DSA-SHA2-192s",
+      "purpose": "interop-key-binding",
+      "status": "forbidden"
+    }
+  ],
+  "reserved": {
+    "key_establishment": "Not implemented. A future mechanism MUST start with a standardized hybrid KEM."
+  }
+}

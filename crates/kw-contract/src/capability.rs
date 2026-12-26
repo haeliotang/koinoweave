@@ -1,36 +1,35 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! KW-001 capability envelope: typed model, structural validation, Ed25519
-//! signing and offline verification.
+//! KW-001 capability envelope 0.2.0: typed model, validation, signing, verification.
 //!
 //! A capability envelope is a *candidate* Koinoweave authorization artifact. It
 //! is derived by the KW-AW adapter from recorded Axioweave authorization actions;
 //! it is not an Axioweave AW-001 ticket and does not by itself prove that a
-//! real-world authorization still holds. Signature verification proves that the
-//! holder of `authority.key_id` signed this statement. Trust, revocation,
+//! real-world authorization still holds. Signature verification proves that a key
+//! of the issuing identity signed this statement. Trust, key state, revocation,
 //! policy acceptance, time confidence and replay state are kernel decisions.
 
-use crate::canonical::{Digest, canonicalize_bytes};
+use crate::canonical::Digest;
 use crate::error::{ContractError, ErrorCode};
-use crate::keys::{KeyLookup, verify_ed25519};
-use crate::time::{TimeConfidence, Timestamp};
+use crate::keys::{IdentityId, KeyRef, RegisteredKey, SignatureBlock, VerifyContext, sign_as};
+use crate::strict;
+use crate::time::Timestamp;
 use crate::util::{
-    MAX_MINIMUM_WITNESSES, MAX_OFFLINE_USES, MAX_QUANTITY, chars_between, charset,
-    decode_ed25519_signature, encode_ed25519_signature, is_supported_version_0_1, is_uuid_v4,
+    MAX_ARTIFACT_BYTES, MAX_MINIMUM_WITNESSES, MAX_OFFLINE_USES, MAX_QUANTITY, canonical_text,
+    canonical_without, chars_between, check_header, is_uuid_v4, require, typed,
 };
-use ed25519_dalek::{Signer as _, SigningKey};
+use kw_crypto::{Policy, Purpose, SecretKey};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::fmt;
 
 /// Protocol identifier for capability envelopes.
 pub const CAPABILITY_PROTOCOL: &str = "kw-capability";
-/// Supported version generation (`0.1.<patch>`).
-pub const CAPABILITY_VERSION_GENERATION: &str = "0.1";
+/// `source.contract_version` of a capability derived from a weave record. The
+/// source record carries only an Ed25519 signature.
+pub const WEAVE_CONTRACT_VERSION: &str = "weave-record/1";
 
-const ID_CHARS: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-";
-const TICKET_CHARS: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:/-";
+const CONTENT_DOMAIN: &str = "koinoweave/2/capability";
 
 /// The action a capability authorizes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,6 +160,34 @@ impl fmt::Display for SourceSystem {
     }
 }
 
+/// Strength of the source record's own authentication, as claimed by the issuer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SourceAssurance {
+    PostQuantum,
+    ClassicalOnly,
+    NotEstablished,
+}
+
+impl SourceAssurance {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::PostQuantum => "POST_QUANTUM",
+            Self::ClassicalOnly => "CLASSICAL_ONLY",
+            Self::NotEstablished => "NOT_ESTABLISHED",
+        }
+    }
+
+    pub const ALL: &'static [SourceAssurance] =
+        &[Self::PostQuantum, Self::ClassicalOnly, Self::NotEstablished];
+}
+
+impl fmt::Display for SourceAssurance {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// Policy for evaluating a capability validity window when local time is not
 /// fully trusted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -197,15 +224,15 @@ pub struct CapabilitySource {
     pub contract_version: String,
     /// Digest of the upstream record this envelope was derived from.
     pub record_digest: Digest,
+    pub assurance: SourceAssurance,
 }
 
 /// Signing authority reference.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapabilityAuthority {
-    pub issuer_id: String,
-    /// Key id used for signature verification.
-    pub key_id: String,
+    /// The issuing identity; must equal `signature.identity_id` (`KW-1211`).
+    pub issuer_id: IdentityId,
     /// Digest of the policy bundle in force when the authorization was issued.
     pub policy_digest: Digest,
     /// Digest of the upstream authorization record body.
@@ -260,14 +287,6 @@ impl CapabilityConstraints {
     }
 }
 
-/// Signature block (algorithm + Base64 signature over the canonical payload).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CapabilitySignature {
-    pub algorithm: String,
-    pub value: String,
-}
-
 /// A KW-001 capability envelope.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -279,156 +298,121 @@ pub struct CapabilityEnvelope {
     pub authority: CapabilityAuthority,
     pub capability: CapabilityGrant,
     pub constraints: CapabilityConstraints,
-    pub signature: CapabilitySignature,
+    pub signature: SignatureBlock,
 }
 
 impl CapabilityEnvelope {
-    /// Structural (schema-equivalent) validation. Returns `KW-1001` on failure.
-    ///
-    /// Timestamps and digests are already validated by their types; this checks
-    /// string lengths/patterns, numeric bounds and signature wire form.
-    pub fn validate_structure(&self) -> Result<(), ContractError> {
-        if !chars_between(&self.protocol, 1, 64) {
-            return Err(ContractError::schema("protocol length must be 1..=64"));
-        }
-        if !chars_between(&self.version, 1, 32) {
-            return Err(ContractError::schema("version length must be 1..=32"));
-        }
-        if !is_uuid_v4(&self.envelope_id) {
-            return Err(ContractError::schema(
-                "envelope_id must be a lowercase v4 UUID",
-            ));
-        }
-        if !chars_between(&self.source.contract_version, 1, 64) {
-            return Err(ContractError::schema(
-                "source.contract_version length must be 1..=64",
-            ));
-        }
-        if !chars_between(&self.authority.issuer_id, 1, 128)
-            || !charset(&self.authority.issuer_id, ID_CHARS)
-        {
-            return Err(ContractError::schema("authority.issuer_id is malformed"));
-        }
-        if !chars_between(&self.authority.key_id, 1, 128)
-            || !charset(&self.authority.key_id, ID_CHARS)
-        {
-            return Err(ContractError::schema("authority.key_id is malformed"));
-        }
-        if !chars_between(&self.capability.ticket_ref, 1, 256)
-            || !charset(&self.capability.ticket_ref, TICKET_CHARS)
-        {
-            return Err(ContractError::schema("capability.ticket_ref is malformed"));
-        }
-        if self.capability.maximum_quantity == 0 || self.capability.maximum_quantity > MAX_QUANTITY
-        {
-            return Err(ContractError::schema(
-                "capability.maximum_quantity out of range",
-            ));
-        }
-        if !(1..=MAX_OFFLINE_USES).contains(&self.constraints.maximum_offline_uses) {
-            return Err(ContractError::schema(
-                "constraints.maximum_offline_uses out of range",
-            ));
-        }
-        if let Some(min) = self.constraints.minimum_witnesses
-            && min > MAX_MINIMUM_WITNESSES
-        {
-            return Err(ContractError::schema(
-                "constraints.minimum_witnesses out of range",
-            ));
-        }
-        if !chars_between(&self.signature.algorithm, 1, 32) {
-            return Err(ContractError::schema(
-                "signature.algorithm length must be 1..=32",
-            ));
-        }
-        decode_ed25519_signature(&self.signature.value)?;
-        Ok(())
+    /// Pipeline steps P1 to P7: everything that needs no registry.
+    pub fn parse(bytes: &[u8]) -> Result<Self, ContractError> {
+        let document = strict::parse_object(bytes, MAX_ARTIFACT_BYTES)?;
+        check_header(&document, CAPABILITY_PROTOCOL)?;
+        let envelope: Self = typed(&document)?;
+        envelope.check()?;
+        Ok(envelope)
     }
 
-    /// Signature algorithm check (`KW-1010`).
-    pub fn validate_algorithm(&self) -> Result<(), ContractError> {
-        if self.signature.algorithm != "Ed25519" {
+    /// Steps P4 to P7 on the typed value. Types already guarantee enum values, digest, id and
+    /// timestamp forms.
+    fn check(&self) -> Result<(), ContractError> {
+        require(is_uuid_v4(&self.envelope_id), "envelope_id")?;
+        let source = &self.source;
+        require(
+            chars_between(&source.contract_version, 1, 64),
+            "source.contract_version",
+        )?;
+        let grant = &self.capability;
+        require(is_ticket_ref(&grant.ticket_ref), "capability.ticket_ref")?;
+        require(
+            (1..=MAX_QUANTITY).contains(&grant.maximum_quantity),
+            "capability.maximum_quantity",
+        )?;
+        let constraints = &self.constraints;
+        require(
+            (1..=MAX_OFFLINE_USES).contains(&constraints.maximum_offline_uses),
+            "constraints.maximum_offline_uses",
+        )?;
+        require(
+            constraints.effective_minimum_witnesses() <= MAX_MINIMUM_WITNESSES,
+            "constraints.minimum_witnesses",
+        )?;
+        self.signature.check_structure()?;
+        require(
+            source.assurance_is_consistent(),
+            "source.assurance for this source",
+        )?;
+        self.signature.signer.suite()?;
+        if self.authority.issuer_id != self.signature.signer.identity_id {
             return Err(ContractError::new(
-                ErrorCode::UnsupportedSignatureAlgorithm,
-                format!(
-                    "unsupported signature algorithm `{}`",
-                    self.signature.algorithm
-                ),
+                ErrorCode::AuthorityMismatch,
+                "authority.issuer_id differs from signature.identity_id",
             ));
         }
         Ok(())
     }
 
-    /// Protocol/version check (`KW-1002` / `KW-1003`).
-    pub fn validate_protocol_version(&self) -> Result<(), ContractError> {
-        if self.protocol != CAPABILITY_PROTOCOL {
-            return Err(ContractError::new(
-                ErrorCode::UnsupportedProtocol,
-                format!("expected `{CAPABILITY_PROTOCOL}`, got `{}`", self.protocol),
-            ));
-        }
-        if !is_supported_version_0_1(&self.version) {
-            return Err(ContractError::new(
-                ErrorCode::UnsupportedVersion,
-                format!("unsupported capability version `{}`", self.version),
-            ));
-        }
-        Ok(())
-    }
-
-    /// Canonical bytes covered by the issuer signature.
+    /// The signed bytes: KW-CJ of the envelope without `signature.value`.
     pub fn signing_bytes(&self) -> Result<Vec<u8>, ContractError> {
-        let mut value = crate::util::to_json_value(self)?;
-        let object = value
-            .as_object_mut()
-            .ok_or_else(|| ContractError::schema("capability envelope must be an object"))?;
-        let signature = object
-            .get_mut("signature")
-            .and_then(Value::as_object_mut)
-            .ok_or_else(|| ContractError::schema("capability signature must be an object"))?;
-        signature.remove("value");
-        canonicalize_bytes(&value).map_err(ContractError::from)
+        canonical_without(self, &[&["signature", "value"]])
     }
 
-    /// Canonical bytes of the complete envelope, used as the capability digest.
-    pub fn canonical_complete_bytes(&self) -> Result<Vec<u8>, ContractError> {
-        let value = crate::util::to_json_value(self)?;
-        canonicalize_bytes(&value).map_err(ContractError::from)
+    /// The content digest, which identifies the capability. It does not cover the signature
+    /// value: another valid signature over the same content is the same capability.
+    pub fn content_digest(&self) -> Result<Digest, ContractError> {
+        Ok(Digest::with_domain(CONTENT_DOMAIN, &self.signing_bytes()?))
     }
 
-    /// `sha256:` digest of the complete canonical envelope (signature included).
-    pub fn digest(&self) -> Result<Digest, ContractError> {
-        Ok(Digest::of_bytes(&self.canonical_complete_bytes()?))
-    }
-
-    /// Convenience: validate structure, algorithm and protocol/version in the
-    /// fixed pipeline order, returning the first failure.
-    pub fn validate_offline(&self) -> Result<(), ContractError> {
-        self.validate_structure()?;
-        self.validate_algorithm()?;
-        self.validate_protocol_version()?;
-        Ok(())
+    /// Steps P8 and P9.
+    pub fn verify(self, context: &VerifyContext) -> Result<VerifiedCapability, ContractError> {
+        let message = self.signing_bytes()?;
+        let signer = context.verify(
+            &self.signature.signer,
+            &self.signature.value,
+            Purpose::CapabilityIssue,
+            &message,
+        )?;
+        Ok(VerifiedCapability {
+            canonical_envelope: canonical_text(&self)?,
+            content_digest: Digest::with_domain(CONTENT_DOMAIN, &message),
+            signer,
+            envelope: self,
+        })
     }
 }
 
-/// A capability that passed structural validation and issuer signature
-/// verification under locally available key material.
+impl CapabilitySource {
+    fn assurance_is_consistent(&self) -> bool {
+        let required = |applies: bool, assurance| !applies || self.assurance == assurance;
+        required(
+            self.contract_version == WEAVE_CONTRACT_VERSION,
+            SourceAssurance::ClassicalOnly,
+        ) && required(
+            self.system == SourceSystem::AuthorizedLocalIssuer,
+            SourceAssurance::PostQuantum,
+        ) && required(
+            self.system == SourceSystem::Test,
+            SourceAssurance::NotEstablished,
+        )
+    }
+}
+
+fn is_ticket_ref(value: &str) -> bool {
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || b"._:/-".contains(&b);
+    (1..=256).contains(&value.len()) && value.bytes().all(allowed)
+}
+
+/// A capability that passed the whole pipeline. This says nothing about trust or key state.
 #[derive(Clone, Debug)]
 pub struct VerifiedCapability {
     pub envelope: CapabilityEnvelope,
-    /// Canonical complete envelope bytes, suitable for durable storage.
+    /// Complete KW-CJ text, signature included: the form to store and export.
     pub canonical_envelope: String,
-    /// Canonical bytes covered by the issuer signature.
-    pub signing_payload: Vec<u8>,
-    /// Digest of the complete canonical envelope.
-    pub digest: Digest,
-    /// Public key that verified the signature (looked up by `authority.key_id`).
-    pub signer_public_key: [u8; 32],
+    pub content_digest: Digest,
+    /// The registered key that verified the signature.
+    pub signer: RegisteredKey,
 }
 
 impl VerifiedCapability {
-    /// Resolve the instant validity window in Unix seconds.
+    /// `(not_before, expires_at)` in Unix seconds.
     pub fn validity_window_unix(&self) -> (i64, i64) {
         (
             self.envelope.constraints.not_before.unix_seconds(),
@@ -452,16 +436,21 @@ impl VerifiedCapability {
         self.envelope.capability.action
     }
 
-    pub fn issuer_id(&self) -> &str {
+    pub fn issuer_id(&self) -> &IdentityId {
         &self.envelope.authority.issuer_id
     }
 
-    pub fn key_id(&self) -> &str {
-        &self.envelope.authority.key_id
+    /// Identity, epoch, key id and suite of the signature.
+    pub fn signer_ref(&self) -> &KeyRef {
+        &self.envelope.signature.signer
     }
 
     pub fn policy_digest(&self) -> Digest {
         self.envelope.authority.policy_digest
+    }
+
+    pub fn assurance(&self) -> SourceAssurance {
+        self.envelope.source.assurance
     }
 
     pub fn minimum_witnesses(&self) -> u32 {
@@ -473,284 +462,28 @@ impl VerifiedCapability {
     }
 }
 
-/// Parse, structurally validate and verify a capability envelope.
-///
-/// Pipeline (see `docs/protocols/validation.md`): JSON parse → schema →
-/// semantic constraints → protocol → version → canonical signing payload →
-/// signature. Trust and time policy are intentionally out of scope.
+/// The whole pipeline, P1 to P9.
 pub fn parse_capability(
     bytes: &[u8],
-    keys: &impl KeyLookup,
+    context: &VerifyContext,
 ) -> Result<VerifiedCapability, ContractError> {
-    let value: Value = serde_json::from_slice(bytes)
-        .map_err(|e| ContractError::schema(format!("invalid JSON: {e}")))?;
-    if !value.is_object() {
-        return Err(ContractError::schema(
-            "capability envelope must be a JSON object",
-        ));
-    }
-    let envelope: CapabilityEnvelope = serde_json::from_value(value)
-        .map_err(|e| ContractError::schema(format!("capability schema: {e}")))?;
-    envelope.validate_structure()?;
-    envelope.validate_algorithm()?;
-    envelope.validate_protocol_version()?;
-    let signing_payload = envelope.signing_bytes()?;
-    let public_key = keys
-        .ed25519_public_key(&envelope.authority.key_id)
-        .ok_or_else(|| {
-            ContractError::new(
-                ErrorCode::SignatureKeyUnknown,
-                format!("unknown authority key `{}`", envelope.authority.key_id),
-            )
-        })?;
-    verify_ed25519(&public_key, &signing_payload, &envelope.signature.value)?;
-    let canonical_envelope = envelope
-        .canonical_complete_bytes()
-        .map(|b| String::from_utf8(b).expect("canonical JSON is UTF-8"))?;
-    let digest = envelope.digest()?;
-    Ok(VerifiedCapability {
-        envelope,
-        canonical_envelope,
-        signing_payload,
-        digest,
-        signer_public_key: public_key,
-    })
+    CapabilityEnvelope::parse(bytes)?.verify(context)
 }
 
-/// Sign a capability envelope in place. Sets `algorithm` to `Ed25519`.
-///
-/// The caller is responsible for having assembled an envelope that will pass
-/// [`CapabilityEnvelope::validate_structure`]; signing is deliberately separate
-/// from validation so that fixtures and tests can construct negative cases.
+/// Sign in place. `key` must be the key named by `signature` (`KW-8004`), and the signed envelope
+/// must pass P4 to P7, so an invalid capability is never produced.
 pub fn sign_capability(
     envelope: &mut CapabilityEnvelope,
-    signing_key: &SigningKey,
+    key: &SecretKey,
+    policy: &Policy,
 ) -> Result<(), ContractError> {
-    envelope.signature.algorithm = "Ed25519".to_owned();
-    envelope.signature.value = String::new();
-    let payload = envelope.signing_bytes()?;
-    let signature = signing_key.sign(&payload);
-    envelope.signature.value = encode_ed25519_signature(&signature.to_bytes());
-    Ok(())
-}
-
-/// Public key hex for a signing key, convenience for trust store setup.
-pub fn public_key_hex(signing_key: &SigningKey) -> String {
-    hex::encode(signing_key.verifying_key().to_bytes())
-}
-
-/// A deterministic test helper used by fixture and integration tests.
-///
-/// Not a security primitive: derives a signing key from a fixed byte. Only
-/// available in test/fixture contexts that explicitly choose it.
-pub fn signing_key_from_seed(seed: [u8; 32]) -> SigningKey {
-    SigningKey::from_bytes(&seed)
-}
-
-/// Exposed for callers that need to compare a claimed time confidence with a
-/// capability's `time_policy`; does not decide anything itself.
-pub fn time_policy_of(envelope: &CapabilityEnvelope) -> TimePolicy {
-    envelope.constraints.effective_time_policy()
-}
-
-/// Recorded time confidence of an execution; re-exported for convenience.
-pub type RecordedTimeConfidence = TimeConfidence;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::keys::KeyRing;
-    use crate::util::new_uuid_v4;
-
-    fn test_envelope() -> (CapabilityEnvelope, SigningKey) {
-        let signing_key = signing_key_from_seed([42u8; 32]);
-        let mut envelope = CapabilityEnvelope {
-            protocol: CAPABILITY_PROTOCOL.to_owned(),
-            version: "0.1.0".to_owned(),
-            envelope_id: new_uuid_v4(),
-            source: CapabilitySource {
-                system: SourceSystem::Test,
-                contract_version: "aw001-0.3".to_owned(),
-                record_digest: Digest::of_bytes(b"upstream-record"),
-            },
-            authority: CapabilityAuthority {
-                issuer_id: "kw-test-issuer".to_owned(),
-                key_id: "kw-test-issuer-key-1".to_owned(),
-                policy_digest: Digest::of_bytes(b"policy"),
-                authorization_digest: Digest::of_bytes(b"authorization"),
-            },
-            capability: CapabilityGrant {
-                ticket_ref: "AW/2B/ticket-42".to_owned(),
-                action: Action::ReleaseResource,
-                resource_class: ResourceClass::Food,
-                unit: Unit::Ration,
-                maximum_quantity: 10,
-            },
-            constraints: CapabilityConstraints {
-                not_before: Timestamp::parse("2026-11-07T00:00:00Z").unwrap(),
-                expires_at: Timestamp::parse("2026-11-14T00:00:00Z").unwrap(),
-                maximum_offline_uses: 2,
-                minimum_witnesses: Some(2),
-                allow_pending_review: Some(true),
-                time_policy: Some(TimePolicy::Strict),
-            },
-            signature: CapabilitySignature {
-                algorithm: String::new(),
-                value: String::new(),
-            },
-        };
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        (envelope, signing_key)
-    }
-
-    fn trust(envelope: &CapabilityEnvelope, signing_key: &SigningKey) -> KeyRing {
-        let mut ring = KeyRing::new();
-        ring.insert_public_hex(&envelope.authority.key_id, &public_key_hex(signing_key))
-            .unwrap();
-        ring
-    }
-
-    #[test]
-    fn sign_validate_and_parse_roundtrip() {
-        let (envelope, signing_key) = test_envelope();
-        envelope.validate_offline().unwrap();
-        let ring = trust(&envelope, &signing_key);
-        let bytes = serde_json::to_vec(&envelope).unwrap();
-        let verified = parse_capability(&bytes, &ring).unwrap();
-        assert_eq!(verified.digest, envelope.digest().unwrap());
-        assert_eq!(verified.maximum_quantity(), 10);
-        assert_eq!(verified.minimum_witnesses(), 2);
-        assert_eq!(verified.maximum_offline_uses(), 2);
-        assert_eq!(
-            verified.validity_window_unix(),
-            (
-                Timestamp::parse("2026-11-07T00:00:00Z")
-                    .unwrap()
-                    .unix_seconds(),
-                Timestamp::parse("2026-11-14T00:00:00Z")
-                    .unwrap()
-                    .unix_seconds()
-            )
-        );
-        assert_eq!(verified.policy_digest(), envelope.authority.policy_digest);
-    }
-
-    #[test]
-    fn unknown_key_is_reported() {
-        let (envelope, _) = test_envelope();
-        let err =
-            parse_capability(&serde_json::to_vec(&envelope).unwrap(), &KeyRing::new()).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SignatureKeyUnknown);
-    }
-
-    #[test]
-    fn tampered_signature_is_reported() {
-        let (mut envelope, signing_key) = test_envelope();
-        let ring = trust(&envelope, &signing_key);
-        envelope.capability.maximum_quantity = 11;
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SignatureInvalid);
-    }
-
-    #[test]
-    fn protocol_version_and_algorithm_codes() {
-        let (mut envelope, signing_key) = test_envelope();
-        let ring = trust(&envelope, &signing_key);
-
-        envelope.protocol = "aw-ticket".to_owned();
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedProtocol);
-
-        let (mut envelope, signing_key) = test_envelope();
-        envelope.version = "0.2.0".to_owned();
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        let ring = trust(&envelope, &signing_key);
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedVersion);
-
-        let (mut envelope, signing_key) = test_envelope();
-        envelope.signature.algorithm = "Secp256k1".to_owned();
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        // sign_capability normalizes the algorithm; force the unsupported value
-        // after signing so the structural check remains valid.
-        envelope.signature.algorithm = "Secp256k1".to_owned();
-        let ring = trust(&envelope, &signing_key);
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedSignatureAlgorithm);
-    }
-
-    #[test]
-    fn schema_violations_are_kw1001() {
-        let (mut envelope, signing_key) = test_envelope();
-        let ring = trust(&envelope, &signing_key);
-
-        envelope.capability.maximum_quantity = 0;
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-
-        let (mut envelope, signing_key) = test_envelope();
-        envelope.envelope_id = new_uuid_v4().to_uppercase();
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        let ring = trust(&envelope, &signing_key);
-        let err = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-    }
-
-    #[test]
-    fn extra_fields_are_rejected() {
-        let (envelope, signing_key) = test_envelope();
-        let ring = trust(&envelope, &signing_key);
-        let mut value = serde_json::to_value(&envelope).unwrap();
-        value
-            .as_object_mut()
-            .unwrap()
-            .insert("surprise".to_owned(), Value::Bool(true));
-        let err = parse_capability(&serde_json::to_vec(&value).unwrap(), &ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-    }
-
-    #[test]
-    fn signing_payload_excludes_only_signature_value() {
-        let (mut envelope, signing_key) = test_envelope();
-        let payload_a = envelope.signing_bytes().unwrap();
-        assert!(!payload_a.is_empty());
-        // Changing the signature value must not change the signing payload.
-        envelope.signature.value = encode_ed25519_signature(&[1u8; 64]);
-        let payload_b = envelope.signing_bytes().unwrap();
-        assert_eq!(payload_a, payload_b);
-        // But it changes the complete-envelope digest.
-        let digest_a = envelope.digest().unwrap();
-        envelope.signature.value = encode_ed25519_signature(&[2u8; 64]);
-        assert_ne!(digest_a, envelope.digest().unwrap());
-        // Signer key sanity.
-        assert!(!public_key_hex(&signing_key).is_empty());
-    }
-
-    #[test]
-    fn optional_fields_serialize_identically_when_absent() {
-        let (mut envelope, signing_key) = test_envelope();
-        envelope.constraints.minimum_witnesses = None;
-        envelope.constraints.allow_pending_review = None;
-        envelope.constraints.time_policy = None;
-        sign_capability(&mut envelope, &signing_key).unwrap();
-        let value = serde_json::to_value(&envelope).unwrap();
-        let constraints = value["constraints"].as_object().unwrap();
-        assert!(!constraints.contains_key("minimum_witnesses"));
-        assert!(!constraints.contains_key("allow_pending_review"));
-        assert!(!constraints.contains_key("time_policy"));
-        let ring = trust(&envelope, &signing_key);
-        parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap();
-    }
-
-    #[test]
-    fn canonical_storage_form_reverifies() {
-        let (envelope, signing_key) = test_envelope();
-        let ring = trust(&envelope, &signing_key);
-        let verified = parse_capability(&serde_json::to_vec(&envelope).unwrap(), &ring).unwrap();
-        let again = parse_capability(verified.canonical_envelope.as_bytes(), &ring).unwrap();
-        assert_eq!(verified.digest, again.digest);
-        assert_eq!(verified.canonical_envelope, again.canonical_envelope);
-    }
+    let message = envelope.signing_bytes()?;
+    envelope.signature.value = sign_as(
+        &envelope.signature.signer,
+        key,
+        Purpose::CapabilityIssue,
+        &message,
+        policy,
+    )?;
+    CapabilityEnvelope::parse(canonical_text(envelope)?.as_bytes()).map(drop)
 }

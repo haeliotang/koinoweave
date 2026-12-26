@@ -7,8 +7,8 @@
 The main `deny.toml` allowlist covers the AGPL application as a whole. Apache
 contract crates have a stricter requirement: a closed-source product must be
 able to implement the contract, so their normal/build dependency closure may
-only use permissive licences. This script separately checks `kw-contract` with
-its own allowlist. It is deliberately not part of `cargo deny check licenses`.
+only use permissive licences. This script separately checks `kw-contract` and
+`kw-crypto` with its own allowlist. It is deliberately not part of `cargo deny check licenses`.
 
 Usage: python3 scripts/check_apache_component_licenses.py
 """
@@ -19,7 +19,7 @@ import json
 import subprocess
 import sys
 
-ROOTS = ("kw-contract",)
+ROOTS = ("kw-contract", "kw-crypto")
 ALLOWED = {
     "MIT",
     "Apache-2.0",
@@ -66,25 +66,68 @@ def split_top(expr: str, operator: str) -> list[str]:
     return parts
 
 
+def enclosed(expr: str) -> bool:
+    """True if the first parenthesis is closed by the last character."""
+    if not expr.startswith("("):
+        return False
+    depth = 0
+    for index, char in enumerate(expr):
+        depth += (char == "(") - (char == ")")
+        if depth == 0:
+            return index == len(expr) - 1
+    return False
+
+
 def accepted(expr: str) -> bool:
     expr = expr.strip()
-    while expr.startswith("(") and expr.endswith(")"):
+    # Only a pair that encloses the whole expression may go: `(A) AND (B)` also starts and
+    # ends with a parenthesis (audit finding SC-06).
+    while enclosed(expr):
         expr = expr[1:-1].strip()
     # OR: any acceptable branch is enough.
     or_parts = split_top(expr, "OR")
     if len(or_parts) > 1:
         return any(accepted(part) for part in or_parts)
-    # Cargo packages sometimes still use the legacy slash form (`MIT/Apache-2.0`).
-    if "/" in expr:
-        return any(accepted(part) for part in expr.split("/"))
     # AND: every branch must be acceptable.
     and_parts = split_top(expr, "AND")
     if len(and_parts) > 1:
         return all(accepted(part) for part in and_parts)
+    # Cargo packages sometimes still use the legacy slash form (`MIT/Apache-2.0`).
+    if "/" in expr and "(" not in expr:
+        return any(accepted(part) for part in expr.split("/"))
     return expr in ALLOWED
 
 
+SELF_TEST = {
+    "MIT": True,
+    "GPL-3.0-only": False,
+    "": False,
+    "MIT/Apache-2.0": True,
+    "MIT OR GPL-3.0-only": True,
+    "MIT AND GPL-3.0-only": False,
+    "Apache-2.0 WITH LLVM-exception": True,
+    "((MIT OR Apache-2.0))": True,
+    "(MIT OR Apache-2.0) AND (GPL-3.0-only)": False,
+    "(GPL-3.0-only) AND (MIT OR Apache-2.0)": False,
+    "(MIT OR GPL-3.0-only) AND (GPL-3.0-only OR ISC)": True,
+    "(MIT) OR (GPL-3.0-only)": True,
+    "GPL-3.0-only AND MIT/Apache-2.0": False,
+    "(GPL-3.0-only AND ISC)/MIT": False,
+    "(MIT": False,
+    "MIT)": False,
+    ")MIT(": False,
+}
+
+
+def self_test() -> None:
+    """The evaluator is a gate, so it proves itself on every run."""
+    for expr, expected in SELF_TEST.items():
+        if accepted(expr) is not expected:
+            raise SystemExit(f"self-test failed: `{expr}` should be {expected}")
+
+
 def main() -> int:
+    self_test()
     data = metadata()
     packages = {package["id"]: package for package in data["packages"]}
     nodes = {node["id"]: node for node in data["resolve"]["nodes"]}

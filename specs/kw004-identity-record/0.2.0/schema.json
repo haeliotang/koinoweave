@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.org/specs/kw004-identity-record/0.2.0/schema.json",
+  "title": "KW-004 Identity Record",
+  "description": "One record of a Koinoweave logical identity (genesis, rotate, recover, revoke). Normative text: docs/protocols/kw-004-identity-0.2.md. Patterns match the whole string. Order of lists, epochs, ancestry and the exact signature set are checked after this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "identity_id",
+    "seq",
+    "type",
+    "previous_digest",
+    "issued_at",
+    "body",
+    "signatures"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "kw-identity-record"
+    },
+    "version": {
+      "const": "0.2.0"
+    },
+    "identity_id": {
+      "$ref": "#/$defs/identity_id"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "genesis",
+        "rotate",
+        "recover",
+        "revoke"
+      ]
+    },
+    "previous_digest": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/sha256"
+        }
+      ]
+    },
+    "issued_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "body": {
+      "type": "object"
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/record_signature"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "genesis"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/genesis_body"
+          },
+          "seq": {
+            "const": 0
+          },
+          "previous_digest": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "rotate"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/rotate_body"
+          },
+          "seq": {
+            "minimum": 1
+          },
+          "previous_digest": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "recover"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/recover_body"
+          },
+          "seq": {
+            "minimum": 1
+          },
+          "previous_digest": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "revoke"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/revoke_body"
+          },
+          "seq": {
+            "minimum": 1
+          },
+          "previous_digest": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "identity_id": {
+      "type": "string",
+      "pattern": "^kwi2-[0-9a-f]{64}$"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^kwk2-[0-9a-f]{64}$"
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "signature_value": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+      "minLength": 4,
+      "maxLength": 21632
+    },
+    "public_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite",
+        "public_key"
+      ],
+      "properties": {
+        "suite": {
+          "$ref": "#/$defs/suite"
+        },
+        "public_key": {
+          "type": "string",
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+          "minLength": 4,
+          "maxLength": 4096
+        }
+      }
+    },
+    "purposes": {
+      "description": "Ascending byte order is required and is not expressible here.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "capability-issue",
+          "identity-control",
+          "interop-key-binding",
+          "ledger-checkpoint",
+          "receipt-execute",
+          "receipt-witness"
+        ]
+      },
+      "contains": {
+        "const": "identity-control"
+      }
+    },
+    "genesis_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nonce",
+        "epoch",
+        "key",
+        "recovery_key",
+        "purposes"
+      ],
+      "properties": {
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+        },
+        "epoch": {
+          "const": 0
+        },
+        "key": {
+          "$ref": "#/$defs/public_key"
+        },
+        "recovery_key": {
+          "$ref": "#/$defs/public_key"
+        },
+        "purposes": {
+          "$ref": "#/$defs/purposes"
+        }
+      }
+    },
+    "rotate_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epoch",
+        "key",
+        "purposes",
+        "accept_until"
+      ],
+      "properties": {
+        "epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "key": {
+          "$ref": "#/$defs/public_key"
+        },
+        "purposes": {
+          "$ref": "#/$defs/purposes"
+        },
+        "accept_until": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+    "recover_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epoch",
+        "key",
+        "purposes",
+        "recovery_key",
+        "reason",
+        "compromised_epochs"
+      ],
+      "properties": {
+        "epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "key": {
+          "$ref": "#/$defs/public_key"
+        },
+        "purposes": {
+          "$ref": "#/$defs/purposes"
+        },
+        "recovery_key": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/public_key"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "device-loss",
+            "key-compromise",
+            "algorithm-failure"
+          ]
+        },
+        "compromised_epochs": {
+          "description": "Strictly ascending order is required and is not expressible here.",
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        }
+      }
+    },
+    "revoke_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "authority"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "ceased",
+            "device-loss",
+            "key-compromise",
+            "algorithm-failure",
+            "other"
+          ]
+        },
+        "authority": {
+          "type": "string",
+          "enum": [
+            "operational",
+            "recovery"
+          ]
+        }
+      }
+    },
+    "record_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "key_id",
+        "suite",
+        "value"
+      ],
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "identity-control",
+            "identity-proof-of-possession",
+            "identity-recovery"
+          ]
+        },
+        "key_id": {
+          "$ref": "#/$defs/key_id"
+        },
+        "suite": {
+          "$ref": "#/$defs/suite"
+        },
+        "value": {
+          "$ref": "#/$defs/signature_value"
+        }
+      }
+    }
+  }
+}

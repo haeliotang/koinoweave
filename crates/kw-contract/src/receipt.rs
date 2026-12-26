@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! KW-002 execution receipt: typed model, structural validation, layered
-//! Ed25519 signatures and offline verification.
+//! KW-002 execution receipt 0.2.0: draft, layered signatures, validation, verification.
 //!
 //! Evidence strength is deliberately layered and must not be conflated:
 //!
@@ -13,28 +12,33 @@
 //!
 //! A receipt is a provisional record. Reconciliation may flag conflicts; only an
 //! authorized settlement process outside this crate can treat deliveries as
-//! finally settled. See `docs/protocols/kw-002-receipt.md`.
+//! finally settled. See `docs/protocols/kw-002-receipt-0.2.md`.
+//!
+//! The signing order is fixed by the types: a [`ReceiptDraft`] names every signer, witnesses sign
+//! the draft, and [`ReceiptDraft::complete`] adds their values and the executor's signature.
 
-use crate::canonical::{Digest, canonicalize_bytes};
+use crate::canonical::Digest;
 use crate::error::{ContractError, ErrorCode};
-use crate::keys::{KeyLookup, verify_ed25519};
+use crate::keys::{
+    IdentityId, KeyRef, RegisteredKey, SignatureBlock, VerifyContext, check_signature_value,
+    sign_as,
+};
+use crate::strict;
 use crate::time::{TimeConfidence, Timestamp};
 use crate::util::{
-    MAX_PARENT_EVENT_DIGESTS, MAX_QUANTITY, MAX_WITNESSES_TOPOUT, chars_between, charset,
-    decode_ed25519_signature, encode_ed25519_signature, is_supported_version_0_1, is_uuid_v4,
+    MAX_ARTIFACT_BYTES, MAX_PARENT_EVENT_DIGESTS, MAX_QUANTITY, MAX_WITNESSES_TOPOUT,
+    PROTOCOL_VERSION, canonical_text, canonical_without, chars_between, check_header, is_uuid_v4,
+    require, typed,
 };
-use ed25519_dalek::{Signer as _, SigningKey};
+use kw_crypto::{Policy, Purpose, SecretKey};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::fmt;
 
 /// Protocol identifier for execution receipts.
 pub const RECEIPT_PROTOCOL: &str = "kw-execution-receipt";
-/// Supported version generation (`0.1.<patch>`).
-pub const RECEIPT_VERSION_GENERATION: &str = "0.1";
 
-const ID_CHARS: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-";
+const CONTENT_DOMAIN: &str = "koinoweave/2/receipt";
 
 /// Execution state claimed by the executing device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,7 +101,7 @@ pub enum DisclosurePolicy {
 }
 
 /// Reserved privacy block. Nullifier fields are defined but are not produced by
-/// the v0.1 kernel: anonymous qualification proofs are Gate G3 work.
+/// the kernel: anonymous qualification proofs are Gate G3 work.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrivacyRecord {
@@ -125,7 +129,7 @@ pub struct ReceiptResource {
 pub struct ExecutionRecord {
     pub status: ExecutionStatus,
     /// Digest of the evidence object (photo hash, delivery log hash, etc.).
-    /// The evidence itself is not transported by the receipt in v0.1.
+    /// The evidence itself is not transported by the receipt.
     pub evidence_digest: Digest,
     pub evidence_kind: EvidenceKind,
     pub time_confidence: TimeConfidence,
@@ -139,33 +143,202 @@ pub struct Causality {
     pub parent_event_digests: Vec<Digest>,
 }
 
-/// A witness attestation over the receipt claim.
+/// The executor's signature block; `signed_at` is the time of commit.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WitnessSignature {
-    pub key_id: String,
-    pub algorithm: String,
+pub struct ExecutorSignature {
+    #[serde(flatten)]
+    pub signer: KeyRef,
+    pub signed_at: Timestamp,
     pub value: String,
 }
 
-impl WitnessSignature {
-    /// Create a placeholder witness entry (value filled by `sign_receipt_witness`).
-    pub fn placeholder(key_id: impl Into<String>) -> Self {
-        Self {
-            key_id: key_id.into(),
-            algorithm: "Ed25519".to_owned(),
-            value: String::new(),
-        }
+/// A receipt without `signature.signed_at` and without any signature value.
+///
+/// Its KW-CJ encoding is the message of every witness. The executor and each witness are named
+/// with their key, so a witness signature is valid for one executor key only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReceiptDraft {
+    pub protocol: String,
+    pub version: String,
+    pub receipt_id: String,
+    /// Content digest of the KW-001 capability this receipt was executed under.
+    pub source_capability_digest: Digest,
+    pub operation_id: String,
+    pub resource: ReceiptResource,
+    pub execution: ExecutionRecord,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub privacy: Option<PrivacyRecord>,
+    pub causality: Causality,
+    pub witnesses: Vec<KeyRef>,
+    /// The executor.
+    pub signature: KeyRef,
+}
+
+impl ReceiptDraft {
+    /// Read a draft back from its stored KW-CJ text, with the checks of P1 to P6.
+    pub fn parse(bytes: &[u8]) -> Result<Self, ContractError> {
+        let document = strict::parse_object(bytes, MAX_ARTIFACT_BYTES)?;
+        check_header(&document, RECEIPT_PROTOCOL)?;
+        let draft: Self = typed(&document)?;
+        draft.check()?;
+        Ok(draft)
     }
-}
 
-/// The executing device's signature block.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ReceiptSignature {
-    pub key_id: String,
-    pub algorithm: String,
-    pub value: String,
+    /// Structure (P4), suites (P5) and distinct signers (P6).
+    pub fn check(&self) -> Result<(), ContractError> {
+        self.check_structure()?;
+        self.check_signers()
+    }
+
+    fn check_structure(&self) -> Result<(), ContractError> {
+        require(self.protocol == RECEIPT_PROTOCOL, "protocol")?;
+        require(self.version == PROTOCOL_VERSION, "version")?;
+        require(is_uuid_v4(&self.receipt_id), "receipt_id")?;
+        require(is_uuid_v4(&self.operation_id), "operation_id")?;
+        require(
+            (1..=MAX_QUANTITY).contains(&self.resource.quantity),
+            "resource.quantity",
+        )?;
+        let scope = self
+            .privacy
+            .as_ref()
+            .and_then(|p| p.nullifier_scope.as_ref());
+        require(
+            scope.is_none_or(|scope| chars_between(scope, 1, 128)),
+            "privacy.nullifier_scope",
+        )?;
+        let parents = &self.causality.parent_event_digests;
+        require(
+            parents.len() <= MAX_PARENT_EVENT_DIGESTS
+                && parents.iter().collect::<BTreeSet<_>>().len() == parents.len(),
+            "causality.parent_event_digests",
+        )?;
+        require(self.witnesses.len() <= MAX_WITNESSES_TOPOUT, "witnesses")?;
+        self.signers().try_for_each(KeyRef::check_structure)
+    }
+
+    fn check_signers(&self) -> Result<(), ContractError> {
+        for signer in self.signers() {
+            signer.suite()?;
+        }
+        let mut seen = BTreeSet::new();
+        for signer in self.signers() {
+            if !seen.insert(&signer.identity_id) {
+                return Err(ContractError::new(
+                    ErrorCode::DuplicateWitnessKey,
+                    format!("{} signs more than once", signer.identity_id),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The executor, then the witnesses.
+    fn signers(&self) -> impl Iterator<Item = &KeyRef> {
+        std::iter::once(&self.signature).chain(&self.witnesses)
+    }
+
+    /// The message of every witness.
+    pub fn signing_bytes(&self) -> Result<Vec<u8>, ContractError> {
+        canonical_without(self, &[])
+    }
+
+    /// Plain SHA-256 of [`Self::signing_bytes`]. Local only; compared at commit.
+    pub fn digest(&self) -> Result<Digest, ContractError> {
+        Ok(Digest::of_bytes(&self.signing_bytes()?))
+    }
+
+    /// Sign as the witness with this key: returns the base64 value for that witness' slot.
+    /// `KW-8004` if the draft names no such witness key. The draft is checked first.
+    pub fn sign_witness(
+        &self,
+        identity_id: &IdentityId,
+        key: &SecretKey,
+        policy: &Policy,
+    ) -> Result<String, ContractError> {
+        self.check()?;
+        let slot = self
+            .witnesses
+            .iter()
+            .find(|w| w.identity_id == *identity_id)
+            .ok_or_else(|| {
+                ContractError::new(
+                    ErrorCode::KeyMismatch,
+                    format!("{identity_id} is not a witness of this draft"),
+                )
+            })?;
+        sign_as(
+            slot,
+            key,
+            Purpose::ReceiptWitness,
+            &self.signing_bytes()?,
+            policy,
+        )
+    }
+
+    /// Verify one witness value against the slot at `index` (`KW-1001` if there is none).
+    pub fn verify_witness(
+        &self,
+        index: usize,
+        value: &str,
+        context: &VerifyContext,
+    ) -> Result<RegisteredKey, ContractError> {
+        let slot = self
+            .witnesses
+            .get(index)
+            .ok_or_else(|| ContractError::schema(format!("the draft has no witness {index}")))?;
+        check_signature_value(value)?;
+        context.verify(slot, value, Purpose::ReceiptWitness, &self.signing_bytes()?)
+    }
+
+    /// Add the witness values, in slot order and one for each slot, and sign as the executor.
+    ///
+    /// The caller must have verified each value with [`Self::verify_witness`]: this function has
+    /// no registry. `KW-8004` if `key` is not the executor key of the draft.
+    pub fn complete(
+        &self,
+        witness_values: &[String],
+        signed_at: Timestamp,
+        key: &SecretKey,
+        policy: &Policy,
+    ) -> Result<ReceiptEnvelope, ContractError> {
+        require(
+            witness_values.len() == self.witnesses.len(),
+            "number of witness signatures",
+        )?;
+        let draft = self.clone();
+        let mut receipt = ReceiptEnvelope {
+            protocol: draft.protocol,
+            version: draft.version,
+            receipt_id: draft.receipt_id,
+            source_capability_digest: draft.source_capability_digest,
+            operation_id: draft.operation_id,
+            resource: draft.resource,
+            execution: draft.execution,
+            privacy: draft.privacy,
+            causality: draft.causality,
+            witnesses: draft
+                .witnesses
+                .into_iter()
+                .zip(witness_values.iter().cloned())
+                .map(|(signer, value)| SignatureBlock { signer, value })
+                .collect(),
+            signature: ExecutorSignature {
+                signer: draft.signature,
+                signed_at,
+                value: String::new(),
+            },
+        };
+        receipt.signature.value = sign_as(
+            &receipt.signature.signer,
+            key,
+            Purpose::ReceiptExecute,
+            &receipt.executor_signing_bytes()?,
+            policy,
+        )?;
+        ReceiptEnvelope::parse(canonical_text(&receipt)?.as_bytes())
+    }
 }
 
 /// A KW-002 execution receipt.
@@ -175,9 +348,7 @@ pub struct ReceiptEnvelope {
     pub protocol: String,
     pub version: String,
     pub receipt_id: String,
-    /// Digest of the complete canonical KW-001 capability envelope this receipt
-    /// was executed under. The receipt references the authorization bytes, not
-    /// just an id.
+    /// Content digest of the KW-001 capability this receipt was executed under.
     pub source_capability_digest: Digest,
     pub operation_id: String,
     pub resource: ReceiptResource,
@@ -185,228 +356,183 @@ pub struct ReceiptEnvelope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub privacy: Option<PrivacyRecord>,
     pub causality: Causality,
-    pub witnesses: Vec<WitnessSignature>,
-    pub signature: ReceiptSignature,
+    pub witnesses: Vec<SignatureBlock>,
+    pub signature: ExecutorSignature,
 }
 
 impl ReceiptEnvelope {
-    /// Structural (schema-equivalent) validation. Returns `KW-1001` on failure.
-    pub fn validate_structure(&self) -> Result<(), ContractError> {
-        if !chars_between(&self.protocol, 1, 64) {
-            return Err(ContractError::schema("protocol length must be 1..=64"));
+    /// Pipeline steps P1 to P6: everything that needs no registry.
+    pub fn parse(bytes: &[u8]) -> Result<Self, ContractError> {
+        let document = strict::parse_object(bytes, MAX_ARTIFACT_BYTES)?;
+        check_header(&document, RECEIPT_PROTOCOL)?;
+        let receipt: Self = typed(&document)?;
+        let draft = receipt.draft();
+        draft.check_structure()?;
+        for value in receipt.witnesses.iter().map(|w| &w.value) {
+            check_signature_value(value)?;
         }
-        if !chars_between(&self.version, 1, 32) {
-            return Err(ContractError::schema("version length must be 1..=32"));
-        }
-        if !is_uuid_v4(&self.receipt_id) {
-            return Err(ContractError::schema(
-                "receipt_id must be a lowercase v4 UUID",
-            ));
-        }
-        if !is_uuid_v4(&self.operation_id) {
-            return Err(ContractError::schema(
-                "operation_id must be a lowercase v4 UUID",
-            ));
-        }
-        if self.resource.quantity == 0 || self.resource.quantity > MAX_QUANTITY {
-            return Err(ContractError::schema("resource.quantity out of range"));
-        }
-        if self.causality.parent_event_digests.len() > MAX_PARENT_EVENT_DIGESTS {
-            return Err(ContractError::schema("too many parent_event_digests"));
-        }
-        if self.witnesses.len() > MAX_WITNESSES_TOPOUT {
-            return Err(ContractError::schema("too many witnesses"));
-        }
-        for (i, witness) in self.witnesses.iter().enumerate() {
-            if !chars_between(&witness.key_id, 1, 128) || !charset(&witness.key_id, ID_CHARS) {
-                return Err(ContractError::schema(format!(
-                    "witness[{i}].key_id is malformed"
-                )));
-            }
-            if !chars_between(&witness.algorithm, 1, 32) {
-                return Err(ContractError::schema(format!(
-                    "witness[{i}].algorithm length must be 1..=32"
-                )));
-            }
-            decode_ed25519_signature(&witness.value)?;
-        }
-        if !chars_between(&self.signature.key_id, 1, 128)
-            || !charset(&self.signature.key_id, ID_CHARS)
-        {
-            return Err(ContractError::schema("signature.key_id is malformed"));
-        }
-        if !chars_between(&self.signature.algorithm, 1, 32) {
-            return Err(ContractError::schema(
-                "signature.algorithm length must be 1..=32",
-            ));
-        }
-        decode_ed25519_signature(&self.signature.value)?;
-        if let Some(privacy) = &self.privacy
-            && let Some(scope) = &privacy.nullifier_scope
-            && !chars_between(scope, 1, 128)
-        {
-            return Err(ContractError::schema(
-                "privacy.nullifier_scope length must be 1..=128",
-            ));
-        }
-        Ok(())
+        check_signature_value(&receipt.signature.value)?;
+        draft.check_signers()?;
+        Ok(receipt)
     }
 
-    /// Semantic constraints not expressible in JSON Schema.
-    pub fn validate_unique_witnesses(&self) -> Result<(), ContractError> {
-        let mut seen = HashSet::new();
-        for witness in &self.witnesses {
-            if !seen.insert(witness.key_id.as_str()) {
-                return Err(ContractError::new(
-                    ErrorCode::DuplicateWitnessKey,
-                    format!("duplicate witness key `{}`", witness.key_id),
-                ));
-            }
+    /// The draft this receipt was completed from.
+    pub fn draft(&self) -> ReceiptDraft {
+        let receipt = self.clone();
+        ReceiptDraft {
+            protocol: receipt.protocol,
+            version: receipt.version,
+            receipt_id: receipt.receipt_id,
+            source_capability_digest: receipt.source_capability_digest,
+            operation_id: receipt.operation_id,
+            resource: receipt.resource,
+            execution: receipt.execution,
+            privacy: receipt.privacy,
+            causality: receipt.causality,
+            witnesses: receipt.witnesses.into_iter().map(|w| w.signer).collect(),
+            signature: receipt.signature.signer,
         }
-        let mut digests = HashSet::new();
-        for digest in &self.causality.parent_event_digests {
-            if !digests.insert(*digest) {
-                return Err(ContractError::schema(
-                    "duplicate causality.parent_event_digests entry",
-                ));
-            }
-        }
-        Ok(())
     }
 
-    /// Executor and witness algorithm checks (`KW-1010`).
-    pub fn validate_algorithm(&self) -> Result<(), ContractError> {
-        if self.signature.algorithm != "Ed25519" {
-            return Err(ContractError::new(
-                ErrorCode::UnsupportedSignatureAlgorithm,
-                format!(
-                    "unsupported executor signature algorithm `{}`",
-                    self.signature.algorithm
-                ),
-            ));
-        }
-        for (i, witness) in self.witnesses.iter().enumerate() {
-            if witness.algorithm != "Ed25519" {
-                return Err(ContractError::new(
-                    ErrorCode::UnsupportedSignatureAlgorithm,
-                    format!(
-                        "unsupported witness[{i}] signature algorithm `{}`",
-                        witness.algorithm
-                    ),
-                ));
-            }
-        }
-        Ok(())
-    }
-
-    /// Protocol/version check (`KW-1002` / `KW-1003`).
-    pub fn validate_protocol_version(&self) -> Result<(), ContractError> {
-        if self.protocol != RECEIPT_PROTOCOL {
-            return Err(ContractError::new(
-                ErrorCode::UnsupportedProtocol,
-                format!("expected `{RECEIPT_PROTOCOL}`, got `{}`", self.protocol),
-            ));
-        }
-        if !is_supported_version_0_1(&self.version) {
-            return Err(ContractError::new(
-                ErrorCode::UnsupportedVersion,
-                format!("unsupported receipt version `{}`", self.version),
-            ));
-        }
-        Ok(())
-    }
-
-    /// Canonical bytes covered by the executor signature.
+    /// The executor's message: KW-CJ of the receipt without `signature.value`. It covers
+    /// `signed_at` and the witness values.
     pub fn executor_signing_bytes(&self) -> Result<Vec<u8>, ContractError> {
-        let mut value = crate::util::to_json_value(self)?;
-        let signature = value
-            .as_object_mut()
-            .and_then(|o| o.get_mut("signature"))
-            .and_then(Value::as_object_mut)
-            .ok_or_else(|| ContractError::schema("receipt signature must be an object"))?;
-        signature.remove("value");
-        canonicalize_bytes(&value).map_err(ContractError::from)
+        canonical_without(self, &[&["signature", "value"]])
     }
 
-    /// Canonical bytes covered by each witness signature.
-    ///
-    /// Excludes the executor signature entirely and every witness signature
-    /// value, so all witnesses sign the same pre-signature claim.
-    pub fn witness_signing_bytes(&self) -> Result<Vec<u8>, ContractError> {
-        let mut value = crate::util::to_json_value(self)?;
-        let object = value
-            .as_object_mut()
-            .ok_or_else(|| ContractError::schema("receipt envelope must be an object"))?;
-        object.remove("signature");
-        if let Some(Value::Array(witnesses)) = object.get_mut("witnesses") {
-            for witness in witnesses.iter_mut() {
-                if let Some(map) = witness.as_object_mut() {
-                    map.remove("value");
-                }
-            }
-        }
-        canonicalize_bytes(&value).map_err(ContractError::from)
+    /// The content digest, which identifies the receipt. It covers `signed_at` but no signature
+    /// value.
+    pub fn content_digest(&self) -> Result<Digest, ContractError> {
+        let content = canonical_without(self, &[&["signature", "value"], &["witnesses", "value"]])?;
+        Ok(Digest::with_domain(CONTENT_DOMAIN, &content))
     }
 
-    /// Canonical bytes of the complete receipt (all signatures included).
-    pub fn canonical_complete_bytes(&self) -> Result<Vec<u8>, ContractError> {
-        let value = crate::util::to_json_value(self)?;
-        canonicalize_bytes(&value).map_err(ContractError::from)
+    /// Check every witness signature. The outer error is only for a registry that cannot be
+    /// read; what is wrong with a witness is in its [`WitnessCheck`].
+    pub fn check_witnesses(
+        &self,
+        context: &VerifyContext,
+    ) -> Result<Vec<WitnessCheck>, ContractError> {
+        let message = self.draft().signing_bytes()?;
+        let check = |witness: &SignatureBlock| {
+            let result = context.verify(
+                &witness.signer,
+                &witness.value,
+                Purpose::ReceiptWitness,
+                &message,
+            );
+            let error = match result {
+                Ok(_) => None,
+                Err(error) if is_signature_finding(error.code()) => Some(error),
+                Err(error) => return Err(error),
+            };
+            Ok(WitnessCheck {
+                signer: witness.signer.clone(),
+                error,
+            })
+        };
+        self.witnesses.iter().map(check).collect()
     }
 
-    /// `sha256:` digest of the complete canonical receipt.
-    pub fn digest(&self) -> Result<Digest, ContractError> {
-        Ok(Digest::of_bytes(&self.canonical_complete_bytes()?))
+    /// Steps P8 and P9 for the executor, and the outcome of each witness. A witness failure is
+    /// not an error here: see [`VerifiedReceipt::require_importable`] and
+    /// [`VerifiedReceipt::require_all_witnesses`].
+    pub fn verify(self, context: &VerifyContext) -> Result<VerifiedReceipt, ContractError> {
+        let executor = context.verify(
+            &self.signature.signer,
+            &self.signature.value,
+            Purpose::ReceiptExecute,
+            &self.executor_signing_bytes()?,
+        )?;
+        Ok(VerifiedReceipt {
+            canonical_envelope: canonical_text(&self)?,
+            content_digest: self.content_digest()?,
+            executor,
+            witness_checks: self.check_witnesses(context)?,
+            receipt: self,
+        })
     }
+}
 
-    /// Run structural, uniqueness, algorithm and protocol/version checks in the
-    /// fixed validation order.
-    pub fn validate_offline(&self) -> Result<(), ContractError> {
-        self.validate_structure()?;
-        self.validate_unique_witnesses()?;
-        self.validate_algorithm()?;
-        self.validate_protocol_version()?;
-        Ok(())
-    }
+/// The results of pipeline step P9.
+fn is_signature_finding(code: ErrorCode) -> bool {
+    matches!(
+        code,
+        ErrorCode::SignatureKeyUnknown
+            | ErrorCode::KeyMismatch
+            | ErrorCode::KeyPurposeNotAllowed
+            | ErrorCode::CryptoPolicyRefused
+            | ErrorCode::SignatureInvalid
+    )
 }
 
 /// Result of checking one witness signature.
 #[derive(Clone, Debug)]
 pub struct WitnessCheck {
-    pub key_id: String,
-    pub verified: bool,
+    pub signer: KeyRef,
+    /// `None` if the signature verified.
     pub error: Option<ContractError>,
 }
 
-/// A receipt whose executor signature verified under locally available key
-/// material. Witness checks are reported separately because a missing witness
-/// key does not invalidate the executor's claim.
+impl WitnessCheck {
+    pub fn verified(&self) -> bool {
+        self.error.is_none()
+    }
+
+    /// The registry has no key for this identity and epoch, so nothing can be said (`KW-1006`).
+    pub fn is_unknown(&self) -> bool {
+        self.error
+            .as_ref()
+            .is_some_and(|e| e.code() == ErrorCode::SignatureKeyUnknown)
+    }
+}
+
+/// A receipt whose executor signature verified. Trust, roles and key states are not judged.
 #[derive(Clone, Debug)]
 pub struct VerifiedReceipt {
     pub receipt: ReceiptEnvelope,
-    /// Canonical complete receipt bytes, suitable for durable storage.
+    /// Complete KW-CJ text, signatures included: the form to store and export.
     pub canonical_envelope: String,
-    /// Canonical bytes covered by the executor signature.
-    pub executor_signing_payload: Vec<u8>,
-    /// Digest of the complete canonical receipt.
-    pub digest: Digest,
-    pub executor_public_key: [u8; 32],
+    pub content_digest: Digest,
+    /// The registered key that verified the executor signature.
+    pub executor: RegisteredKey,
+    /// One entry for each witness, in array order.
     pub witness_checks: Vec<WitnessCheck>,
 }
 
 impl VerifiedReceipt {
     /// All witnesses verified (vacuously true with no witnesses).
     pub fn all_witnesses_verified(&self) -> bool {
-        self.witness_checks.iter().all(|c| c.verified)
+        self.witness_checks.iter().all(WitnessCheck::verified)
     }
 
-    /// First witness failure, if any, for strict validation paths.
-    pub fn first_witness_error(&self) -> Option<&ContractError> {
-        self.witness_checks.iter().find_map(|c| c.error.as_ref())
+    /// The import rule: a witness that is not in the registry is tolerated as unverified, any
+    /// other witness failure refuses the whole receipt with `KW-3004`.
+    pub fn require_importable(self) -> Result<Self, ContractError> {
+        let failed = self
+            .witness_checks
+            .iter()
+            .find(|c| !c.verified() && !c.is_unknown());
+        match failed.and_then(|check| check.error.as_ref()) {
+            Some(error) => Err(ContractError::new(
+                ErrorCode::ReceiptSignatureInvalid,
+                format!("witness signature refused: {error}"),
+            )),
+            None => Ok(self),
+        }
     }
 
+    /// The strict rule: the first witness failure is the result, with its own code.
+    pub fn require_all_witnesses(self) -> Result<Self, ContractError> {
+        match self.witness_checks.iter().find_map(|c| c.error.as_ref()) {
+            Some(error) => Err(error.clone()),
+            None => Ok(self),
+        }
+    }
+
+    /// Witnesses whose signature verified. Roles and key states may lower the number that counts.
     pub fn verified_witness_count(&self) -> u32 {
-        self.witness_checks.iter().filter(|c| c.verified).count() as u32
+        self.witness_checks.iter().filter(|c| c.verified()).count() as u32
     }
 
     pub fn witness_count(&self) -> u32 {
@@ -420,410 +546,30 @@ impl VerifiedReceipt {
     pub fn executed_at_unix(&self) -> i64 {
         self.receipt.execution.executed_at.unix_seconds()
     }
+
+    /// Identity, epoch, key id and suite of the executor.
+    pub fn executor_ref(&self) -> &KeyRef {
+        &self.receipt.signature.signer
+    }
 }
 
-/// Parse, structurally validate and verify the executor signature of a receipt.
-///
-/// Witness signatures are verified opportunistically and reported in
-/// `witness_checks`; they do not gate ingestion. Callers that require a strict
-/// witness policy must inspect the checks. See `docs/protocols/kw-002-receipt.md`.
+/// The whole pipeline with the kernel's import rule for witnesses
+/// ([`VerifiedReceipt::require_importable`]).
 pub fn parse_receipt(
     bytes: &[u8],
-    keys: &impl KeyLookup,
+    context: &VerifyContext,
 ) -> Result<VerifiedReceipt, ContractError> {
-    let value: Value = serde_json::from_slice(bytes)
-        .map_err(|e| ContractError::schema(format!("invalid JSON: {e}")))?;
-    if !value.is_object() {
-        return Err(ContractError::schema(
-            "receipt envelope must be a JSON object",
-        ));
-    }
-    let receipt: ReceiptEnvelope = serde_json::from_value(value)
-        .map_err(|e| ContractError::schema(format!("receipt schema: {e}")))?;
-    receipt.validate_structure()?;
-    receipt.validate_unique_witnesses()?;
-    receipt.validate_algorithm()?;
-    receipt.validate_protocol_version()?;
-    let executor_signing_payload = receipt.executor_signing_bytes()?;
-    let executor_public_key = keys
-        .ed25519_public_key(&receipt.signature.key_id)
-        .ok_or_else(|| {
-            ContractError::new(
-                ErrorCode::SignatureKeyUnknown,
-                format!("unknown executor key `{}`", receipt.signature.key_id),
-            )
-        })?;
-    verify_ed25519(
-        &executor_public_key,
-        &executor_signing_payload,
-        &receipt.signature.value,
-    )?;
-    let witness_checks = verify_witness_signatures(&receipt, keys)?;
-    let canonical_envelope = receipt
-        .canonical_complete_bytes()
-        .map(|b| String::from_utf8(b).expect("canonical JSON is UTF-8"))?;
-    let digest = receipt.digest()?;
-    Ok(VerifiedReceipt {
-        receipt,
-        canonical_envelope,
-        executor_signing_payload,
-        digest,
-        executor_public_key,
-        witness_checks,
-    })
+    ReceiptEnvelope::parse(bytes)?
+        .verify(context)?
+        .require_importable()
 }
 
-/// Verify every witness signature, returning per-witness outcomes.
-pub fn verify_witness_signatures(
-    receipt: &ReceiptEnvelope,
-    keys: &impl KeyLookup,
-) -> Result<Vec<WitnessCheck>, ContractError> {
-    if receipt.witnesses.is_empty() {
-        return Ok(Vec::new());
-    }
-    let payload = receipt.witness_signing_bytes()?;
-    let mut checks = Vec::with_capacity(receipt.witnesses.len());
-    for witness in &receipt.witnesses {
-        match keys.ed25519_public_key(&witness.key_id) {
-            None => checks.push(WitnessCheck {
-                key_id: witness.key_id.clone(),
-                verified: false,
-                error: Some(ContractError::new(
-                    ErrorCode::SignatureKeyUnknown,
-                    format!("unknown witness key `{}`", witness.key_id),
-                )),
-            }),
-            Some(public_key) => {
-                let result = verify_ed25519(&public_key, &payload, &witness.value);
-                checks.push(WitnessCheck {
-                    key_id: witness.key_id.clone(),
-                    verified: result.is_ok(),
-                    error: result.err(),
-                });
-            }
-        }
-    }
-    Ok(checks)
-}
-
-/// Sign the receipt as the executing device, in place.
-pub fn sign_receipt_executor(
-    receipt: &mut ReceiptEnvelope,
-    signing_key: &SigningKey,
-) -> Result<(), ContractError> {
-    receipt.signature.algorithm = "Ed25519".to_owned();
-    receipt.signature.value = String::new();
-    let payload = receipt.executor_signing_bytes()?;
-    let signature = signing_key.sign(&payload);
-    receipt.signature.value = encode_ed25519_signature(&signature.to_bytes());
-    Ok(())
-}
-
-/// Sign the receipt as witness at `witness_index`, in place.
-///
-/// Witnesses are expected to sign before the executor; the executor signature
-/// then covers the witness values. Signing a witness after the executor
-/// signature invalidates the executor signature by design.
-pub fn sign_receipt_witness(
-    receipt: &mut ReceiptEnvelope,
-    witness_index: usize,
-    signing_key: &SigningKey,
-) -> Result<(), ContractError> {
-    let len = receipt.witnesses.len();
-    if witness_index >= len {
-        return Err(ContractError::schema(format!(
-            "witness index {witness_index} out of range (len {len})"
-        )));
-    }
-    // The witness payload excludes all signature values, so it can be computed
-    // before the placeholder value is written and is identical for all
-    // witnesses.
-    let payload = receipt.witness_signing_bytes()?;
-    let signature = signing_key.sign(&payload);
-    let encoded = encode_ed25519_signature(&signature.to_bytes());
-    let witness = &mut receipt.witnesses[witness_index];
-    witness.algorithm = "Ed25519".to_owned();
-    witness.value = encoded;
-    Ok(())
-}
-
-/// Convenience: complete canonical digest of a receipt without verification.
-pub fn receipt_digest(receipt: &ReceiptEnvelope) -> Result<Digest, ContractError> {
-    receipt.digest()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::capability::{ResourceClass, Unit};
-    use crate::keys::KeyRing;
-    use crate::util::new_uuid_v4;
-    use serde_json::json;
-
-    struct Fixture {
-        receipt: ReceiptEnvelope,
-        executor: SigningKey,
-        witness1: SigningKey,
-        witness2: SigningKey,
-        ring: KeyRing,
-    }
-
-    fn build() -> Fixture {
-        let executor = SigningKey::from_bytes(&[6u8; 32]);
-        let witness1 = SigningKey::from_bytes(&[7u8; 32]);
-        let witness2 = SigningKey::from_bytes(&[8u8; 32]);
-        let mut receipt = ReceiptEnvelope {
-            protocol: RECEIPT_PROTOCOL.to_owned(),
-            version: "0.1.0".to_owned(),
-            receipt_id: new_uuid_v4(),
-            source_capability_digest: Digest::of_bytes(b"capability-bytes"),
-            operation_id: new_uuid_v4(),
-            resource: ReceiptResource {
-                resource_class: ResourceClass::Food,
-                quantity: 2,
-                unit: Unit::Ration,
-            },
-            execution: ExecutionRecord {
-                status: ExecutionStatus::LocallyCompleted,
-                evidence_digest: Digest::of_bytes(b"evidence"),
-                evidence_kind: EvidenceKind::DeliveryAttestation,
-                time_confidence: TimeConfidence::Degraded,
-                executed_at: Timestamp::parse("2026-11-08T12:00:00Z").unwrap(),
-            },
-            privacy: Some(PrivacyRecord {
-                disclosure_policy: DisclosurePolicy::Minimal,
-                nullifier_scope: None,
-                nullifier_hash: None,
-            }),
-            causality: Causality {
-                parent_event_digests: vec![
-                    Digest::of_bytes(b"event-1"),
-                    Digest::of_bytes(b"event-2"),
-                ],
-            },
-            witnesses: vec![
-                WitnessSignature::placeholder("witness-1"),
-                WitnessSignature::placeholder("witness-2"),
-            ],
-            signature: ReceiptSignature {
-                key_id: "device-1".to_owned(),
-                algorithm: "Ed25519".to_owned(),
-                value: String::new(),
-            },
-        };
-        sign_receipt_witness(&mut receipt, 0, &witness1).unwrap();
-        sign_receipt_witness(&mut receipt, 1, &witness2).unwrap();
-        sign_receipt_executor(&mut receipt, &executor).unwrap();
-
-        let mut ring = KeyRing::new();
-        ring.insert("device-1", executor.verifying_key().to_bytes())
-            .unwrap();
-        ring.insert("witness-1", witness1.verifying_key().to_bytes())
-            .unwrap();
-        ring.insert("witness-2", witness2.verifying_key().to_bytes())
-            .unwrap();
-        Fixture {
-            receipt,
-            executor,
-            witness1,
-            witness2,
-            ring,
-        }
-    }
-
-    #[test]
-    fn full_roundtrip_with_witnesses() {
-        let f = build();
-        f.receipt.validate_offline().unwrap();
-        let verified = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap();
-        assert!(verified.all_witnesses_verified());
-        assert_eq!(verified.verified_witness_count(), 2);
-        assert_eq!(verified.witness_count(), 2);
-        assert_eq!(verified.quantity(), 2);
-        assert_eq!(verified.digest, f.receipt.digest().unwrap());
-        assert!(verified.canonical_envelope.contains("kw-execution-receipt"));
-        // Canonical storage bytes re-verify identically.
-        let again = parse_receipt(verified.canonical_envelope.as_bytes(), &f.ring).unwrap();
-        assert_eq!(again.digest, verified.digest);
-        let _ = (&f.executor, &f.witness1, &f.witness2);
-    }
-
-    #[test]
-    fn receipts_without_witnesses_are_valid() {
-        let mut f = build();
-        f.ring = KeyRing::new();
-        f.ring
-            .insert("device-1", f.executor.verifying_key().to_bytes())
-            .unwrap();
-        f.receipt.witnesses.clear();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let verified = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap();
-        assert!(verified.witness_checks.is_empty());
-        assert!(verified.all_witnesses_verified());
-    }
-
-    #[test]
-    fn tampered_executor_signature_fails() {
-        let mut f = build();
-        f.receipt.resource.quantity = 3;
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SignatureInvalid);
-    }
-
-    #[test]
-    fn tampered_witness_is_reported_not_fatal() {
-        let mut f = build();
-        // Flip a character inside the first witness's base64 value.
-        let value = f.receipt.witnesses[0].value.clone();
-        let mut chars: Vec<char> = value.chars().collect();
-        chars[0] = if chars[0] == 'A' { 'B' } else { 'A' };
-        let tampered: String = chars.into_iter().collect();
-        f.receipt.witnesses[0].value = tampered;
-        // Re-signing the executor is not needed for this test because we only
-        // check witness reporting; but the executor signature now covers the
-        // tampered value, so sign again.
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let verified = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap();
-        assert!(!verified.all_witnesses_verified());
-        assert_eq!(verified.verified_witness_count(), 1);
-        assert_eq!(
-            verified.first_witness_error().map(ContractError::code),
-            Some(ErrorCode::SignatureInvalid)
-        );
-    }
-
-    #[test]
-    fn unknown_witness_key_is_reported() {
-        let mut f = build();
-        f.receipt.witnesses[1].key_id = "unknown-witness".to_owned();
-        f.receipt.witnesses[1].value = String::new();
-        // Witness 2 signs under the new key id.
-        sign_receipt_witness(&mut f.receipt, 1, &f.witness2).unwrap();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let verified = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap();
-        assert!(!verified.all_witnesses_verified());
-        assert_eq!(
-            verified.witness_checks[1]
-                .error
-                .as_ref()
-                .map(ContractError::code),
-            Some(ErrorCode::SignatureKeyUnknown)
-        );
-        // Same receipt is valid if the executor key is known, proving witness
-        // keys are not an ingestion gate.
-    }
-
-    #[test]
-    fn duplicate_witness_key_is_kw1011() {
-        let mut f = build();
-        f.receipt.witnesses[1].key_id = f.receipt.witnesses[0].key_id.clone();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::DuplicateWitnessKey);
-    }
-
-    #[test]
-    fn duplicate_parent_digest_is_schema_error() {
-        let mut f = build();
-        f.receipt
-            .causality
-            .parent_event_digests
-            .push(f.receipt.causality.parent_event_digests[0]);
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-    }
-
-    #[test]
-    fn protocol_version_algorithm_codes() {
-        let mut f = build();
-        f.receipt.protocol = "kw-capability".to_owned();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedProtocol);
-
-        let mut f = build();
-        f.receipt.version = "0.2.0".to_owned();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedVersion);
-
-        let mut f = build();
-        f.receipt.signature.algorithm = "Rsa2048".to_owned();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        f.receipt.signature.algorithm = "Rsa2048".to_owned();
-        let err = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::UnsupportedSignatureAlgorithm);
-    }
-
-    #[test]
-    fn nonexistent_witness_index_is_rejected() {
-        let mut f = build();
-        let err = sign_receipt_witness(&mut f.receipt, 9, &f.witness1).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-    }
-
-    #[test]
-    fn signing_layers_are_stable() {
-        let f = build();
-        let witness_payload_a = f.receipt.witness_signing_bytes().unwrap();
-        let executor_payload_a = f.receipt.executor_signing_bytes().unwrap();
-
-        let mut changed = f.receipt.clone();
-        changed.witnesses[0].value = encode_ed25519_signature(&[1u8; 64]);
-        assert_eq!(witness_payload_a, changed.witness_signing_bytes().unwrap());
-        assert_ne!(
-            executor_payload_a,
-            changed.executor_signing_bytes().unwrap()
-        );
-    }
-
-    #[test]
-    fn extra_fields_rejected() {
-        let f = build();
-        let mut value = serde_json::to_value(&f.receipt).unwrap();
-        value
-            .as_object_mut()
-            .unwrap()
-            .insert("extra".to_owned(), json!(1));
-        let err = parse_receipt(&serde_json::to_vec(&value).unwrap(), &f.ring).unwrap_err();
-        assert_eq!(err.code(), ErrorCode::SchemaInvalid);
-    }
-
-    #[test]
-    fn privacy_fields_roundtrip() {
-        let mut f = build();
-        f.receipt.privacy = Some(PrivacyRecord {
-            disclosure_policy: DisclosurePolicy::None,
-            nullifier_scope: Some("event-2026-11-07".to_owned()),
-            nullifier_hash: Some(Digest::of_bytes(b"nullifier")),
-        });
-        // Privacy fields are covered by witness signatures: re-sign witnesses
-        // and then the executor.
-        sign_receipt_witness(&mut f.receipt, 0, &f.witness1).unwrap();
-        sign_receipt_witness(&mut f.receipt, 1, &f.witness2).unwrap();
-        sign_receipt_executor(&mut f.receipt, &f.executor).unwrap();
-        let verified = parse_receipt(&serde_json::to_vec(&f.receipt).unwrap(), &f.ring).unwrap();
-        assert!(verified.all_witnesses_verified());
-        let privacy = verified.receipt.privacy.unwrap();
-        assert_eq!(privacy.disclosure_policy, DisclosurePolicy::None);
-        assert!(privacy.nullifier_hash.is_some());
-    }
-
-    #[test]
-    fn witness_payload_strips_all_values_but_keeps_key_ids() {
-        let f = build();
-        let payload = String::from_utf8(f.receipt.witness_signing_bytes().unwrap()).unwrap();
-        assert!(payload.contains("witness-1"));
-        assert!(payload.contains("witness-2"));
-        assert!(!payload.contains(&f.receipt.signature.value));
-        for witness in &f.receipt.witnesses {
-            assert!(!payload.contains(&witness.value));
-        }
-        // The executor payload keeps witness values.
-        let executor_payload =
-            String::from_utf8(f.receipt.executor_signing_bytes().unwrap()).unwrap();
-        assert!(executor_payload.contains(&f.receipt.witnesses[0].value));
-        assert!(!executor_payload.contains(&f.receipt.signature.value));
-    }
+/// The whole pipeline P1 to P9 as a strict validator runs it: every witness must verify.
+pub fn parse_receipt_strict(
+    bytes: &[u8],
+    context: &VerifyContext,
+) -> Result<VerifiedReceipt, ContractError> {
+    ReceiptEnvelope::parse(bytes)?
+        .verify(context)?
+        .require_all_witnesses()
 }

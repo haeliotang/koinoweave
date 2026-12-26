@@ -11,10 +11,11 @@ SPDX-License-Identifier: CC-BY-4.0
 - [x] 审计与标准核查（77 条发现，76 条成立；另补 11 条）
 - [x] 架构与协议新版本设计（`security/DESIGN.md`，四方评审后第 2 版）
 - [ ] 实现
-  - [ ] `kw-crypto`（套件、用途、策略、后端、官方向量）
-  - [ ] 0.2 规范与 schema
-  - [ ] `kw-contract` 0.2（严格 JSON、身份记录、检查点）
-  - [ ] Python 0.2 独立校验器
+  - [x] `kw-crypto`（套件、用途、策略、后端、官方向量）
+  - [x] 0.2 规范与 schema
+  - [x] `kw-contract` 0.2（严格 JSON、身份记录、检查点）
+  - [x] Python 0.2 独立校验器
+  - [ ] 上述四项的对抗审查与修复（密码层审查完成：1 major、7 minor；契约层因额度中断后续跑）
   - [ ] 存储 v6、内核授权、轮换/恢复/撤销
   - [ ] weave 边界、CLI、koinod、FFI
 - [ ] 协议、夹具、Python 校验器、CI 门禁

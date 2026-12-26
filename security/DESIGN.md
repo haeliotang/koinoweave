@@ -78,16 +78,18 @@ The trad half is taken at the exact offset after the fixed ML-DSA length. A bad 
 |---|---|---|---|---|
 | Preferred, Allowed | yes | yes | yes | yes |
 | HistoryOnly | no | KW-8002 | yes | yes |
-| Forbidden | no | KW-8002 | KW-8002 | yes |
+| Forbidden | no | KW-8002 | KW-8002 | only if the built-in status is not Forbidden |
 
 Built in: MLDSA87-P384 Preferred and MLDSA65-Ed25519 Allowed for all purposes except identity-recovery; SLH-DSA Preferred only for identity-recovery;
-all else Forbidden. A build MUST NOT set to Forbidden a pair that a released build could sign with; the lowest is HistoryOnly.
+all else Forbidden. VouchedHistory never permits a pair the built-in policy forbids (no lattice/curve key can act as recovery root) and only the three identity-record purposes. A build MUST NOT set to Forbidden a pair that a released build could sign with; the lowest is HistoryOnly.
 Plus a device-local tightening set that only lowers a status. Replay uses the built-in policy plus the tightening events that precede the artifact's event,
 so tightening never invalidates earlier history. `security/crypto-policy.json` is generated from code; a test compares them.
 
 **rng::fill(&mut [u8]) -> Result** (`getrandom`): every random byte kw-crypto or callers handle, including all key material (P-384 scalar: 48 bytes, redraw on
 range rejection, at most 8 times), SLH-DSA keygen (72 bytes) and signing randomizer (24). Failure = KW-8005, never panic or fallback. aws-lc-rs `generate`/`rand` are not used.
 Exception (RESIDUAL-RISKS): the ECDSA nonce and ML-DSA hedge are drawn inside AWS-LC, which aborts the process on entropy failure; `sign` first draws 32 bytes via `rng::fill`.
+
+The bundled AWS-LC source MUST be used: `.cargo/config.toml` forces `AWS_LC_SYS_USE_SYSTEM=0`, CI sets it too and checks the linked symbol prefix.
 
 **aead** XChaCha20-Poly1305, random 192-bit nonce. **kdf** Argon2id v1.3; default m=64 MiB, t=3, p=4; accepted on read m 64..512 MiB, t 3..8, p 1..4;
 fallible memory allocation, memory zeroized.
@@ -130,15 +132,15 @@ Record members: `protocol, version, identity_id, seq, type, previous_digest (nul
    In CONFLICT/STOPPED no new artifact is accepted, identity records are. For this rule genesis counts as B's default, not as a second recovery-signed branch.
    Test: all permutations of a fork/recover/revoke set, delivered as parent-closed chains, give an identical state.
 3. `rotate` never claims compromise. Key-compromise and algorithm failure need `recover`. On a valid `recover` the key in force at its predecessor, every superseded key, and `compromised_epochs` (must be ancestor epochs)
-   are `compromised`; for `algorithm-failure` also every ancestor key of that suite, and the new key's suite MUST differ. `compromised` is final and refused for every new acceptance. Executed artifacts stay in history.
-4. Keys are stored and looked up by (identity_id, epoch, key_id); any mismatch = KW-8004. A key_id MUST NOT belong to two pinned identities or two epochs of one chain; component digests MUST NOT repeat across different keys.
+   are `compromised`; for `algorithm-failure` also every ancestor key of that suite, and the new key's suite MUST differ. `compromised` applies to the key_id in the whole identity (every epoch and branch), is final, and is refused for every new acceptance. A non-compromised key of an identity that is not ACTIVE has no state (`none`) and is not accepted. Executed artifacts stay in history.
+4. Keys are stored and looked up by (identity_id, epoch, key_id); any mismatch = KW-8004. A key_id MUST NOT belong to two pinned identities or two epochs of one chain; component digests MUST NOT repeat across different keys of one ancestry or of two pinned identities.
    The same key at the same epoch on two branches is judged by rule 2. Records of unpinned identities never occupy the registry.
 5. Bounds by position: at most 31 `rotate` between recovery-signed records, at most 7 `recover` in one chain, 64 KiB per record. A `recover` within limits is never refused because of other branches.
    Import is idempotent by record_digest (a revoke's digest includes `authority`). Superseded records without effect and further siblings of a known fork need not be stored.
 6. **accept_until** limits only FIRST acceptance of a capability, against the device's assessed time: latest < accept_until accept; earliest >= accept_until refuse (KW-8009); otherwise quarantine in every mode.
    Receipts of a retired epoch are accepted if the executor's `signed_at` <= accept_until (the signer's claim; backdating is handled by `compromised`). An already accepted artifact is unaffected by later retirement.
 7. **Recovery file** `kw-recovery-key/1`: JSON `{format, identity_id, suite, kdf{alg,m_kib,t,p,salt}, aead, nonce, chain, ciphertext}`; `chain` = records up to the latest recovery-signed one;
-   AAD = `koinoweave/2/recovery-file\n` || KW-CJ(file without ciphertext). 0600, temp + fsync + no-replace rename + directory fsync, then re-read, decrypt, compare the derived public key. Passphrase at least 12 characters.
+   AAD = `koinoweave/2/recovery-file\n` || KW-CJ(file without ciphertext). Opening checks the chain cryptographically without policy and grants nothing; the resulting `recover` is then imported under rule 1. 0600, temp + fsync + no-replace rename + directory fsync, then re-read, decrypt, compare the derived public key. Passphrase at least 12 characters.
    Never on the device, in logs or inside the data directory. Order for creation and every `recover`: build keys and record; make the (new) recovery file durable; commit the database; only then allow export.
    `recover` takes the file plus optional newer public chains and MUST descend from the latest recovery-signed record it can find. It warns that an outdated copy causes permanent CONFLICT.
 
@@ -212,7 +214,7 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
 - Device WR key is its own secret (`wr-interop`); `origin.instance` follows it. `rotate` keeps it and adds a binding by the new epoch. `recover` for key-compromise/device-loss creates a new WR key; exports are then refused (KWW-1002) until `kw weave owner cosign --replace`. algorithm-failure keeps it.
 - **Binding** `{protocol:"kw-interop-key-binding", version:"0.2.0", identity_id, role:"device"|"issuer", wr_key_id, wr_public_key, issued_at, wr_proof, signature}`; wr_proof = Ed25519 over `koinoweave/2/interop-key-binding\n` || KW-CJ(statement without wr_proof and signature);
   signature covers all but its value. Both verify; one WR key per identity; stored once, reused byte for byte.
-- Sidecar `<container name>.koinoweave-interop-binding.json` per container part: KW-CJ array of bindings and needed identity chains, durable before the container rename; an existing one is accepted only if identical (KWW-1003). Not in the manifest; missing = binding NOT_ESTABLISHED.
+- (The sidecar array is the one exception to the top-level-object rule.) Sidecar `<container name>.koinoweave-interop-binding.json` per container part: KW-CJ array of bindings and needed identity chains, durable before the container rename; an existing one is accepted only if identical (KWW-1003). Not in the manifest; missing = binding NOT_ESTABLISHED.
 - **Issuer directory** (0700; files 0600; temp dir + rename): `identity.json`, `kw.key`, `wr.key`, `binding.json`. `kw weave issuer init --out D --label L --recovery-out F --accept-classical-provenance [--adopt-wr-key F] [--adopt D]`; the classical flag is mandatory.
   `--adopt` finishes an interrupted init from persisted files, never re-signing, never re-creating a revoked trust record. `weave_issuer_keys` keyed by WR key id. `rotate`/`recover` accept `--issuer-dir`; new secret and chain go to a new generation, atomically switched.
 - **derive** is re-runnable: envelope_id = UUIDv4 form of SHA-256(`koinoweave weave grant derive/2\n` || grant digest || `\n` || issuer identity_id). Absent: sign, import, write --out from the STORED envelope. Present: never sign; issuer_id, source.record_digest, capability must match (KWW-3014).

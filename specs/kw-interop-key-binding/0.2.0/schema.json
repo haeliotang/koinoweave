@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.org/specs/kw-interop-key-binding/0.2.0/schema.json",
+  "title": "KW Interop Key Binding",
+  "description": "Binds a classical weave-record/1 Ed25519 key to a Koinoweave identity. Normative text: docs/protocols/interop-key-binding-0.2.md. Patterns match the whole string.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "identity_id",
+    "role",
+    "wr_key_id",
+    "wr_public_key",
+    "issued_at",
+    "wr_proof",
+    "signature"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "kw-interop-key-binding"
+    },
+    "version": {
+      "const": "0.2.0"
+    },
+    "identity_id": {
+      "$ref": "#/$defs/identity_id"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "device",
+        "issuer"
+      ]
+    },
+    "wr_key_id": {
+      "type": "string",
+      "pattern": "^ed25519:[0-9a-f]{32}$"
+    },
+    "wr_public_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+    },
+    "issued_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "wr_proof": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{85}[AQgw]==$"
+    },
+    "signature": {
+      "$ref": "#/$defs/signature_block"
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "identity_id": {
+      "type": "string",
+      "pattern": "^kwi2-[0-9a-f]{64}$"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^kwk2-[0-9a-f]{64}$"
+    },
+    "key_epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "signature_value": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+      "minLength": 4,
+      "maxLength": 21632
+    },
+    "signature_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "key_epoch",
+        "key_id",
+        "suite",
+        "value"
+      ],
+      "properties": {
+        "identity_id": {
+          "$ref": "#/$defs/identity_id"
+        },
+        "key_epoch": {
+          "$ref": "#/$defs/key_epoch"
+        },
+        "key_id": {
+          "$ref": "#/$defs/key_id"
+        },
+        "suite": {
+          "$ref": "#/$defs/suite"
+        },
+        "value": {
+          "$ref": "#/$defs/signature_value"
+        }
+      }
+    }
+  }
+}

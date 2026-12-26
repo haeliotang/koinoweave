@@ -5,7 +5,7 @@
 //!
 //! Code strings are part of the protocol surface (CLI output, audit exports,
 //! reconciliation reports). Codes are never renumbered or reused. See
-//! `docs/protocols/error-codes.md`.
+//! `docs/protocols/error-codes.md` and `docs/protocols/error-codes-0.2.md`.
 
 use std::fmt;
 
@@ -73,6 +73,7 @@ define_error_codes! {
     EnvelopeReplayed => "KW-1209", "ENVELOPE_REPLAYED";
     IssuerKeyRevoked => "KW-1210", "ISSUER_KEY_REVOKED";
     AuthorityMismatch => "KW-1211", "AUTHORITY_MISMATCH";
+    SourceAssuranceNotAccepted => "KW-1212", "SOURCE_ASSURANCE_NOT_ACCEPTED";
 
     // Allocation (KW-2xxx)
     StockUnknown => "KW-2001", "STOCK_UNKNOWN";
@@ -130,6 +131,20 @@ define_error_codes! {
     ZkNotImplemented => "KW-7001", "ZK_NOT_IMPLEMENTED";
     NullifierScopeReused => "KW-7002", "NULLIFIER_SCOPE_REUSED";
     DevIssuerDisabled => "KW-7003", "DEV_ISSUER_DISABLED";
+
+    // Cryptography and logical identity (KW-8xxx)
+    SuiteUnknown => "KW-8001", "SUITE_UNKNOWN";
+    CryptoPolicyRefused => "KW-8002", "CRYPTO_POLICY_REFUSED";
+    PublicKeyMalformed => "KW-8003", "PUBLIC_KEY_MALFORMED";
+    KeyMismatch => "KW-8004", "KEY_MISMATCH";
+    RandomSourceFailed => "KW-8005", "RANDOM_SOURCE_FAILED";
+    SecretKeyMalformed => "KW-8006", "SECRET_KEY_MALFORMED";
+    IdentityRecordInvalid => "KW-8007", "IDENTITY_RECORD_INVALID";
+    IdentityConflict => "KW-8008", "IDENTITY_CONFLICT";
+    KeyEpochNotAccepted => "KW-8009", "KEY_EPOCH_NOT_ACCEPTED";
+    IdentityRevoked => "KW-8010", "IDENTITY_REVOKED";
+    KeyPurposeNotAllowed => "KW-8011", "KEY_PURPOSE_NOT_ALLOWED";
+    LocalIdentityDiverged => "KW-8012", "LOCAL_IDENTITY_DIVERGED";
 }
 
 impl fmt::Display for ErrorCode {
@@ -204,6 +219,22 @@ impl From<crate::canonical::CanonicalError> for ContractError {
     }
 }
 
+impl From<kw_crypto::CryptoError> for ContractError {
+    fn from(error: kw_crypto::CryptoError) -> Self {
+        use kw_crypto::CryptoError as E;
+        let code = match error {
+            E::SignatureInvalid => ErrorCode::SignatureInvalid,
+            E::SuiteUnknown => ErrorCode::SuiteUnknown,
+            E::NotPermitted { .. } => ErrorCode::CryptoPolicyRefused,
+            E::PublicKeyMalformed(_) => ErrorCode::PublicKeyMalformed,
+            E::KeyMismatch => ErrorCode::KeyMismatch,
+            E::RandomFailure => ErrorCode::RandomSourceFailed,
+            E::SecretKeyMalformed(_) => ErrorCode::SecretKeyMalformed,
+        };
+        Self::new(code, error.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,8 +249,49 @@ mod tests {
             assert!(!code.name().is_empty());
         }
         assert_eq!(seen.len(), ErrorCode::ALL.len());
-        assert_eq!(seen.len(), 70);
+        assert_eq!(seen.len(), 83);
         assert_eq!(ErrorCode::from_code("KW-9999"), None);
+    }
+
+    /// Codes are append-only: the 13 codes of 0.2 join the 70 of 0.1.
+    #[test]
+    fn codes_added_in_0_2() {
+        for (code, name) in [
+            ("KW-1212", "SOURCE_ASSURANCE_NOT_ACCEPTED"),
+            ("KW-8001", "SUITE_UNKNOWN"),
+            ("KW-8002", "CRYPTO_POLICY_REFUSED"),
+            ("KW-8003", "PUBLIC_KEY_MALFORMED"),
+            ("KW-8004", "KEY_MISMATCH"),
+            ("KW-8005", "RANDOM_SOURCE_FAILED"),
+            ("KW-8006", "SECRET_KEY_MALFORMED"),
+            ("KW-8007", "IDENTITY_RECORD_INVALID"),
+            ("KW-8008", "IDENTITY_CONFLICT"),
+            ("KW-8009", "KEY_EPOCH_NOT_ACCEPTED"),
+            ("KW-8010", "IDENTITY_REVOKED"),
+            ("KW-8011", "KEY_PURPOSE_NOT_ALLOWED"),
+            ("KW-8012", "LOCAL_IDENTITY_DIVERGED"),
+        ] {
+            assert_eq!(ErrorCode::from_code(code).unwrap().name(), name);
+        }
+    }
+
+    #[test]
+    fn crypto_errors_keep_their_code() {
+        use kw_crypto::{CryptoError as E, Purpose, Suite};
+        for error in [
+            E::SignatureInvalid,
+            E::SuiteUnknown,
+            E::NotPermitted {
+                suite: Suite::MlDsa65Ed25519,
+                purpose: Purpose::CapabilityIssue,
+            },
+            E::PublicKeyMalformed("x"),
+            E::KeyMismatch,
+            E::RandomFailure,
+            E::SecretKeyMalformed("x"),
+        ] {
+            assert_eq!(ContractError::from(error).code_str(), error.code());
+        }
     }
 
     #[test]

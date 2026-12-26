@@ -66,7 +66,8 @@ impl Timestamp {
     }
 
     /// Nanoseconds since the Unix epoch, useful for ordering regardless of
-    /// sub-second precision.
+    /// sub-second precision. Compare instants with this: `Ord` also orders two
+    /// spellings of the same instant.
     pub fn unix_nanos(&self) -> i128 {
         self.at.unix_timestamp_nanos()
     }
@@ -111,12 +112,15 @@ fn validate_shape(raw: &str) -> Result<(), TimestampError> {
             ));
         }
     }
-    // KW-VALIDATION v1 excludes RFC 3339 leap seconds: the Python and Rust
+    if &b[..4] == b"0000" {
+        return Err(TimestampError::new("year 0000 is not accepted"));
+    }
+    // KW-VALIDATION excludes RFC 3339 leap seconds: the Python and Rust
     // validators must agree, and leap-second handling differs across database
     // and datetime libraries. Producers must not emit `:60`.
     if &raw[17..19] == "60" {
         return Err(TimestampError::new(
-            "leap seconds (:60) are not accepted by KW-VALIDATION v1",
+            "leap seconds (:60) are not accepted by KW-VALIDATION",
         ));
     }
     match b[19] {
@@ -291,6 +295,8 @@ mod tests {
             "2026-11-07T00:00:00.Z",
             "2026-11-07T00:00:00.1234567890Z",
             " 2026-11-07T00:00:00Z",
+            "2026-11-07T00:00:00Z\n",
+            "0000-01-01T00:00:00Z",
         ] {
             assert!(Timestamp::parse(bad).is_err(), "should reject {bad}");
         }

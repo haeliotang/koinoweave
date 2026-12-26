@@ -25,6 +25,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,9 +34,9 @@ PROBE = ROOT / "target" / "debug" / "examples" / "ffi_probe"
 
 POLICY = "sha256:" + "1" * 64
 EVIDENCE = "sha256:" + "2" * 64
-NOT_BEFORE = "2026-11-01T00:00:00Z"
-EXPIRES_AT = "2026-12-01T00:00:00Z"
-ANCHOR = "2026-11-08T12:00:00Z"
+ANCHOR = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+# The smaller suite, to keep the check fast.
+SUITE = "id-MLDSA65-Ed25519-SHA512"
 
 failures: list[str] = []
 
@@ -92,26 +93,31 @@ def setup_device() -> tuple[str, str]:
     temp = tempfile.TemporaryDirectory()
     base = Path(temp.name)
     device_dir = str(base / "device")
-    issuer_key = str(base / "issuer.key")
+    issuer = str(base / "issuer")
+    witness = str(base / "witness")
     capability = str(base / "capability.json")
     proposal = str(base / "proposal.json")
 
-    issuer_out = run([str(KW), "dev", "keygen", "--out", issuer_key]).stdout
-    issuer_pub = next(
-        line.split(": ", 1)[1] for line in issuer_out.splitlines() if line.startswith("public_key_hex:")
-    )
+    passphrase = base / "passphrase"
+    passphrase.touch(mode=0o600)
+    passphrase.write_text("equivalence check only\n")
+
+    def identity(out: str) -> str:
+        made = run([str(KW), "dev", "identity", "--out", out, "--suite", SUITE]).stdout
+        return next(
+            line.split(": ", 1)[1] for line in made.splitlines() if line.startswith("identity_id:")
+        )
+
+    issuer_id = identity(issuer)
+    witness_id = identity(witness)
 
     issue = run(
         [
             str(KW),
             "dev",
             "issue-capability",
-            "--issuer-key-file",
-            issuer_key,
-            "--issuer-id",
-            "ffi-issuer",
-            "--key-id",
-            "ffi-issuer-key",
+            "--issuer",
+            issuer,
             "--policy-digest",
             POLICY,
             "--ticket-ref",
@@ -122,18 +128,19 @@ def setup_device() -> tuple[str, str]:
             "2",
             "--min-witnesses",
             "0",
-            "--not-before",
-            NOT_BEFORE,
-            "--expires-at",
-            EXPIRES_AT,
             "--out",
             capability,
         ]
     ).stdout
     digest = next(line.split(": ", 1)[1] for line in issue.splitlines() if line.startswith("digest:"))
 
-    cli(device_dir, "trust", "add", "--issuer-id", "ffi-issuer", "--key-id", "ffi-issuer-key",
-        "--public-key", issuer_pub, "--policy-digest", POLICY, json_out=False)
+    cli(device_dir, "init", "--recovery-out", str(base / "recovery"),
+        "--passphrase-file", str(passphrase), "--suite", SUITE, json_out=False)
+    cli(device_dir, "trust", "add", "--identity-id", issuer_id,
+        "--records", str(Path(issuer) / "identity.json"), "--policy-digest", POLICY,
+        "--accept-unestablished-provenance", json_out=False)
+    cli(device_dir, "peer", "add", "--identity-id", witness_id,
+        "--records", str(Path(witness) / "identity.json"), "--role", "witness", json_out=False)
     cli(device_dir, "time", "anchor", "--at", ANCHOR, "--uncertainty", "0", json_out=False)
     cli(device_dir, "stock", "add", "--item-id", "food-1", "--class", "FOOD", "--unit", "RATION",
         "--quantity", "10", json_out=False)
@@ -150,10 +157,16 @@ def setup_device() -> tuple[str, str]:
 
 def compare_status(cli_status: dict, ffi_status: dict) -> None:
     keys = [
-        "device_id",
+        "identity_id",
+        "key_epoch",
+        "key_id",
+        "suite",
+        "public_key",
+        "wr_key_id",
+        "identity_state",
+        "identity_diverged",
+        "signing_purposes",
         "device_name",
-        "device_key_id",
-        "device_public_key_hex",
         "data_dir",
         "event_count",
         "last_event_seq",
@@ -190,6 +203,9 @@ def main() -> int:
         ("capabilities", "capability list"),
         ("stock", "stock list"),
         ("receipts", "receipt list"),
+        ("proposals", "delivery list"),
+        ("trust", "trust list"),
+        ("peers", "peer list"),
     ]:
         cli_value = cli_json(device_dir, *cmd.split())
         ffi_value = ffi(device_dir, json.dumps({"cmd": name}))["result"]
@@ -200,6 +216,20 @@ def main() -> int:
     check(cli_replay == ffi_replay, "replay report matches CLI")
     check(cli_replay["projections_match"] is True, "CLI replay projections consistent")
 
+    # The one command whose result is not the CLI output, as documented in the header.
+    audit = ffi(device_dir, '{"cmd":"audit"}')["result"]
+    check(audit["format"] == "kw-audit-export/2", "FFI audit is the kernel snapshot")
+    check(
+        cli_json(device_dir, "audit")["format"] == "kw-traceweave-export/2",
+        "CLI audit is the Traceweave export",
+    )
+
+    # A directory without a device is refused and stays as it is.
+    with tempfile.TemporaryDirectory() as empty:
+        opened = run([str(PROBE), empty, '{"cmd":"status"}'], check_exit=False)
+        check("KW-6004" in opened.stdout + opened.stderr, "no device -> KW-6004")
+        check(not any(Path(empty).iterdir()), "opening creates no device")
+
     # Error cases at the read-only command protocol layer.
     check(ffi(device_dir, "not json")["code"] == "KW-1001", "invalid JSON -> KW-1001")
     check(ffi(device_dir, '{"cmd":"nope"}')["code"] == "KW-6001", "unknown command -> KW-6001")
@@ -207,6 +237,11 @@ def main() -> int:
         ffi(device_dir, '{"cmd":"stock add"}')["code"] == "KW-6005",
         "state-changing command rejected -> KW-6005",
     )
+    for command in ["init", "identity recover", "crypto-policy forbid", "keystore rotate-kek"]:
+        check(
+            ffi(device_dir, json.dumps({"cmd": command}))["code"] == "KW-6005",
+            f"{command} rejected -> KW-6005",
+        )
     oversized = b"a" * (1024 * 1024 + 1)
     check(ffi(device_dir, oversized)["code"] == "KW-1001", "oversized request -> KW-1001")
     check(ffi(device_dir, b"\xff\xfe")["code"] == "KW-1001", "invalid UTF-8 -> KW-1001")

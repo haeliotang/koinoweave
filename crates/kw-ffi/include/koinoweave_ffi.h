@@ -9,6 +9,9 @@
  * Ownership:
  *   - kw_ffi_open returns an opaque handle or NULL. On NULL, call
  *     kw_ffi_last_error(), then free the returned buffer with kw_ffi_free().
+ *     It never creates a device and changes nothing on disk. KW-6004: no complete
+ *     device; KW-4002: database of another schema version; KW-4003: files open to
+ *     other users.
  *   - kw_ffi_command returns a heap buffer of UTF-8 JSON and writes its byte
  *     length to out_len. Free it exactly once with kw_ffi_free(ptr, len).
  *   - kw_ffi_version returns a static NUL-terminated string; do not free it.
@@ -17,12 +20,17 @@
  *
  * Protocol:
  *   Request:  {"cmd":"<name>"} with no other fields.
- *   Response: {"api":{"name":"kw-ffi-json","version":"0.1.0"},
+ *   Response: {"api":{"name":"kw-ffi-json","version":"0.2.0"},
  *              "ok":true,"result":...}
  *             or {"api":...,"ok":false,"code":"KW-....","detail":"..."}
  *
  * Only read-only commands are available: status, capabilities, stock, receipts,
- * proposals, replay, audit, trust, peers, time, version. State-changing commands
+ * proposals, replay, audit, trust, peers, time, version. Each result is the JSON of
+ * the matching `kw --json` command, but audit is the kernel snapshot
+ * (format "kw-audit-export/2"), not the export of `kw audit`
+ * (format "kw-traceweave-export/2"). Results name identities
+ * (identity_id, key_epoch, key_id, suite); public_key is base64 and belongs to its
+ * suite. No result contains a secret. State-changing commands
  * are rejected with KW-6005 until the T04 surface is separately reviewed.
  */
 #ifndef KOINOWEAVE_FFI_H

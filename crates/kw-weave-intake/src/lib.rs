@@ -88,9 +88,67 @@ pub fn digest_hex(digest: &str) -> Option<&str> {
     (hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))).then_some(hex)
 }
 
+// The test material is written for the tests beside this crate.
+#[cfg(test)]
+extern crate self as kw_weave_intake;
+#[cfg(test)]
+#[path = "../tests/common/mod.rs"]
+mod common;
+#[cfg(test)]
+#[path = "../tests/support/mod.rs"]
+mod support;
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::*;
+    use crate::support::*;
+    use serde_json::json;
+
+    /// How often a container is opened, and how often H1 runs for a check, does not depend on
+    /// how many key revocations a sender put into it.
+    #[test]
+    fn many_key_revocations_do_not_cost_more_reads() {
+        const RECORDED: &str = "2026-11-24T12:00:00.000Z";
+        let counts = [1, 40].map(|count| {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            let (mut device, issuer) = derive_device(root);
+            let mut files: Vec<_> = [ORG_DECLARATION, NODE_DECLARATION]
+                .iter()
+                .map(|hex| (format!("sha256:{hex}"), sample_record(hex)))
+                .collect();
+            for index in 0..count {
+                // About the key that signed the sample grants, but later than them.
+                let mut value = sample_value(ORG_DECLARATION);
+                value["kind"] = json!(derive::KIND_KEY_REVOKED);
+                value["id"] = json!(format!("revocation-{index}"));
+                value["recorded_at"] = json!(RECORDED);
+                value["body"] = json!({
+                    "effective_at": RECORDED, "key": AW_ADMIN1_KEY_ID, "reason": "other",
+                });
+                resign(&mut value, &[&key(AW_ORG_LABEL)]);
+                files.push((digest_of(&value), aw_bytes(&value)));
+            }
+            files.sort();
+            write_container(&root.join("many"), &files, None, "2026-11-24T13:00:00.000Z");
+            zip_of(&root.join("many"), &root.join("many.zip"));
+
+            let take = || (fsio::OPENED.take(), derive::RECHECKED.take());
+            take();
+            let outcome = import_at(&device, &root.join("many.zip"));
+            assert_eq!(outcome.decision, "accepted", "{}", outcome.message);
+            let import = take();
+            let views = grants::list(&device, NOW).unwrap();
+            assert!(views.iter().any(|view| view.derivable));
+            let view = take();
+            let out = root.join("kw001.json");
+            derive::derive(&mut device, GRANT2, &issuer, &out, NOW).unwrap();
+            (import, view, take())
+        });
+        assert!(counts[0].0.0 > 0 && counts[0].1.1 > 0, "{counts:?}");
+        assert_eq!(counts[0], counts[1]);
+    }
 
     /// `HYPHAWEAVE_REV` is the rev Cargo actually resolved, in both manifests.
     #[test]

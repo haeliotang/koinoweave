@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Standing check: no production dependency tree of kw-cli enables a test-only hook.
+# Standing check: no production dependency tree of kw-cli, koinod or kw-ffi enables a test-only
+# hook, and no crate has a hook that this script does not know.
 # Every check has a positive control that must observe the hook when it is switched on,
 # so a check that silently stops matching turns red instead of green.
 set -eu
@@ -61,4 +62,27 @@ if printf '%s\n' "$tree" | grep -q '^hyphaweave-verify-rs v'; then
     exit 1
 fi
 
-echo "ok: no test-hooks in kw-cli production trees (kw-bridge-weave, kw-weave-intake, hyphaweave-verify); hyphaweave-verify-rs absent; positive controls present"
+# 5. koinod and kw-ffi never pull in the crates with hooks, so there is nothing to switch on.
+for app in koinod kw-ffi; do
+    tree=$(cargo tree -p "$app" -e normal,build --prefix none 2>/dev/null)
+    if ! printf '%s\n' "$tree" | grep -q '^kw-kernel v'; then
+        echo "FAIL: positive control did not observe kw-kernel in the tree of $app" >&2
+        exit 1
+    fi
+    if printf '%s\n' "$tree" | grep -Eq '^(kw-bridge-weave|kw-weave-intake|hyphaweave-verify) v'; then
+        echo "FAIL: $app depends on a crate with test hooks" >&2
+        exit 1
+    fi
+done
+
+# 6. The hook features of the workspace are exactly those checked above. A new one, or one
+#    that a default feature switches on, has to be added here first.
+hooks=$(grep -Eln '^[a-z-]*(test|fault|hook)[a-z-]* *= *\[' apps/*/Cargo.toml crates/*/Cargo.toml \
+    tests/*/Cargo.toml | tr '\n' ' ')
+expected="apps/kw-cli/Cargo.toml crates/kw-bridge-weave/Cargo.toml crates/kw-weave-intake/Cargo.toml "
+if [ "$hooks" != "$expected" ]; then
+    echo "FAIL: crates with a test hook feature are \"$hooks\", this script knows \"$expected\"" >&2
+    exit 1
+fi
+
+echo "ok: no test-hooks in the production trees of kw-cli (kw-bridge-weave, kw-weave-intake, hyphaweave-verify), koinod and kw-ffi; hyphaweave-verify-rs absent; positive controls present"

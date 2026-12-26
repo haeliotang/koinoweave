@@ -9,6 +9,7 @@ use crate::wr;
 use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
 /// Specification limits used by the exporter.
@@ -250,6 +251,7 @@ fn write_file_sync(path: &Path, bytes: &[u8]) -> Result<(), WeaveError> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
+        .mode(0o600)
         .open(path)?;
     file.write_all(bytes)?;
     file.sync_all()?;
@@ -333,7 +335,13 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let mut file = fs::File::create(path)?;
+    // Exports are for their owner only (security/DESIGN.md, section 6).
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)?;
     file.write_all(&body)?;
     file.sync_all()?;
     Ok(())

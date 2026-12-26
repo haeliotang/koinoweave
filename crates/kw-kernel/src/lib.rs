@@ -74,16 +74,18 @@ pub use model::{
 };
 pub use rekey::{
     Held, KeyChange, OUTDATED_RECOVERY_WARNING, RecoverOptions, RotateOptions, UNKNOWN_USE_WARNING,
-    new_identity, recover_identity, rotate_identity,
+    new_identity, recover_identity, revoke_identity, rotate_identity,
 };
 pub use replay::ReplayReport;
 pub use rotation::{KeyChangeReport, KeyStep};
-pub use trust::IssuerTerms;
+pub use trust::{IssuerTerms, identity_files};
 
 /// Crate version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub use kw_contract::{Digest, OpenedRecovery, RecoverReason, SignatureBlock, TimeConfidence};
+pub use kw_contract::{
+    Digest, OpenedRecovery, RecoverReason, RevokeReason, SignatureBlock, TimeConfidence,
+};
 pub use kw_settlement::{
     CapabilityQuota, CapabilityReconciliation, Conflict, ConflictKind, ObservedSetStatus,
     ReceiptObservation, ReceiptSource, ReconciliationReport, Severity, conflict_code,

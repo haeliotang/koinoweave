@@ -15,12 +15,16 @@
 //!
 //! ## Keys
 //!
-//! A Koinoweave instance has a sealed Ed25519 device key. For `weave-record/1`
-//! the device key needs an owner co-signature: `owner init` creates an
+//! `weave-record/1` knows only Ed25519. So a device has a sealed WR key for it, which signs
+//! nothing else, and a [`sidecar`] beside each container binds that key to the Koinoweave
+//! identity of the device by a post-quantum signature (ADR 0011).
+//!
+//! For `weave-record/1` the WR key needs an owner co-signature: `owner init` creates an
 //! organization-class owner key outside the Koinoweave database and
 //! `owner cosign` stores the signed `weave.key.declared` device declaration in
 //! `data_dir/weave/device-declaration.json`. The owner key never enters the
-//! kernel, its database or the export.
+//! kernel, its database or the export. A new WR key, after a recovery, needs a new
+//! co-signature (`owner cosign --replace`); until then exports are refused.
 //!
 //! Kind names are in the project namespace and are not registered with the
 //! Hyphaweave specification: `koinoweave.receipt`, `koinoweave.capability` and
@@ -33,6 +37,7 @@ pub mod error;
 pub mod export;
 pub mod owner;
 pub mod record;
+pub mod sidecar;
 pub mod wr;
 
 pub use error::WeaveError;

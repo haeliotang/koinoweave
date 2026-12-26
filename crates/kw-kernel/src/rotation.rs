@@ -11,7 +11,7 @@
 use crate::authorize::recheck_all;
 use crate::checkpoint;
 use crate::clock::Clock;
-use crate::context::{Pinned, Tx};
+use crate::context::{Pinned, Tx, timestamp};
 use crate::device::Device;
 use crate::error::KernelError;
 use crate::events::{self, kind};
@@ -24,9 +24,10 @@ use crate::rekey::{
     Held, KeyChange, RecoverOptions, RotateOptions, UNKNOWN_USE_WARNING, new_identity,
     recover_identity, rotate_identity,
 };
-use crate::trust::{add_records, check_wr_key, insert_records};
+use crate::trust::{add_records, check_wr_key, import_records, insert_records};
 use kw_contract::{
     BindingRole, IdentityChain, KeyState, LedgerCheckpoint, OPERATIONAL_PURPOSES, OpenedRecovery,
+    RevokeReason,
 };
 use kw_crypto::weave::WrSecretKey;
 use kw_crypto::{Policy, SecretKey};
@@ -298,6 +299,29 @@ impl Device {
         let mut report = report(&device.own, &identity, true, checkpoint);
         report.warning = Some(UNKNOWN_USE_WARNING.to_owned());
         Ok((device, report))
+    }
+
+    /// Stop this identity with its own key, for example before the device is taken out of use:
+    /// nobody accepts anything new from it and this device signs nothing more (`KW-8012`), until
+    /// a recovery. Only [`crate::revoke_identity`] ends an identity for ever.
+    pub fn stop_identity(&mut self, reason: RevokeReason) -> Result<(), KernelError> {
+        self.write(|tx| {
+            let signing = tx.signing_key()?;
+            // As in a rotation: the use of this key may have ended already.
+            Recorded::checked(tx.conn)?;
+            let id = tx.own.id();
+            let record = tx.known_identity(id)?.chain.revoke_operational(
+                signing,
+                reason,
+                timestamp(tx.now)?,
+                &tx.policy,
+            )?;
+            let report = import_records(tx, id, &[record.to_value()?])?;
+            match report.issues.into_iter().next() {
+                Some(issue) => Err(issue.error.into()),
+                None => Ok(()),
+            }
+        })
     }
 
     /// Replace the key-encryption key that seals the secrets on this device. Nothing that others

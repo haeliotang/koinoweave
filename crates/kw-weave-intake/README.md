@@ -9,6 +9,14 @@ Imports `weave-record/1` containers byte for byte, verified by the embedded Hyph
 verifier, and derives KW-001 capabilities from human-signed `weave.grant` records
 (`docs/adr/0007-weave-record-import-and-grant-derivation.md`).
 
+## Generation 0.2
+
+`docs/adr/0011-weave-boundary-for-generation-0.2.md` replaces parts of ADR 0007: the issuer is an
+identity of its own in a directory (`src/issuer.rs`: init, adopt, rotate, recover), a derivation
+can be repeated after a crash and signs at most once, a revoked granter key refuses (check 14,
+`KWW-3019`), and a revocation that cannot be verified any more keeps refusing (check 4,
+`KWW-3005`).
+
 ## Erasure across imports
 
 The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by

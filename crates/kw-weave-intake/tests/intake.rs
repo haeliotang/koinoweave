@@ -5,64 +5,21 @@
 //! chains, and grant derivation (ADR 0007).
 
 mod common;
+mod support;
 
 use common::*;
-use kw_kernel::{Device, FixedClock};
+use kw_bridge_weave::sidecar::{self, BindingStatus};
+use kw_kernel::Device;
 use kw_weave_intake::error::codes;
 use kw_weave_intake::{derive, import, issuer, keyset, store::Layout};
 use serde_json::{Value, json};
 use std::path::Path;
-use std::sync::Arc;
-
-fn device(dir: &Path) -> Device {
-    Device::open_with_clock(dir, Arc::new(FixedClock::new(NOW))).unwrap()
-}
-
-fn import_at(device: &Device, input: &Path) -> import::Outcome {
-    import::import(device.storage().connection(), device.data_dir(), input, NOW).unwrap()
-}
+use support::*;
 
 fn add_key(device: &Device, bytes: &[u8]) {
     let layout = Layout::new(device.data_dir());
     layout.ensure().unwrap();
     keyset::add(&layout, bytes).unwrap();
-}
-
-fn aw_org() -> Vec<u8> {
-    std::fs::read(received().join("keyset/owner-declaration.json")).unwrap()
-}
-
-/// Owner, device co-signature, issuer init (test seed), co-sign, ingest.
-fn setup_issuer(device: &mut Device, root: &Path) -> ed25519_dalek::SigningKey {
-    let ts = kw_bridge_weave::wr::ts_from_unix(NOW).unwrap();
-    let owner = root.join("owner");
-    write_owner(&owner, &root.join("owner.keyset"), &ts);
-    kw_bridge_weave::owner::cosign_device(&owner, device.data_dir(), device, &ts, false).unwrap();
-    let key_path = root.join("issuer.key");
-    write_issuer_key(&key_path);
-    let declaration = root.join("issuer.declaration.json");
-    issuer::init(
-        device,
-        "kw-weave-issuer",
-        &key_path,
-        true,
-        &declaration,
-        NOW,
-        None,
-    )
-    .unwrap();
-    let cosigned =
-        kw_bridge_weave::owner::cosign_program(&owner, &std::fs::read(&declaration).unwrap())
-            .unwrap();
-    issuer::ingest(device, &cosigned.bytes, NOW).unwrap();
-    issuer::load_key(&key_path).unwrap()
-}
-
-fn code_of<T: std::fmt::Debug>(result: kw_weave_intake::Result<T>) -> &'static str {
-    match result {
-        Ok(value) => panic!("expected a refusal, got {value:?}"),
-        Err(error) => error.code,
-    }
 }
 
 #[test]
@@ -106,6 +63,57 @@ fn samples_are_accepted_stored_verbatim_and_reproduced() {
     let reproduction =
         import::verify(device.storage().connection(), device.data_dir(), &ids[0]).unwrap();
     assert!(!reproduction.reproduced() && !reproduction.content_matches);
+}
+
+/// Anyone can write the origin of another device and copy its sidecar. `ESTABLISHED` is about the
+/// key that signed the container, whether the container is accepted or waits for a trusted key.
+#[test]
+fn a_copied_sidecar_does_not_establish_a_foreign_origin() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut victim = new_device(&root.join("victim"));
+    owner_ready(&mut victim, root);
+    let real = root.join("real");
+    kw_bridge_weave::export_container(&mut victim, &real, &Default::default()).unwrap();
+
+    let device = device(&root.join("dev"));
+    let status = |input: &Path, decision: &str| {
+        let outcome = import_at(&device, input);
+        assert_eq!(outcome.decision, decision, "{}", outcome.message);
+        let conn = device.storage().connection();
+        let id = outcome.import_id.unwrap();
+        import::binding(conn, device.data_dir(), input, &id)
+            .unwrap()
+            .unwrap()
+    };
+    match status(&real, "pending") {
+        BindingStatus::Established { identity_id, .. } => {
+            assert_eq!(identity_id, victim.identity_id());
+        }
+        other => panic!("{other:?}"),
+    }
+
+    let fake = root.join("fake");
+    let mut files: Vec<_> = [ORG_DECLARATION, NODE_DECLARATION]
+        .iter()
+        .map(|hex| (format!("sha256:{hex}"), sample_record(hex)))
+        .collect();
+    files.sort();
+    let origin = json!({"instance": victim.wr_key_id(), "project": "koinoweave"});
+    write_container_of(origin, &fake, &files, None, "2026-11-24T13:00:00.000Z");
+    std::fs::copy(sidecar::path_of(&real), sidecar::path_of(&fake)).unwrap();
+    for decision in ["pending", "accepted"] {
+        if decision == "accepted" {
+            // The owner of the key that really signed it.
+            add_key(&device, &aw_org());
+        }
+        match status(&fake, decision) {
+            BindingStatus::NotEstablished { reason } => {
+                assert!(reason.contains("not signed by that key"), "{reason}");
+            }
+            other => panic!("{decision}: {other:?}"),
+        }
+    }
 }
 
 #[test]
@@ -229,19 +237,6 @@ fn walk(root: &Path) -> Vec<std::path::PathBuf> {
         }
     }
     out
-}
-
-fn copy_dir(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            copy_dir(&entry.path(), &target);
-        } else {
-            std::fs::copy(entry.path(), target).unwrap();
-        }
-    }
 }
 
 #[test]
@@ -438,32 +433,13 @@ fn new_chain_head_and_fork_are_accepted_and_flagged() {
     );
 }
 
-/// A device with the AW keyset, the J2a samples imported and the issuer ready.
-fn derive_device(root: &Path) -> (Device, ed25519_dalek::SigningKey) {
-    let mut device = device(&root.join("dev"));
-    add_key(&device, &aw_org());
-    for c in ["container-1", "container-2", "container-3"] {
-        assert_eq!(import_at(&device, &received().join(c)).decision, "accepted");
-    }
-    let key = setup_issuer(&mut device, root);
-    (device, key)
-}
-
-fn import_crafted(device: &Device, root: &Path, name: &str, records: &[Value]) {
-    let dir = root.join(name);
-    aw_container(&dir, records, None, "2026-11-23T12:00:00.000Z");
-    let outcome = import_at(device, &dir);
-    assert_eq!(outcome.decision, "accepted", "{name}: {}", outcome.message);
-}
-
 fn try_derive(
     device: &mut Device,
     root: &Path,
     digest: &str,
 ) -> kw_weave_intake::Result<derive::Derived> {
-    let key = issuer::load_key(&root.join("issuer.key")).unwrap();
     let out = root.join(format!("kw001-{}.json", &digest[7..19]));
-    derive::derive(device, digest, &key, &out, NOW)
+    derive::derive(device, digest, &issuer_dir(root), &out, NOW)
 }
 
 #[test]
@@ -471,7 +447,7 @@ fn derive_grant_2_and_refuse_grant_1() {
     let tmp = tempfile::tempdir().unwrap();
     let (mut device, _) = derive_device(tmp.path());
     let derived = try_derive(&mut device, tmp.path(), GRANT2).unwrap();
-    assert_eq!(derived.issuer_key_id, ISSUER_KEY_ID);
+    assert_eq!(derived.issuer_wr_key_id, ISSUER_KEY_ID);
     let envelope: Value = serde_json::from_slice(&std::fs::read(&derived.out).unwrap()).unwrap();
     assert_eq!(
         envelope["capability"],
@@ -491,7 +467,13 @@ fn derive_grant_2_and_refuse_grant_1() {
     );
     assert_eq!(
         envelope["envelope_id"],
-        derive::envelope_id(GRANT2, ISSUER_KEY_ID)
+        derive::envelope_id(GRANT2, issuer_dir(tmp.path()).identity_id())
+    );
+    assert_eq!(envelope["version"], "0.2.0");
+    assert_eq!(envelope["source"]["assurance"], "CLASSICAL_ONLY");
+    assert_eq!(
+        envelope["authority"]["issuer_id"],
+        derived.issuer_identity_id
     );
     assert_eq!(
         code_of(try_derive(&mut device, tmp.path(), GRANT2)),
@@ -507,7 +489,7 @@ fn mutate(
     id: &str,
     ticket: &str,
     f: impl FnOnce(&mut Value),
-    keys: &[&ed25519_dalek::SigningKey],
+    keys: &[&kw_crypto::weave::WrSecretKey],
 ) -> Value {
     let mut value = grant(id, ticket, "7");
     f(&mut value);
@@ -851,7 +833,6 @@ fn derive_refusals() {
 /// root grant, so it is not derivable.
 #[test]
 fn delegated_sub_grant_is_not_a_human_root() {
-    use base64::Engine as _;
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let (mut device, _) = derive_device(root);
@@ -864,9 +845,7 @@ fn delegated_sub_grant_is_not_a_human_root() {
     declaration["body"]["key"] = json!(agent_id);
     declaration["body"]["key_type"] = json!("agent");
     declaration["body"]["owner"] = json!(AW_ADMIN1_KEY_ID);
-    declaration["body"]["public_key"] = json!(
-        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(agent.verifying_key().to_bytes())
-    );
+    declaration["body"]["public_key"] = json!(public_key(&agent));
     resign(&mut declaration, &[&admin, &agent]);
     let mut parent = grant("g-parent", "t-sub", "7");
     parent["body"]["grant"]["grantee"]["key"] = json!(agent_id);
@@ -906,7 +885,7 @@ fn derive_refuses_tampered_originals_and_unregistered_issuers() {
     for c in ["container-1", "container-2"] {
         assert_eq!(import_at(&bare, &received().join(c)).decision, "accepted");
     }
-    write_issuer_key(&root.join("issuer.key"));
+    copy_issuer(root);
     assert_eq!(
         code_of(try_derive(&mut bare, root, GRANT2)),
         codes::DERIVE_GRANTEE
@@ -950,6 +929,23 @@ fn removing_the_keyset_makes_derivation_unverifiable_now() {
     );
 }
 
+/// `issuer init` in `root` with the WR key of the samples.
+fn init_at(
+    device: &mut Device,
+    root: &Path,
+    declaration: &str,
+) -> kw_weave_intake::Result<issuer::IssuerReport> {
+    issuer::init(
+        device,
+        &root.join("issuer"),
+        SUITE,
+        Some(&root.join("issuer.key")),
+        &MemoryRecovery::default(),
+        &registration(&root.join(declaration)),
+        NOW,
+    )
+}
+
 #[test]
 fn issuer_refusals() {
     let tmp = tempfile::tempdir().unwrap();
@@ -957,52 +953,32 @@ fn issuer_refusals() {
     let mut device = device(&root.join("dev"));
     // No owner yet.
     write_issuer_key(&root.join("issuer.key"));
-    let err = issuer::init(
-        &mut device,
-        "i",
-        &root.join("issuer.key"),
-        true,
-        &root.join("d.json"),
-        NOW,
-        None,
+    assert_eq!(
+        code_of(init_at(&mut device, root, "d.json")),
+        codes::ISSUER_REFUSED
     );
-    assert_eq!(code_of(err), codes::ISSUER_REFUSED);
-    let ts = kw_bridge_weave::wr::ts_from_unix(NOW).unwrap();
-    let owner = root.join("owner");
-    write_owner(&owner, &root.join("owner.keyset"), &ts);
-    kw_bridge_weave::owner::cosign_device(&owner, device.data_dir(), &device, &ts, false).unwrap();
+    let owner = owner_ready(&mut device, root);
     // A key file readable by others is refused.
     let loose = root.join("loose.key");
     std::fs::write(&loose, seed(KW_ISSUER_LABEL)).unwrap();
-    std::os::unix::fs::PermissionsExt::set_mode(
-        &mut std::fs::metadata(&loose).unwrap().permissions(),
-        0o644,
-    );
     std::fs::set_permissions(&loose, std::os::unix::fs::PermissionsExt::from_mode(0o644)).unwrap();
     assert_eq!(code_of(issuer::load_key(&loose)), codes::ISSUER_KEY_FILE);
-    // A fresh key never replaces an existing file.
-    let err = issuer::init(
-        &mut device,
-        "i",
-        &root.join("issuer.key"),
-        false,
-        &root.join("d.json"),
-        NOW,
-        None,
+    // Nothing that exists is replaced.
+    std::fs::write(root.join("issuer"), b"something else").unwrap();
+    assert_eq!(
+        code_of(init_at(&mut device, root, "d.json")),
+        codes::ISSUER_REFUSED
     );
-    assert_eq!(code_of(err), codes::ISSUER_KEY_FILE);
+    std::fs::remove_file(root.join("issuer")).unwrap();
+    std::fs::write(root.join("d.json"), b"something else").unwrap();
+    assert_eq!(
+        code_of(init_at(&mut device, root, "d.json")),
+        codes::ISSUER_REFUSED
+    );
+    assert!(!root.join("issuer").exists());
+    let init = init_at(&mut device, root, "issuer.declaration.json").unwrap();
     let declaration = root.join("issuer.declaration.json");
-    let init = issuer::init(
-        &mut device,
-        "kw-weave-issuer",
-        &root.join("issuer.key"),
-        true,
-        &declaration,
-        NOW,
-        None,
-    )
-    .unwrap();
-    assert_eq!(init.key_id, ISSUER_KEY_ID);
+    assert_eq!(init.wr_key_id, ISSUER_KEY_ID);
     // Self-signed only: refused.
     let self_signed = std::fs::read(&declaration).unwrap();
     assert_eq!(
@@ -1058,7 +1034,7 @@ fn issuer_refusals() {
             .list_trusted_issuers()
             .unwrap()
             .iter()
-            .any(|t| t.key_id == ISSUER_KEY_ID)
+            .any(|t| t.identity_id == init.identity_id)
     );
 }
 
@@ -1129,16 +1105,7 @@ fn empty_db_first_export_reaches_the_random_source_and_verifies() {
     )
     .unwrap();
     write_issuer_key(&root.join("issuer.key"));
-    issuer::init(
-        &mut device,
-        "kw-weave-issuer",
-        &root.join("issuer.key"),
-        true,
-        &root.join("d.json"),
-        NOW,
-        None,
-    )
-    .unwrap();
+    init_at(&mut device, root, "d.json").unwrap();
     let cosigned = kw_bridge_weave::owner::cosign_program(
         &root.join("owner"),
         &std::fs::read(root.join("d.json")).unwrap(),
@@ -1190,13 +1157,6 @@ fn empty_db_first_export_reaches_the_random_source_and_verifies() {
 
 // ---------------------------------------------------------------------------------------------
 // FIX1 (J2b review): carrying, check 12 by file bytes, audit rows, issuer init.
-
-fn import_crafted_at(device: &Device, root: &Path, name: &str, records: &[Value], at: &str) {
-    let dir = root.join(name);
-    aw_container(&dir, records, None, at);
-    let outcome = import_at(device, &dir);
-    assert_eq!(outcome.decision, "accepted", "{name}: {}", outcome.message);
-}
 
 fn export_with(
     device: &mut Device,
@@ -1303,7 +1263,7 @@ fn exporter_refuses_two_declarations_of_one_key_under_two_ids() {
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
     try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),
@@ -1341,7 +1301,7 @@ fn exporter_refuses_two_declarations_of_one_key_and_keeps_one_identical_copy() {
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
     try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),
@@ -1393,7 +1353,7 @@ fn exporter_refuses_other_kinds_and_non_public_records() {
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
     try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
     let carried = |bytes: Vec<u8>| {
         let value: Value = serde_json::from_slice(&bytes).unwrap();
         kw_bridge_weave::export::CarriedRecord {
@@ -1610,14 +1570,6 @@ fn keyset_changes_are_audited_with_their_fingerprint() {
     ))));
 }
 
-/// Owner and device co-signature only (what `issuer init` needs before it runs).
-fn owner_ready(device: &mut Device, root: &Path) {
-    let ts = kw_bridge_weave::wr::ts_from_unix(NOW).unwrap();
-    let owner = root.join("owner");
-    write_owner(&owner, &root.join("owner.keyset"), &ts);
-    kw_bridge_weave::owner::cosign_device(&owner, device.data_dir(), device, &ts, false).unwrap();
-}
-
 fn issuer_rows(device: &Device) -> i64 {
     device
         .storage()
@@ -1626,95 +1578,82 @@ fn issuer_rows(device: &Device) -> i64 {
         .unwrap()
 }
 
-/// yi low 9: the weave row is written before the trust registration; a registration that fails
-/// (here: an issuer id the kernel refuses) removes the row again, so nothing is left half-done
-/// and a corrected run succeeds.
+/// yi low 9: a registration that fails (here: a label the kernel refuses) leaves neither a row
+/// nor a trust record nor a declaration, and `--adopt` finishes with a corrected label.
 #[test]
-fn issuer_init_removes_its_row_when_registration_fails() {
+fn issuer_init_leaves_no_row_when_registration_fails() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let mut device = device(&root.join("dev"));
     owner_ready(&mut device, root);
-    let key_path = root.join("issuer.key");
-    write_issuer_key(&key_path);
     let declaration = root.join("issuer.declaration.json");
+    let long = "x".repeat(129);
     let error = issuer::init(
         &mut device,
-        &"x".repeat(129),
-        &key_path,
-        true,
-        &declaration,
-        NOW,
+        &root.join("issuer"),
+        SUITE,
         None,
+        &MemoryRecovery::default(),
+        &issuer::Registration {
+            label: &long,
+            ..registration(&declaration)
+        },
+        NOW,
     )
     .unwrap_err();
     assert_eq!(error.code, codes::ISSUER_REFUSED, "{error}");
-    assert_eq!(
-        issuer_rows(&device),
-        0,
-        "the row of a failed registration is removed"
-    );
+    assert_eq!(issuer_rows(&device), 0);
     assert!(!declaration.exists());
     assert!(device.list_trusted_issuers().unwrap().is_empty());
-    issuer::init(
+    let report = issuer::adopt(
         &mut device,
-        "kw-weave-issuer",
-        &key_path,
-        true,
-        &declaration,
+        &root.join("issuer"),
+        &registration(&declaration),
         NOW,
-        None,
     )
     .unwrap();
+    assert_eq!(report.declaration_path.as_deref(), Some(&*declaration));
     assert_eq!(issuer_rows(&device), 1);
 }
 
-/// yi low 9: an init that stopped before writing its declaration is finished by rerunning it
-/// with `--adopt`: the declaration is byte-identical (the row's own time is reused, not the
-/// rerun's). A registration revoked since is never re-created by such a rerun.
+/// yi low 9: an init that stopped before writing its declaration is finished by `--adopt`: the
+/// declaration is byte-identical (the row's own time is reused, not the rerun's). A
+/// registration revoked since is never re-created by such a rerun.
 #[test]
-fn issuer_init_rerun_finishes_but_never_re_registers_a_revoked_issuer() {
+fn issuer_adopt_finishes_but_never_re_registers_a_revoked_issuer() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let mut device = device(&root.join("dev"));
     owner_ready(&mut device, root);
-    let key_path = root.join("issuer.key");
-    write_issuer_key(&key_path);
+    write_issuer_key(&root.join("issuer.key"));
+    init_at(&mut device, root, "issuer.declaration.json").unwrap();
     let declaration = root.join("issuer.declaration.json");
-    let init = |device: &mut Device, now: i64| {
-        issuer::init(
+    let adopt = |device: &mut Device, now: i64| {
+        issuer::adopt(
             device,
-            "kw-weave-issuer",
-            &key_path,
-            true,
-            &declaration,
+            &root.join("issuer"),
+            &registration(&declaration),
             now,
-            None,
         )
     };
-    init(&mut device, NOW).unwrap();
     let first = std::fs::read(&declaration).unwrap();
+    let files = tree(&root.join("issuer"));
     std::fs::remove_file(&declaration).unwrap();
-    init(&mut device, NOW + 3600).unwrap();
+    adopt(&mut device, NOW + 3600).unwrap();
     assert_eq!(std::fs::read(&declaration).unwrap(), first);
+    assert_eq!(tree(&root.join("issuer")), files);
     assert_eq!(issuer_rows(&device), 1);
     assert_eq!(device.list_trusted_issuers().unwrap().len(), 1);
     std::fs::remove_file(&declaration).unwrap();
-    device
-        .storage()
-        .connection()
-        .execute(
-            "UPDATE trust_issuers SET revoked_at_unix = ?1 WHERE key_id = ?2",
-            rusqlite::params![NOW + 60, ISSUER_KEY_ID],
-        )
-        .unwrap();
-    let error = init(&mut device, NOW + 7200).unwrap_err();
+    let id = issuer_dir(root).identity_id().to_owned();
+    device.revoke_trusted_issuer(&id, "test").unwrap();
+    let error = adopt(&mut device, NOW + 7200).unwrap_err();
     assert_eq!(error.code, codes::ISSUER_REFUSED, "{error}");
-    assert!(error.message.contains("revoked or changed"), "{error}");
+    assert!(error.message.contains("KW-1210"), "{error}");
     let trusted = device.list_trusted_issuers().unwrap();
     assert_eq!(
         trusted[0].revoked_at_unix,
-        Some(NOW + 60),
+        Some(NOW),
         "the revocation stands"
     );
     assert!(!declaration.exists());
@@ -1729,7 +1668,7 @@ fn exporter_lists_an_identical_carried_copy_once() {
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
     try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, ISSUER_KEY_ID);
+    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),

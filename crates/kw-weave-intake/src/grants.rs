@@ -10,7 +10,7 @@
 //! key declaration it depends on are listed with it (ADR 0008).
 
 use crate::derive;
-use crate::erasure::{self, Erasures};
+use crate::erasure;
 use crate::error::Result;
 use crate::store::Layout;
 use kw_kernel::Device;
@@ -98,7 +98,8 @@ pub fn list_at_millis(device: &Device, now_millis: i64) -> Result<Vec<GrantView>
             ))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let erasures = Erasures::load(conn, &layout)?;
+    let attested = derive::Attested::load(conn, &layout)?;
+    let erasures = &attested.erasures;
     let mut views = Vec::new();
     for (origin_project, origin_instance, id, digest) in keys {
         let conflict = derive::id_bytes_conflict(
@@ -209,9 +210,7 @@ pub fn list_at_millis(device: &Device, now_millis: i64) -> Result<Vec<GrantView>
             }
         }
         let grantee = view.grantee.clone().unwrap_or_default();
-        match derive::check_at_millis_with_erasures(
-            device, &digest, &grantee, now_millis, &erasures,
-        ) {
+        match derive::check_at_millis_with(device, &digest, &grantee, now_millis, &attested) {
             Ok(_) => view.derivable = true,
             Err(error) => view.refusal = Some(error.to_string()),
         }

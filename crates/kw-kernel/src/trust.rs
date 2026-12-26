@@ -92,6 +92,18 @@ impl Device {
         records: &[u8],
         terms: IssuerTerms,
     ) -> Result<(), KernelError> {
+        self.add_trusted_issuer_files(identity_id, &[records], terms)
+    }
+
+    /// [`Self::add_trusted_issuer`] with the records in several files, as
+    /// [`Self::export_identity`] gives a long chain. They are judged together: a key of a suite
+    /// that is forbidden now is accepted only if the recovery that vouches for it is among them.
+    pub fn add_trusted_issuer_files(
+        &mut self,
+        identity_id: &str,
+        files: &[impl AsRef<[u8]>],
+        terms: IssuerTerms,
+    ) -> Result<(), KernelError> {
         let id = IdentityId::parse(identity_id)?;
         self.write(|tx| {
             if id == *tx.own.id() {
@@ -102,10 +114,10 @@ impl Device {
             }
             let row = terms.into_row(&id, tx.now)?;
             if check_new_trust(tx, &row)? {
-                pin(tx, &id, records)?;
+                pin(tx, &id, files)?;
                 insert_trust(tx, &row)
             } else {
-                pin(tx, &id, records)
+                pin(tx, &id, files)
             }
         })
     }
@@ -206,9 +218,9 @@ impl Device {
                 if peer.label != label || !held.iter().map(|r| r.role).eq(roles) {
                     return Err(registered_differently());
                 }
-                return pin(tx, &id, records);
+                return pin(tx, &id, &[records]);
             }
-            pin(tx, &id, records)?;
+            pin(tx, &id, &[records])?;
             kw_storage::insert_peer(
                 tx.conn,
                 &PeerRow {
@@ -517,24 +529,28 @@ fn insert_trust(tx: &Tx, row: &TrustIssuerRow) -> Result<(), KernelError> {
 
 /// Make sure that `id` is pinned and holds the records of the file. Any refused record refuses
 /// all: the operator named exactly this file.
-fn pin(tx: &Tx, id: &IdentityId, file: &[u8]) -> Result<(), KernelError> {
-    let file = IdentityRecordsFile::parse(file)?;
-    if file.identity_id != *id {
-        return Err(KernelError::new(
-            ErrorCode::IdentityRecordInvalid,
-            format!("the file is about {}, not {id}", file.identity_id),
-        ));
+fn pin(tx: &Tx, id: &IdentityId, files: &[impl AsRef<[u8]>]) -> Result<(), KernelError> {
+    let mut records = Vec::new();
+    for file in files {
+        let file = IdentityRecordsFile::parse(file.as_ref())?;
+        if file.identity_id != *id {
+            return Err(KernelError::new(
+                ErrorCode::IdentityRecordInvalid,
+                format!("the file is about {}, not {id}", file.identity_id),
+            ));
+        }
+        records.extend(file.records);
     }
     let first_issue = |report: ImportReport| match report.issues.into_iter().next() {
         Some(issue) => Err(KernelError::from(issue.error)),
         None => Ok(report.added),
     };
     if tx.identity(id)?.is_some() {
-        first_issue(import_records(tx, id, &file.records)?)?;
+        first_issue(import_records(tx, id, &records)?)?;
         return Ok(());
     }
     let mut chain = IdentityChain::new(id.clone());
-    let added = first_issue(add_records(tx, &mut chain, &file.records)?)?;
+    let added = first_issue(add_records(tx, &mut chain, &records)?)?;
     let identity = Pinned::new(chain)?;
     identity.state.status.check_accepting()?;
     kw_storage::insert_identity(
@@ -645,7 +661,7 @@ fn identity_facts(view: &View, identity_id: &str) -> Result<IdentityFacts, Kerne
 }
 
 /// The exportable records of a chain in as few files as the limits allow, in `seq` order.
-pub(crate) fn identity_files(chain: &IdentityChain) -> Result<Vec<Vec<u8>>, KernelError> {
+pub fn identity_files(chain: &IdentityChain) -> Result<Vec<Vec<u8>>, KernelError> {
     /// Room for the members around the records.
     const FRAME: usize = 256;
     let mut files = Vec::new();

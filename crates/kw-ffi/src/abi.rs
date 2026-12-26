@@ -25,6 +25,7 @@
 
 use crate::commands::{MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, dispatch_read_only, error_json};
 use kw_kernel::Device;
+use kw_storage::DATABASE_FILE;
 use std::cell::RefCell;
 use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -77,8 +78,10 @@ pub extern "C" fn kw_ffi_version() -> *const c_char {
 /// Open an **already-initialized** device directory read-only.
 ///
 /// Returns NULL on failure; the reason is available from [`kw_ffi_last_error`].
-/// This function never creates a new device: both `kw.db` and `keystore.key`
-/// must already exist (`KW-6004` otherwise).
+/// This function never creates a new device: `kw.db` and a `keystore-*.key` file
+/// must already exist (`KW-6004` otherwise). The key file is not read. A database
+/// of another schema version is refused with `KW-4002`, loose file modes with
+/// `KW-4003`; neither is changed.
 ///
 /// # Safety
 ///
@@ -131,10 +134,10 @@ unsafe fn open_impl(data_dir: *const u8, data_dir_len: usize) -> Result<Box<KwFf
             "device directory does not exist; read-only FFI does not create devices",
         ));
     }
-    if !path.join("kw.db").exists() || !path.join("keystore.key").exists() {
+    if !path.join(DATABASE_FILE).exists() || !has_key_file(path) {
         return Err(error_json(
             "KW-6004",
-            "device is not initialized (kw.db/keystore.key missing); read-only FFI does not create devices",
+            "device is not initialized (kw.db or keystore-*.key missing); read-only FFI does not create devices",
         ));
     }
     // Strict read-only initialization: never create a database, identity,
@@ -143,6 +146,18 @@ unsafe fn open_impl(data_dir: *const u8, data_dir_len: usize) -> Result<Box<KwFf
     let device = Device::open_existing_readonly(path)
         .map_err(|error| error_json(error.code(), error.detail()))?;
     Ok(Box::new(KwFfiDevice { device }))
+}
+
+/// Is there a key-encryption key file? A database without one is not a complete device. Only the
+/// names are looked at.
+fn has_key_file(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("keystore-") && name.ends_with(".key")
+        })
+    })
 }
 
 /// Execute one read-only JSON command.
@@ -236,7 +251,8 @@ pub unsafe extern "C" fn kw_ffi_close(handle: *mut KwFfiDevice) {
         return;
     }
     // SAFETY: contract requires a unique live handle.
-    drop(unsafe { Box::from_raw(handle) });
+    let handle = unsafe { Box::from_raw(handle) };
+    let _ = catch_unwind(AssertUnwindSafe(|| drop(handle)));
 }
 
 /// Return the last open/ABI error as an allocated JSON buffer.

@@ -10,6 +10,7 @@
 
 use crate::error::{IntakeError, Result, codes};
 use hyphaweave_verify::ContainerInput;
+use hyphaweave_verify::zip::{self, ZipArchive};
 use sha2::{Digest as _, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
@@ -560,28 +561,96 @@ pub fn stored_input(root: &Path, form: Form) -> Result<ContainerInput> {
     })
 }
 
-/// Read one member (`manifest.json`, `records/<hex>.json`) of a staged or stored original.
-/// Returns `None` when it is absent or unreadable.
-pub fn read_member(root: &Path, form: Form, name: &str, cap: usize) -> Option<Vec<u8>> {
-    match form {
-        Form::Directory => read_regular(&root.join(name), cap as u64).ok(),
-        Form::Zip => {
-            let bytes =
-                read_regular(&root.join(ZIP_NAME), crate::DEVICE_MAX_CONTAINER_BYTES).ok()?;
-            let archive = hyphaweave_verify::zip::open(&bytes).ok()?;
-            let entry = archive.entries.iter().find(|entry| entry.name == name)?;
-            archive.read(entry, cap as u64).ok()
+#[cfg(test)]
+thread_local! {
+    /// Calls of [`Original::open`].
+    pub(crate) static OPENED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// A staged or stored original. A zip is read into memory here and parsed by
+/// [`Original::members`].
+pub struct Original {
+    root: PathBuf,
+    /// `None` for a directory.
+    zip: Option<Vec<u8>>,
+}
+
+/// The members of an [`Original`]. A sender decides how many records a zip holds, so whoever
+/// reads several of them makes this once: parsing goes through the whole central directory.
+pub struct Members<'a> {
+    root: &'a Path,
+    zip: Option<Zip<'a>>,
+}
+
+struct Zip<'a> {
+    archive: ZipArchive<'a>,
+    /// Position in `archive.entries` by name.
+    positions: BTreeMap<String, usize>,
+}
+
+impl Original {
+    /// A zip that cannot be read has no members.
+    pub fn open(root: &Path, form: Form) -> Self {
+        #[cfg(test)]
+        OPENED.set(OPENED.get() + 1);
+        let zip = (form == Form::Zip).then(|| {
+            read_regular(&root.join(ZIP_NAME), crate::DEVICE_MAX_CONTAINER_BYTES)
+                .unwrap_or_default()
+        });
+        Self {
+            root: root.to_path_buf(),
+            zip,
         }
+    }
+
+    pub fn members(&self) -> Option<Members<'_>> {
+        let zip = match &self.zip {
+            None => None,
+            Some(bytes) => {
+                let archive = zip::open(bytes).ok()?;
+                let mut positions = BTreeMap::new();
+                for (position, entry) in archive.entries.iter().enumerate() {
+                    positions.entry(entry.name.clone()).or_insert(position);
+                }
+                Some(Zip { archive, positions })
+            }
+        };
+        Some(Members {
+            root: &self.root,
+            zip,
+        })
     }
 }
 
-/// Read the stored file of a record by its `sha256:<hex>` digest.
+impl Members<'_> {
+    /// Read one member (`manifest.json`, `records/<hex>.json`). `None` when it is absent or
+    /// unreadable.
+    pub fn member(&self, name: &str, cap: usize) -> Option<Vec<u8>> {
+        match &self.zip {
+            None => read_regular(&self.root.join(name), cap as u64).ok(),
+            Some(zip) => {
+                let entry = &zip.archive.entries[*zip.positions.get(name)?];
+                zip.archive.read(entry, cap as u64).ok()
+            }
+        }
+    }
+
+    /// Read the file of a record by its `sha256:<hex>` digest.
+    pub fn record(&self, digest: &str) -> Option<Vec<u8>> {
+        let hex = crate::digest_hex(digest)?;
+        self.member(
+            &format!("records/{hex}.json"),
+            hyphaweave_verify::limits::MAX_RECORD_BYTES,
+        )
+    }
+}
+
+/// [`Members::member`] for a single read.
+pub fn read_member(root: &Path, form: Form, name: &str, cap: usize) -> Option<Vec<u8>> {
+    Original::open(root, form).members()?.member(name, cap)
+}
+
+/// [`Members::record`] for a single read.
 pub fn read_record(root: &Path, form: Form, digest: &str) -> Option<Vec<u8>> {
-    let hex = crate::digest_hex(digest)?;
-    read_member(
-        root,
-        form,
-        &format!("records/{hex}.json"),
-        hyphaweave_verify::limits::MAX_RECORD_BYTES,
-    )
+    Original::open(root, form).members()?.record(digest)
 }

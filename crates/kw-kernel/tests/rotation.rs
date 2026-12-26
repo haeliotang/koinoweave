@@ -7,7 +7,9 @@
 mod common;
 
 use common::*;
-use kw_contract::{IdentityChain, InteropKeyBinding, LedgerCheckpoint, RecoverReason};
+use kw_contract::{
+    IdentityChain, InteropKeyBinding, LedgerCheckpoint, RecoverReason, RevokeReason,
+};
 use kw_crypto::{SecretKey, Suite, Tightening};
 use kw_kernel::{
     Device, FixedClock, KernelError, KeyChangeReport, PeerRole, RecoverOptions, RecoverySink,
@@ -412,6 +414,43 @@ fn a_recovery_ends_a_stop_and_a_conflict() {
     assert_eq!(state(&device), "STOPPED");
     let report = recover_with(&mut device, 1, &options).unwrap();
     assert_changed(&device, &report, "identity_recovered");
+}
+
+/// The operator stops the identity with its own key, and ends it with the recovery file alone.
+#[test]
+fn the_operator_stops_and_ends_an_identity() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let (_dir2, mut coordinator) = ready_device(1, &clock);
+    add_station(&mut coordinator, &device);
+    let digest = admit(&mut device, &capability(|_| ()));
+    deliver(&mut device, &digest, 1, &[]);
+
+    device.stop_identity(RevokeReason::Ceased).unwrap();
+    assert_eq!(state(&device), "STOPPED");
+    assert_eq!(events(&device, "local_identity_diverged").len(), 1);
+    assert_eq!(code(device.create_checkpoint()), "KW-8012");
+    assert_eq!(code(device.stop_identity(RevokeReason::Ceased)), "KW-8012");
+    assert_replays(&device);
+    let stopped = device.export_own_identity().unwrap();
+    let report = coordinator.import_identity_records(&stopped[0]).unwrap();
+    assert_eq!(report.state, "STOPPED");
+
+    // A recovery is still possible; the file from before it can end the identity all the same.
+    let options = recovery(RecoverReason::DeviceLoss);
+    recover_with(&mut device, 0, &options).unwrap();
+    assert_eq!(state(&device), "ACTIVE");
+    let policy = kw_crypto::Policy::builtin();
+    let files =
+        kw_kernel::revoke_identity(&recovery_file(0), RevokeReason::Ceased, NOW, &policy).unwrap();
+    assert_eq!(files.len(), 1);
+    for holder in [&mut device, &mut coordinator] {
+        let report = holder.import_identity_records(&files[0]).unwrap();
+        assert!(report.issues.is_empty(), "{:?}", report.issues);
+        assert_eq!(report.state, "REVOKED");
+        assert_replays(holder);
+    }
+    assert_eq!(code(recover_with(&mut device, 0, &options)), "KW-8010");
 }
 
 fn recover_new(

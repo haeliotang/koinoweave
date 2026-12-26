@@ -14,6 +14,10 @@
 # coordinator reconciliation reports OVER_QUANTITY and OVER_USE as preserved
 # conflicts. Nothing is auto-settled.
 #
+# Scenario C (key replacement): the station rotates its key, then replaces a
+# compromised one with its recovery file; the coordinator learns both from public
+# records, and an exported checkpoint shows that the ledger is still complete.
+#
 # No network, no accounts, no hardware. Uses only the local `kw` binary.
 
 set -euo pipefail
@@ -30,52 +34,61 @@ trap 'rm -rf "$TMP"' EXIT
 
 POLICY="sha256:1111111111111111111111111111111111111111111111111111111111111111"
 EVIDENCE="sha256:2222222222222222222222222222222222222222222222222222222222222222"
-ANCHOR_AT="2026-11-08T12:00:00Z"
-NOT_BEFORE="2026-11-01T00:00:00Z"
-EXPIRES_AT="2026-12-01T00:00:00Z"
+ANCHOR_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# The smaller suite, to keep the demo fast; without --suite a device gets the stronger one.
+SUITE="id-MLDSA65-Ed25519-SHA512"
+# Demo only. A real passphrase is typed, or kept where only its owner can read it.
+PASS="$TMP/passphrase"
+(umask 077; echo "demo passphrase, not a secret" > "$PASS")
 
 say() { printf '\n== %s ==\n' "$*"; }
 kw() { "$KW" "$@"; }
 
-say "0. Generate TEST-ONLY issuer and witness keys"
-ISSUER_KEY="$TMP/issuer.key"
-WITNESS_KEY="$TMP/witness.key"
-ISSUER_PUB="$(kw dev keygen --out "$ISSUER_KEY" | awk -F': ' '/public_key_hex/{print $2}')"
-WITNESS_PUB="$(kw dev keygen --out "$WITNESS_KEY" | awk -F': ' '/public_key_hex/{print $2}')"
-echo "issuer pubkey:  $ISSUER_PUB"
-echo "witness pubkey: $WITNESS_PUB"
+field() { awk -F': ' -v name="$1" '$1 == name {print $2}'; }
+
+say "0. Make TEST-ONLY issuer and witness identities"
+ISSUER="$TMP/issuer"
+WITNESS="$TMP/witness"
+ISSUER_ID="$(kw dev identity --out "$ISSUER" --suite "$SUITE" | field identity_id)"
+WITNESS_ID="$(kw dev identity --out "$WITNESS" --suite "$SUITE" | field identity_id)"
+echo "issuer:  $ISSUER_ID"
+echo "witness: $WITNESS_ID"
 
 say "1. Issue a single-use, 4-ration capability (TEST-ONLY issuer)"
 CAP_FILE="$TMP/capability.json"
 kw dev issue-capability \
-  --issuer-key-file "$ISSUER_KEY" \
-  --issuer-id demo-issuer \
-  --key-id demo-issuer-key \
+  --issuer "$ISSUER" \
   --policy-digest "$POLICY" \
   --ticket-ref "AW/DEMO/ticket-1" \
   --max-quantity 4 \
   --max-offline-uses 1 \
   --min-witnesses 1 \
-  --not-before "$NOT_BEFORE" \
-  --expires-at "$EXPIRES_AT" \
   --out "$CAP_FILE" > "$TMP/issue.out"
-CAP_DIGEST="$(awk -F': ' '/^digest/{print $2}' "$TMP/issue.out")"
+CAP_DIGEST="$(field digest < "$TMP/issue.out")"
 echo "capability digest: $CAP_DIGEST"
 
-setup_device() { # dir, station-label, peer-key-id, peer-pubkey
-  local dir="$1" label="$2" peer_key_id="${3:-}" peer_pub="${4:-}"
+setup_device() { # dir
+  local dir="$1"
+  kw --data-dir "$dir" init --name "$(basename "$dir")" --suite "$SUITE" \
+    --recovery-out "$dir.recovery" --passphrase-file "$PASS" >/dev/null
+  kw --data-dir "$dir" identity export --out "$dir.identity.json" >/dev/null
+  # Test capabilities state no provenance, so that has to be accepted explicitly.
   kw --data-dir "$dir" trust add \
-    --issuer-id demo-issuer --key-id demo-issuer-key \
-    --public-key "$ISSUER_PUB" --policy-digest "$POLICY" >/dev/null
+    --identity-id "$ISSUER_ID" --records "$ISSUER/identity.json" --label demo-issuer \
+    --policy-digest "$POLICY" --accept-unestablished-provenance >/dev/null
   kw --data-dir "$dir" time anchor --at "$ANCHOR_AT" --uncertainty 0 --source demo >/dev/null
-  if [ -n "$peer_key_id" ]; then
-    kw --data-dir "$dir" peer add --key-id "$peer_key_id" --public-key "$peer_pub" --label "$label" >/dev/null
-  fi
 }
 
-say "2. Station: trust issuer, anchor time, register stock, admit capability"
+add_station() { # coordinator dir, station dir
+  kw --data-dir "$1" peer add --identity-id "$(kw --data-dir "$2" identity show | field identity_id)" \
+    --records "$2.identity.json" --role executor --label "$(basename "$2")" >/dev/null
+}
+
+say "2. Station: create the device, trust issuer, anchor time, register stock, admit capability"
 STATION="$TMP/station"
-setup_device "$STATION" "witness" "witness-1" "$WITNESS_PUB"
+setup_device "$STATION"
+kw --data-dir "$STATION" peer add --identity-id "$WITNESS_ID" \
+  --records "$WITNESS/identity.json" --role witness --label witness >/dev/null
 kw --data-dir "$STATION" stock add --item-id food-1 --class FOOD --unit RATION --quantity 10
 kw --data-dir "$STATION" capability import --file "$CAP_FILE"
 
@@ -85,9 +98,8 @@ WITNESS_SIG="$TMP/witness-sig.json"
 kw --data-dir "$STATION" delivery prepare \
   --capability "$CAP_DIGEST" --item food-1 --quantity 2 \
   --evidence-digest "$EVIDENCE" --evidence-kind delivery-attestation \
-  --witness-key-id witness-1 --out "$PROPOSAL"
-kw dev witness-sign --proposal "$PROPOSAL" --witness-index 0 \
-  --key-file "$WITNESS_KEY" --out "$WITNESS_SIG"
+  --witness "$WITNESS_ID" --out "$PROPOSAL"
+kw dev witness-sign --proposal "$PROPOSAL" --witness "$WITNESS" --out "$WITNESS_SIG"
 kw --data-dir "$STATION" delivery commit --proposal "$PROPOSAL" \
   --witness-sig "$WITNESS_SIG" --out "$TMP/receipt.json"
 kw --data-dir "$STATION" stock list
@@ -105,10 +117,10 @@ echo "bundle survived fragmentation/reassembly byte-identically"
 
 say "5. Coordinator: trust issuer, know the station key, import and reconcile"
 COORD="$TMP/coordinator"
-setup_device "$COORD" ""
-STATION_KEY_ID="$(kw --data-dir "$STATION" pubkey | awk -F': ' '/key_id/{print $2}')"
-STATION_PUB="$(kw --data-dir "$STATION" pubkey | awk -F': ' '/public_key_hex/{print $2}')"
-kw --data-dir "$COORD" peer add --key-id "$STATION_KEY_ID" --public-key "$STATION_PUB" --label station >/dev/null
+setup_device "$COORD"
+add_station "$COORD" "$STATION"
+kw --data-dir "$COORD" peer add --identity-id "$WITNESS_ID" \
+  --records "$WITNESS/identity.json" --role witness --label witness >/dev/null
 kw --data-dir "$COORD" receipt import --file "$BUNDLE"
 kw --data-dir "$COORD" reconcile
 kw --data-dir "$COORD" replay
@@ -116,15 +128,13 @@ kw --data-dir "$COORD" replay
 say "6. Offline double-spend: one single-use capability copied to two stations"
 DS_CAP="$TMP/capability-double.json"
 kw dev issue-capability \
-  --issuer-key-file "$ISSUER_KEY" \
-  --issuer-id demo-issuer --key-id demo-issuer-key \
+  --issuer "$ISSUER" \
   --policy-digest "$POLICY" --ticket-ref "AW/DEMO/double-spend" \
   --max-quantity 4 --max-offline-uses 1 --min-witnesses 0 \
-  --not-before "$NOT_BEFORE" --expires-at "$EXPIRES_AT" \
   --out "$DS_CAP" > "$TMP/ds-issue.out"
-DS_DIGEST="$(awk -F': ' '/^digest/{print $2}' "$TMP/ds-issue.out")"
+DS_DIGEST="$(field digest < "$TMP/ds-issue.out")"
 for station in "$TMP/station-one" "$TMP/station-two"; do
-  setup_device "$station" ""
+  setup_device "$station"
   kw --data-dir "$station" stock add --item-id "food-$(basename "$station")" \
     --class FOOD --unit RATION --quantity 10 >/dev/null
   kw --data-dir "$station" capability import --file "$DS_CAP" >/dev/null
@@ -138,11 +148,9 @@ for station in "$TMP/station-one" "$TMP/station-two"; do
   kw --data-dir "$station" replay >/dev/null
 done
 COORD2="$TMP/coordinator-two"
-setup_device "$COORD2" ""
+setup_device "$COORD2"
 for station in "$TMP/station-one" "$TMP/station-two"; do
-  key_id="$(kw --data-dir "$station" pubkey | awk -F': ' '/key_id/{print $2}')"
-  pub="$(kw --data-dir "$station" pubkey | awk -F': ' '/public_key_hex/{print $2}')"
-  kw --data-dir "$COORD2" peer add --key-id "$key_id" --public-key "$pub" --label station >/dev/null
+  add_station "$COORD2" "$station"
   kw --data-dir "$COORD2" receipt import --file "$TMP/$(basename "$station")-bundle.json" >/dev/null
 done
 RECONCILE_OUT="$(kw --data-dir "$COORD2" reconcile)"
@@ -153,6 +161,33 @@ grep -q "CONFLICTS_PENDING_REVIEW" <<< "$RECONCILE_OUT"
 grep -q "status=CONFLICTS_PENDING_REVIEW" <<< "$RECONCILE_OUT"
 kw --data-dir "$COORD2" replay
 
+say "7. Station: rotate the key, deliver again, then recover from a compromise"
+CHECKPOINT="$TMP/checkpoint.json"
+kw --data-dir "$STATION" identity rotate --accept-until "$ANCHOR_AT" >/dev/null 2>&1 && {
+  echo "error: a rotation that ends the old key at once must be refused" >&2; exit 1; }
+kw --data-dir "$STATION" identity rotate --accept-until 2100-01-01T00:00:00Z \
+  --checkpoint-out "$CHECKPOINT"
+CAP_2="$TMP/capability-2.json"
+CAP_2_DIGEST="$(kw dev issue-capability --issuer "$ISSUER" --policy-digest "$POLICY" \
+  --ticket-ref "AW/DEMO/ticket-2" --max-quantity 4 --out "$CAP_2" | field digest)"
+kw --data-dir "$STATION" capability import --file "$CAP_2" >/dev/null
+kw --data-dir "$STATION" delivery prepare --capability "$CAP_2_DIGEST" --item food-1 \
+  --quantity 1 --evidence-digest "$EVIDENCE" --out "$PROPOSAL" >/dev/null
+kw --data-dir "$STATION" delivery commit --proposal "$PROPOSAL" >/dev/null
+kw --data-dir "$STATION" receipt export --out "$BUNDLE"
+kw --data-dir "$STATION" identity recover --recovery-file "$STATION.recovery" \
+  --passphrase-file "$PASS" --recovery-out "$STATION.recovery-2" \
+  --reason key-compromise --confirm
+kw --data-dir "$STATION" identity export --out "$STATION.identity.json"
+kw --data-dir "$STATION" ledger checkpoint verify --file "$CHECKPOINT"
+kw --data-dir "$STATION" replay
+
+say "8. Coordinator: receipts by the rotated key, then the recovery"
+kw --data-dir "$COORD" receipt import --file "$BUNDLE"
+kw --data-dir "$COORD" identity import --records "$STATION.identity.json"
+kw --data-dir "$COORD" peer list
+kw --data-dir "$COORD" replay
+
 say "DEMO PASSED"
 echo "Offline admission, witnessed delivery, framed bundle transport, provisional"
-echo "reconciliation and deterministic replay all behaved as documented."
+echo "reconciliation, key replacement and deterministic replay all behaved as documented."

@@ -9,8 +9,8 @@
 
 #![allow(dead_code)]
 
-use ed25519_dalek::{Signer as _, SigningKey};
 use kw_bridge_weave::{record, wr};
+use kw_crypto::weave::WrSecretKey;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::path::{Path, PathBuf};
@@ -48,12 +48,17 @@ pub fn seed(label: &str) -> [u8; 32] {
     Sha256::digest(label.as_bytes()).into()
 }
 
-pub fn key(label: &str) -> SigningKey {
-    SigningKey::from_bytes(&seed(label))
+pub fn key(label: &str) -> WrSecretKey {
+    WrSecretKey::from_secret_bytes(&seed(label)).unwrap()
 }
 
-pub fn key_id(key: &SigningKey) -> String {
-    wr::key_id(&key.verifying_key().to_bytes())
+pub fn key_id(key: &WrSecretKey) -> String {
+    key.public_key().key_id().to_string()
+}
+
+/// The public key as declarations carry it.
+pub fn public_key(key: &WrSecretKey) -> String {
+    wr::b64_encode(key.public_key().as_bytes())
 }
 
 pub fn repo() -> PathBuf {
@@ -95,10 +100,10 @@ pub fn digest_of(value: &Value) -> String {
 }
 
 /// Strip the signatures and sign again with these keys.
-pub fn resign(value: &mut Value, keys: &[&SigningKey]) {
+pub fn resign(value: &mut Value, keys: &[&WrSecretKey]) {
     value.as_object_mut().unwrap().remove("sigs");
     for key in keys {
-        record::sign(value, &key_id(key), key).unwrap();
+        record::sign(value, key).unwrap();
     }
 }
 
@@ -156,6 +161,18 @@ pub fn write_container(
     previous: Option<&[u8]>,
     created_at: &str,
 ) -> Vec<u8> {
+    let origin = json!({"instance": AW_NODE_KEY_ID, "project": "axioweave"});
+    write_container_of(origin, out, files, previous, created_at)
+}
+
+/// [`write_container`] that claims any origin; the AW node still signs it.
+pub fn write_container_of(
+    origin: Value,
+    out: &Path,
+    files: &[(String, Vec<u8>)],
+    previous: Option<&[u8]>,
+    created_at: &str,
+) -> Vec<u8> {
     let entries: Vec<Value> = files
         .iter()
         .map(|(digest, bytes)| {
@@ -168,17 +185,20 @@ pub fn write_container(
         "format": "weave-record/1",
         "level": "L0",
         "manifest_version": 1,
-        "origin": {"instance": AW_NODE_KEY_ID, "project": "axioweave"},
+        "origin": origin,
         "previous_manifest": previous.map(|p| json!({"digest": wr::manifest_digest(p)})),
         "records": entries,
     });
     let manifest_bytes = wr::canonical(&manifest).unwrap().into_bytes();
     let digest = wr::manifest_digest(&manifest_bytes);
-    let signature = key(AW_NODE_LABEL).sign(&wr::manifest_sig_message(&digest));
+    let raw = hex::decode(&digest["sha256:".len()..]).unwrap();
+    let signature = key(AW_NODE_LABEL)
+        .sign_manifest(&raw.try_into().unwrap())
+        .unwrap();
     let attestation = json!({
         "digest": digest,
         "format": "weave-record/1",
-        "signatures": [{"alg": "ed25519", "key": AW_NODE_KEY_ID, "value": wr::b64_encode(&signature.to_bytes())}],
+        "signatures": [{"alg": "ed25519", "key": AW_NODE_KEY_ID, "value": wr::b64_encode(&signature)}],
         "timestamps": [],
     });
     std::fs::create_dir_all(out.join("records")).unwrap();
@@ -204,7 +224,7 @@ pub fn write_container(
     manifest_bytes
 }
 
-/// Write the issuer test key (raw 32 bytes, 0600) for `issuer init --adopt`.
+/// Write the issuer test key (raw 32 bytes, 0600) for `issuer init --adopt-wr-key`.
 pub fn write_issuer_key(path: &Path) {
     use std::io::Write as _;
     use std::os::unix::fs::OpenOptionsExt as _;
@@ -221,8 +241,7 @@ pub fn write_issuer_key(path: &Path) {
 /// keyset, as `weave owner init` writes them but from the public test seed.
 pub fn write_owner(owner: &Path, keyset: &Path, recorded_at: &str) -> String {
     let key = key(KW_OWNER_LABEL);
-    let public = key.verifying_key().to_bytes();
-    let id = wr::key_id(&public);
+    let id = key_id(&key);
     let mut declaration = record::build(&record::RecordSpec {
         kind: kw_bridge_weave::KIND_KEY_DECLARED.to_owned(),
         id: kw_bridge_weave::OWNER_DECLARATION_ID.to_owned(),
@@ -236,14 +255,14 @@ pub fn write_owner(owner: &Path, keyset: &Path, recorded_at: &str) -> String {
             "algorithm": "ed25519",
             "key": id,
             "key_type": "organization",
-            "public_key": wr::b64_encode(&public),
+            "public_key": public_key(&key),
         }),
         refs: Vec::new(),
         labels: Some(json!({"sensitivity": "public"})),
         salt: None,
     })
     .unwrap();
-    record::sign(&mut declaration, &id, &key).unwrap();
+    record::sign(&mut declaration, &key).unwrap();
     let bytes = record::file_bytes(&declaration).unwrap();
     std::fs::create_dir_all(owner).unwrap();
     std::fs::create_dir_all(keyset).unwrap();
@@ -368,13 +387,12 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 /// Two calls that differ only in `recorded_at` give one key id two different declarations.
 pub fn human_declaration(label: &str, recorded_at: &str) -> Value {
     let human = key(label);
-    let public = human.verifying_key().to_bytes();
-    let id = wr::key_id(&public);
+    let id = key_id(&human);
     let mut value = sample_value(ADMIN1_DECLARATION);
     let suffix = id.strip_prefix("ed25519:").unwrap().to_owned();
     value["actor"]["key"] = json!(id);
     value["body"]["key"] = json!(id);
-    value["body"]["public_key"] = json!(wr::b64_encode(&public));
+    value["body"]["public_key"] = json!(public_key(&human));
     value["id"] = json!(format!("key-declared-{suffix}"));
     value["origin"]["instance"] = json!(id);
     value["recorded_at"] = json!(recorded_at);

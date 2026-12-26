@@ -19,8 +19,8 @@ use crate::model::{DeviceStatus, StockView, parse_resource_class, parse_unit};
 use crate::rotation;
 use crate::trust::check_text;
 use kw_allocation::{AllocationLedger, ReservationStatus};
-use kw_contract::ErrorCode;
-use kw_crypto::weave;
+use kw_contract::{ErrorCode, IdentityStatus};
+use kw_crypto::{Purpose, weave};
 use kw_storage::{
     DATABASE_FILE, StockRow, Storage, StorageError, load_reservations, load_stock,
     replace_allocation,
@@ -447,6 +447,18 @@ impl Device {
             for cap in kw_storage::list_capabilities(conn)? {
                 *capability_status_counts.entry(cap.status).or_default() += 1;
             }
+            let identity_state = kw_storage::local_identity(conn)?.state;
+            let identity_diverged = !own.is_in_force(&*view.known_identity(own.id())?);
+            let mut signing_purposes = Vec::new();
+            if identity_state == IdentityStatus::Active.as_str() && !identity_diverged {
+                let suite = own.signer.suite()?;
+                // The recovery key signs the remaining purpose.
+                let allowed = Purpose::ALL.into_iter().filter(|purpose| {
+                    *purpose != Purpose::IdentityRecovery
+                        && view.policy.check_sign(suite, *purpose).is_ok()
+                });
+                signing_purposes.extend(allowed.map(|purpose| purpose.name().to_owned()));
+            }
             Ok(DeviceStatus {
                 identity_id: own.id().to_string(),
                 key_epoch: own.signer.key_epoch,
@@ -454,8 +466,9 @@ impl Device {
                 suite: own.signer.suite.clone(),
                 public_key: own.public_key.to_base64(),
                 wr_key_id: own.wr_key.key_id().to_string(),
-                identity_state: kw_storage::local_identity(conn)?.state,
-                identity_diverged: !own.is_in_force(&*view.known_identity(own.id())?),
+                identity_state,
+                identity_diverged,
+                signing_purposes,
                 device_name: own.name.clone(),
                 data_dir: self.data_dir.display().to_string(),
                 event_count: kw_storage::event_count(conn)?,

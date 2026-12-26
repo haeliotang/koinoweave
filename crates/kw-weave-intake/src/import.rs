@@ -5,10 +5,11 @@
 
 use crate::decide::{self, Decision, SimulatedKey};
 use crate::error::{IntakeError, Result, codes};
-use crate::fsio::{self, Form, Staged};
+use crate::fsio::{self, Form, Members, Original, Staged};
 use crate::keyset::{self, KeyFile};
 use crate::store::{self, ImportRow, Layout};
 use hyphaweave_verify::{ContainerInput, Report, json, limits, report_json};
+use kw_bridge_weave::sidecar::{self, BindingStatus};
 use rusqlite::Connection;
 use std::fs;
 use std::path::Path;
@@ -116,10 +117,13 @@ struct IndexRow {
     grant_action: Option<String>,
     ticket_ref: Option<String>,
     revokes: Option<(String, String, String, String)>,
+    /// Of a grant revocation or a key revocation.
     effective_at: Option<String>,
+    revoked_key_id: Option<String>,
+    revoked_key_reason: Option<String>,
 }
 
-fn index_rows(report: &Report, root: &Path, form: Form) -> Vec<IndexRow> {
+fn index_rows(report: &Report, original: Option<&Members>) -> Vec<IndexRow> {
     report
         .records
         .iter()
@@ -137,10 +141,22 @@ fn index_rows(report: &Report, root: &Path, form: Form) -> Vec<IndexRow> {
                 ticket_ref: None,
                 revokes: None,
                 effective_at: None,
+                revoked_key_id: None,
+                revoked_key_reason: None,
             };
+            if record.kind.as_deref() == Some(crate::derive::KIND_KEY_REVOKED)
+                && let Some(digest) = &record.digest
+                && let Some(bytes) = original.and_then(|original| original.record(digest))
+                && let Ok(object) = json::parse_object(&bytes)
+                && let Some(body) = object.get_object("body")
+            {
+                row.revoked_key_id = body.get_str("key").map(str::to_owned);
+                row.revoked_key_reason = body.get_str("reason").map(str::to_owned);
+                row.effective_at = body.get_str("effective_at").map(str::to_owned);
+            }
             if record.kind.as_deref() == Some("weave.grant")
                 && let Some(digest) = &record.digest
-                && let Some(bytes) = fsio::read_record(root, form, digest)
+                && let Some(bytes) = original.and_then(|original| original.record(digest))
                 && let Ok(object) = json::parse_object(&bytes)
                 && let Some(body) = object.get_object("body")
             {
@@ -262,7 +278,8 @@ fn admit(
             (admission.state == "accepted").then_some(now),
         ],
     )?;
-    for (position, row) in index_rows(admission.report, &root, admission.form)
+    let original = Original::open(&root, admission.form);
+    for (position, row) in index_rows(admission.report, original.members().as_ref())
         .iter()
         .enumerate()
     {
@@ -273,8 +290,9 @@ fn admit(
         tx.execute(
             "INSERT INTO weave_import_records (import_id, position, origin_project, origin_instance, \
              record_id, kind, digest, verdict, errors, notices, grant_action, ticket_ref, \
-             revokes_origin_project, revokes_origin_instance, revokes_id, revokes_digest, effective_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+             revokes_origin_project, revokes_origin_instance, revokes_id, revokes_digest, effective_at, \
+             revoked_key_id, revoked_key_reason) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
             rusqlite::params![
                 admission.import_id,
                 position as i64,
@@ -293,6 +311,8 @@ fn admit(
                 rid,
                 rd,
                 row.effective_at,
+                row.revoked_key_id,
+                row.revoked_key_reason,
             ],
         )?;
     }
@@ -397,7 +417,7 @@ pub fn import(conn: &Connection, data_dir: &Path, input: &Path, now: i64) -> Res
     let layout = Layout::new(data_dir);
     let _lock = store::lock(&layout)?;
     store::recover(conn, &layout)?;
-    let op = store::op_id();
+    let op = store::op_id()?;
     let staging = store::staging_path(&layout, &op);
     store::journal_begin(conn, &op, "import", &staging, now)?;
     crate::fault("I-journal");
@@ -510,8 +530,12 @@ fn judge_and_store(
         .as_ref()
         .and_then(|c| c.manifest_digest.clone())
         .unwrap_or_default();
-    let read = |digest: &str| fsio::read_record(&staged.root, staged.form, digest);
-    let decision = decide::decide(&report, &input, keyset, previous_input.as_ref(), &read);
+    let decision = {
+        let original = Original::open(&staged.root, staged.form);
+        let members = original.members();
+        let read = |digest: &str| members.as_ref()?.record(digest);
+        decide::decide(&report, &input, keyset, previous_input.as_ref(), &read)
+    };
     let (state, simulated) = match decision {
         Decision::Accept => ("accepted", Vec::new()),
         Decision::Pending(keys) => ("pending", keys),
@@ -603,6 +627,33 @@ fn judge_and_store(
         (state == "accepted").then_some(chain),
         simulated,
     ))
+}
+
+/// Whether the key that made a stored container belongs to a Koinoweave identity, by the sidecar
+/// beside `input`, the container as it was received. Only information: no decision about the
+/// container depends on it. `None` without such an import.
+pub fn binding(
+    conn: &Connection,
+    data_dir: &Path,
+    input: &Path,
+    import_id: &str,
+) -> Result<Option<BindingStatus>> {
+    let layout = Layout::new(data_dir);
+    let Some(original) = store::open_original(conn, &layout, import_id)? else {
+        return Ok(None);
+    };
+    let members = original.members();
+    let member = |name: &str, cap| members.as_ref()?.member(name, cap);
+    let manifest = member("manifest.json", limits::MAX_MANIFEST_BYTES);
+    let signatures = member("signatures/manifest.sig.json", limits::MAX_SIGFILE_BYTES);
+    Ok(Some(match (manifest, signatures) {
+        (Some(manifest), Some(signatures)) => {
+            sidecar::signer_status(conn, input, &manifest, &signatures)
+        }
+        _ => BindingStatus::NotEstablished {
+            reason: "the stored container cannot be read".to_owned(),
+        },
+    }))
 }
 
 /// One pending entry and the declarations its pending-trust test added.

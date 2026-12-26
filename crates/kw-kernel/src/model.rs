@@ -363,6 +363,10 @@ pub struct DeviceStatus {
     pub identity_state: String,
     /// All signing is stopped (`KW-8012`).
     pub identity_diverged: bool,
+    /// What the key may sign now, by the names in the crypto policy. Empty if the identity is
+    /// not ACTIVE or has diverged; a forbidden suite or purpose is missing too.
+    #[serde(default)]
+    pub signing_purposes: Vec<String>,
     pub device_name: String,
     pub data_dir: String,
     pub event_count: u64,

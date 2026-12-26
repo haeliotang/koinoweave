@@ -45,6 +45,12 @@ impl From<kw_bridge_weave::WeaveError> for IntakeError {
     }
 }
 
+impl From<kw_storage::StorageError> for IntakeError {
+    fn from(error: kw_storage::StorageError) -> Self {
+        Self::storage(error)
+    }
+}
+
 pub type Result<T> = std::result::Result<T, IntakeError>;
 
 #[cfg(test)]

@@ -64,7 +64,8 @@ apps/
   koinod          minimal headless daemon: NDJSON control loop over the local kernel
   kw-cli          `kw` operator CLI (all offline)
 crates/
-  kw-contract     KW-001/002 types, KW-CJ canonical JSON, Ed25519 verification, error registry
+  kw-contract     KW-001/002/004/005 types, KW-CJ canonical JSON, validation, error registry
+  kw-crypto       composite ML-DSA + classical signatures, SLH-DSA recovery keys, crypto policy
   kw-ledger       hash-chained append-only event log primitives
   kw-storage      SQLite projections + sealed secrets (XChaCha20-Poly1305) + outbox
   kw-allocation   stock, reservation and delivery accounting invariants
@@ -76,7 +77,7 @@ crates/
   kw-bridge-trace optional minimal audit export (opt-in; not a Traceweave integration)
 specs/            JSON Schemas for KW-001 and KW-002
 fixtures/         G0 fixture corpus + canonicalization vectors (test keys are public test vectors)
-tools/pyvalidator independent Python validator + deterministic fixture generator
+tools/            independent Python validators: pyvalidator (0.1, frozen), pyvalidator_v2 (0.2)
 docs/             architecture, threat model, gates/acceptance, ADRs, protocol specs
 scripts/          end-to-end offline demo
 ```
@@ -86,63 +87,90 @@ The gate model and acceptance rules are in [`docs/acceptance/gates.md`](docs/acc
 
 ## Quick start
 
-Requires Rust 1.88+ (edition 2024) and Python 3.11+ for the independent validator.
+Requires Rust 1.89+ (edition 2024) and Python 3.11+ for the 0.1 validator (3.12+ for the one of
+generation 0.2, see [`tools/pyvalidator_v2/README.md`](tools/pyvalidator_v2/README.md)).
 
 ```bash
 cargo build --workspace
 cargo test --workspace
 
-# G0: independent Python validator over the shared fixture corpus
+# Independent Python validators over the shared corpora: 0.2, and the frozen 0.1 (G0)
+python3 tools/pyvalidator_v2/validator.py --corpus fixtures/contract-0.2
 python3 tools/pyvalidator/validator.py --fixtures fixtures/contract
-python3 tools/pyvalidator/generate_fixtures.py   # deterministic regeneration
 
 # End-to-end offline demo (two scenarios: witnessed delivery + double-spend detection)
 ./scripts/demo_offline_handoff.sh
 ```
 
-The Rust G0 conformance test (`crates/kw-contract/tests/fixtures.rs`) evaluates the same
-committed fixtures independently; the two implementations must produce identical
-accept/reject results and error codes.
+The Rust conformance test (`crates/kw-contract/tests/contract/corpus.rs`) evaluates the same 0.2
+fixtures independently; the two implementations must produce identical accept/reject results and
+error codes. The 0.1 corpus is frozen evidence and is checked by its Python validator only.
 
 ## Manual offline walkthrough
 
+One station gives out two rations against a capability, with one witness. The block runs as it is
+in `bash` after `cargo build -p kw-cli`; a test runs it too
+(`apps/kw-cli/tests/readme.rs`).
+
 ```bash
-KW=target/debug/kw
-DIR=/tmp/kw-demo/station
+KW="${KW:-target/debug/kw}"
+DEMO="$(mktemp -d)"
+DIR="$DEMO/station"
+POLICY="sha256:1111111111111111111111111111111111111111111111111111111111111111"
+EVIDENCE="sha256:2222222222222222222222222222222222222222222222222222222222222222"
+field() { awk -F': ' -v name="$1" '$1 == name {print $2}'; }
 
-# Issuer side (TEST-ONLY tooling; not part of deployed protocol)
-$KW dev keygen --out /tmp/kw-demo/issuer.key
-$KW dev issue-capability --issuer-key-file /tmp/kw-demo/issuer.key \
-  --issuer-id demo-issuer --key-id demo-issuer-key \
-  --policy-digest sha256:1111... --max-quantity 10 --out /tmp/kw-demo/cap.json
+# Issuer and witness (TEST-ONLY tooling; not part of the deployed protocol)
+ISSUER_ID="$("$KW" dev identity --out "$DEMO/issuer" | field identity_id)"
+WITNESS_ID="$("$KW" dev identity --out "$DEMO/witness" | field identity_id)"
+CAPABILITY="$("$KW" dev issue-capability --issuer "$DEMO/issuer" --policy-digest "$POLICY" \
+  --max-quantity 10 --min-witnesses 1 --out "$DEMO/capability.json" | field digest)"
 
-# Station device
-$KW --data-dir "$DIR" trust add --issuer-id demo-issuer --key-id demo-issuer-key \
-  --public-key <issuer-pubkey> --policy-digest sha256:1111...
-$KW --data-dir "$DIR" time anchor --at 2026-11-08T12:00:00Z --uncertainty 0
-$KW --data-dir "$DIR" stock add --item food-1 --class FOOD --unit RATION --quantity 10
-$KW --data-dir "$DIR" capability import --file /tmp/kw-demo/cap.json
-$KW --data-dir "$DIR" delivery prepare --capability sha256:... --item food-1 \
-  --quantity 2 --evidence-digest sha256:2222... --out /tmp/kw-demo/proposal.json
-$KW dev witness-sign --proposal /tmp/kw-demo/proposal.json --witness-index 0 \
-  --key-file /tmp/kw-demo/witness.key --out /tmp/kw-demo/witness-sig.json
-$KW --data-dir "$DIR" delivery commit --proposal /tmp/kw-demo/proposal.json \
-  --witness-sig /tmp/kw-demo/witness-sig.json
-$KW --data-dir "$DIR" receipt export --out /tmp/kw-demo/bundle.json
-$KW --data-dir "$DIR" replay
+# Station device. Without --passphrase-file the passphrase is asked for on the terminal. Keep the
+# recovery file and its passphrase away from the device.
+(umask 077; echo "walkthrough only, not a secret" > "$DEMO/passphrase")
+"$KW" --data-dir "$DIR" init --recovery-out "$DEMO/station.recovery" \
+  --passphrase-file "$DEMO/passphrase"
+
+# In real use compare the full identity ids with their owners first.
+"$KW" --data-dir "$DIR" trust add --identity-id "$ISSUER_ID" \
+  --records "$DEMO/issuer/identity.json" --policy-digest "$POLICY" \
+  --accept-unestablished-provenance
+"$KW" --data-dir "$DIR" peer add --identity-id "$WITNESS_ID" \
+  --records "$DEMO/witness/identity.json" --role witness
+"$KW" --data-dir "$DIR" time anchor --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --uncertainty 0
+"$KW" --data-dir "$DIR" stock add --item-id food-1 --class FOOD --unit RATION --quantity 10
+"$KW" --data-dir "$DIR" capability import --file "$DEMO/capability.json"
+
+"$KW" --data-dir "$DIR" delivery prepare --capability "$CAPABILITY" --item food-1 \
+  --quantity 2 --evidence-digest "$EVIDENCE" --witness "$WITNESS_ID" --out "$DEMO/proposal.json"
+"$KW" dev witness-sign --proposal "$DEMO/proposal.json" --witness "$DEMO/witness" \
+  --out "$DEMO/witness-sig.json"
+"$KW" --data-dir "$DIR" delivery commit --proposal "$DEMO/proposal.json" \
+  --witness-sig "$DEMO/witness-sig.json"
+"$KW" --data-dir "$DIR" receipt export --out "$DEMO/bundle.json"
+"$KW" --data-dir "$DIR" replay
 ```
 
-All `kw dev ...` commands are demo/test tooling. They generate deterministic, non-secret test
-keys and are not part of a deployment surface.
+All `kw dev ...` commands are demo/test tooling. They write their secret keys unencrypted into a
+directory and are not part of a deployment surface.
 
 ## Protocol artifacts
 
-- [`docs/protocols/kw-001-capability.md`](docs/protocols/kw-001-capability.md) — offline capability envelope
-- [`docs/protocols/kw-002-receipt.md`](docs/protocols/kw-002-receipt.md) — layered-evidence execution receipt
+Generation 0.2 is what the software speaks; it accepts no 0.1 artifacts. The index is
+[`docs/protocols/README-0.2.md`](docs/protocols/README-0.2.md).
+
+- [`docs/protocols/signatures-0.2.md`](docs/protocols/signatures-0.2.md) — composite post-quantum signatures, key ids, crypto policy
+- [`docs/protocols/canonical-encoding-0.2.md`](docs/protocols/canonical-encoding-0.2.md) — KW-CJ canonical JSON and digests
+- [`docs/protocols/kw-001-capability-0.2.md`](docs/protocols/kw-001-capability-0.2.md) — offline capability envelope
+- [`docs/protocols/kw-002-receipt-0.2.md`](docs/protocols/kw-002-receipt-0.2.md) — layered-evidence execution receipt
 - [`docs/protocols/kw-003-transport.md`](docs/protocols/kw-003-transport.md) — framing, fragmentation, TTL relay, QR/text bundles
-- [`docs/protocols/canonical-encoding.md`](docs/protocols/canonical-encoding.md) — KW-CJ v1 canonical JSON and signature coverage
-- [`docs/protocols/validation.md`](docs/protocols/validation.md) — deterministic validation pipeline and fixture contract
-- [`docs/protocols/error-codes.md`](docs/protocols/error-codes.md) — stable `KW-*` error registry
+- [`docs/protocols/kw-004-identity-0.2.md`](docs/protocols/kw-004-identity-0.2.md) — identities, key rotation, recovery and revocation
+- [`docs/protocols/kw-005-ledger-checkpoint-0.2.md`](docs/protocols/kw-005-ledger-checkpoint-0.2.md) — signed checkpoints of the ledger
+- [`docs/protocols/validation-0.2.md`](docs/protocols/validation-0.2.md) — validation pipeline and fixture contract
+- [`docs/protocols/error-codes-0.2.md`](docs/protocols/error-codes-0.2.md) — `KW-*` error registry
+
+The 0.1 documents and `fixtures/contract` stay as the record of the first generation.
 
 ## Security posture (short version)
 
@@ -168,7 +196,7 @@ See [`docs/security/threat-model.md`](docs/security/threat-model.md) and
 ```bash
 cargo fmt --all
 cargo test --workspace
-cargo test -p kw-contract --test fixtures -- --nocapture   # G0 dual-validator evidence
+cargo test -p kw-contract --test contract   # 0.2 corpus, Rust side
 python3 tools/pyvalidator/validator.py --fixtures fixtures/contract
 ```
 

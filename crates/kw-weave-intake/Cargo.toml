@@ -24,26 +24,23 @@ test-hooks = []
 # the command-line crate `hyphaweave-verify-rs` (which enables it) is never a dependency
 # (scripts/check_no_test_hooks.sh enforces both).
 hyphaweave-verify = { git = "https://github.com/haeliotang/hyphaweave", rev = "7353a1fa3a38a01b28ea92abecd0821ce3043679", version = "1.0.2" }
-base64.workspace = true
-ed25519-dalek.workspace = true
-getrandom.workspace = true
 hex.workspace = true
 kw-bridge-aw.workspace = true
 kw-bridge-weave.workspace = true
 kw-contract.workspace = true
+kw-crypto.workspace = true
 kw-kernel.workspace = true
+kw-storage.workspace = true
 libc.workspace = true
-rand_core.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 time.workspace = true
-uuid.workspace = true
-zeroize.workspace = true
 
 [dev-dependencies]
-# Fixture regeneration seeds the test device identity through the storage API.
-kw-storage.workspace = true
+# A second Ed25519 implementation: the j3 samples and exported signatures are checked with it.
+base64.workspace = true
+ed25519-dalek.workspace = true
 tempfile.workspace = true

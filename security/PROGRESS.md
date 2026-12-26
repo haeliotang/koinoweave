@@ -10,14 +10,14 @@ SPDX-License-Identifier: CC-BY-4.0
 - [x] 摸底：无网络/TLS/JWT/密钥交换；Ed25519 签名、SHA-256、XChaCha20-Poly1305
 - [x] 审计与标准核查（77 条发现，76 条成立；另补 11 条）
 - [x] 架构与协议新版本设计（`security/DESIGN.md`，四方评审后第 2 版）
-- [ ] 实现
+- [x] 实现
   - [x] `kw-crypto`（套件、用途、策略、后端、官方向量）
   - [x] 0.2 规范与 schema
   - [x] `kw-contract` 0.2（严格 JSON、身份记录、检查点）
   - [x] Python 0.2 独立校验器
   - [x] 上述四项的对抗审查与修复（16 条全部成立并已修）
   - [x] 存储 v6、内核授权、轮换/恢复/撤销、账本重放（17 条审查意见全部成立并已修；11 个 crate 共 449 个测试通过）
-  - [ ] weave 边界、CLI、koinod、FFI
+  - [x] weave 边界、CLI、koinod、FFI（19 条审查意见已处理；工作区 633 个测试、test-hooks 183 个测试通过；锁定版本的 H1 容器向量通过）
 - [ ] 协议、夹具、Python 校验器、CI 门禁
 - [ ] 对抗验证、性能实测
 - [ ] 干净环境复现、最终报告
@@ -28,3 +28,10 @@ SPDX-License-Identifier: CC-BY-4.0
 - `upsert_trust_issuer` / `upsert_peer_key` 会静默替换公钥，并清除撤销标记
 - 没有撤销接口：`revoked_at_unix` 从未被写入非空值
 - 发行者有效期用本机时钟判断，而不是时间锚
+
+## 待办（来自各批实现）
+
+- [ ] 新回归测试（weave/CLI 批）需证实在撤掉修复后会失败
+- [ ] CI：test-hooks 测试、0.2 Python 校验器、冻结语料、文档、动态库加载、MSRV、macOS/Android
+- [ ] 大账本下 prepare/commit/import 的耗时
+- [ ] CONTRIBUTING、LICENSING 更新

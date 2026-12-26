@@ -11,10 +11,11 @@
 
 use crate::context::timestamp;
 use crate::error::KernelError;
+use crate::trust::identity_files;
 use kw_contract::{
     BindingRole, CheckedRecord, ContractError, Digest, ErrorCode, IdentityChain, IdentityId,
     IdentityRecord, IdentityRecordsFile, IdentityState, InteropKeyBinding, KeyRef,
-    OPERATIONAL_PURPOSES, OpenedRecovery, RecordBody, RecoverPlan, RecoverReason,
+    OPERATIONAL_PURPOSES, OpenedRecovery, RecordBody, RecoverPlan, RecoverReason, RevokeReason,
     no_other_identities,
 };
 use kw_crypto::weave::WrSecretKey;
@@ -250,6 +251,33 @@ pub fn recover_identity(
     )
 }
 
+/// End an identity for ever with the authority of its recovery key. Returns its records, the new
+/// one included, as `kw-identity-records/1` files. Nothing is changed anywhere until they are
+/// imported: every device that receives them refuses the identity from then on (`KW-8010`).
+///
+/// The recovery file alone is enough. It works on a lost device's identity, in CONFLICT, and
+/// also with a file that a later recovery outdated: the record follows the newest one in the file.
+pub fn revoke_identity(
+    recovery: &OpenedRecovery,
+    reason: RevokeReason,
+    now_unix: i64,
+    policy: &Policy,
+) -> Result<Vec<Vec<u8>>, KernelError> {
+    let mut chain = recovery.chain.clone();
+    let parent = chain
+        .recovery_base()
+        .ok_or_else(|| KernelError::internal("a recovery file without records"))?;
+    let record = chain.revoke_final(
+        &recovery.recovery_key,
+        &parent,
+        reason,
+        timestamp(now_unix)?,
+        policy,
+    )?;
+    add(&mut chain, &record, policy)?;
+    identity_files(&chain)
+}
+
 /// The record that a `recover` follows. The key in force there becomes compromised and later
 /// records lose their effect, so take the record of the key held here if it counts at all.
 fn recovery_parent(
@@ -283,10 +311,7 @@ fn change(
     role: BindingRole,
     policy: &Policy,
 ) -> Result<KeyChange, KernelError> {
-    let report = chain.import(&[record.to_value()?], policy, &no_other_identities)?;
-    if let Some(issue) = report.issues.into_iter().next() {
-        return Err(issue.error.into());
-    }
+    add(&mut chain, &record, policy)?;
     let new_weave = match weave {
         Some(_) => None,
         None => Some(WrSecretKey::generate()?),
@@ -309,6 +334,18 @@ fn change(
         binding,
         new_recovery_key,
     })
+}
+
+fn add(
+    chain: &mut IdentityChain,
+    record: &IdentityRecord,
+    policy: &Policy,
+) -> Result<(), KernelError> {
+    let report = chain.import(&[record.to_value()?], policy, &no_other_identities)?;
+    match report.issues.into_iter().next() {
+        Some(issue) => Err(issue.error.into()),
+        None => Ok(()),
+    }
 }
 
 fn load(id: &IdentityId, records: &[Value]) -> Result<IdentityChain, KernelError> {

@@ -2,44 +2,51 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `kw weave grant derive`: turn one received, human-signed Axioweave `weave.grant` into one
-//! KW-001 capability signed by the operator's issuer key, then admit it through the same
-//! kernel function as `kw capability import` (ADR 0007).
+//! KW-001 capability signed by the operator's issuer identity, then admit it through the same
+//! kernel function as `kw capability import` (ADR 0007, ADR 0011).
+//!
+//! Signatures are hedged, so signing twice would give two different capabilities under one
+//! envelope id. A derivation therefore signs at most once: a repetition after a crash finds the
+//! capability in the device's store and finishes with it.
 //!
 //! Every check re-reads stored originals and re-runs the embedded verifier with the current
 //! keyset; no cached verdict is trusted. The checks are numbered as in ADR 0007 (check 13, erasure
-//! attested in an accepted import, as in ADR 0008; its placeholders are not re-verified) and each
-//! refusal carries its own `KWW-30xx` code.
+//! attested in an accepted import, as in ADR 0008; its placeholders are not re-verified; check 14,
+//! a revoked granter key, as in ADR 0011) and each refusal carries its own `KWW-30xx` code.
 
 use crate::erasure::{self, Erasures};
 use crate::error::{IntakeError, Result, codes};
-use crate::fsio;
-use crate::issuer::{self, IssuerRow};
+use crate::fsio::{self, Original};
+use crate::issuer::{self, IssuerDir, IssuerRow};
 use crate::keyset;
 use crate::store::{self, ImportRow, Layout};
-use ed25519_dalek::SigningKey;
 use hyphaweave_verify::{Report, Verdict};
 use kw_contract::{
-    CAPABILITY_PROTOCOL, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope,
-    CapabilityGrant, CapabilitySignature, CapabilitySource, Digest, SourceSystem, TimePolicy,
-    Timestamp,
+    BindingRole, CAPABILITY_PROTOCOL, CapabilityAuthority, CapabilityConstraints,
+    CapabilityEnvelope, CapabilityGrant, CapabilitySource, Digest, InteropKeyBinding, KeyRef,
+    PROTOCOL_VERSION, SignatureBlock, SourceAssurance, SourceSystem, TimePolicy, Timestamp,
+    WEAVE_CONTRACT_VERSION,
 };
-use kw_kernel::{AdmissionOutcome, Device};
+use kw_kernel::{AdmissionOutcome, Device, TrustIssuerView};
+use kw_storage::AuthorityState;
 use rusqlite::{Connection, OptionalExtension as _};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// `source.contract_version` of every derived capability.
-pub const SOURCE_CONTRACT_VERSION: &str = "weave-record/1";
-/// KW-001 `version` written by this path (the generation the contract accepts).
-pub const CAPABILITY_VERSION: &str = "0.1.0";
+pub const SOURCE_CONTRACT_VERSION: &str = WEAVE_CONTRACT_VERSION;
 /// Domain-separation label of the deterministic envelope id.
-pub const ENVELOPE_ID_LABEL: &[u8] = b"koinoweave weave grant derive/1\n";
+pub const ENVELOPE_ID_LABEL: &[u8] = b"koinoweave weave grant derive/2\n";
 /// The Axioweave action every ticket-handoff grant stands for (fixed by the J2a contract;
 /// the evidence body is never read to learn it).
 pub const AXIOWEAVE_ACTION: &str = "AUTHORIZE_TICKET_HANDOFF";
 /// Largest `koinoweave.maximum_quantity` accepted.
 pub const MAX_QUANTITY: u64 = 1_000_000_000;
+/// A key revocation record (check 14).
+pub const KIND_KEY_REVOKED: &str = "weave.key.revoked";
 const SCOPE_PREFIX: &str = "koinoweave.";
 const SCOPE_KEYS: [&str; 4] = [
     "koinoweave.ticket_ref",
@@ -68,6 +75,8 @@ pub struct Grant {
 pub struct Checked {
     pub grant: Grant,
     pub issuer: IssuerRow,
+    /// The trust record of the issuer, with its key in force.
+    pub trust: TrustIssuerView,
     pub ticket_ref: String,
     pub resource_class: kw_contract::ResourceClass,
     pub unit: kw_contract::Unit,
@@ -103,6 +112,12 @@ pub fn accepted_imports_with(conn: &Connection, digest: &str) -> Result<Vec<Impo
     Ok(rows.into_iter().map(|(_, row)| row).collect())
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Calls of [`recheck`].
+    pub(crate) static RECHECKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Re-verify a stored original with the **current** keyset and the predecessor stored at
 /// import time. The stored bytes must still hash to the import id.
 pub fn recheck(
@@ -111,6 +126,8 @@ pub fn recheck(
     row: &ImportRow,
     code: &'static str,
 ) -> Result<Report> {
+    #[cfg(test)]
+    RECHECKED.set(RECHECKED.get() + 1);
     let root = layout.store(&row.import_id);
     if !fsio::content_id_of(&root, row.form).is_ok_and(|id| id == row.import_id) {
         return Err(refuse(
@@ -192,41 +209,43 @@ pub fn id_bytes_conflict(
             ))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let (placeholders, copies): (Vec<_>, Vec<_>) = rows
-        .into_iter()
-        .partition(|(_, _, kind)| kind.as_deref() == Some(erasure::PLACEHOLDER_KIND));
-    let live: std::collections::BTreeSet<&str> = copies
+    let is_copy = |kind: &Option<String>| kind.as_deref() != Some(erasure::PLACEHOLDER_KIND);
+    let live: std::collections::BTreeSet<&str> = rows
         .iter()
+        .filter(|(_, _, kind)| is_copy(kind))
         .filter_map(|(_, digest, _)| digest.as_deref())
         .collect();
     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    let mut counted = copies.len();
-    for (import_id, digest, _) in &placeholders {
-        match erasure::read_placeholder(conn, layout, import_id, digest.as_deref())? {
-            erasure::Placeholder::Erases(target) if live.contains(target.as_str()) => {}
-            // Another digest under this id (a SHA-256 one no live copy has, or one of another
-            // algorithm that cannot be compared): one more record, fail-closed.
-            erasure::Placeholder::Erases(target) | erasure::Placeholder::OtherDigest(target) => {
-                seen.insert(format!("erased record {target}"));
-                counted += 1;
-            }
-            erasure::Placeholder::Unreadable => {
-                seen.insert(format!("unreadable placeholder in {import_id}"));
-                counted += 1;
-            }
+    let mut counted = 0;
+    for of_import in rows.chunk_by(|a, b| a.0 == b.0) {
+        let original = store::open_original(conn, layout, &of_import[0].0)?;
+        let members = original.as_ref().and_then(Original::members);
+        for (import_id, digest, kind) in of_import {
+            let digest = digest.as_deref();
+            let found = if is_copy(kind) {
+                match digest.and_then(|digest| members.as_ref()?.record(digest)) {
+                    Some(bytes) => crate::sha256_prefixed(&bytes),
+                    None => format!("unreadable copy in {import_id}"),
+                }
+            } else {
+                match erasure::read_placeholder(members.as_ref(), digest) {
+                    erasure::Placeholder::Erases(target) if live.contains(target.as_str()) => {
+                        continue;
+                    }
+                    // Another digest under this id (a SHA-256 one no live copy has, or one of
+                    // another algorithm that cannot be compared): one more record, fail-closed.
+                    erasure::Placeholder::Erases(target)
+                    | erasure::Placeholder::OtherDigest(target) => {
+                        format!("erased record {target}")
+                    }
+                    erasure::Placeholder::Unreadable => {
+                        format!("unreadable placeholder in {import_id}")
+                    }
+                }
+            };
+            seen.insert(found);
+            counted += 1;
         }
-    }
-    for (import_id, digest, _) in &copies {
-        let bytes = match (store::get_import(conn, import_id)?, digest) {
-            (Some(row), Some(digest)) => {
-                fsio::read_record(&layout.store(import_id), row.form, digest)
-            }
-            _ => None,
-        };
-        seen.insert(match bytes {
-            Some(bytes) => crate::sha256_prefixed(&bytes),
-            None => format!("unreadable copy in {import_id}"),
-        });
     }
     Ok((seen.len() > 1).then(|| {
         format!(
@@ -502,11 +521,14 @@ pub fn check_13_targets(
         return Ok(targets);
     };
     for import in accepted_imports_with(conn, grant_digest)? {
-        let root = layout.store(&import.import_id);
+        let original = Original::open(&layout.store(&import.import_id), import.form);
+        let members = original.members();
         let unreadable =
             |why: String| refuse(unreadable_code, format!("{}: {why}", import.import_id));
         let read = |digest: &str| -> Result<Vec<u8>> {
-            let bytes = fsio::read_record(&root, import.form, digest)
+            let bytes = members
+                .as_ref()
+                .and_then(|members| members.record(digest))
                 .ok_or_else(|| unreadable(format!("{digest}: record file unreadable")))?;
             if record_digest_of(&bytes).as_deref() != Some(digest) {
                 return Err(unreadable(format!("{digest}: stored record bytes differ")));
@@ -555,8 +577,10 @@ fn check_not_erased_in(
     }
 }
 
-/// Check 4: an accepted import holds a revocation of this grant that re-verifies as valid.
-/// Its `effective_at` does not matter: a valid revocation refuses derivation before and after.
+/// Check 4: an accepted import holds a revocation of this grant. Its `effective_at` does not
+/// matter: it refuses derivation before and after. It was valid when it was accepted, so one that
+/// cannot be verified now (original changed or gone, keyset changed) refuses as well: nobody
+/// lifted it (ADR 0011).
 fn check_revoked(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()> {
     let mut statement = conn.prepare(
         "SELECT DISTINCT r.import_id, r.digest, r.effective_at FROM weave_import_records r \
@@ -576,34 +600,213 @@ fn check_revoked(conn: &Connection, layout: &Layout, grant: &Grant) -> Result<()
             |row| {
                 Ok((
                     row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(1)?,
                     row.get::<_, Option<String>>(2)?,
                 ))
             },
         )?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    for (import_id, digest, effective_at) in rows {
-        let Some(import) = store::get_import(conn, &import_id)? else {
-            continue;
-        };
-        // A revocation that cannot be re-verified does not take effect (spec), so a recheck
-        // failure here is not a refusal.
-        let Ok(report) = recheck(conn, layout, &import, codes::DERIVE_REVOKED) else {
-            continue;
-        };
-        if report
-            .records
-            .iter()
-            .any(|r| r.digest.as_deref() == Some(digest.as_str()) && r.verdict == Verdict::Valid)
-        {
-            return Err(refuse(
-                codes::DERIVE_REVOKED,
+    // Each of them refuses, so the first one is enough.
+    let Some((import_id, digest, effective_at)) = rows.into_iter().next() else {
+        return Ok(());
+    };
+    let digest = digest.as_deref().unwrap_or("(no digest)");
+    let message = match valid_now(conn, layout, &import_id, digest) {
+        Ok(()) => format!(
+            "{} is revoked by {digest} (effective_at {})",
+            grant.digest,
+            effective_at.as_deref().unwrap_or("-")
+        ),
+        Err(why) => format!(
+            "{}: its revocation {digest} in accepted import {import_id} cannot be verified \
+             now ({why}); it still counts",
+            grant.digest
+        ),
+    };
+    Err(refuse(codes::DERIVE_REVOKED, message))
+}
+
+/// Does H1 judge this record of an accepted import valid now? Otherwise the reason.
+fn valid_now(
+    conn: &Connection,
+    layout: &Layout,
+    import_id: &str,
+    digest: &str,
+) -> std::result::Result<(), String> {
+    valid_in(&report_now(conn, layout, import_id)?, digest)
+}
+
+fn report_now(
+    conn: &Connection,
+    layout: &Layout,
+    import_id: &str,
+) -> std::result::Result<Report, String> {
+    let import = store::get_import(conn, import_id)
+        .map_err(|e| e.message)?
+        .ok_or("the import is missing")?;
+    recheck(conn, layout, &import, codes::DERIVE_REVOKED).map_err(|e| e.message)
+}
+
+fn valid_in(report: &Report, digest: &str) -> std::result::Result<(), String> {
+    let record = report
+        .records
+        .iter()
+        .find(|r| r.digest.as_deref() == Some(digest));
+    match record.map(|r| r.verdict) {
+        Some(Verdict::Valid) => Ok(()),
+        Some(verdict) => Err(format!("the record is {}", verdict.as_str())),
+        None => Err("the record is absent".to_owned()),
+    }
+}
+
+/// Every `weave.key.revoked` record of every accepted import.
+#[derive(Default)]
+struct KeyRevocations {
+    rows: Vec<KeyRevocation>,
+    /// What H1 says now about the imports asked for so far: one verification for each, however
+    /// many revocations it has.
+    reports: RefCell<BTreeMap<String, std::result::Result<Report, String>>>,
+}
+
+struct KeyRevocation {
+    import_id: String,
+    digest: String,
+    /// `None`: the record cannot be read, or its bytes do not have their digest any more.
+    body: Option<RevocationBody>,
+}
+
+struct RevocationBody {
+    key: Option<String>,
+    reason: Option<String>,
+    effective_at: Option<String>,
+}
+
+impl KeyRevocations {
+    fn load(conn: &Connection, layout: &Layout) -> Result<Self> {
+        let mut statement = conn.prepare(
+            "SELECT DISTINCT r.import_id, r.digest FROM weave_import_records r \
+             JOIN weave_imports i ON i.import_id = r.import_id \
+             WHERE i.state = 'accepted' AND r.kind = ?1 ORDER BY r.import_id, r.digest",
+        )?;
+        let rows = statement
+            .query_map([KIND_KEY_REVOKED], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let mut revocations = Self::default();
+        for of_import in rows.chunk_by(|a, b| a.0 == b.0) {
+            let original = store::open_original(conn, layout, &of_import[0].0)?;
+            let members = original.as_ref().and_then(Original::members);
+            for (import_id, digest) in of_import {
+                let digest = digest.as_deref().unwrap_or("(no digest)");
+                let value: Option<Value> = members
+                    .as_ref()
+                    .and_then(|members| members.record(digest))
+                    .filter(|bytes| record_digest_of(bytes).as_deref() == Some(digest))
+                    .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+                let body = value.map(|value| {
+                    let member = |pointer: &str| text(&value, pointer).map(str::to_owned);
+                    RevocationBody {
+                        key: member("/body/key"),
+                        reason: member("/body/reason"),
+                        effective_at: member("/body/effective_at"),
+                    }
+                });
+                revocations.rows.push(KeyRevocation {
+                    import_id: import_id.clone(),
+                    digest: digest.to_owned(),
+                    body,
+                });
+            }
+        }
+        Ok(revocations)
+    }
+
+    /// Does H1 judge this one valid now? Otherwise the reason.
+    fn valid_now(
+        &self,
+        conn: &Connection,
+        layout: &Layout,
+        row: &KeyRevocation,
+    ) -> std::result::Result<(), String> {
+        let mut reports = self.reports.borrow_mut();
+        let report = reports
+            .entry(row.import_id.clone())
+            .or_insert_with(|| report_now(conn, layout, &row.import_id));
+        valid_in(report.as_ref().map_err(Clone::clone)?, &row.digest)
+    }
+}
+
+/// What the checks read from all accepted imports, whatever the grant. The grant view loads it
+/// once for all grants; one derivation loads its own.
+pub struct Attested {
+    pub erasures: Erasures,
+    revocations: KeyRevocations,
+}
+
+impl Attested {
+    pub fn load(conn: &Connection, layout: &Layout) -> Result<Self> {
+        Ok(Self {
+            erasures: Erasures::load(conn, layout)?,
+            revocations: KeyRevocations::load(conn, layout)?,
+        })
+    }
+}
+
+/// Check 14 (ADR 0011), right after check 13: the key that signed the grant is not revoked in any
+/// accepted import. H1 knows only the container it verifies, so a revocation that arrived in
+/// another one does not reach the grant by itself.
+///
+/// `key-compromise` always refuses. `retired` and `other` refuse a grant recorded at or after
+/// `effective_at` (H1 section 9.4). Without a readable key a revocation could be about any key,
+/// so it refuses every grant; a readable one of another key has no effect.
+fn check_granter_key(
+    conn: &Connection,
+    layout: &Layout,
+    revocations: &KeyRevocations,
+    grant: &Grant,
+) -> Result<()> {
+    let actor = text(&grant.value, "/actor/key").unwrap_or("");
+    for row in &revocations.rows {
+        let refused = |why: String| {
+            refuse(
+                codes::DERIVE_KEY_REVOKED,
                 format!(
-                    "{} is revoked by {digest} (effective_at {})",
-                    grant.digest,
-                    effective_at.as_deref().unwrap_or("-")
+                    "{}: key revocation {} in accepted import {} {why}",
+                    grant.digest, row.digest, row.import_id
                 ),
+            )
+        };
+        let Some(body) = &row.body else {
+            return Err(refused(
+                "cannot be read; it could be about any key".to_owned(),
             ));
+        };
+        let Some(key) = &body.key else {
+            return Err(refused(
+                "names no key; it could be about any key".to_owned(),
+            ));
+        };
+        if key != actor {
+            continue;
+        }
+        revocations
+            .valid_now(conn, layout, row)
+            .map_err(|why| refused(format!("of the granter key cannot be verified now ({why})")))?;
+        let time = |text: Option<&str>| text.and_then(|t| Timestamp::parse(t).ok());
+        let effective_at = time(body.effective_at.as_deref());
+        let recorded_at = time(text(&grant.value, "/recorded_at"));
+        let made_before = match (&recorded_at, &effective_at) {
+            (Some(recorded), Some(effective)) => recorded.unix_nanos() < effective.unix_nanos(),
+            _ => false,
+        };
+        let reason = body.reason.as_deref();
+        if !(matches!(reason, Some("retired" | "other")) && made_before) {
+            return Err(refused(format!(
+                "ends the granter key {actor} (reason {}, effective_at {})",
+                reason.unwrap_or("-"),
+                body.effective_at.as_deref().unwrap_or("-")
+            )));
         }
     }
     Ok(())
@@ -650,15 +853,17 @@ fn grant_window(grant: &Grant, now_millis: i64) -> Result<(Timestamp, Timestamp)
 
 /// Check 5, second half: the issuer registration must be in force now, and the KW-001 window
 /// is the grant window cut at the end of the issuer registration (the issuer policy itself sets
-/// no window). The registration start is when the key was created, not a limit on what a human
-/// authorized earlier, so it does not move `not_before`.
+/// no window). A start that the operator set does not move `not_before`: it is no limit on what
+/// a human authorized earlier. Without bounds in the trust record there are none.
 fn issuer_window(
     from: Timestamp,
     until: Timestamp,
-    issuer: &IssuerRow,
+    issuer: &TrustIssuerView,
     now: i64,
 ) -> Result<(Timestamp, Timestamp)> {
-    if now < issuer.valid_from_unix || issuer.valid_until_unix.is_some_and(|end| now > end) {
+    if issuer.valid_from_unix.is_some_and(|start| now < start)
+        || issuer.valid_until_unix.is_some_and(|end| now > end)
+    {
         return Err(refuse(
             codes::DERIVE_WINDOW,
             "the issuer registration is not in force at the current time",
@@ -684,9 +889,13 @@ fn issuer_window(
     Ok((from, expires_at))
 }
 
-/// Check 6: the grantee is the issuer key, registered in the KW-001 trust registry (not
-/// revoked) and with its declaration ingested.
-fn check_grantee(device: &Device, grant: &Grant, issuer_key_id: &str) -> Result<IssuerRow> {
+/// Check 6: the grantee is the issuer's WR key, with its declaration ingested, currently bound to
+/// an ACTIVE identity whose trust record is not revoked.
+fn check_grantee(
+    device: &Device,
+    grant: &Grant,
+    issuer_key_id: &str,
+) -> Result<(IssuerRow, TrustIssuerView)> {
     let grantee = text(&grant.value, "/body/grant/grantee/key").unwrap_or("");
     if grantee != issuer_key_id {
         return Err(refuse(
@@ -708,25 +917,43 @@ fn check_grantee(device: &Device, grant: &Grant, issuer_key_id: &str) -> Result<
             ),
         ));
     }
-    let trusted = device
+    let id = &row.issuer_identity_id;
+    let kernel = |e: kw_kernel::KernelError| {
+        refuse(
+            codes::DERIVE_GRANTEE,
+            format!("[{}] {}", e.code(), e.detail()),
+        )
+    };
+    let trust = device
         .list_trusted_issuers()
-        .map_err(|e| {
+        .map_err(kernel)?
+        .into_iter()
+        .find(|t| t.identity_id == *id && t.revoked_at_unix.is_none())
+        .ok_or_else(|| {
             refuse(
                 codes::DERIVE_GRANTEE,
-                format!("[{}] {}", e.code(), e.detail()),
+                format!("{id}: not (or no longer) in the KW-001 issuer trust registry"),
             )
-        })?
-        .into_iter()
-        .any(|t| {
-            t.key_id == issuer_key_id && t.issuer_id == row.issuer_id && t.revoked_at_unix.is_none()
-        });
-    if !trusted {
+        })?;
+    if trust.state != kw_contract::IdentityStatus::Active.as_str() {
         return Err(refuse(
             codes::DERIVE_GRANTEE,
-            format!("{issuer_key_id}: not (or no longer) in the KW-001 issuer trust registry"),
+            format!("{id}: the issuer identity is {}", trust.state),
         ));
     }
-    Ok(row)
+    let bound = device
+        .interop_bindings(id)
+        .map_err(kernel)?
+        .iter()
+        .filter_map(|text| InteropKeyBinding::parse(text.as_bytes()).ok())
+        .any(|b| b.role == BindingRole::Issuer && b.wr_key_id == issuer_key_id);
+    if !bound {
+        return Err(refuse(
+            codes::DERIVE_GRANTEE,
+            format!("{issuer_key_id}: no current binding to {id}"),
+        ));
+    }
+    Ok((row, trust))
 }
 
 /// Check 7.
@@ -866,7 +1093,25 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
     Ok(())
 }
 
-/// Run checks 1–13 without signing anything (also used by the grant view); `now` in unix
+/// A derivation that was interrupted after admission left its capability in the store. If the
+/// authority has been revoked since (a recovery of the issuer), there is nothing to finish: the
+/// capability allows nothing any more, and one grant never gives a second one.
+fn check_not_ended(conn: &Connection, grant: &Grant, issuer_identity_id: &str) -> Result<()> {
+    let envelope_id = envelope_id(&grant.digest, issuer_identity_id);
+    let state = kw_storage::get_capability_by_envelope_id(conn, &envelope_id)?
+        .map(|row| row.authority_state);
+    if state == Some(AuthorityState::Revoked) {
+        return Err(admission(format!(
+            "an interrupted derivation of {} admitted capability {envelope_id}, and its \
+             authority is REVOKED since; it cannot be used and is not derived again. A new grant \
+             is needed",
+            grant.digest
+        )));
+    }
+    Ok(())
+}
+
+/// Run checks 1–14 without signing anything (also used by the grant view); `now` in unix
 /// seconds.
 pub fn check(
     device: &Device,
@@ -892,21 +1137,21 @@ pub fn check_at_millis(
     check_inner(device, grant_digest, issuer_key_id, now_millis, None)
 }
 
-/// [`check_at_millis`] with check 13 decided against `erasures`, an erasure set read once by
-/// the caller for many grants (the grant view); one derivation reads its own.
-pub fn check_at_millis_with_erasures(
+/// [`check_at_millis`] with checks 13 and 14 decided against `attested`, read once by the caller
+/// for many grants.
+pub fn check_at_millis_with(
     device: &Device,
     grant_digest: &str,
     issuer_key_id: &str,
     now_millis: i64,
-    erasures: &Erasures,
+    attested: &Attested,
 ) -> Result<Checked> {
     check_inner(
         device,
         grant_digest,
         issuer_key_id,
         now_millis,
-        Some(erasures),
+        Some(attested),
     )
 }
 
@@ -915,22 +1160,28 @@ fn check_inner(
     grant_digest: &str,
     issuer_key_id: &str,
     now_millis: i64,
-    erasures: Option<&Erasures>,
+    attested: Option<&Attested>,
 ) -> Result<Checked> {
     let now = now_millis.div_euclid(1000);
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let (grant, report) = load_grant(conn, &layout, grant_digest)?;
-    match erasures {
-        Some(erasures) => check_not_erased_in(conn, &layout, erasures, &grant)?,
-        None => check_not_erased(conn, &layout, &grant)?,
-    }
+    let loaded;
+    let attested = match attested {
+        Some(attested) => attested,
+        None => {
+            loaded = Attested::load(conn, &layout)?;
+            &loaded
+        }
+    };
+    check_not_erased_in(conn, &layout, &attested.erasures, &grant)?;
+    check_granter_key(conn, &layout, &attested.revocations, &grant)?;
     check_human_root(&grant, &report)?;
     check_evidence(&grant, &report)?;
     check_revoked(conn, &layout, &grant)?;
     let (from, until) = grant_window(&grant, now_millis)?;
-    let issuer = check_grantee(device, &grant, issuer_key_id)?;
-    let (not_before, expires_at) = issuer_window(from, until, &issuer, now)?;
+    let (issuer, trust) = check_grantee(device, &grant, issuer_key_id)?;
+    let (not_before, expires_at) = issuer_window(from, until, &trust, now)?;
     check_kinds_actions(&grant)?;
     let scope = parse_scope(&strings(&grant.value, "/body/grant/scope"))
         .map_err(|why| refuse(codes::DERIVE_SCOPE, why))?;
@@ -940,6 +1191,7 @@ fn check_inner(
             kw_kernel::parse_action(a).map_err(|e| refuse(codes::DERIVE_MAPPING, e.detail()))
         })?;
     check_uniqueness(conn, &grant, &scope.ticket_ref)?;
+    check_not_ended(conn, &grant, &issuer.issuer_identity_id)?;
     Ok(Checked {
         resource_class: kw_kernel::parse_resource_class(&scope.resource_class)
             .map_err(|e| refuse(codes::DERIVE_SCOPE, e.detail()))?,
@@ -952,42 +1204,56 @@ fn check_inner(
         expires_at,
         grant,
         issuer,
+        trust,
     })
 }
 
-/// Deterministic UUIDv4-shaped envelope id of (grant digest, issuer key id).
-pub fn envelope_id(grant_digest: &str, issuer_key_id: &str) -> String {
+/// Deterministic UUIDv4-shaped envelope id of (grant digest, issuer identity id). It does not
+/// depend on the issuer's key, so a derivation repeated after a rotation finds the first one.
+pub fn envelope_id(grant_digest: &str, issuer_identity_id: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(ENVELOPE_ID_LABEL);
     hasher.update(grant_digest.as_bytes());
     hasher.update(b"\n");
-    hasher.update(issuer_key_id.as_bytes());
+    hasher.update(issuer_identity_id.as_bytes());
     let hash = hasher.finalize();
     let mut bytes = [0u8; 16];
     bytes.copy_from_slice(&hash[..16]);
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    uuid::Uuid::from_bytes(bytes).hyphenated().to_string()
+    let hex = hex::encode(bytes);
+    let parts = [
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..],
+    ];
+    parts.join("-")
 }
 
-/// Assemble and sign the KW-001 envelope (deterministic: same grant, same key, same bytes).
-pub fn envelope(checked: &Checked, key: &SigningKey) -> Result<Vec<u8>> {
+fn admission(error: impl std::fmt::Display) -> IntakeError {
+    refuse(codes::DERIVE_ADMISSION, error.to_string())
+}
+
+/// The KW-001 envelope for a checked grant, not signed yet.
+fn unsigned_envelope(checked: &Checked, signer: &KeyRef) -> Result<CapabilityEnvelope> {
     let digest = |text: &str| {
-        Digest::parse_prefixed(text)
-            .map_err(|_| refuse(codes::DERIVE_ADMISSION, format!("{text}: not a digest")))
+        Digest::parse_prefixed(text).map_err(|_| admission(format!("{text}: not a digest")))
     };
-    let mut envelope = CapabilityEnvelope {
+    Ok(CapabilityEnvelope {
         protocol: CAPABILITY_PROTOCOL.to_owned(),
-        version: CAPABILITY_VERSION.to_owned(),
-        envelope_id: envelope_id(&checked.grant.digest, &checked.issuer.key_id),
+        version: PROTOCOL_VERSION.to_owned(),
+        envelope_id: envelope_id(&checked.grant.digest, &checked.issuer.issuer_identity_id),
         source: CapabilitySource {
             system: SourceSystem::Axioweave,
             contract_version: SOURCE_CONTRACT_VERSION.to_owned(),
             record_digest: digest(&checked.grant.digest)?,
+            // All that a grant carries is Ed25519.
+            assurance: SourceAssurance::ClassicalOnly,
         },
         authority: CapabilityAuthority {
-            issuer_id: checked.issuer.issuer_id.clone(),
-            key_id: checked.issuer.key_id.clone(),
+            issuer_id: signer.identity_id.clone(),
             policy_digest: digest(&checked.issuer.policy_digest)?,
             authorization_digest: digest(&checked.grant.digest)?,
         },
@@ -1006,27 +1272,42 @@ pub fn envelope(checked: &Checked, key: &SigningKey) -> Result<Vec<u8>> {
             allow_pending_review: Some(issuer::POLICY_ALLOW_PENDING_REVIEW),
             time_policy: Some(TimePolicy::Strict),
         },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
+        signature: SignatureBlock::unsigned(signer.clone()),
+    })
+}
+
+/// The capability as this device stores it, if a derivation got that far, and its content digest.
+fn stored(conn: &Connection, envelope_id: &str) -> Result<Option<(CapabilityEnvelope, String)>> {
+    let Some(row) = kw_storage::get_capability_by_envelope_id(conn, envelope_id)? else {
+        return Ok(None);
     };
-    kw_contract::sign_capability(&mut envelope, key).map_err(|e| {
-        refuse(
-            codes::DERIVE_ADMISSION,
-            format!("[{}] {}", e.code_str(), e.detail()),
-        )
-    })?;
-    envelope.validate_structure().map_err(|e| {
-        refuse(
-            codes::DERIVE_ADMISSION,
-            format!("[{}] {}", e.code_str(), e.detail()),
-        )
-    })?;
-    let mut bytes = serde_json::to_vec_pretty(&envelope)
-        .map_err(|e| refuse(codes::DERIVE_ADMISSION, e.to_string()))?;
+    let envelope = CapabilityEnvelope::parse(row.canonical_json.as_bytes()).map_err(admission)?;
+    Ok(Some((envelope, row.content_digest)))
+}
+
+/// The bytes of `--out`. They depend only on the stored capability.
+fn file_bytes(envelope: &CapabilityEnvelope) -> Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec_pretty(envelope).map_err(admission)?;
     bytes.push(b'\n');
     Ok(bytes)
+}
+
+/// `true` if the output is there already, with exactly these bytes. Anything else there refuses.
+fn already_written(out: &Path, bytes: &[u8]) -> Result<bool> {
+    if out.symlink_metadata().is_err() {
+        return Ok(false);
+    }
+    match fsio::read_regular(out, (bytes.len() as u64) + 1) {
+        Ok(existing) if existing == bytes => Ok(true),
+        Ok(_) => Err(admission(format!(
+            "{} exists with different bytes; choose another --out",
+            out.display()
+        ))),
+        Err(_) => Err(admission(format!(
+            "{} exists and is not a regular file of the same size",
+            out.display()
+        ))),
+    }
 }
 
 /// Result of a derivation.
@@ -1035,31 +1316,38 @@ pub struct Derived {
     pub grant_digest: String,
     pub envelope_id: String,
     pub capability_digest: String,
+    /// `ALREADY_INGESTED` when an interrupted derivation was finished.
     pub outcome: AdmissionOutcome,
-    pub issuer_key_id: String,
+    /// Authority of the stored capability; only `ACTIVE` can be used in a delivery.
+    pub authority_state: AuthorityState,
+    pub issuer_identity_id: String,
+    pub issuer_wr_key_id: String,
     pub out: std::path::PathBuf,
 }
 
-/// `kw weave grant derive`. Admits the signed KW-001 through [`Device::import_capability`], then
-/// writes it to `out` (create-new; an existing file with identical bytes is accepted, so a rerun
-/// after a crash completes; nothing is written when admission refuses) and records grant →
-/// capability with the admission outcome in the audit row.
+/// `kw weave grant derive`. Signs the KW-001, admits it through [`Device::import_capability`],
+/// writes it to `out` (nothing is written when admission refuses) and records grant → capability
+/// with the admission outcome in the audit row.
+///
+/// Repeated after a crash it signs nothing: a capability with this envelope id in the store must
+/// be the one for this grant, and `out` is written from it. A file that is at `out` before the
+/// first signature refuses, later only if it is not the stored capability.
 pub fn derive(
     device: &mut Device,
     grant_digest: &str,
-    key: &SigningKey,
+    issuer: &IssuerDir,
     out: &Path,
     now: i64,
 ) -> Result<Derived> {
-    derive_at_millis(device, grant_digest, key, out, now.saturating_mul(1000))
+    derive_at_millis(device, grant_digest, issuer, out, now.saturating_mul(1000))
 }
 
-/// [`derive`] at a millisecond-precise `now` (unix milliseconds; the grant window is compared
+/// [`derive()`] at a millisecond-precise `now` (unix milliseconds; the grant window is compared
 /// at that precision, database times are whole seconds).
 pub fn derive_at_millis(
     device: &mut Device,
     grant_digest: &str,
-    key: &SigningKey,
+    issuer: &IssuerDir,
     out: &Path,
     now_millis: i64,
 ) -> Result<Derived> {
@@ -1067,62 +1355,69 @@ pub fn derive_at_millis(
     let layout = Layout::new(device.data_dir());
     layout.ensure()?;
     let _lock = store::lock(&layout)?;
-    let issuer_key_id = issuer::key_id(key);
-    let checked = check_at_millis(device, grant_digest, &issuer_key_id, now_millis)?;
-    let bytes = envelope(&checked, key)?;
-    // The output is decided before admission and written only after it: an existing file must
-    // hold exactly these bytes (a rerun after a crash), anything else there refuses now.
-    let written = match fsio::read_regular(out, (bytes.len() as u64) + 1) {
-        Ok(existing) if existing == bytes => true,
-        Ok(_) => {
-            return Err(refuse(
-                codes::DERIVE_ADMISSION,
-                format!(
-                    "{} exists with different bytes; choose another --out",
-                    out.display()
-                ),
-            ));
+    let checked = check_at_millis(device, grant_digest, &issuer.wr_key_id(), now_millis)?;
+    issuer::check_in_force(device, issuer)
+        .map_err(|error| refuse(codes::DERIVE_GRANTEE, error.message))?;
+    let mut expected = unsigned_envelope(&checked, issuer.signer())?;
+    let envelope_id = expected.envelope_id.clone();
+
+    let mut outcome = AdmissionOutcome::AlreadyIngested;
+    let mut found = stored(device.storage().connection(), &envelope_id)?;
+    if found.is_none() {
+        if out.symlink_metadata().is_ok() {
+            return Err(admission(format!(
+                "{} exists already; choose another --out",
+                out.display()
+            )));
         }
-        Err(_) if out.symlink_metadata().is_ok() => {
-            return Err(refuse(
-                codes::DERIVE_ADMISSION,
-                format!("{} exists and is not a regular file", out.display()),
-            ));
-        }
-        Err(_) => false,
-    };
-    crate::fault("D-after-sign");
-    // The same function `kw capability import` calls: signature, trust, policy and time are
-    // judged by the kernel, not here.
-    let report = device.import_capability(&bytes).map_err(|e| {
-        refuse(
-            codes::DERIVE_ADMISSION,
-            format!("[{}] {}", e.code(), e.detail()),
-        )
-    })?;
-    crate::fault("D-after-admission");
-    if !written {
-        fsio::write_new(out, &bytes).map_err(|error| {
-            IntakeError::new(
-                error.code,
-                format!(
-                    "{}; the derivation is already admitted by the kernel: rerun the same \
-                     command with another --out that can be written to finish it (a rerun \
-                     derives nothing twice)",
-                    error.message
-                ),
-            )
+        let policy = device
+            .crypto_policy()
+            .map_err(|e| admission(format!("[{}] {}", e.code(), e.detail())))?;
+        kw_contract::sign_capability(&mut expected, issuer.signing_key(), &policy)
+            .map_err(|e| admission(format!("[{}] {}", e.code_str(), e.detail())))?;
+        crate::fault("D-after-sign");
+        // The same function `kw capability import` calls: signature, trust, policy and time are
+        // judged by the kernel, not here.
+        let bytes = serde_json::to_vec(&expected).map_err(admission)?;
+        let report = device
+            .import_capability(&bytes)
+            .map_err(|e| admission(format!("[{}] {}", e.code(), e.detail())))?;
+        crate::fault("D-after-admission");
+        outcome = report.outcome;
+        found = stored(device.storage().connection(), &envelope_id)?;
+    }
+    let (capability, capability_digest) =
+        found.ok_or_else(|| admission("the admitted capability is not in the store"))?;
+    if capability.authority.issuer_id != expected.authority.issuer_id
+        || capability.source.record_digest != expected.source.record_digest
+        || capability.capability != expected.capability
+    {
+        return Err(admission(format!(
+            "the stored capability {envelope_id} is not the one this grant gives; nothing is \
+             signed or written"
+        )));
+    }
+
+    let bytes = file_bytes(&capability)?;
+    if !already_written(out, &bytes)? {
+        kw_storage::files::write_new(out, &bytes).map_err(|error| {
+            IntakeError::storage(format!(
+                "{error}; the derivation is already admitted by the kernel: rerun the same \
+                 command with another --out that can be written to finish it (a rerun \
+                 derives nothing twice)"
+            ))
         })?;
     }
     crate::fault("D-after-write");
-    let envelope_id = report.capability.envelope_id.clone();
-    let capability_digest = report.capability.canonical_digest.clone();
     let conn = device.storage().connection();
+    let authority_state = kw_storage::get_capability_by_envelope_id(conn, &envelope_id)?
+        .ok_or_else(|| admission("the admitted capability is not in the store"))?
+        .authority_state;
     let tx = conn.unchecked_transaction()?;
     tx.execute(
         "INSERT INTO weave_grant_derivations (grant_digest, grant_origin_project, grant_origin_instance, \
-         grant_id, ticket_ref, envelope_id, capability_digest, issuer_key_id, derived_at_unix) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+         grant_id, ticket_ref, envelope_id, capability_digest, issuer_identity_id, issuer_wr_key_id, \
+         derived_at_unix) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         rusqlite::params![
             checked.grant.digest,
             checked.grant.origin_project,
@@ -1131,7 +1426,8 @@ pub fn derive_at_millis(
             checked.ticket_ref,
             envelope_id,
             capability_digest,
-            issuer_key_id,
+            checked.issuer.issuer_identity_id,
+            checked.issuer.wr_key_id,
             now
         ],
     )?;
@@ -1140,7 +1436,7 @@ pub fn derive_at_millis(
         now,
         "derive",
         &checked.grant.digest,
-        report.outcome.as_str(),
+        outcome.as_str(),
         None,
         &envelope_id,
         None,
@@ -1151,8 +1447,10 @@ pub fn derive_at_millis(
         grant_digest: checked.grant.digest,
         envelope_id,
         capability_digest,
-        outcome: report.outcome,
-        issuer_key_id,
+        outcome,
+        authority_state,
+        issuer_identity_id: checked.issuer.issuer_identity_id,
+        issuer_wr_key_id: checked.issuer.wr_key_id,
         out: out.to_path_buf(),
     })
 }
@@ -1247,9 +1545,9 @@ mod tests {
 
     #[test]
     fn envelope_id_is_deterministic_and_v4_shaped() {
-        let a = envelope_id("sha256:00", "ed25519:aa");
-        assert_eq!(a, envelope_id("sha256:00", "ed25519:aa"));
-        assert_ne!(a, envelope_id("sha256:00", "ed25519:ab"));
+        let a = envelope_id("sha256:00", "kwid2:sha256:aa");
+        assert_eq!(a, envelope_id("sha256:00", "kwid2:sha256:aa"));
+        assert_ne!(a, envelope_id("sha256:00", "kwid2:sha256:ab"));
         assert!(kw_contract::is_uuid_v4(&a), "{a}");
     }
 }

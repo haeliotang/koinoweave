@@ -20,9 +20,9 @@ SPDX-License-Identifier: CC-BY-4.0
   - [x] weave 边界、CLI、koinod、FFI（19 条审查意见已处理；工作区 633 个测试、test-hooks 183 个测试通过；锁定版本的 H1 容器向量通过）
 - [x] CI 门禁（27 个，`scripts/run_checks.sh`）、密码学清单与种植违规的对照测试；工作流未在 GitHub 上跑过
 - [x] 对抗验证（45 条审查意见；114 个变异发现 113 个）、性能实测（`security/measurements/2026-12.json`）
-- [x] 裁决项（代码和测试已在工作树中，尚未提交）：收据编号按执行者唯一并留痕；已泄露密钥的收据进入对账报告；`envelope_id` 按签发者唯一；检查点 `NOT_VERIFIABLE`；垃圾条目合并记录；重放只认本机检查点
-- [x] 安全交付文档（尚未提交）
-- [ ] 干净环境复现、最终报告
+- [x] 裁决项（`05ff97b`）：收据编号按执行者唯一并留痕；已泄露密钥的收据进入对账报告；`envelope_id` 按签发者唯一；检查点 `NOT_VERIFIABLE`；垃圾条目合并记录；重放只认本机检查点
+- [x] 安全交付文档（`05ff97b`）
+- [x] 干净克隆复现（`05ff97b`，27 个门禁中 26 个通过，`msrv` 未运行）、最终报告（`security/VERIFICATION-REPORT.md`）
 
 ## 对 0.1 的自查发现（均已解决，仅作记录）
 

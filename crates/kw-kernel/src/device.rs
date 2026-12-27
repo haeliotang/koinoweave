@@ -16,6 +16,7 @@ use crate::error::KernelError;
 use crate::events::{self, kind};
 use crate::identity::{self, DeviceOptions, OwnIdentity, OwnKeys, RecoverySink};
 use crate::model::{DeviceStatus, StockView, parse_resource_class, parse_unit};
+use crate::reconcile::refused_receipts;
 use crate::rotation;
 use crate::trust::check_text;
 use kw_allocation::{AllocationLedger, ReservationStatus};
@@ -477,6 +478,7 @@ impl Device {
                 time: view.time.clone(),
                 table_counts: kw_storage::table_counts(conn)?,
                 capability_status_counts,
+                unaccepted_receipts: refused_receipts(conn)?.unaccepted,
             })
         })
     }

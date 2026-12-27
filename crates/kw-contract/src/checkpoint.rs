@@ -76,13 +76,28 @@ impl LedgerCheckpoint {
         Ok(checkpoint)
     }
 
+    /// [`Self::parse`], but a suite that is not in the closed set is no error yet: it is the
+    /// result of [`Self::verify`], as [`CheckpointOutcome::NotVerifiable`].
+    pub fn parse_to_check(bytes: &[u8]) -> Result<Self, ContractError> {
+        let document = strict::parse_object(bytes, MAX_ARTIFACT_BYTES)?;
+        check_header(&document, CHECKPOINT_PROTOCOL)?;
+        let checkpoint: Self = typed(&document)?;
+        checkpoint.check_structure()?;
+        check_owner(&checkpoint.identity_id, &checkpoint.signature)?;
+        Ok(checkpoint)
+    }
+
     /// Steps P2 to P7 on the typed value.
     fn check(&self) -> Result<(), ContractError> {
-        check_typed_header(&self.protocol, &self.version, CHECKPOINT_PROTOCOL)?;
-        require((1..=i64::MAX as u64).contains(&self.seq), "seq")?;
-        self.signature.check_structure()?;
+        self.check_structure()?;
         self.signature.signer.suite()?;
         check_owner(&self.identity_id, &self.signature)
+    }
+
+    fn check_structure(&self) -> Result<(), ContractError> {
+        check_typed_header(&self.protocol, &self.version, CHECKPOINT_PROTOCOL)?;
+        require((1..=i64::MAX as u64).contains(&self.seq), "seq")?;
+        self.signature.check_structure()
     }
 
     pub fn signing_bytes(&self) -> Result<Vec<u8>, ContractError> {
@@ -122,14 +137,17 @@ impl LedgerCheckpoint {
     }
 }
 
-/// Result of checking an exported checkpoint. Only `Match` is success. A checkpoint whose
-/// signature does not verify (P9) is also reported as `Mismatch`.
+/// Result of checking an exported checkpoint. Only `Match` is success. If step P9 fails, see
+/// [`Self::of_failure`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CheckpointOutcome {
     Match,
     OtherLedger,
     /// `KW-4006`.
     Mismatch,
+    /// Nobody can say here whether the signature is good, so the checkpoint shows nothing about
+    /// the ledger. The code is that of the reason.
+    NotVerifiable,
 }
 
 impl CheckpointOutcome {
@@ -138,6 +156,19 @@ impl CheckpointOutcome {
             Self::Match => "MATCH",
             Self::OtherLedger => "OTHER_LEDGER",
             Self::Mismatch => "MISMATCH",
+            Self::NotVerifiable => "NOT_VERIFIABLE",
+        }
+    }
+
+    /// The outcome for a checkpoint that [`LedgerCheckpoint::verify`] refused with this code: a
+    /// key that is not registered here (`KW-1006`) or a suite that is unknown (`KW-8001`) or not
+    /// permitted (`KW-8002`) says nothing about the signature. Everything else speaks against it.
+    pub const fn of_failure(code: ErrorCode) -> Self {
+        match code {
+            ErrorCode::SignatureKeyUnknown
+            | ErrorCode::SuiteUnknown
+            | ErrorCode::CryptoPolicyRefused => Self::NotVerifiable,
+            _ => Self::Mismatch,
         }
     }
 }

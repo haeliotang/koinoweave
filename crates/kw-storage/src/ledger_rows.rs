@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 /// Not here: `events` is the ledger itself, `secrets` cannot be rebuilt (see
 /// [`crate::list_secret_labels`]), and the `weave_*` tables belong to the weave crates, which do
 /// not record them in the ledger.
-pub(crate) const LEDGER_TABLES: [&str; 19] = [
+pub(crate) const LEDGER_TABLES: [&str; 20] = [
     "meta",
     "identities",
     "identity_records",
@@ -28,6 +28,7 @@ pub(crate) const LEDGER_TABLES: [&str; 19] = [
     "reservations",
     "proposals",
     "receipts",
+    "refused_receipts",
     "conflicts",
     "reconciliation_runs",
     "outbox",

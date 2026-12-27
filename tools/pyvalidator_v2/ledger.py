@@ -39,14 +39,21 @@ def chain_events(events: list[tuple[str, str, int]]) -> list[dict[str, Any]]:
 
 
 def check_exported(raw: bytes, hashes: list[str], registry: Registry, policy: Policy) -> str:
-    """``MATCH`` or ``OTHER_LEDGER``; a mismatch raises KW-4006, P1 to P8 their own code."""
+    """``MATCH`` or ``OTHER_LEDGER``; everything else raises.
+
+    A mismatch raises KW-4006. A signature that nobody can judge here raises its own code with a detail
+    that starts with ``NOT_VERIFIABLE``. Any other failure of P1 to P8 raises its own code.
+    """
+    not_verifiable = {errors.KEY_UNKNOWN, errors.POLICY, errors.SUITE_UNKNOWN}
     before_p9 = {errors.STRUCTURE, errors.PROTOCOL, errors.VERSION, errors.CANONICAL,
-                 errors.SUITE_UNKNOWN, errors.IDENTITY_MISMATCH}
+                 errors.IDENTITY_MISMATCH}
     try:
         checkpoint = artifacts.validate_artifact("ledger-checkpoint", raw, registry, policy)
     except KwError as exc:
         if exc.code in before_p9:
             raise
+        if exc.code in not_verifiable:
+            raise KwError(exc.code, "NOT_VERIFIABLE") from exc
         raise KwError(errors.CHECKPOINT, "MISMATCH: " + exc.code) from exc
     if not hashes or checkpoint["first_event_hash"] != hashes[0]:
         return "OTHER_LEDGER"

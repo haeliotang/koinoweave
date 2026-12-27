@@ -51,7 +51,29 @@ fn full_device(clock: &FixedClock) -> (tempfile::TempDir, Device) {
         .import_receipt_bundle(&bundle(&[], &[&envelope], &[&foreign]))
         .unwrap();
     assert_eq!(report.receipts_imported, 1);
+    // Another receipt with the same number, and one that nobody can judge.
+    let reused = foreign_receipt(
+        &peer().signer(),
+        &peer().key,
+        &envelope.content_digest().unwrap(),
+        &[],
+        NOW,
+        |draft| {
+            draft.receipt_id.clone_from(&foreign.receipt_id);
+            draft.resource.quantity = 5;
+        },
+    );
+    let mut forged = reused.clone();
+    forged.signature.signer.identity_id = unknown_id();
+    let report = device
+        .import_receipt_bundle(&bundle(&[], &[], &[&reused, &forged]))
+        .unwrap();
+    assert_eq!(report.receipts_rejected, 2);
     (dir, device)
+}
+
+fn unknown_id() -> kw_contract::IdentityId {
+    kw_contract::IdentityId::parse(&format!("kwi2-{:064}", 7)).unwrap()
 }
 
 #[test]
@@ -96,6 +118,9 @@ fn replay_reports_every_changed_projection() {
         "UPDATE receipts SET executor_identity_id = 'x'",
         "UPDATE receipts SET canonical_json = '{}'",
         "DELETE FROM receipts WHERE origin = 'imported'",
+        "UPDATE refused_receipts SET quantity = 1",
+        "UPDATE refused_receipts SET error_code = 'KW-8009'",
+        "DELETE FROM refused_receipts",
         "DELETE FROM time_anchors",
         "UPDATE time_anchors SET anchored_at_unix = 5",
         "UPDATE time_anchors SET uncertainty_seconds = 5",
@@ -151,7 +176,7 @@ fn replay_reports_a_change_in_any_column() {
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
              AND name NOT LIKE 'weave_%' AND name <> 'events'",
     );
-    assert_eq!(tables.len(), 20);
+    assert_eq!(tables.len(), 21);
     let mut columns_checked = 0;
     for table in tables {
         let row = match table.as_str() {
@@ -182,7 +207,10 @@ fn replay_reports_a_change_in_any_column() {
             };
             // Here the column is the rowid, so changing it moves the row.
             let moved = match &new {
-                Value::Integer(number) if ["event_seq", "anchor_id"].contains(&&*column) => {
+                Value::Integer(number)
+                    if ["event_seq", "anchor_id"].contains(&&*column)
+                        && table != "refused_receipts" =>
+                {
                     number.to_string()
                 }
                 _ => rowid.clone(),
@@ -283,6 +311,7 @@ fn a_changed_decision_is_neither_prepared_nor_committed() {
         "UPDATE peer_roles SET revoked_at_unix = NULL, revoke_reason = NULL",
         "DELETE FROM crypto_policy_tightening",
         "UPDATE time_anchors SET anchored_at_unix = 5",
+        "DELETE FROM refused_receipts",
         "DELETE FROM identity_records WHERE identity_id IN (SELECT identity_id FROM peers)",
     ] {
         let copy = copy_dir(dir.path());
@@ -682,7 +711,7 @@ fn replay_reports_an_added_row_in_every_table() {
         .map(|key| key.split(' ').next().unwrap().to_owned())
         .chain(["secrets".to_owned()])
         .collect();
-    assert_eq!(tables.len(), 20, "{tables:?}");
+    assert_eq!(tables.len(), 21, "{tables:?}");
     for table in tables {
         let columns: Vec<(String, String)> = conn
             .prepare(&format!(
@@ -907,6 +936,51 @@ fn replay_reports_every_event_that_contradicts_itself() {
         ("reconciliation_completed", "itself: digest", |p, _| {
             more(p, "report_digest")
         }),
+        ("reconciliation_completed", "itself: report", |p, _| {
+            more(&mut p["report"]["capabilities"][0], "total_quantity")
+        }),
+        ("receipt_rejected", "itself: receipt digest", |p, _| {
+            more(p, "receipt_digest")
+        }),
+        ("receipt_rejected", "itself: capability", |p, _| {
+            more(p, "capability_digest")
+        }),
+        ("receipt_rejected", "itself: executor", |p, _| {
+            more(p, "executor_identity_id")
+        }),
+        ("receipt_rejected", "itself: receipt_id", |p, _| {
+            more(p, "receipt_id")
+        }),
+        ("receipt_rejected", "itself: quantity", |p, _| {
+            more(p, "quantity")
+        }),
+        ("receipt_rejected", "itself: stored receipt", |p, _| {
+            more(p, "stored_receipt_digest")
+        }),
+        ("receipt_rejected", "itself: own capability", |p, _| {
+            p["own_capability_digest"] = p["capability_digest"].clone();
+        }),
+        ("receipt_rejected", "not to be refused for this", |p, _| {
+            p["error_code"] = "KW-8009".into();
+            p["stored_receipt_digest"] = Json::Null;
+        }),
+        ("receipt_rejected", "not to be refused for this", |p, _| {
+            p["error_code"] = "KW-3004".into();
+            p["stored_receipt_digest"] = Json::Null;
+        }),
+        ("receipt_rejected", "KW-1005", |p, _| {
+            let receipt = p["canonical_json"].as_str().unwrap();
+            let receipt = receipt.replace("\"quantity\":5", "\"quantity\":6");
+            p["canonical_json"] = receipt.into();
+            p["quantity"] = 6.into();
+        }),
+        ("import_items_rejected", "itself: count", |p, _| {
+            more(p, "count")
+        }),
+        ("import_items_rejected", "itself: count", |p, _| {
+            p["count"] = 0.into();
+            p["receipts"] = serde_json::json!({});
+        }),
     ];
     for (kind, what, edit) in cases {
         let copy = copy_dir(dir.path());
@@ -971,6 +1045,56 @@ fn replay_reports_every_event_that_contradicts_itself() {
         },
         "KW-8002",
     );
+    // A refusal recorded twice, and one of a receipt that was accepted before.
+    forge(
+        &|events| {
+            let at = position(events, "receipt_rejected");
+            let again = events[at].clone();
+            events.insert(at + 1, again);
+            at + 1
+        },
+        "UNIQUE constraint failed: refused_receipts",
+    );
+    forge(
+        &|events| {
+            let accepted = events[position(events, "receipt_ingested")].payload.clone();
+            let at = position(events, "receipt_rejected");
+            let payload = &mut events[at].payload;
+            payload["canonical_json"] = accepted["canonical_json"].clone();
+            payload["receipt_digest"] = accepted["receipt_digest"].clone();
+            payload["stored_receipt_digest"] = accepted["receipt_digest"].clone();
+            payload["quantity"] = 1.into();
+            at
+        },
+        "itself: the receipt was accepted before",
+    );
+    // A reconciliation that hides the reused id, or invents a refused receipt. The digests are
+    // right, as from somebody who can compute them.
+    let invented = kw_settlement::RefusedReceipts {
+        reused: vec![],
+        unaccepted: vec![kw_kernel::UnacceptedReceipt {
+            receipt_digest: "sha256:x".to_owned(),
+            capability_digest: "sha256:y".to_owned(),
+            executor_identity_id: peer().id().to_owned(),
+            receipt_id: "z".to_owned(),
+            quantity: 1,
+            codes: vec!["KW-8009".to_owned()],
+        }],
+    };
+    for refused in [Default::default(), invented] {
+        forge(
+            &|events| {
+                let at = position(events, "reconciliation_completed");
+                let report = kw_settlement::reconcile(&[], &[], &refused, events[at].at);
+                let payload = &mut events[at].payload;
+                payload["report_digest"] = report.digest.clone().into();
+                payload["report"] = serde_json::to_value(report).unwrap();
+                payload["conflict_ids"] = serde_json::json!([]);
+                at
+            },
+            "itself: the refused receipts in the report",
+        );
+    }
     // The own receipt with a witness whose key this device never had.
     forge(
         &|events| {
@@ -983,6 +1107,82 @@ fn replay_reports_every_event_that_contradicts_itself() {
         },
         "KW-1006",
     );
+}
+
+/// The number and digest of the unaccepted receipts, each on its own: conflicts and everything else
+/// in the forged report are right.
+#[test]
+fn replay_reports_a_reconciliation_that_hides_an_unaccepted_receipt() {
+    let clock = FixedClock::new(NOW);
+    let (dir, mut device) = station(0, &clock);
+    let envelope = capability(|_| {});
+    admit(&mut device, &envelope);
+    // A witness is no executor.
+    let digest = envelope.content_digest().unwrap();
+    let (signer, key) = (witness1().signer(), &witness1().key);
+    let refused = foreign_receipt(&signer, key, &digest, &[], NOW, |_| {});
+    let report = device
+        .import_receipt_bundle(&bundle(&[], &[], &[&refused]))
+        .unwrap();
+    assert_eq!(report.issues[0].code, "KW-1207");
+    let summary = device.reconcile().unwrap();
+    assert_eq!(summary.report.conflicts_total, 0);
+    let listed = summary.unaccepted_receipts;
+    assert_eq!(listed.len(), 1);
+    settle(&device);
+    drop(device);
+
+    let report_of = |unaccepted: &[kw_kernel::UnacceptedReceipt]| {
+        let refused = kw_settlement::RefusedReceipts {
+            reused: vec![],
+            unaccepted: unaccepted.to_vec(),
+        };
+        kw_settlement::reconcile(&[], &[], &refused, NOW)
+    };
+    let forge = |report: kw_kernel::ReconciliationReport| {
+        assert!(report.is_consistent());
+        let copy = copy_dir(dir.path());
+        let device = open(&copy, &clock);
+        // Row and event agree about it.
+        let text = serde_json::to_string(&report).unwrap();
+        let row = "UPDATE reconciliation_runs SET digest = ?1, report_json = ?2";
+        let conn = device.storage().connection();
+        assert_eq!(conn.execute(row, [&report.digest, &text]).unwrap(), 1);
+        rewrite(&device, |events| {
+            let payload = &mut events.last_mut().unwrap().payload;
+            payload["report_digest"] = report.digest.clone().into();
+            payload["report"] = serde_json::to_value(&report).unwrap();
+        });
+        (copy, device)
+    };
+    // The way to forge changes nothing by itself.
+    let (_copy, device) = forge(report_of(&listed));
+    assert_replays(&device);
+
+    let mut changed = listed.clone();
+    changed[0].quantity += 1;
+    let mut miscounted = report_of(&listed);
+    miscounted.unaccepted_count = 0;
+    let fields = [
+        "kw-reconciliation-report-v2",
+        &NOW.to_string(),
+        "0",
+        "0",
+        "0",
+        &miscounted.unaccepted_digest,
+    ];
+    let mut bytes = Vec::new();
+    for field in fields {
+        bytes.extend((field.len() as u64).to_le_bytes());
+        bytes.extend(field.as_bytes());
+    }
+    miscounted.digest = kw_kernel::Digest::of_bytes(&bytes).to_prefixed_hex();
+    for report in [report_of(&[]), report_of(&changed), miscounted] {
+        let (_copy, device) = forge(report);
+        let last = event_count(&device) as usize;
+        let what = "the refused receipts in the report";
+        assert_reported(&device, last, "reconciliation_completed", what);
+    }
 }
 
 /// Only a quarantine that is lifted changes a status without a reconciliation, and a delivery needs
@@ -1025,12 +1225,13 @@ fn replay_reports_a_status_that_no_rule_gives() {
     used.record_time_anchor("a", NOW, 0).unwrap();
     used.reevaluate_quarantined().unwrap();
     stock(&mut used);
-    let elsewhere = serde_json::json!({
-        "receipt_digest": null, "error_code": "KW-8009", "detail": "", "origin_identity_hint": null,
-        "own_capability_digest": digest,
-    });
-    let conn = used.storage().connection();
-    kw_storage::append_event(conn, "receipt_rejected", &elsewhere.to_string(), NOW).unwrap();
+    // `other` has the same identity, so this is its own signature without a delivery here.
+    let elsewhere = exported(&other);
+    let report = used.import_receipt_bundle(elsewhere.as_bytes()).unwrap();
+    assert_eq!(report.receipts_rejected, 1);
+    let recorded = events(&used, "receipt_rejected").pop().unwrap();
+    assert_eq!(recorded["own_capability_digest"], digest);
+    assert_replays(&used);
     graft(&used, &other, 2, str::to_owned);
     let what = "the capability was used outside this ledger";
     assert_reported(&used, last(&used) - 1, "delivery_prepared", what);
@@ -1114,14 +1315,15 @@ fn replay_reports_a_checkpoint_of_other_events() {
     let text = device.create_checkpoint().unwrap();
     let good = LedgerCheckpoint::parse(text.as_bytes()).unwrap();
     settle(&device);
+    let own = own_key(&device);
     let other = kw_kernel::Digest::of_bytes(b"other");
     for (first, seq, head) in [
         (other, good.seq, good.head_hash),
         (good.first_event_hash, good.seq - 1, good.head_hash),
         (good.first_event_hash, good.seq, other),
     ] {
-        // Signed by a key that this device knows.
-        let (signer, key) = (witness1().signer(), &witness1().key);
+        // Signed by the device itself, so that nothing but the content is wrong.
+        let (signer, key) = (device.key_ref().clone(), &own);
         let policy = Policy::builtin();
         let forged = LedgerCheckpoint::create(signer, first, seq, head, ts(NOW), key, &policy);
         let forged = serde_json::to_value(forged.unwrap()).unwrap();
@@ -1132,4 +1334,101 @@ fn replay_reports_a_checkpoint_of_other_events() {
         let what = "covers other events";
         assert_reported(&device, last, "ledger_checkpoint_created", what);
     }
+}
+
+/// The signing key of a device made from template 0, out of its keystore.
+fn own_key(device: &Device) -> kw_crypto::SecretKey {
+    let dir = device_dir(0);
+    let (storage, keystore) = kw_storage::open_device(dir.path()).unwrap();
+    let purposes = kw_contract::OPERATIONAL_PURPOSES;
+    let (conn, signer) = (storage.connection(), device.key_ref());
+    kw_storage::open_signing_secret(conn, &keystore, "device-key", signer, &purposes).unwrap()
+}
+
+/// Ruling R7: everything in it is true and the signature is good, but it is somebody else's. The
+/// device never signed that its ledger is this one.
+#[test]
+fn replay_reports_a_checkpoint_of_another_identity() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    settle(&device);
+    let text = device.create_checkpoint().unwrap();
+    let good = LedgerCheckpoint::parse(text.as_bytes()).unwrap();
+    let forged = LedgerCheckpoint::create(
+        witness1().signer(),
+        good.first_event_hash,
+        good.seq,
+        good.head_hash,
+        ts(NOW),
+        &witness1().key,
+        &Policy::builtin(),
+    )
+    .unwrap();
+    // Row and event agree about it.
+    let conn = device.storage().connection();
+    let row = "UPDATE ledger_checkpoints SET canonical_json = ?1, key_epoch = ?2, key_id = ?3
+                   WHERE event_seq = (SELECT max(event_seq) FROM ledger_checkpoints)";
+    let signer = &forged.signature.signer;
+    let values = (
+        forged.to_canonical().unwrap(),
+        signer.key_epoch,
+        signer.key_id.to_string(),
+    );
+    assert_eq!(conn.execute(row, values).unwrap(), 1);
+    let forged = serde_json::to_value(forged).unwrap();
+    rewrite(&device, |events| {
+        events.last_mut().unwrap().payload["checkpoint"] = forged;
+    });
+    let last = event_count(&device) as usize;
+    let what = "KW-4006: the checkpoint is not signed with the key this device had then";
+    assert_reported(&device, last, "ledger_checkpoint_created", what);
+}
+
+/// Ruling R7: the own identity is not enough, it has to be the key in force at that event. The
+/// retired key is deleted here, but whoever copied it could sign.
+#[test]
+fn replay_reports_a_checkpoint_by_a_replaced_key_of_the_device() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let (old_signer, old_key) = (device.key_ref().clone(), own_key(&device));
+    device.rotate_identity(&rotation(), &[]).unwrap();
+    let text = device.create_checkpoint().unwrap();
+    let good = LedgerCheckpoint::parse(text.as_bytes()).unwrap();
+    assert_ne!(good.signature.signer, old_signer);
+    assert_eq!(
+        good.signature.signer.identity_id, old_signer.identity_id,
+        "the same identity"
+    );
+    let forged = LedgerCheckpoint::create(
+        old_signer.clone(),
+        good.first_event_hash,
+        good.seq,
+        good.head_hash,
+        ts(NOW),
+        &old_key,
+        &Policy::builtin(),
+    )
+    .unwrap();
+    // Row and event agree about it.
+    let conn = device.storage().connection();
+    let row = "UPDATE ledger_checkpoints SET canonical_json = ?1, key_epoch = ?2, key_id = ?3
+                   WHERE event_seq = (SELECT max(event_seq) FROM ledger_checkpoints)";
+    let values = (
+        forged.to_canonical().unwrap(),
+        old_signer.key_epoch,
+        old_signer.key_id.to_string(),
+    );
+    assert_eq!(conn.execute(row, values).unwrap(), 1);
+    // The events before stay as they are, so the checkpoint of the rotation stays true.
+    let kind = "ledger_checkpoint_created";
+    let mut payload = events(&device, kind).pop().unwrap();
+    payload["checkpoint"] = serde_json::to_value(forged).unwrap();
+    sql(
+        &device,
+        "DELETE FROM events WHERE seq = (SELECT max(seq) FROM events)",
+    );
+    kw_storage::append_event(conn, kind, &payload.to_string(), NOW).unwrap();
+    let last = event_count(&device) as usize;
+    let what = "KW-4006: the checkpoint is not signed with the key this device had then";
+    assert_reported(&device, last, kind, what);
 }

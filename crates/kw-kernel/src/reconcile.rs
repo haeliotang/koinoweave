@@ -8,13 +8,14 @@ use crate::context::Tx;
 use crate::device::Device;
 use crate::error::KernelError;
 use crate::events::{self, kind};
-use crate::exchange::{receipt_row, stored_capability, stored_receipt};
+use crate::exchange::{receipt_of_same_id, receipt_row, stored_capability, stored_receipt};
 use crate::model::{CapabilityStatus, ReconciliationSummary};
 use crate::recorded::{self, Recorded};
 use kw_contract::{ReceiptEnvelope, VerifyContext, new_uuid_v4};
 use kw_crypto::Usage;
 use kw_settlement::{
-    CapabilityQuota, ReceiptObservation, ReceiptSource, ReconciliationReport, Severity,
+    CapabilityQuota, ConflictKind, ReceiptObservation, ReceiptSource, ReconciliationReport,
+    RefusedReceipts, ReusedReceiptId, Severity, UnacceptedReceipt,
 };
 use kw_storage::{CapabilityRow, ConflictRow, PeerRole, ReceiptRow, ReconciliationRunRow};
 use rusqlite::Connection;
@@ -72,7 +73,7 @@ fn observation(
         quantity: row.quantity,
         resource_class: row.resource_class,
         unit: row.unit,
-        executor_key_id: row.executor_key_id,
+        executor_identity_id: row.executor_identity_id,
         executed_at_unix: row.executed_at_unix,
         time_confidence: row.time_confidence,
         effective_witness_count,
@@ -125,7 +126,8 @@ fn reconcile(tx: &Tx) -> Result<ReconciliationSummary, KernelError> {
         .map(|(row, recorded)| observation(tx, row, recorded))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let report = kw_settlement::reconcile(&quotas, &observations, now);
+    let refused = refused_receipts(conn)?;
+    let report = kw_settlement::reconcile(&quotas, &observations, &refused, now);
     let existing: BTreeSet<String> = kw_storage::list_conflicts(conn)?
         .into_iter()
         .map(|row| row.conflict_id)
@@ -164,9 +166,87 @@ fn reconcile(tx: &Tx) -> Result<ReconciliationSummary, KernelError> {
 
     Ok(ReconciliationSummary {
         report,
+        unaccepted_receipts: refused.unaccepted,
         new_conflict_ids,
         capability_statuses,
     })
+}
+
+/// The refused receipts as they stand now. A receipt that was accepted later is no longer one of
+/// them, and one with a reused id is a conflict and not listed as unaccepted too.
+pub(crate) fn refused_receipts(conn: &Connection) -> Result<RefusedReceipts, KernelError> {
+    let rows = kw_storage::list_refused_receipts(conn)?;
+    let mut refused = RefusedReceipts::default();
+    let mut reused = BTreeSet::new();
+    for row in &rows {
+        let Some(digest) = receipt_of_same_id(conn, row)? else {
+            continue;
+        };
+        let accepted = kw_storage::get_receipt_by_digest(conn, &digest)?
+            .ok_or_else(|| KernelError::internal("a receipt vanished"))?;
+        reused.insert(&row.receipt_digest);
+        refused.reused.push(ReusedReceiptId {
+            executor_identity_id: row.executor_identity_id.clone(),
+            receipt_id: row.receipt_id.clone(),
+            accepted_digest: digest,
+            accepted_capability_digest: accepted.capability_digest,
+            refused_digest: row.receipt_digest.clone(),
+            refused_capability_digest: row.capability_digest.clone(),
+            refused_quantity: row.quantity,
+        });
+    }
+    // By digest, so all codes of one receipt come together.
+    for row in &rows {
+        if reused.contains(&row.receipt_digest) {
+            continue;
+        }
+        if let Some(last) = refused.unaccepted.last_mut()
+            && last.receipt_digest == row.receipt_digest
+        {
+            last.codes.push(row.error_code.clone());
+            continue;
+        }
+        if kw_storage::get_receipt_by_digest(conn, &row.receipt_digest)?.is_some() {
+            continue;
+        }
+        refused.unaccepted.push(UnacceptedReceipt {
+            receipt_digest: row.receipt_digest.clone(),
+            capability_digest: row.capability_digest.clone(),
+            executor_identity_id: row.executor_identity_id.clone(),
+            receipt_id: row.receipt_id.clone(),
+            quantity: row.quantity,
+            codes: vec![row.error_code.clone()],
+        });
+    }
+    Ok(refused)
+}
+
+/// Does what a report says about refused receipts follow from the ones stored in `conn`?
+pub(crate) fn reports_refused(
+    conn: &Connection,
+    report: &ReconciliationReport,
+) -> Result<bool, KernelError> {
+    let capabilities = kw_storage::list_capabilities(conn)?;
+    let quotas = capabilities
+        .iter()
+        .map(quota)
+        .collect::<Result<Vec<_>, _>>()?;
+    let refused = refused_receipts(conn)?;
+    let expected = kw_settlement::reconcile(&quotas, &[], &refused, report.generated_at_unix);
+    let reuse = |report: &ReconciliationReport| {
+        let mut found = Vec::new();
+        for entry in &report.capabilities {
+            for conflict in &entry.conflicts {
+                if conflict.kind == ConflictKind::ReceiptIdReuse {
+                    found.push((entry.capability_digest.clone(), conflict.clone()));
+                }
+            }
+        }
+        found
+    };
+    Ok(report.unaccepted_count == expected.unaccepted_count
+        && report.unaccepted_digest == expected.unaccepted_digest
+        && reuse(report) == reuse(&expected))
 }
 
 /// Set the status and conflict flag of every capability that follows from a report, and return

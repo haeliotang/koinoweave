@@ -7,7 +7,7 @@ use crate::{SCHEMA_VERSION, StorageError};
 use rusqlite::Connection;
 
 /// Every table. A test compares the list with a new database.
-pub(crate) const TABLES: [&str; 33] = [
+pub(crate) const TABLES: [&str; 34] = [
     "meta",
     "events",
     "secrets",
@@ -25,6 +25,7 @@ pub(crate) const TABLES: [&str; 33] = [
     "reservations",
     "proposals",
     "receipts",
+    "refused_receipts",
     "conflicts",
     "reconciliation_runs",
     "outbox",
@@ -201,8 +202,9 @@ CREATE INDEX interop_bindings_by_wr_key ON interop_bindings (wr_key_id);
 -- `status` is the outcome of import and use. `authority_state` is whether the authorization
 -- still stands; REVOKED is final. Neither changes the other. `accepted_at_unix` is the first
 -- acceptance: a key that retires later does not affect the capability any more.
+-- An issuer chooses the `envelope_id`, so it names a capability only together with the issuer.
 CREATE TABLE capabilities (
-    envelope_id               TEXT PRIMARY KEY,
+    envelope_id               TEXT NOT NULL,
     content_digest            TEXT UNIQUE NOT NULL,
     issuer_id                 TEXT NOT NULL,
     key_epoch                 INTEGER NOT NULL,
@@ -229,7 +231,8 @@ CREATE TABLE capabilities (
     accepted_at_unix          INTEGER,
     local_uses                INTEGER NOT NULL DEFAULT 0,
     local_executed_quantity   INTEGER NOT NULL DEFAULT 0,
-    conflict_flag             INTEGER NOT NULL DEFAULT 0
+    conflict_flag             INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (issuer_id, envelope_id)
 );
 
 CREATE TABLE stock (
@@ -265,8 +268,9 @@ CREATE TABLE proposals (
     created_at_unix    INTEGER NOT NULL
 );
 
+-- An executor chooses the `receipt_id`, so it names a receipt only together with the executor.
 CREATE TABLE receipts (
-    receipt_id              TEXT PRIMARY KEY,
+    receipt_id              TEXT NOT NULL,
     receipt_digest          TEXT UNIQUE NOT NULL,
     capability_digest       TEXT NOT NULL,
     operation_id            TEXT NOT NULL,
@@ -284,10 +288,24 @@ CREATE TABLE receipts (
     verified_witness_count  INTEGER NOT NULL,
     canonical_json          TEXT NOT NULL,
     origin                  TEXT NOT NULL,
-    received_at_unix        INTEGER NOT NULL
+    received_at_unix        INTEGER NOT NULL,
+    PRIMARY KEY (executor_identity_id, receipt_id)
 );
 CREATE INDEX idx_receipts_capability ON receipts(capability_digest);
 CREATE INDEX idx_receipts_operation ON receipts(operation_id);
+
+-- Receipts that a pinned identity signed and that were refused, once for each reason. The signed
+-- receipt is in the event `event_seq`. Insert only: a receipt that is accepted later stays here.
+CREATE TABLE refused_receipts (
+    receipt_digest       TEXT NOT NULL,
+    error_code           TEXT NOT NULL,
+    capability_digest    TEXT NOT NULL,
+    executor_identity_id TEXT NOT NULL,
+    receipt_id           TEXT NOT NULL,
+    quantity             INTEGER NOT NULL,
+    event_seq            INTEGER NOT NULL,
+    PRIMARY KEY (receipt_digest, error_code)
+);
 
 CREATE TABLE conflicts (
     conflict_id       TEXT PRIMARY KEY,
@@ -469,8 +487,8 @@ CREATE TABLE weave_grant_derivations (
     grant_origin_instance   TEXT NOT NULL,
     grant_id                TEXT NOT NULL,
     ticket_ref              TEXT NOT NULL,
-    envelope_id             TEXT NOT NULL UNIQUE,
-    capability_digest       TEXT NOT NULL,
+    envelope_id             TEXT NOT NULL,
+    capability_digest       TEXT NOT NULL UNIQUE,
     issuer_identity_id      TEXT NOT NULL,
     issuer_wr_key_id        TEXT NOT NULL,
     derived_at_unix         INTEGER NOT NULL,

@@ -651,6 +651,37 @@ fn a_sidecar_that_is_no_regular_file_is_not_read() {
     assert!(reason.contains("not a regular file"), "{reason}");
 }
 
+/// IDS-18: the owner key is a key file like the others. It is not used if others can read it, if it
+/// is a link or if it has another size.
+#[test]
+fn an_owner_key_that_is_not_private_is_not_used() {
+    use std::os::unix::fs::{PermissionsExt as _, symlink};
+    let place = Place::new();
+    let path = place.owner.join("owner.key");
+    let load = || kw_bridge_weave::owner::load_owner(&place.owner).map(|(_, id, _)| id);
+    let id = load().unwrap();
+    for mode in [0o644, 0o640, 0o604, 0o660] {
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+        let reason = load().unwrap_err().to_string();
+        assert!(reason.contains("owner.key"), "{mode:o}: {reason}");
+    }
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(load().unwrap(), id);
+
+    let elsewhere = place.owner.join("moved");
+    fs::rename(&path, &elsewhere).unwrap();
+    symlink(&elsewhere, &path).unwrap();
+    let reason = load().unwrap_err().to_string();
+    assert!(reason.contains("symbolic link"), "{reason}");
+    fs::remove_file(&path).unwrap();
+    fs::rename(&elsewhere, &path).unwrap();
+    assert_eq!(load().unwrap(), id);
+
+    let long = [fs::read(&path).unwrap(), vec![0; 64]].concat();
+    fs::write(&path, long).unwrap();
+    assert!(load().is_err());
+}
+
 /// `cosign_program` signs only what the declared key said about itself, for this owner.
 #[test]
 fn only_a_self_signed_program_declaration_of_this_owner_is_cosigned() {

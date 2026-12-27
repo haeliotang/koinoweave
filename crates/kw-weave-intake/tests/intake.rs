@@ -1262,12 +1262,11 @@ fn exporter_refuses_two_declarations_of_one_key_under_two_ids() {
     let root = tmp.path();
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
-    try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
+    let derived = try_derive(&mut device, root, GRANT2).unwrap();
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),
-        envelope_ids: vec![envelope.clone()],
+        capability_digests: vec![derived.capability_digest.clone()],
     };
     let grant2 = sample_value(&GRANT2["sha256:".len()..]);
     let admin1 = sample_value(ADMIN1_DECLARATION);
@@ -1300,12 +1299,11 @@ fn exporter_refuses_two_declarations_of_one_key_and_keeps_one_identical_copy() {
     let root = tmp.path();
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
-    try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
+    let derived = try_derive(&mut device, root, GRANT2).unwrap();
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),
-        envelope_ids: vec![envelope.clone()],
+        capability_digests: vec![derived.capability_digest.clone()],
     };
     let grant2 = sample_value(&GRANT2["sha256:".len()..]);
     let d1 = human_declaration(AW_ADMIN1_LABEL, "2026-11-25T09:02:00.000Z");
@@ -1352,14 +1350,13 @@ fn exporter_refuses_other_kinds_and_non_public_records() {
     let root = tmp.path();
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
-    try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
+    let derived = try_derive(&mut device, root, GRANT2).unwrap();
     let carried = |bytes: Vec<u8>| {
         let value: Value = serde_json::from_slice(&bytes).unwrap();
         kw_bridge_weave::export::CarriedRecord {
             digest: digest_of(&value),
             bytes,
-            envelope_ids: vec![envelope.clone()],
+            capability_digests: vec![derived.capability_digest.clone()],
         }
     };
     // The evidence record: kind `axioweave.ticket-handoff`.
@@ -1667,12 +1664,11 @@ fn exporter_lists_an_identical_carried_copy_once() {
     let root = tmp.path();
     let (mut device, _) = derive_device(root);
     device.record_time_anchor("test", NOW, 0).unwrap();
-    try_derive(&mut device, root, GRANT2).unwrap();
-    let envelope = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
+    let derived = try_derive(&mut device, root, GRANT2).unwrap();
     let carried = |value: &Value| kw_bridge_weave::export::CarriedRecord {
         digest: digest_of(value),
         bytes: aw_bytes(value),
-        envelope_ids: vec![envelope.clone()],
+        capability_digests: vec![derived.capability_digest.clone()],
     };
     let grant2 = sample_value(&GRANT2["sha256:".len()..]);
     let admin1 = sample_value(ADMIN1_DECLARATION);

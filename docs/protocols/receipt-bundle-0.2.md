@@ -50,5 +50,9 @@ records in `seq` order, and `identity_records` is empty. If the receipts alone d
 2. Identity records, grouped by `identity_id`, by `kw-004-identity-0.2.md` section 4. Identities that are not pinned are reported (KW-1006) and not stored.
 3. Capabilities in array order, then receipts in array order, each by its own pipeline from P1 (size) on.
 
+Refused capabilities and receipts are recorded in two ways. If the signature verified for a pinned identity, there is one event for the item: `capability_rejected`, or `receipt_rejected` with the evidence of
+`kw-002-receipt-0.2.md`, *Refused receipts*. All others (malformed, unknown signer, suite not permitted, bad signature) cost nothing to make, so they share one event `import_items_rejected` for the whole import: SHA-256 of
+the file, claimed origin, their number, and the number for each kind and code. It is written last. The report still names every item.
+
 One transaction per identity, capability and receipt. A failure is reported as an issue with its position and code and does not stop the rest. A receipt whose capability is unknown is stored and reported by
 reconciliation (KW-3003), as in 0.1.

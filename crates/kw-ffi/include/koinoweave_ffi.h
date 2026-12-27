@@ -30,7 +30,9 @@
  * (format "kw-audit-export/2"), not the export of `kw audit`
  * (format "kw-traceweave-export/2"). Results name identities
  * (identity_id, key_epoch, key_id, suite); public_key is base64 and belongs to its
- * suite. No result contains a secret. State-changing commands
+ * suite. unaccepted_receipts in the status are signed receipts that were refused and
+ * are not counted; if there are any, show them, they need review.
+ * No result contains a secret. State-changing commands
  * are rejected with KW-6005 until the T04 surface is separately reviewed.
  */
 #ifndef KOINOWEAVE_FFI_H

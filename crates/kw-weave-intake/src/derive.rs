@@ -1098,7 +1098,7 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
 /// capability allows nothing any more, and one grant never gives a second one.
 fn check_not_ended(conn: &Connection, grant: &Grant, issuer_identity_id: &str) -> Result<()> {
     let envelope_id = envelope_id(&grant.digest, issuer_identity_id);
-    let state = kw_storage::get_capability_by_envelope_id(conn, &envelope_id)?
+    let state = kw_storage::get_capability_by_envelope_id(conn, issuer_identity_id, &envelope_id)?
         .map(|row| row.authority_state);
     if state == Some(AuthorityState::Revoked) {
         return Err(admission(format!(
@@ -1277,8 +1277,14 @@ fn unsigned_envelope(checked: &Checked, signer: &KeyRef) -> Result<CapabilityEnv
 }
 
 /// The capability as this device stores it, if a derivation got that far, and its content digest.
-fn stored(conn: &Connection, envelope_id: &str) -> Result<Option<(CapabilityEnvelope, String)>> {
-    let Some(row) = kw_storage::get_capability_by_envelope_id(conn, envelope_id)? else {
+fn stored(
+    conn: &Connection,
+    issuer_identity_id: &str,
+    envelope_id: &str,
+) -> Result<Option<(CapabilityEnvelope, String)>> {
+    let Some(row) =
+        kw_storage::get_capability_by_envelope_id(conn, issuer_identity_id, envelope_id)?
+    else {
         return Ok(None);
     };
     let envelope = CapabilityEnvelope::parse(row.canonical_json.as_bytes()).map_err(admission)?;
@@ -1360,9 +1366,10 @@ pub fn derive_at_millis(
         .map_err(|error| refuse(codes::DERIVE_GRANTEE, error.message))?;
     let mut expected = unsigned_envelope(&checked, issuer.signer())?;
     let envelope_id = expected.envelope_id.clone();
+    let issuer_id = expected.authority.issuer_id.to_string();
 
     let mut outcome = AdmissionOutcome::AlreadyIngested;
-    let mut found = stored(device.storage().connection(), &envelope_id)?;
+    let mut found = stored(device.storage().connection(), &issuer_id, &envelope_id)?;
     if found.is_none() {
         if out.symlink_metadata().is_ok() {
             return Err(admission(format!(
@@ -1384,7 +1391,7 @@ pub fn derive_at_millis(
             .map_err(|e| admission(format!("[{}] {}", e.code(), e.detail())))?;
         crate::fault("D-after-admission");
         outcome = report.outcome;
-        found = stored(device.storage().connection(), &envelope_id)?;
+        found = stored(device.storage().connection(), &issuer_id, &envelope_id)?;
     }
     let (capability, capability_digest) =
         found.ok_or_else(|| admission("the admitted capability is not in the store"))?;
@@ -1410,9 +1417,10 @@ pub fn derive_at_millis(
     }
     crate::fault("D-after-write");
     let conn = device.storage().connection();
-    let authority_state = kw_storage::get_capability_by_envelope_id(conn, &envelope_id)?
-        .ok_or_else(|| admission("the admitted capability is not in the store"))?
-        .authority_state;
+    let authority_state =
+        kw_storage::get_capability_by_envelope_id(conn, &issuer_id, &envelope_id)?
+            .ok_or_else(|| admission("the admitted capability is not in the store"))?
+            .authority_state;
     let tx = conn.unchecked_transaction()?;
     tx.execute(
         "INSERT INTO weave_grant_derivations (grant_digest, grant_origin_project, grant_origin_instance, \

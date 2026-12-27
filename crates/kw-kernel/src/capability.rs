@@ -10,7 +10,7 @@ use crate::error::KernelError;
 use crate::events::{self, kind};
 use crate::model::{AdmissionOutcome, CapabilityReport, CapabilityStatus, CapabilityView};
 use crate::recorded::Recorded;
-use kw_contract::{ErrorCode, VerifiedCapability, parse_capability};
+use kw_contract::{CapabilityEnvelope, ErrorCode, VerifiedCapability};
 use kw_crypto::Usage;
 use kw_storage::{AuthorityState, CapabilityRow, get_capability_by_envelope_id};
 
@@ -23,7 +23,14 @@ impl Device {
     pub fn import_capability(&mut self, bytes: &[u8]) -> Result<CapabilityReport, KernelError> {
         self.write(|tx| {
             Recorded::checked(tx)?;
-            import(tx, bytes)
+            let envelope = match CapabilityEnvelope::parse(bytes) {
+                Ok(envelope) => envelope,
+                Err(error) => return reject(tx, None, error.into()),
+            };
+            match import(tx, envelope)? {
+                Flow::Unverified(error) => reject(tx, None, error),
+                flow => Ok(flow),
+            }
         })?
         .into_result()
     }
@@ -88,11 +95,15 @@ impl Device {
     }
 }
 
-/// The caller has compared the database with the ledger ([`Recorded::checked`]).
-pub(crate) fn import(tx: &Tx, bytes: &[u8]) -> Result<Flow<CapabilityReport>, KernelError> {
-    let verified = match parse_capability(bytes, &tx.verify_with(Usage::New)) {
+/// The caller has compared the database with the ledger ([`Recorded::checked`]), and records an
+/// envelope that is [`Flow::Unverified`].
+pub(crate) fn import(
+    tx: &Tx,
+    envelope: CapabilityEnvelope,
+) -> Result<Flow<CapabilityReport>, KernelError> {
+    let verified = match envelope.verify(&tx.verify_with(Usage::New)) {
         Ok(verified) => verified,
-        Err(error) => return reject(tx, None, error.into()),
+        Err(error) => return unverified(error.into()),
     };
     let digest = verified.content_digest.to_prefixed_hex();
     // Only after the signature: otherwise a copy without one would be reported as known.
@@ -105,10 +116,14 @@ pub(crate) fn import(tx: &Tx, bytes: &[u8]) -> Result<Flow<CapabilityReport>, Ke
         }));
     }
     let envelope_id = &verified.envelope.envelope_id;
-    if get_capability_by_envelope_id(tx.conn, envelope_id)?.is_some() {
+    let issuer = verified.signer_ref().identity_id.as_str();
+    // Each issuer numbers its own envelopes.
+    if get_capability_by_envelope_id(tx.conn, issuer, envelope_id)?.is_some() {
         let error = KernelError::new(
             ErrorCode::EnvelopeReplayed,
-            format!("envelope `{envelope_id}` already ingested with a different body"),
+            format!(
+                "envelope `{envelope_id}` of this issuer already ingested with a different body"
+            ),
         );
         return reject(tx, Some(&verified), error);
     }
@@ -218,6 +233,14 @@ pub(crate) fn new_row(verified: &VerifiedCapability, imported_at_unix: i64) -> C
         local_executed_quantity: 0,
         conflict_flag: false,
     }
+}
+
+/// [`Flow::Unverified`], unless it was the database that failed.
+pub(crate) fn unverified<T>(error: KernelError) -> Result<Flow<T>, KernelError> {
+    if error.is_local_failure() {
+        return Err(error);
+    }
+    Ok(Flow::Unverified(error))
 }
 
 fn reject(

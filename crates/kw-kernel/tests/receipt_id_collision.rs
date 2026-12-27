@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Regression for the confirmed A1 defect: an imported receipt must not reuse an
-//! existing `receipt_id` with different canonical content. Identity is the
-//! canonical receipt content; a collision is rejected atomically, leaving no
-//! row, no event, and an unchanged replay digest.
+//! existing `receipt_id` of the same executor with different canonical content. Identity is the
+//! canonical receipt content; a collision is rejected atomically, leaving no receipt row and the
+//! first receipt unchanged. The refusal itself is recorded once.
 
 mod common;
 
@@ -70,9 +70,10 @@ fn same_receipt_id_with_different_content_is_rejected_atomically() {
     assert_eq!(receipts.len(), 1);
     assert_eq!(receipts[0].quantity, 1);
     assert_eq!(receipts[0].execution_status, "LOCALLY_COMPLETED");
-    // No event was appended for the rejected collision.
+    // Ruling R2 for generation 0.2: the refusal leaves one event as evidence. Until then this
+    // test pinned that there is none.
     let after_collision_replay = device.verify_replay().unwrap();
-    assert_eq!(after_collision_replay.events, after_first_events);
+    assert_eq!(after_collision_replay.events, after_first_events + 1);
     assert!(after_collision_replay.projections_match);
     assert!(after_collision_replay.chain_ok);
     // Rejected collision did not disturb outbox or later state.
@@ -85,7 +86,7 @@ fn same_receipt_id_with_different_content_is_rejected_atomically() {
     assert_eq!(duplicate_report.receipts_duplicate, 1);
     assert_eq!(duplicate_report.receipts_rejected, 0);
     let final_replay = device.verify_replay().unwrap();
-    assert_eq!(final_replay.events, after_first_events);
+    assert_eq!(final_replay.events, after_collision_replay.events);
     assert!(final_replay.projections_match);
     // Event log and projection equality is the invariant this regression pins.
     assert_ne!(final_replay.digest_live, baseline_digest);

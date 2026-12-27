@@ -419,7 +419,7 @@ fn the_policy_is_not_tightened_beyond_recovery_by_accident() {
     assert_eq!(left.as_array().unwrap().len(), 6);
     assert_eq!(left, json(root, &["status"])["signing_purposes"]);
 
-    // A checkpoint under a forbidden suite does not verify any more: said when it happens, and
+    // A checkpoint under a forbidden suite cannot be judged any more: said when it happens, and
     // the help says it before.
     let checkpoint = root.join("cp");
     ok(
@@ -432,7 +432,7 @@ fn the_policy_is_not_tightened_beyond_recovery_by_accident() {
     assert!(!text(&out).contains("checkpoints signed"), "{}", text(&out));
     let out = forbid(SUITE, "--purpose ledger-checkpoint");
     assert!(text(&out).contains("checkpoints signed"), "{}", text(&out));
-    refused(root, &verify, "[KW-4006]");
+    refused(root, &verify, "[KW-8002] checkpoint NOT_VERIFIABLE");
     let help = ok(root, &["crypto-policy", "forbid", "--help"]);
     assert!(help.contains("export a fresh checkpoint first"), "{help}");
 

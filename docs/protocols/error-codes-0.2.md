@@ -35,7 +35,10 @@ Use of existing codes in 0.2:
 | KW-1011 | duplicate witness *identity*, or a witness that is the executor |
 | KW-1207, KW-1210 | also for peers: no role, or revoked role or peer |
 | KW-1211 | the identity named in the body differs from `signature.identity_id` |
-| KW-4006 | also a ledger that does not match a checkpoint |
+| KW-1006, KW-8001, KW-8002 | also the code of the checkpoint outcome `NOT_VERIFIABLE` (KW-005) |
+| KW-1209 | same *issuer* and `envelope_id`, other content digest; another issuer may use the same id |
+| KW-3013 | same *executor* and `receipt_id`, other content digest; another executor may use the same id. Also the code of the conflict `RECEIPT_ID_REUSE` |
+| KW-4006 | also a ledger that does not match a checkpoint, and a stored checkpoint that the device did not sign |
 | KW-5007 | also a carrier (`kw-receipt-bundle/2`, `kw-identity-records/1`) that breaks its schema |
 
 Weave bridge code added (namespace `KWW-`, ADR 0011): KWW-3019 `DERIVE_KEY_REVOCATION`, derivation check 14.

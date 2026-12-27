@@ -8,7 +8,7 @@ use super::vectors::{list, load, unhex};
 use crate::sign::sign_with;
 use crate::{Policy, Purpose, SecretKey, Suite, slh};
 use fips205::slh_dsa_sha2_192s as other;
-use fips205::traits::{SerDes as _, Signer as _, Verifier as _};
+use fips205::traits::{KeyGen as _, SerDes as _, Signer as _, Verifier as _};
 
 const CONTEXT: &[u8] = b"koinoweave/2/identity-recovery";
 
@@ -31,8 +31,11 @@ fn acvp_keygen() {
     let mut count = 0;
     for case in list(&load("acvp-slhdsa-sha2-192s-keygen.json")["testGroups"][0]["tests"]) {
         let seeds = ["skSeed", "skPrf", "pkSeed"]
-            .map(|name| unhex(&case[name]))
-            .concat();
+            .map(|name| <[u8; 24]>::try_from(unhex(&case[name])).unwrap());
+        let (public, private) = other::KG::keygen_from_seed(&seeds[0], &seeds[1], &seeds[2]);
+        assert_eq!(public.into_bytes()[..], unhex(&case["pk"]));
+        assert_eq!(private.into_bytes()[..], unhex(&case["sk"]));
+        let seeds = seeds.concat();
         let secret = slh::expand(&seeds.try_into().unwrap());
         assert_eq!(*secret, unhex(&case["sk"]));
         assert_eq!(slh::derive_public(&secret).unwrap(), unhex(&case["pk"]));

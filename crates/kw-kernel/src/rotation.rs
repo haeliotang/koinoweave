@@ -27,8 +27,8 @@ use crate::rekey::{
 };
 use crate::trust::{add_records, check_wr_key, import_records, insert_records};
 use kw_contract::{
-    BindingRole, IdentityChain, KeyState, LedgerCheckpoint, OPERATIONAL_PURPOSES, OpenedRecovery,
-    RevokeReason,
+    BindingRole, ErrorCode, IdentityChain, KeyState, LedgerCheckpoint, OPERATIONAL_PURPOSES,
+    OpenedRecovery, RevokeReason,
 };
 use kw_crypto::weave::WrSecretKey;
 use kw_crypto::{Policy, SecretKey};
@@ -154,7 +154,8 @@ impl Device {
     /// nor after an old copy of the database was restored: both need a recovery.
     ///
     /// `checkpoints` are exported KW-005 checkpoints of this device. If one does not match, the
-    /// ledger here is not the newest and nothing is changed (`KW-4006`).
+    /// ledger here is not the newest and nothing is changed (`KW-4006`); nor if its signature
+    /// cannot be judged here (`KW-1006`, `KW-8001`, `KW-8002`).
     pub fn rotate_identity(
         &mut self,
         options: &RotateOptions,
@@ -394,15 +395,20 @@ fn copy_of(key: &SecretKey) -> Result<SecretKey, KernelError> {
     )?)
 }
 
-/// Every checkpoint must match this ledger.
+/// Every checkpoint must match this ledger. One that cannot be judged does not.
 fn check_ledger(tx: &Tx, checkpoints: &[Vec<u8>]) -> Result<(), KernelError> {
     for bytes in checkpoints {
-        let report = checkpoint::check(tx, &LedgerCheckpoint::parse(bytes)?)?;
+        let report = checkpoint::check(tx, &LedgerCheckpoint::parse_to_check(bytes)?)?;
         if report.outcome != "MATCH" {
-            return Err(checkpoint::mismatch(format!(
-                "a checkpoint does not match this ledger ({}): {}",
-                report.outcome, report.detail
-            )));
+            // `OTHER_LEDGER` has no code of its own.
+            let code = report.code.as_deref().and_then(ErrorCode::from_code);
+            return Err(KernelError::new(
+                code.unwrap_or(ErrorCode::ReplayMismatch),
+                format!(
+                    "a checkpoint does not match this ledger ({}): {}",
+                    report.outcome, report.detail
+                ),
+            ));
         }
     }
     Ok(())

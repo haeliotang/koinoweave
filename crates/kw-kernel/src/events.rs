@@ -47,6 +47,7 @@ pub mod kind {
     pub const DELIVERY_COMMITTED: &str = "delivery_committed";
     pub const RECEIPT_INGESTED: &str = "receipt_ingested";
     pub const RECEIPT_REJECTED: &str = "receipt_rejected";
+    pub const IMPORT_ITEMS_REJECTED: &str = "import_items_rejected";
     pub const RECONCILIATION_COMPLETED: &str = "reconciliation_completed";
 }
 
@@ -315,16 +316,48 @@ pub struct ReceiptIngested {
     pub verified_witness_count: u32,
 }
 
+/// A receipt that was refused although an identity pinned here signed it. It is evidence, so it
+/// is kept in full, once for each digest and code. The members beside the receipt repeat it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ReceiptRejected {
-    pub receipt_digest: Option<String>,
+    pub receipt_digest: String,
+    /// The capability that the receipt names, known here or not.
+    pub capability_digest: String,
+    pub executor_identity_id: String,
+    pub receipt_id: String,
+    pub quantity: u64,
     pub error_code: String,
     pub detail: String,
+    /// `KW-3013`: the receipt of the same executor that has this `receipt_id` here.
+    pub stored_receipt_digest: Option<String>,
     pub origin_identity_hint: Option<String>,
     /// Set if the receipt carries a valid signature of this device's own identity: a delivery
     /// under this capability that is not in this ledger, made before a recovery or by somebody
     /// with the key. The use of the capability is unknown from then on.
     pub own_capability_digest: Option<String>,
+    /// Complete canonical KW-002 receipt, so replay can judge it again.
+    pub canonical_json: String,
+}
+
+/// Everything in one bundle whose signature could not be verified for an identity pinned here.
+/// Anybody can make any number of such items, so there is one event for all of them.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ImportItemsRejected {
+    /// SHA-256 of the bundle as it was read.
+    pub input_digest: String,
+    pub origin_identity_hint: Option<String>,
+    pub count: u64,
+    /// Number of refused capabilities by code.
+    pub capabilities: BTreeMap<String, u64>,
+    /// Number of refused receipts by code.
+    pub receipts: BTreeMap<String, u64>,
+}
+
+impl ImportItemsRejected {
+    pub(crate) fn total(&self) -> u64 {
+        let counts = self.capabilities.values().chain(self.receipts.values());
+        counts.fold(0, |total, count| total.saturating_add(*count))
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -333,7 +366,8 @@ pub struct ReconciliationCompleted {
     pub report_digest: String,
     pub receipts_observed: u64,
     pub conflicts_total: u64,
-    /// The complete report, from which the run and conflict rows follow.
+    /// The complete report, from which the run and conflict rows follow. Of the unaccepted receipts
+    /// it has only number and digest, because others decide how many there are.
     pub report: ReconciliationReport,
     /// All conflict ids after the run (rows were replaced by this run).
     pub conflict_ids: Vec<String>,

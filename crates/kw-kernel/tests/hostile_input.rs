@@ -59,6 +59,13 @@ fn only_refusals(device: &Device, count: u64, kind: &str, at_most: u64) {
     }
 }
 
+/// Without the refused receipts: such a row is the record of a refusal, like its event.
+fn accepted_rows(device: &Device) -> LedgerRows {
+    let mut rows = rows(device);
+    rows.retain(|key, _| !key.starts_with("refused_receipts "));
+    rows
+}
+
 /// Everything that decides later is still there: two witnesses, an issuer, stock.
 fn device(n: usize) -> (tempfile::TempDir, Device) {
     station(n, &FixedClock::new(NOW))
@@ -174,18 +181,18 @@ fn bundles() {
         if parts > 60 {
             return;
         }
-        let (before, count) = (rows(&receiver), event_count(&receiver));
+        let (before, count) = (accepted_rows(&receiver), event_count(&receiver));
         match run(&input, |bytes| receiver.import_receipt_bundle(bytes)) {
             Ok(report) => {
                 for issue in &report.issues {
                     assert!(mutate::is_code(&issue.code), "{}", issue.code);
                 }
                 if report.capabilities_imported + report.receipts_imported == 0 {
-                    assert_eq!(rows(&receiver), before);
+                    assert_eq!(accepted_rows(&receiver), before);
                 }
             }
             Err(_) => {
-                assert_eq!(rows(&receiver), before);
+                assert_eq!(accepted_rows(&receiver), before);
                 assert_eq!(event_count(&receiver), count);
             }
         }

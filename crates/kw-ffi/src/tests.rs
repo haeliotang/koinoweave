@@ -118,6 +118,10 @@ fn read_only_surface_returns_kernel_views() {
     assert_eq!(status["result"]["event_count"], 3);
     assert_eq!(status["api"]["version"], "0.2.0");
     assert_eq!(status["result"]["identity_state"], "ACTIVE");
+    assert_eq!(
+        status["result"]["unaccepted_receipts"],
+        serde_json::json!([])
+    );
     for old in ["device_id", "device_key_id", "device_public_key_hex"] {
         assert!(status["result"].get(old).is_none(), "{old}");
     }

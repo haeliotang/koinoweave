@@ -17,7 +17,6 @@ use serde_json::json;
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use zeroize::Zeroizing;
 
 /// Result of `weave owner init`.
 #[derive(Clone, Debug)]
@@ -138,10 +137,9 @@ pub fn load_owner(
 ) -> Result<(WrSecretKey, String, serde_json::Value), WeaveError> {
     let key_path = owner_dir.join("owner.key");
     let declaration_path = owner_dir.join("owner.declaration.json");
-    let seed = Zeroizing::new(
-        fs::read(&key_path)
-            .map_err(|error| WeaveError::OwnerKey(format!("{}: {error}", key_path.display())))?,
-    );
+    // Like every other key file: regular, ours and closed to others, or it is not used.
+    let seed = files::read_private(&key_path, 64)
+        .map_err(|error| WeaveError::OwnerKey(format!("{}: {error}", key_path.display())))?;
     let key = WrSecretKey::from_secret_bytes(&seed)
         .map_err(|_| WeaveError::OwnerKey("owner.key must be 32 bytes".to_owned()))?;
     let declaration: serde_json::Value = serde_json::from_slice(&fs::read(&declaration_path)?)?;

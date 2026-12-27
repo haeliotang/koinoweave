@@ -93,6 +93,7 @@ fn run() -> Result<()> {
                 );
                 say!("outbox:      {} pending", status.pending_outbox);
                 say!("capabilities: {:?}", status.capability_status_counts);
+                say_unaccepted(&status.unaccepted_receipts);
                 identity::warn_unusable(&status);
             }
         }
@@ -213,7 +214,7 @@ fn run() -> Result<()> {
                 } else {
                     for cap in capabilities {
                         say!(
-                            "{} {} {} {:?} max={} uses={}/{} status={} authority={}",
+                            "{} {} {} {:?} max={} uses={}/{} status={} authority={} issuer={}",
                             cap.envelope_id,
                             cap.resource_class,
                             cap.unit,
@@ -222,7 +223,8 @@ fn run() -> Result<()> {
                             cap.local_uses,
                             cap.maximum_offline_uses,
                             cap.status,
-                            cap.authority_state
+                            cap.authority_state,
+                            cap.issuer_id
                         );
                     }
                 }
@@ -383,14 +385,15 @@ fn run() -> Result<()> {
                 } else {
                     for receipt in receipts {
                         say!(
-                            "{} {} qty={} origin={} witnesses={}/{} status={}",
+                            "{} {} qty={} origin={} witnesses={}/{} status={} executor={}",
                             receipt.receipt_id,
                             receipt.receipt_digest,
                             receipt.quantity,
                             receipt.origin,
                             receipt.verified_witness_count,
                             receipt.witness_count,
-                            receipt.execution_status
+                            receipt.execution_status,
+                            receipt.executor_identity_id
                         );
                     }
                 }
@@ -433,13 +436,11 @@ fn run() -> Result<()> {
                     );
                     for issue in &report.issues {
                         say!(
-                            "issue [{}] {} {}: {}",
+                            "issue [{}] {} {} at position {}: {}",
                             issue.code,
                             issue.kind,
-                            issue
-                                .item
-                                .clone()
-                                .unwrap_or_else(|| format!("at position {}", issue.position)),
+                            issue.item.as_deref().unwrap_or("without an id"),
+                            issue.position,
                             issue.detail
                         );
                     }
@@ -576,10 +577,11 @@ fn run() -> Result<()> {
                                 kw_kernel::Severity::Warning => "WARNING",
                                 kw_kernel::Severity::Critical => "CRITICAL",
                             },
-                            conflict.receipt_ids
+                            conflict.receipt_digests
                         );
                     }
                 }
+                say_unaccepted(&summary.unaccepted_receipts);
                 if summary.report.conflicts_total == 0 {
                     say!(
                         "note: no conflict detected in the observed set; this is NOT final settlement"
@@ -624,6 +626,27 @@ fn run() -> Result<()> {
         Command::Dev { cmd } => dev::run(cmd)?,
     }
     Ok(())
+}
+
+fn say_unaccepted(receipts: &[kw_kernel::UnacceptedReceipt]) {
+    if receipts.is_empty() {
+        return;
+    }
+    say!(
+        "unaccepted receipts: {} (needs review: signed by a known identity, but not accepted and \
+         not counted)",
+        receipts.len()
+    );
+    for receipt in receipts {
+        say!(
+            "  {} capability={} executor={} quantity={} codes={}",
+            receipt.receipt_digest,
+            receipt.capability_digest,
+            receipt.executor_identity_id,
+            receipt.quantity,
+            receipt.codes.join(",")
+        );
+    }
 }
 
 /// The id in a proposal file written by `kw delivery prepare`.

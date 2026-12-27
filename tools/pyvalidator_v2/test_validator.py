@@ -231,6 +231,23 @@ class Ledger(Case):
             check(hashes[0], 2, hashes[1], created_at="2026-01-01T00:00:00Z")
         self.assertEqual((caught.exception.code, caught.exception.detail), ("KW-4006", "MISMATCH: KW-1005"))
 
+        # A signature that cannot be judged is no mismatch and no success, whatever the hashes say.
+        def unjudged(code: str, registry: Registry, policy: crypto.Policy, **signature: Any) -> None:
+            for head in hashes[1], hashes[2]:
+                document = checkpoint(signer, first_event_hash=hashes[0], seq=2, head_hash=head)
+                document["signature"].update(signature)
+                with self.assertRaises(KwError) as caught:
+                    ledger.check_exported(pretty(document), hashes, registry, policy)
+                self.assertEqual((caught.exception.code, caught.exception.detail), (code, "NOT_VERIFIABLE"))
+
+        unjudged("KW-1006", Registry(), crypto.Policy())
+        unjudged("KW-1006", registry, crypto.Policy(), key_epoch=1)
+        unjudged("KW-8001", registry, crypto.Policy(), suite="id-NEW-SUITE")
+        forbidding = crypto.Policy()
+        for suite in crypto.SUITES:
+            forbidding.tighten(suite)
+        unjudged("KW-8002", registry, forbidding)
+
 
 class Bundle(Case):
     def test_import_reports_and_continues(self) -> None:

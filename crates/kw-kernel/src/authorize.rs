@@ -13,11 +13,12 @@ use crate::context::{Tx, View};
 use crate::error::KernelError;
 use crate::events::{self, kind};
 use kw_contract::{
-    CapabilityEnvelope, ErrorCode, FirstAcceptance, IdentityStatus, KeyRef, KeyState, TimePolicy,
-    Timestamp, VerifiedCapability, parse_capability,
+    CapabilityEnvelope, ErrorCode, FirstAcceptance, IdentityState, IdentityStatus, KeyEntry,
+    KeyRef, KeyState, TimePolicy, Timestamp, VerifiedCapability, parse_capability,
 };
 use kw_crypto::Usage;
 use kw_storage::{AuthorityState, CapabilityRow, PeerRole, get_trust_issuer};
+use rusqlite::Connection;
 
 /// What a signature is to be used for. The purpose follows from it.
 #[derive(Clone, Copy)]
@@ -52,15 +53,7 @@ pub(crate) enum Verdict {
 /// Refusals are errors. A refusal wins over a quarantine, whichever is found first.
 pub(crate) fn authorize(view: &View, signer: &KeyRef, act: Act) -> Result<Verdict, KernelError> {
     let identity = view.known_identity(&signer.identity_id)?;
-    let key = identity
-        .state
-        .key(signer.key_epoch, &signer.key_id)
-        .ok_or_else(|| {
-            KernelError::new(
-                ErrorCode::KeyMismatch,
-                format!("{} is not the registered key of that epoch", signer.key_id),
-            )
-        })?;
+    let key = registered_key(&identity.state, signer)?;
     let refuse_compromised = || match key.state {
         KeyState::Compromised => Err(KernelError::new(
             ErrorCode::KeyEpochNotAccepted,
@@ -87,9 +80,8 @@ pub(crate) fn authorize(view: &View, signer: &KeyRef, act: Act) -> Result<Verdic
             authorize_issuer(view, signer, envelope, verdict)
         }
         Act::Receipt { role, signed_at } => {
-            identity.state.status.check_accepting()?;
-            key.state.check_signed_at(signed_at)?;
-            require_role(view, signer, role)
+            authorize_receipt(view.conn, &identity.state, signer, role, signed_at)?;
+            Ok(Verdict::Accept)
         }
         Act::Reconcile { role } => {
             refuse_compromised()?;
@@ -98,7 +90,8 @@ pub(crate) fn authorize(view: &View, signer: &KeyRef, act: Act) -> Result<Verdic
             if identity.state.status == IdentityStatus::Revoked {
                 identity.state.status.check_accepting()?;
             }
-            require_role(view, signer, role)
+            require_role(view.conn, signer, role)?;
+            Ok(Verdict::Accept)
         }
         Act::Bind => {
             identity.state.status.check_accepting()?;
@@ -106,6 +99,33 @@ pub(crate) fn authorize(view: &View, signer: &KeyRef, act: Act) -> Result<Verdic
             Ok(Verdict::Accept)
         }
     }
+}
+
+fn registered_key<'a>(
+    state: &'a IdentityState,
+    signer: &KeyRef,
+) -> Result<&'a KeyEntry, KernelError> {
+    state.key(signer.key_epoch, &signer.key_id).ok_or_else(|| {
+        KernelError::new(
+            ErrorCode::KeyMismatch,
+            format!("{} is not the registered key of that epoch", signer.key_id),
+        )
+    })
+}
+
+/// [`Act::Receipt`]. It depends on nothing but the state of the identity and the roles, so replay
+/// can ask again what the answer was at an event.
+pub(crate) fn authorize_receipt(
+    conn: &Connection,
+    state: &IdentityState,
+    signer: &KeyRef,
+    role: PeerRole,
+    signed_at: &Timestamp,
+) -> Result<(), KernelError> {
+    let key = registered_key(state, signer)?;
+    state.status.check_accepting()?;
+    key.state.check_signed_at(signed_at)?;
+    require_role(conn, signer, role)
 }
 
 fn uncertain(view: &View) -> ErrorCode {
@@ -187,17 +207,17 @@ fn check_window(
     )
 }
 
-fn require_role(view: &View, signer: &KeyRef, role: PeerRole) -> Result<Verdict, KernelError> {
+fn require_role(conn: &Connection, signer: &KeyRef, role: PeerRole) -> Result<(), KernelError> {
     let id = signer.identity_id.as_str();
-    if kw_storage::peer_has_role(view.conn, id, role)? {
-        return Ok(Verdict::Accept);
+    if kw_storage::peer_has_role(conn, id, role)? {
+        return Ok(());
     }
     // The device's own identity cannot be a peer, but the device does not doubt what it has
     // witnessed itself. Its own deliveries are in its ledger, so it is no executor here.
-    if role == PeerRole::Witness && kw_storage::local_identity(view.conn)?.identity_id == id {
-        return Ok(Verdict::Accept);
+    if role == PeerRole::Witness && kw_storage::local_identity(conn)?.identity_id == id {
+        return Ok(());
     }
-    let held_before = kw_storage::list_peer_roles(view.conn, Some(id))?
+    let held_before = kw_storage::list_peer_roles(conn, Some(id))?
         .iter()
         .any(|row| row.role == role);
     let (code, what) = if held_before {

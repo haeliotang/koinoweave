@@ -694,4 +694,30 @@ fn a_storage_failure_is_not_recorded_as_a_refusal() {
     assert_eq!(report.receipts_imported, 1);
     assert_eq!(issue_codes(&report), [("receipt", "KW-4002")]);
     assert!(events(&device, "receipt_rejected").is_empty());
+    // Nor is it junk in the bundle: that would be a lasting statement about the sender.
+    assert!(events(&device, "import_items_rejected").is_empty());
+}
+
+/// The same while the signature of a bundled capability is verified.
+#[test]
+fn a_storage_failure_is_not_recorded_as_a_bad_capability() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device, _) = coordinator(&clock);
+    let trigger = format!(
+        "CREATE TEMP TRIGGER break_records AFTER INSERT ON main.events
+             WHEN NEW.kind = 'capability_admitted' BEGIN
+             UPDATE identity_records SET canonical_json = '{{}}' WHERE identity_id = '{}';
+         END",
+        issuer().id()
+    );
+    let conn = device.storage().connection();
+    conn.execute_batch(&trigger).unwrap();
+    let (first, second) = (capability(|_| {}), capability(|_| {}));
+    let bytes = bundle(&[], &[&first, &second], &[]);
+    let report = device.import_receipt_bundle(&bytes).unwrap();
+    assert_eq!(report.capabilities_imported, 1);
+    assert_eq!(issue_codes(&report), [("capability", "KW-4002")]);
+    for kind in ["capability_rejected", "import_items_rejected"] {
+        assert!(events(&device, kind).is_empty(), "{kind}");
+    }
 }

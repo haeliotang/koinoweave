@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Koinoweave protocol 0.2 — cryptographic design (normative)
 
-Revision 2, after a four-part design review. MUST/MUST NOT are requirements and each has a test.
+Revision 2, after a four-part design review. MUST/MUST NOT are requirements. Most have a test; principles checked by review only are named in ADR 0012.
 Labels such as S-05, IDS-07, M-01, FI-08 refer to findings in `security/CRYPTO-AUDIT.md`.
 
 ## 1. Decisions
@@ -15,7 +15,7 @@ Labels such as S-05, IDS-07, M-01, FI-08 refer to findings in `security/CRYPTO-A
 | D1 | Composite signatures follow RFC 10073 byte for byte. No own combiner. | Standard with official vectors |
 | D2 | Preferred suite `id-MLDSA87-ECDSA-P384-SHA512`; allowed suite `id-MLDSA65-Ed25519-SHA512` (smaller). Both halves must verify. | CNSA 2.0 names ML-DSA-87, and BSI and NSA advised in December 2026 to look at 256-bit curves first (what each said is in ADR 0009, *Context*); there are no users, so switching is cheapest now |
 | D3 | Recovery root: pure SLH-DSA-SHA2-192s (FIPS 205) | Hash-based: its signature does not depend on lattices or curves. If both fail it can still end an identity for good; resuming needs a new operational suite |
-| D4 | Production: `aws-lc-rs` =1.20.0 (non-FIPS build, `unstable` only for the ML-DSA context API) and RustCrypto `slh-dsa` =0.2.0. Independent check in Rust tests: `ml-dsa`, `p384`, `ed25519-dalek`, `fips205`. Independent check in Python: `cryptography` =51.0.1 (ML-DSA, ECDSA, Ed25519) and `pycryptodome` =4.8.0 for SLH-DSA-SHA2-192s only; pycryptodome's ML-DSA MUST NOT be used, it shares the mldsa-native origin with AWS-LC | Two independent code bases per primitive |
+| D4 | Production: `aws-lc-rs` =1.20.0 (non-FIPS build, `unstable` only for the ML-DSA context API) and RustCrypto `slh-dsa` =0.2.0. Independent check in Rust tests: `ml-dsa`, `p384`, `ed25519-dalek`, `fips205`. Independent check in Python: `cryptography` =51.0.1 (ML-DSA, ECDSA, Ed25519) and `pycryptodome` =4.8.0 for SLH-DSA-SHA2-192s only; pycryptodome's ML-DSA MUST NOT be used, it shares the mldsa-native origin with AWS-LC | Two independent code bases for each signature primitive. Argon2id and XChaCha20-Poly1305 have one in Rust, with published values, and Python as the second for the recovery file |
 | D5 | SHA-256 for content ids and the ledger chain; XChaCha20-Poly1305 for sealing | Adequate symmetric/collision strength; replacing them adds nothing |
 | D6 | No KEM. No key establishment, network code or recipient encryption exists. The policy reserves the rule: a future one MUST start with a standardized hybrid KEM | Scope honesty |
 | D7 | Protocol 0.1 has no runtime path. Its specs, fixtures, evidence stay untouched; `fixtures/contract` is checked only by the unchanged Python 0.1 validator plus a committed SHA-256 manifest covering `fixtures/contract` and `fixtures/weave-record/{j1,j2,keys}`. The Rust 0.1 fixture test, the j2 byte-regeneration test and `KW_J2_WRITE_FIXTURES` are removed; `j2/received` stays as import input; new samples go to `fixtures/weave-record/j3` | No users; no dual debt |
@@ -164,13 +164,20 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
   block differs from the active key or a witness has rotated; the proposal must be cancelled. `execution.executed_at` stays the preparation time; `signed_at` is commit time.
 - **Content digest** = SHA-256(domain || `\n` || KW-CJ(artifact without every signature `value`)), domains `koinoweave/2/capability`, `koinoweave/2/receipt`; used for references, dedupe, revocation, erasure.
   Import verifies the signature before the duplicate check. A witness entry whose key is known MUST verify, else the receipt is refused (KW-3004); unknown witnesses are stored as unverified.
-  Same digest with other signature bytes = duplicate, nothing changes, no artifact event. Same envelope_id/receipt_id with another digest = KW-1209/KW-3013.
+  Same digest with other signature bytes = duplicate, nothing changes, no artifact event. Another digest with the same envelope_id of the same issuer = KW-1209, with the same receipt_id of the same executor = KW-3013;
+  issuers and executors number their own artifacts, so two of them may use one id. Storage, conflicts and conflict ids go by digest.
+- **Refused receipts**: executor signature good for a pinned identity = evidence, recorded once per digest and code with the signed receipt. KW-3013 (executor accepted, checked first) = critical conflict `RECEIPT_ID_REUSE` on every
+  capability named by one of the two. Any other code = `unaccepted_receipts` in the output of `reconcile` and in `status`: not counted, no conflict, no status change, so the stolen key of a peer cannot block a capability; needs review.
+  The report in the ledger has only their number and the digest of the list, because a thief decides its length.
+  Exception, the own identity: a receipt signed by any epoch of the device's own identity that is not in its ledger shows a use elsewhere, so this device delivers nothing more under that capability (KW-6001), whatever the code. A holder of an old key of this identity can do that on purpose (R-27).
+  Everything in a bundle without a verified signature = one event `import_items_rejected` per import with counts per code.
 - **Bundle `kw-receipt-bundle/2`**: `{format, bundle_id, created_at_unix, origin_identity_id, identity_records, capabilities, receipts}`, unknown members refused. Export carries the head ancestry (plus conflict evidence) of referenced identities.
   Import: identity chains, then capabilities, then receipts; one transaction each; a failure is an issue and does not stop the rest. Unknown identities are reported, never trusted. Bundle 1 MiB, artifact 256 KiB, size checked before reading.
   When chains do not fit, export writes them as separate identity-record files (each <= 1 MiB). Receipt selection is supported.
 - **KW-005 checkpoint** `kw-ledger-checkpoint` 0.2.0: `{protocol, version, identity_id, first_event_hash, seq, head_hash, created_at, signature}`. `seq` = number of the last covered event, `head_hash` its hash; stored in event seq+1, not covering itself.
-  In a rotation/recovery transaction the identity event comes first, then the NEW key signs. Also on demand. Replay checks each. Checking an exported one yields MATCH, OTHER_LEDGER (first_event_hash differs) or MISMATCH (KW-4006:
-  missing/different event, bad signature, unknown key); only MATCH exits zero.
+  In a rotation/recovery transaction the identity event comes first, then the NEW key signs. Also on demand. Replay checks each. Checking an exported one yields MATCH, OTHER_LEDGER (first_event_hash differs), MISMATCH (KW-4006:
+  missing/different event, bad signature, wrong key) or NOT_VERIFIABLE (unknown identity or epoch KW-1006, suite unknown KW-8001 or not permitted KW-8002; that code, never KW-4006; proves nothing); only MATCH exits zero.
+  Replay accepts a stored one only if the device's own key in force at that event signed it.
 - **Changed output formats** get new versions, old ones are not produced: `kw-ffi-json/0.2.0`, `kw-audit-export/2`, `kw-traceweave-export/2`. `status`/device objects: identity_id, key_epoch, key_id, suite, public_key, wr_key_id (device_id, device_key_id,
   public_key_hex removed). `trust` rows: identity_id, label, current epoch/key_id/suite, accepted_policy_digests, accepted_assurance, valid_from_unix, valid_until_unix, revoked_at_unix, state, added_at_unix. `peers`: identity fields, label, roles,
   revoked_at_unix, state, added_at_unix. Capability views gain authority_state. C ABI and read-only property unchanged; no new FFI command; new state commands are added to the FFI's refused list.
@@ -192,7 +199,7 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
   witness_count in the shortfall test. `reconciliation_completed` records resulting conflict ids and replay takes them from it.
 - Replay folds the full registry in event order, verifies each artifact with the registry as of its event, and compares every derived row and column (M-04). Later revocation/rotation MUST NOT break it.
 - Event ids are position-bound: SHA-256(`kw-event-id-v2` || LE64(seq) || len-prefixed kind || len-prefixed payload || LE64(created_at)); chain domain `kw-event-hash-v2`; plain INSERT; a uniqueness failure rolls back. Idempotence is decided by the operation's own key.
-- Rejection events are bounded in length (M-10).
+- Rejection events are bounded in length (M-10); a `receipt_rejected` holds one complete receipt. Replay judges each again as of its event, and requires the conflicts `RECEIPT_ID_REUSE` and the number and digest of the unaccepted receipts in a report to follow from them.
 
 ## 6. Storage v6 and key lifecycle
 
@@ -204,7 +211,7 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
 - **KEK rotation** `kw keystore rotate` under an exclusive device lock: new file durable; one transaction re-checks kek_id, re-wraps, sets kek_id (synchronous=FULL, fullfsync, checkpoint_fullfsync); wal_checkpoint(TRUNCATE); re-open and unseal everything with public-key check; delete old file, fsync directory.
   Writable open uses only the matching file and removes others only after all secrets unsealed. Every sealing transaction checks the stored kek_id.
 - **Sealed secret `KWS2`**: magic || aead id || kek_id || nonce || ciphertext; AAD = header || length-prefixed (secret name, identity_id, epoch, key_id, purpose set). After opening, derive and compare the public key (IDS-06).
-- Tables: `identities`, `identity_records` (PK record_digest), `identity_keys` (PK identity_id, record_digest; indexes on key_id and component digests; uniqueness checked in the import transaction), `trust_issuers`, `peers`, `peer_roles`, `crypto_policy_tightening`, `ledger_checkpoints`, `interop_bindings`.
+- Tables: `identities`, `identity_records` (PK record_digest), `identity_keys` (PK identity_id, record_digest; indexes on key_id and component digests; uniqueness checked in the import transaction), `trust_issuers`, `peers`, `peer_roles`, `crypto_policy_tightening`, `ledger_checkpoints`, `interop_bindings`, `refused_receipts` (PK receipt_digest, error_code). `capabilities` PK issuer_id, envelope_id; `receipts` PK executor_identity_id, receipt_id; content digests unique.
 - Retired secrets are deleted in the rotation transaction (`secure_delete`), then wal_checkpoint(TRUNCATE), retried at next open if blocked. Physical erasure from flash/backups is not promised. No command exports an operational secret.
 - Data dir 0700, files 0600. Exports 0600. After restoring an old database the procedure is `recover`, never `rotate`; `rotate`/`recover` accept a public chain or checkpoint and refuse if it shows a rollback.
 - `kw crypto-policy forbid --suite S [--purpose P]`, `kw crypto-policy show`. Forbidding the device's own suite stops signing; only `recover` to another suite resumes.
@@ -215,7 +222,7 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
 - **Binding** `{protocol:"kw-interop-key-binding", version:"0.2.0", identity_id, role:"device"|"issuer", wr_key_id, wr_public_key, issued_at, wr_proof, signature}`; wr_proof = Ed25519 over `koinoweave/2/interop-key-binding\n` || KW-CJ(statement without wr_proof and signature);
   signature covers all but its value. Both verify; one WR key per identity; stored once, reused byte for byte.
 - (The sidecar array is the one exception to the top-level-object rule.) Sidecar `<container name>.koinoweave-interop-binding.json` per container part: KW-CJ array of bindings and needed identity chains, durable before the container rename; an existing one is accepted only if identical (KWW-1003). Not in the manifest; missing = binding NOT_ESTABLISHED.
-- **Issuer directory** (0700; files 0600; temp dir + rename): `identity.json`, `kw.key`, `wr.key`, `binding.json`. `kw weave issuer init --out D --label L --recovery-out F --accept-classical-provenance [--adopt-wr-key F] [--adopt D]`; the classical flag is mandatory.
+- **Issuer directory** (0700; files 0600; temp dir + rename): one directory `gen-<n>/` for each generation with `identity.json`, `kw.key`, `wr.key`, `binding.json`, and a symlink `current` to the one in force. Back up and delete all of it, not single files. `kw weave issuer init --out D --label L --recovery-out F --accept-classical-provenance [--adopt-wr-key F] [--adopt D]`; the classical flag is mandatory.
   `--adopt` finishes an interrupted init from persisted files, never re-signing, never re-creating a revoked trust record. `weave_issuer_keys` keyed by WR key id. `rotate`/`recover` accept `--issuer-dir`; new secret and chain go to a new generation, atomically switched.
 - **derive** is re-runnable: envelope_id = UUIDv4 form of SHA-256(`koinoweave weave grant derive/2\n` || grant digest || `\n` || issuer identity_id). Absent: sign, import, write --out from the STORED envelope. Present: never sign; issuer_id, source.record_digest, capability must match (KWW-3014).
   Existing --out accepted only if equal to stored bytes. All fault points tested with hedged signatures, also with a rotation between crash and rerun.

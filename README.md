@@ -193,10 +193,10 @@ The 0.1 documents and `fixtures/contract` stay as the record of the first genera
   socially legitimate, unrevoked, or uncoerced.
 - Offline devices **cannot prevent** double-spend of an authorization. Reconciliation detects
   over-use/over-quantity **when the records meet and were accepted**; it does not adjudicate or
-  auto-punish. Two known gaps: a second receipt with a `receipt_id` already stored is refused at the
-  import and appears in no report, and receipts of a key that `kw identity recover` declared
-  compromised are refused by devices that did not have them yet. So hand over receipts before you
-  recover.
+  auto-punish. Two receipts of one executor with the same `receipt_id` are reported as a conflict.
+  Receipts that a device refuses, for example by a key that `kw identity recover` declared
+  compromised, are listed as unaccepted receipts: they are not counted and need review. So hand over
+  receipts before you recover.
 - A receipt is a device-signed claim plus optional witness attestations. It does not prove
   physical delivery; evidence strength is layered and documented.
 - Zero-knowledge anonymity is not implemented. `kw-identity` ships only honest "not implemented"

@@ -214,6 +214,9 @@ fn a_restored_copy_is_recognised() {
     let clock = FixedClock::new(NOW);
     let (dir, mut device) = bare_device(0, &clock);
     let old_copy = copy_dir(dir.path());
+    device.create_checkpoint().unwrap();
+    // It covers the first one, which the copy does not have.
+    let before_rotation = [device.create_checkpoint().unwrap().into_bytes()];
     let report = device.rotate_identity(&rotation(), &[]).unwrap();
     let newer = device.export_own_identity().unwrap();
     let checkpoint = report.checkpoint.into_bytes();
@@ -224,11 +227,15 @@ fn a_restored_copy_is_recognised() {
         ..rotation()
     };
     assert_eq!(code(restored.rotate_identity(&options, &[])), "KW-8012");
+    let refused = restored.rotate_identity(&rotation(), &before_rotation);
+    assert_eq!(code(refused), "KW-4006");
+    // Signed by a key that the copy does not know, so by ruling R6 it proves nothing here. The
+    // rotation is refused all the same, and the reason still says what the hashes show.
     let shown = [checkpoint.clone()];
-    assert_eq!(
-        code(restored.rotate_identity(&rotation(), &shown)),
-        "KW-4006"
-    );
+    let refused = restored.rotate_identity(&rotation(), &shown).unwrap_err();
+    assert_eq!(refused.code(), "KW-1006");
+    let detail = refused.detail();
+    assert!(detail.contains("an old copy was restored"), "{detail}");
     assert_eq!(event_count(&restored), 1);
     // The device itself passes both checks.
     device.rotate_identity(&options, &shown).unwrap();
@@ -246,8 +253,10 @@ fn a_restored_copy_is_recognised() {
         ..recovery(RecoverReason::DeviceLoss)
     };
     let sink = MemoryRecovery::default();
-    let refused = restored.recover_identity(&recovery_file(0), &options, &sink, &shown);
-    assert_eq!(code(refused), "KW-4006");
+    for (checkpoints, expected) in [(&before_rotation, "KW-4006"), (&shown, "KW-1006")] {
+        let refused = restored.recover_identity(&recovery_file(0), &options, &sink, checkpoints);
+        assert_eq!(code(refused), expected);
+    }
     assert!(sink.0.lock().unwrap().is_none());
     let report = restored
         .recover_identity(&recovery_file(0), &options, &sink, &[])

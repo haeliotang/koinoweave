@@ -287,6 +287,7 @@ fn a_recovery_after_a_compromise_replaces_the_wr_key() {
     assert_eq!(names(&root.join("issuer")), ["current", "gen-2"]);
     let stored = kw_storage::get_capability_by_envelope_id(
         device.storage().connection(),
+        &id,
         &derived.envelope_id,
     )
     .unwrap()

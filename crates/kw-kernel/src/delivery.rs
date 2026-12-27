@@ -498,9 +498,10 @@ fn check_commit(
     let proposal = find_proposal(tx, proposal_id)?;
     match proposal.status.as_str() {
         "COMMITTED" => {
-            let row = get_receipt_by_id(tx.conn, &proposal.receipt_id)?.ok_or_else(|| {
-                KernelError::internal("proposal committed but receipt row missing")
-            })?;
+            let row = get_receipt_by_id(tx.conn, tx.own.id().as_str(), &proposal.receipt_id)?
+                .ok_or_else(|| {
+                    KernelError::internal("proposal committed but receipt row missing")
+                })?;
             return Ok(Commit::Stored(Box::new(ReceiptView::from(&row))));
         }
         "CANCELLED" => {

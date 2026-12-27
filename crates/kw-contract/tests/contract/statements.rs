@@ -28,6 +28,37 @@ fn checkpoint_roundtrip_and_comparison() {
 }
 
 #[test]
+fn a_checkpoint_of_an_unknown_suite_can_be_parsed_to_judge_it() {
+    let w = world();
+    let mut value = serde_json::to_value(w.checkpoint()).unwrap();
+    value["signature"]["suite"] = "other-suite".into();
+    let bytes = value.to_string().into_bytes();
+    assert_eq!(code_of(LedgerCheckpoint::parse(&bytes)), "KW-8001");
+    let checkpoint = LedgerCheckpoint::parse_to_check(&bytes).unwrap();
+    let error = checkpoint.verify(&w.context()).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SuiteUnknown);
+    // Everything else is still checked.
+    value["identity_id"] = w.issuer.id().as_str().into();
+    let bytes = value.to_string().into_bytes();
+    assert_eq!(code_of(LedgerCheckpoint::parse_to_check(&bytes)), "KW-1211");
+    value["seq"] = 0.into();
+    let bytes = value.to_string().into_bytes();
+    assert_eq!(code_of(LedgerCheckpoint::parse_to_check(&bytes)), "KW-1001");
+}
+
+#[test]
+fn only_a_signature_nobody_can_judge_is_not_verifiable() {
+    for code in ErrorCode::ALL {
+        let expected = if ["KW-1006", "KW-8001", "KW-8002"].contains(&code.as_str()) {
+            CheckpointOutcome::NotVerifiable
+        } else {
+            CheckpointOutcome::Mismatch
+        };
+        assert_eq!(CheckpointOutcome::of_failure(*code), expected, "{code:?}");
+    }
+}
+
+#[test]
 fn checkpoint_creation_checks_its_input() {
     let w = world();
     let create = |seq, key| {

@@ -17,7 +17,7 @@ Commands are shown without all their required options (`--accept-until`, `--conf
 
 | Goal | Way |
 |---|---|
-| A device stops using a suite today | `kw identity rotate --suite T` first, then `kw crypto-policy forbid --suite S`. After `forbid` only `kw identity recover --reason algorithm-failure --suite T` is left |
+| A device stops using a suite today | `kw identity rotate --suite T` first, then `kw crypto-policy forbid --suite S`. After `forbid` only `kw identity recover` with another suite (`--suite T`) is left; use the reason `algorithm-failure` |
 | Another library for the same algorithm | *Replace an implementation* |
 | Another algorithm | *Add a suite*, then *Retire a suite*. Never change what an existing suite id means |
 | Another hash, AEAD or KDF | a new version of each format that names it, see *Fixed outside this crate* |

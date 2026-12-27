@@ -6,7 +6,7 @@
 use crate::clock::TimeAssessment;
 use crate::error::KernelError;
 use kw_contract::{Action, Digest, EvidenceKind, ResourceClass, Unit};
-use kw_settlement::ReconciliationReport;
+use kw_settlement::{ReconciliationReport, UnacceptedReceipt};
 use kw_storage::{CapabilityRow, ReceiptRow};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -344,6 +344,10 @@ pub struct ImportReport {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ReconciliationSummary {
     pub report: ReconciliationReport,
+    /// Receipts that a known identity signed and that are not accepted, sorted by digest. They are
+    /// not counted and change no status, but they need review. The report has their number and
+    /// digest.
+    pub unaccepted_receipts: Vec<UnacceptedReceipt>,
     /// Conflict ids that were newly recorded by this reconciliation run.
     pub new_conflict_ids: Vec<String>,
     /// Capability digest -> status after reconciliation (known capabilities only).
@@ -375,6 +379,10 @@ pub struct DeviceStatus {
     pub time: TimeAssessment,
     pub table_counts: BTreeMap<String, u64>,
     pub capability_status_counts: BTreeMap<String, u32>,
+    /// Receipts that a known identity signed and that are not accepted. They are not counted
+    /// anywhere, but they need review.
+    #[serde(default)]
+    pub unaccepted_receipts: Vec<UnacceptedReceipt>,
 }
 
 /// Opt-in audit snapshot for a Traceweave-style exporter.

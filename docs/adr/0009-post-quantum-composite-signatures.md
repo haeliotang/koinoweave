@@ -29,7 +29,8 @@ Advice on curves in December 2026, as far as it goes:
 2. **Recovery root on a different assumption.** Pure SLH-DSA-SHA2-192s, used only for identity recovery (ADR-0010).
 3. **Closed suite set, literal ids, one purpose per signature.** The purpose is the signature context. The verification key and suite come from the local registry, never from the message.
 4. **Agility by policy, not by negotiation.** A versioned default-deny table (suite, purpose) → status decides signing, new acceptance and history separately. A device can only tighten it. Retiring a suite does not erase history.
-5. **Two code bases per primitive.** Production uses AWS-LC and RustCrypto `slh-dsa`; tests check against independent implementations in Rust and Python.
+5. **Two code bases for each signature primitive.** Production uses AWS-LC and RustCrypto `slh-dsa`; tests check against independent implementations in Rust and Python. Argon2id and XChaCha20-Poly1305 have
+   one Rust code base, checked with published values and by the Python check of the recovery file.
 6. **Signature bytes are not identity.** Signing is hedged and signatures are malleable, so artifacts are identified by a content digest without signature values.
 7. **Symmetric primitives stay.** SHA-256 and XChaCha20-Poly1305 keep adequate strength.
 8. **Generation 0.2 replaces 0.1 at runtime.** 0.1 specs, fixtures and the 0.1 Python validator stay as history. No fallback, no dual acceptance.
@@ -60,7 +61,7 @@ unchanged; 0.2 has no passing gate record, no independent review and no deployme
 
 ## Compliance and verification
 
-- Official RFC 10073, ACVP and Wycheproof vectors pass in both code bases; differential tests run between them.
+- Official RFC 10073, ACVP and Wycheproof signature vectors pass in both Rust code bases; differential tests run between them.
 - Of our crates only `kw-crypto` depends on primitive libraries; CI enforces it. Exception: `kw-weave-intake` uses the external verifier `hyphaweave-verify` at a pinned commit, which brings
   `curve25519-dalek`, `p256`, `p384` and `rsa`. It only verifies weave records and gives no KW authority by itself.
 - Rust and Python return the same code for every fixture of `docs/protocols/validation-0.2.md`.

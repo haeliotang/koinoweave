@@ -335,6 +335,19 @@ fn two_devices_deliver_through_a_rotation_and_a_recovery() {
 
     let summary = json(&b, &["reconcile"]);
     assert_eq!(summary["report"]["conflicts_total"], 0, "{summary}");
+    // The thief's receipt is shown for review and changes nothing.
+    let unaccepted = &summary["unaccepted_receipts"];
+    assert_eq!(unaccepted.as_array().unwrap().len(), 1, "{summary}");
+    assert_eq!(unaccepted[0]["codes"], serde_json::json!(["KW-8009"]));
+    assert_eq!(&json(&b, &["status"])["unaccepted_receipts"], unaccepted);
+    for command in ["reconcile", "status"] {
+        let shown = ok(&b, &[command]);
+        assert!(
+            shown.contains("unaccepted receipts: 1 (needs review"),
+            "{shown}"
+        );
+        assert!(shown.contains(unaccepted[0]["receipt_digest"].as_str().unwrap()));
+    }
     replay(&a);
     replay(&b);
 

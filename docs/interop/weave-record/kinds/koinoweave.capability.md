@@ -15,6 +15,8 @@ This kind carries a KW-001 capability. Under `--scope receipts` only capabilitie
 ## Envelope
 
 - `kind`: exactly `koinoweave.capability`
+- `id`: `envelope_id` of the body. An id names one record of this origin, but issuers number their own artifacts, so an id can be
+  used twice. The first artifact in the ledger has it; a later one gets a stable opaque id (32 hex), and the body still holds its own.
 - `stage`: `proposed` in this adapter; the local kernel's admission decision is not a
   Hyphaweave `accepted` decision. `recorded_at` = stored `imported_at_unix`.
 - `actor`: exporting device key, type `device`.

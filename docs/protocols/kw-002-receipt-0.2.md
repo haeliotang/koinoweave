@@ -49,12 +49,41 @@ A strict validator (fixtures) does not have the second rule: an unknown witness 
 
 Then, in order:
 
-1. Same content digest stored: duplicate (KW-3002, informational), nothing changes, no artifact event. Same `receipt_id`
-   with another content digest: KW-3013.
+1. Same content digest stored: duplicate (KW-3002, informational), nothing changes, no artifact event. This comes before
+   KW-3004 too.
 2. Executor: identity state (KW-8008, KW-8010); key `compromised` KW-8009; key `retired` and `signed_at` > `accept_until`
    KW-8009; no executor role KW-1207; role or peer revoked KW-1210.
-3. A witness entry that verified but whose identity is not `ACTIVE`, whose key is `compromised` or retired with
+3. A stored receipt of the same executor identity with the same `receipt_id`: KW-3013; the stored one stays as it is. A
+   `receipt_id` is a number of its executor: another executor may use the same one, and only the content digest names one
+   receipt.
+4. A witness entry that verified but whose identity is not `ACTIVE`, whose key is `compromised` or retired with
    `signed_at` > `accept_until`, or that has no unrevoked witness role is stored but not counted as verified.
+
+### Refused receipts
+
+A refused receipt whose executor signature verified for a pinned identity (KW-3004, KW-3013, and every code of step 2) is
+evidence. It is not stored as a receipt, but recorded once for each content digest and code, in the event
+`receipt_rejected`: content digest, claimed capability digest, executor identity, `receipt_id`, quantity, code, with
+KW-3013 the digest of the stored receipt, and the complete signed receipt. Replay verifies the signature again and requires that the
+events before give exactly this refusal. A receipt whose signature does not verify for a pinned identity says nothing
+about anybody and is only counted (`receipt-bundle-0.2.md`, *Import*).
+
+Reconciliation never counts a refused receipt as an observation. It reports
+
+- KW-3013 as the critical conflict `RECEIPT_ID_REUSE`, with both digests, on each capability that one of the two receipts
+  names. The capability becomes `CONFLICT`. Only an executor that was accepted at the import can cause this, because step 2
+  comes first.
+- everything else in the list `unaccepted_receipts`, which stands beside the report: content digest, claimed capability digest, executor, `receipt_id`,
+  quantity, codes. It is no conflict and changes no status: otherwise the holder of a stolen key of a peer could block any
+  capability. A person has to review the list. A receipt that is accepted later leaves it. The report itself, which becomes
+  part of the ledger, has only their number and the digest of the list: whoever has the key decides how long the list is.
+
+One exception concerns the device's own identity. A receipt signed by any epoch of it that is not in this ledger shows
+that the capability was used elsewhere, for example before a recovery. Whatever the code of the refusal, this device
+prepares and commits no more deliveries under that capability (KW-6001). The status stays. So the holder of an old key of
+this identity can stop capabilities on this device; the way out is a newly issued capability.
+
+### Order, time and witnesses
 
 No device time is used and there is no quarantine for receipts. `signed_at` is the signer's own claim; protection against
 backdating is `compromised`, not `retired`. The verified-witness count is fixed at import. Reconciliation computes its own

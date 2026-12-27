@@ -49,7 +49,9 @@ So `weave-record/1` combined with `authorized-local-issuer` or `test` is always 
 After P1..P9 with usage `New`, in this order; first failure wins.
 
 1. **Duplicate.** Same content digest already stored: idempotent, stored bytes and state unchanged, no artifact event,
-   even if the signature bytes differ or the key has since been retired. Same `envelope_id`, other content digest: KW-1209.
+   even if the signature bytes differ or the key has since been retired. Same issuer
+   identity and same `envelope_id`, other content digest: KW-1209. An `envelope_id` is a number of its issuer: another
+   issuer may use the same one, and only the content digest names one capability.
 2. **Identity state** (`kw-004-identity-0.2.md`): `CONFLICT` KW-8008; `STOPPED` or `REVOKED` KW-8010.
 3. **Key state**: `compromised` KW-8009. `retired`: `accept_until` rule (KW-8009 or quarantine).
 4. **Trust record** for the identity: none KW-1207; revoked KW-1210; certainly outside an operator-set window KW-1210,
@@ -58,7 +60,8 @@ After P1..P9 with usage `New`, in this order; first failure wins.
    `{POST_QUANTUM}`; `CLASSICAL_ONLY` and `NOT_ESTABLISHED` are added separately, neither implies the other.
 6. **Capability window**: as 0.1 (KW-1101, KW-1102, KW-1103, KW-1104).
 
-Refusals and quarantines are recorded as events. Later checks (re-evaluation, prepare, commit) repeat P1..P9 on the stored
+Refusals and quarantines are recorded as events; what a bundle holds without a signature that verifies is recorded
+together (`receipt-bundle-0.2.md`, *Import*). Later checks (re-evaluation, prepare, commit) repeat P1..P9 on the stored
 bytes with usage `New` and steps 2 to 6, except that the `accept_until` rule applies only until the first acceptance.
 Limits are read from the verified envelope. The result is kept in an authority state separate from the delivery status:
 `ACTIVE`; `REVOKED` (final) if the trust record is revoked, the identity is `REVOKED` or the signing key is `compromised`;

@@ -18,8 +18,8 @@ use kw_contract::{CapabilityEnvelope, canonicalize};
 use kw_crypto::Policy;
 use kw_ledger::EventRecord;
 use kw_storage::{
-    AuthorityState, CapabilityRow, PeerRole, PeerRoleRow, PeerRow, ReceiptRow, StorageError,
-    TighteningRow, TimeAnchorRow, TrustIssuerRow,
+    AuthorityState, CapabilityRow, PeerRole, PeerRoleRow, PeerRow, ReceiptRow, RefusedReceiptRow,
+    StorageError, TighteningRow, TimeAnchorRow, TrustIssuerRow,
 };
 use rusqlite::Connection;
 use serde::de::DeserializeOwned;
@@ -57,6 +57,8 @@ pub(crate) struct Recorded {
     receipts: BTreeMap<String, Receipt>,
     /// See [`events::ReceiptRejected::own_capability_digest`].
     used_elsewhere: BTreeSet<String>,
+    /// By digest and code.
+    refused: BTreeMap<(String, String), RefusedReceiptRow>,
     policy: Policy,
 }
 
@@ -81,7 +83,7 @@ fn authority(text: &str) -> Result<AuthorityState, KernelError> {
 
 impl Recorded {
     /// Verify the hash chain, fold the ledger, and compare every row that an authorization reads:
-    /// trust, roles, crypto policy, time anchors and identity records.
+    /// trust, roles, crypto policy, time anchors, identity records, and the refused receipts.
     pub fn checked(tx: &Tx) -> Result<Self, KernelError> {
         let mut recorded = Self::default();
         for event in &*tx.ledger()? {
@@ -202,6 +204,17 @@ impl Recorded {
             kind::RECEIPT_REJECTED => {
                 let payload: events::ReceiptRejected = read(event)?;
                 self.used_elsewhere.extend(payload.own_capability_digest);
+                let row = RefusedReceiptRow {
+                    receipt_digest: payload.receipt_digest,
+                    error_code: payload.error_code,
+                    capability_digest: payload.capability_digest,
+                    executor_identity_id: payload.executor_identity_id,
+                    receipt_id: payload.receipt_id,
+                    quantity: payload.quantity,
+                    event_seq: event.seq,
+                };
+                let key = (row.receipt_digest.clone(), row.error_code.clone());
+                self.refused.insert(key, row);
             }
             kind::RECONCILIATION_COMPLETED => {
                 let payload: events::ReconciliationCompleted = read(event)?;
@@ -284,6 +297,12 @@ impl Recorded {
         same(
             self.identity_records == kw_storage::all_identity_records(conn)?,
             "the identity records are",
+        )?;
+        same(
+            self.refused
+                .values()
+                .eq(&kw_storage::list_refused_receipts(conn)?),
+            "the refused receipts are",
         )
     }
 

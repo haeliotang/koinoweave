@@ -527,8 +527,8 @@ pub fn crypto_policy(cli: &Cli, cmd: &CryptoPolicyCmd) -> Result<()> {
             }
             if checkpoints_go_stale(&before, &after) {
                 warn(
-                    "checkpoints signed under this suite do not verify any more (MISMATCH, \
-                     KW-4006), also those that match the ledger. Export a fresh one with `kw \
+                    "checkpoints signed under this suite cannot be judged here any more \
+                     (NOT_VERIFIABLE, KW-8002), also those that match the ledger. Export a fresh one with `kw \
                      ledger checkpoint create`, if the key of this device can still sign",
                 );
             }
@@ -574,7 +574,12 @@ pub fn checkpoint(cli: &Cli, cmd: &CheckpointCmd) -> Result<()> {
                     report.key_state
                 );
                 say!(
-                    "covers events up to {} of {}",
+                    "{} events up to {} of {}",
+                    if report.outcome == "NOT_VERIFIABLE" {
+                        "unverified claim to cover"
+                    } else {
+                        "covers"
+                    },
                     report.seq,
                     report.local_events
                 );

@@ -255,14 +255,19 @@ pub fn insert_capability(conn: &Connection, row: &CapabilityRow) -> Result<(), S
     Ok(())
 }
 
+/// Another issuer may have used the same `envelope_id`.
 pub fn get_capability_by_envelope_id(
     conn: &Connection,
+    issuer_id: &str,
     envelope_id: &str,
 ) -> Result<Option<CapabilityRow>, StorageError> {
     Ok(conn
         .query_row(
-            &format!("SELECT {CAPABILITY_COLUMNS} FROM capabilities WHERE envelope_id = ?1"),
-            params![envelope_id],
+            &format!(
+                "SELECT {CAPABILITY_COLUMNS} FROM capabilities
+                 WHERE issuer_id = ?1 AND envelope_id = ?2"
+            ),
+            params![issuer_id, envelope_id],
             map_capability,
         )
         .optional()?)
@@ -670,8 +675,8 @@ const RECEIPT_COLUMNS: &str = "receipt_id, receipt_digest, capability_digest, op
      verified_witness_count, canonical_json, origin, received_at_unix";
 
 /// Insert a receipt if its digest is not present. Returns `true` when a new row
-/// was inserted and `false` for an idempotent duplicate. Another receipt with the same
-/// `receipt_id` is an error, never a duplicate.
+/// was inserted and `false` for an idempotent duplicate. Another receipt of the same executor
+/// with the same `receipt_id` is an error, never a duplicate.
 pub fn insert_receipt(conn: &Connection, row: &ReceiptRow) -> Result<bool, StorageError> {
     if get_receipt_by_digest(conn, &row.receipt_digest)?.is_some() {
         return Ok(false);
@@ -720,14 +725,19 @@ pub fn get_receipt_by_digest(
         .optional()?)
 }
 
+/// Another executor may have used the same `receipt_id`.
 pub fn get_receipt_by_id(
     conn: &Connection,
+    executor_identity_id: &str,
     receipt_id: &str,
 ) -> Result<Option<ReceiptRow>, StorageError> {
     Ok(conn
         .query_row(
-            &format!("SELECT {RECEIPT_COLUMNS} FROM receipts WHERE receipt_id = ?1"),
-            params![receipt_id],
+            &format!(
+                "SELECT {RECEIPT_COLUMNS} FROM receipts
+                 WHERE executor_identity_id = ?1 AND receipt_id = ?2"
+            ),
+            params![executor_identity_id, receipt_id],
             map_receipt,
         )
         .optional()?)
@@ -776,6 +786,75 @@ fn map_receipt(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReceiptRow> {
         origin: row.get(17)?,
         received_at_unix: row.get(18)?,
     })
+}
+
+/// A receipt that a pinned identity signed and that was refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RefusedReceiptRow {
+    pub receipt_digest: String,
+    pub error_code: String,
+    /// The capability that the receipt names, known here or not.
+    pub capability_digest: String,
+    pub executor_identity_id: String,
+    pub receipt_id: String,
+    pub quantity: u64,
+    /// The event with the signed receipt.
+    pub event_seq: u64,
+}
+
+pub fn insert_refused_receipt(
+    conn: &Connection,
+    row: &RefusedReceiptRow,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO refused_receipts(receipt_digest, error_code, capability_digest,
+             executor_identity_id, receipt_id, quantity, event_seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            row.receipt_digest,
+            row.error_code,
+            row.capability_digest,
+            row.executor_identity_id,
+            row.receipt_id,
+            row.quantity as i64,
+            row.event_seq as i64
+        ],
+    )?;
+    Ok(())
+}
+
+/// Was this receipt refused for this reason before?
+pub fn is_receipt_refused(
+    conn: &Connection,
+    receipt_digest: &str,
+    error_code: &str,
+) -> Result<bool, StorageError> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM refused_receipts
+             WHERE receipt_digest = ?1 AND error_code = ?2)",
+        params![receipt_digest, error_code],
+        |row| row.get(0),
+    )?)
+}
+
+/// By digest and code.
+pub fn list_refused_receipts(conn: &Connection) -> Result<Vec<RefusedReceiptRow>, StorageError> {
+    let mut stmt = conn.prepare(
+        "SELECT receipt_digest, error_code, capability_digest, executor_identity_id, receipt_id,
+                quantity, event_seq FROM refused_receipts ORDER BY receipt_digest, error_code",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(RefusedReceiptRow {
+            receipt_digest: row.get(0)?,
+            error_code: row.get(1)?,
+            capability_digest: row.get(2)?,
+            executor_identity_id: row.get(3)?,
+            receipt_id: row.get(4)?,
+            quantity: row.get::<_, i64>(5)? as u64,
+            event_seq: row.get::<_, i64>(6)? as u64,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1035,6 +1114,7 @@ pub fn table_counts(conn: &Connection) -> Result<BTreeMap<String, u64>, StorageE
         "reservations",
         "proposals",
         "receipts",
+        "refused_receipts",
         "conflicts",
         "reconciliation_runs",
         "outbox",

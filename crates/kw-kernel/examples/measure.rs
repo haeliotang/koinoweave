@@ -7,6 +7,7 @@
 //! Usage:
 //! `cargo run --release -p kw-kernel --example measure -- operations [REPEATS]`
 //! `cargo run --release -p kw-kernel --example measure -- growth SIZE...`
+//! `cargo run --release -p kw-kernel --example measure -- refused [ITEMS]`
 //!
 //! Each suite runs in its own process, because the peak resident set size and the CPU time are
 //! properties of a whole process. In a growing ledger every delivery has a capability of its
@@ -43,10 +44,16 @@ fn main() {
             let sizes: Vec<usize> = sizes.iter().map(|size| number(size)).collect();
             println!("{}", growth(suite, &sizes));
         }
+        ["--child", suite, "refused", items] => {
+            let suite = Suite::from_id(suite).expect("suite id");
+            println!("{}", refused(suite, number(items)));
+        }
+        ["refused"] => parent(&["refused", "4095"]),
+        ["refused", _] => parent(&words),
         ["operations"] => parent(&["operations", "10"]),
         ["operations", _] => parent(&words),
         ["growth", _, ..] => parent(&words),
-        _ => panic!("usage: measure operations [REPEATS] | growth SIZE..."),
+        _ => panic!("usage: measure operations [REPEATS] | growth SIZE... | refused [ITEMS]"),
     }
 }
 
@@ -458,6 +465,54 @@ fn growth(suite: Suite, sizes: &[usize]) -> Value {
         }));
     }
     json!({"suite": suite, "sizes": rows, "process": used_since(started)})
+}
+
+/// What a file full of items that nobody can verify costs: time and growth of the ledger.
+fn refused(suite: Suite, items: usize) -> Value {
+    let started = cpu_and_memory();
+    let (issuer, stranger) = (Party::new(suite), Party::new(suite));
+    let root = tempfile::tempdir().unwrap();
+    let mut device = create(root.path(), suite);
+    prepare_device(&mut device, &issuer, &[]);
+    let junk = vec![json!({"protocol": "kw-junk"}); items];
+    // Well-formed, from a pinned identity, and with a signature that is not over this content.
+    let signed = |by: &Party| serde_json::from_slice::<Value>(&by.capability()).unwrap();
+    let mut broken = signed(&issuer);
+    broken["capability"]["maximum_quantity"] = 7.into();
+    let unknown = signed(&stranger);
+    let many = |item: &Value| vec![item.clone(); 1_000_000 / item.to_string().len()];
+    let none = Vec::new();
+    let mut rows = Map::new();
+    for (name, capabilities, receipts) in [
+        ("junk_receipts", &none, &junk),
+        ("junk_capabilities", &junk, &none),
+        ("bad_signatures", &many(&broken), &none),
+        ("unknown_signers", &many(&unknown), &none),
+    ] {
+        let bundle = json!({
+            "format": kw_kernel::BUNDLE_FORMAT,
+            "bundle_id": new_uuid_v4().unwrap(),
+            "created_at_unix": NOW,
+            "origin_identity_id": issuer.id(),
+            "identity_records": [],
+            "capabilities": capabilities,
+            "receipts": receipts,
+        })
+        .to_string();
+        let events = device.status().unwrap().event_count;
+        let start = Instant::now();
+        let report = device.import_receipt_bundle(bundle.as_bytes()).unwrap();
+        let seconds = start.elapsed().as_secs_f64();
+        assert_eq!(report.issues.len(), capabilities.len() + receipts.len());
+        let row = json!({
+            "items": report.issues.len(),
+            "bundle_bytes": bundle.len(),
+            "seconds": (seconds * 1000.0).round() / 1000.0,
+            "events": device.status().unwrap().event_count - events,
+        });
+        rows.insert(name.to_owned(), row);
+    }
+    json!({"suite": suite, "imports": rows, "process": used_since(started)})
 }
 
 /// The database with its journal.

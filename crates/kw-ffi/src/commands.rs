@@ -10,8 +10,8 @@
 //! Response: `{"api":{"name":"kw-ffi-json","version":"0.2.0"},"ok":true,"result":...}` or
 //! `{"api":...,"ok":false,"code":"KW-…","detail":"…"}`. Every `result` is the same JSON as the
 //! output of the matching `kw --json` command, but for `audit`: it is the snapshot of the kernel
-//! (`kw-audit-export/2`), from which `kw audit` and `koinod` make their minimal Traceweave
-//! export (`kw-traceweave-export/2`).
+//! (`kw-audit-export/2`), from which `kw audit` and `koinod` make their Traceweave export
+//! (`kw-traceweave-export/2`).
 //!
 //! 0.2.0 reports identities (`identity_id`, `key_epoch`, `key_id`, `suite`) where 0.1.0 had
 //! Ed25519 key ids and `public_key_hex`.

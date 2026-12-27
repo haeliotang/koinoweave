@@ -88,6 +88,7 @@ pub use kw_contract::{
 };
 pub use kw_settlement::{
     CapabilityQuota, CapabilityReconciliation, Conflict, ConflictKind, ObservedSetStatus,
-    ReceiptObservation, ReceiptSource, ReconciliationReport, Severity, conflict_code,
+    ReceiptObservation, ReceiptSource, ReconciliationReport, Severity, UnacceptedReceipt,
+    conflict_code, unaccepted_digest,
 };
 pub use kw_storage::PeerRole;

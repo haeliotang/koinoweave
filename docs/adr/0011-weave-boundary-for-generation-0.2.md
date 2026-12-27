@@ -21,7 +21,7 @@ use a key id as the issuer. The audit also found that an unverifiable revocation
 2. **Sidecar.** Each container part has a `<name>.koinoweave-interop-binding.json` beside it. It is outside the manifest; containers stay valid without it.
 3. **Lifecycle.** `rotate` keeps the WR key, so `origin.instance`, chain, salts and owner co-signature continue. `recover` for `key-compromise` or `device-loss` makes a new one; exports are refused (KWW-1002) until
    `kw weave owner cosign --replace`. `algorithm-failure` keeps it.
-4. **Issuer directory** (0700, files 0600): `identity.json`, `kw.key`, `wr.key`, `binding.json`, created as a temporary directory and renamed. `kw weave issuer init --out D --label L --recovery-out F --accept-classical-provenance
+4. **Issuer directory** (0700, files 0600): `gen-<n>/` with `identity.json`, `kw.key`, `wr.key`, `binding.json` for each generation, and a symlink `current` to the one in force; created as a temporary directory and renamed. `kw weave issuer init --out D --label L --recovery-out F --accept-classical-provenance
    [--adopt-wr-key F] [--adopt D]`. `--adopt` finishes an interrupted init from the persisted files and never signs again. A revoked trust record is never re-created.
 5. **Derivation is re-runnable without deterministic signatures.** `envelope_id` = UUIDv4 form (first 16 bytes, version and variant bits set) of SHA-256(`koinoweave weave grant derive/2\n` || grant digest || `\n` || issuer `identity_id`), digest and id in text form.
    Absent in the store: sign, import, write `--out` from the stored envelope. Present: never sign; `authority.issuer_id`, `source.record_digest` and `capability` must match the values computed now (KWW-3014); finish with the stored envelope. An existing `--out`
@@ -54,7 +54,8 @@ use a key id as the issuer. The audit also found that an unverifiable revocation
 
 - The weave boundary remains classical. A quantum attacker can forge weave records and grants, and through a grant the *source* of a capability. The binding lets a KW verifier tie a WR key to an
   identity; it does not repair the record signatures. Recorded in `security/RESIDUAL-RISKS.md`.
-- An `envelope_id` can be computed before the envelope exists, and it is unique across issuers. Another *trusted* issuer could use it first and so block the derived capability (KW-1209); same place.
+- An `envelope_id` can be computed before the envelope exists. It is unique only for its issuer, so nobody else can block the derived capability by using it first. If an export holds two artifacts with
+  one id, the later one gets an opaque record id.
 - `weave-record/1` verifiers need no change and see an ordinary Ed25519 container.
 - **Evidence does not carry over.** Sign-offs, review results, vector runs and acceptance records for J1a, J2b and ADR 0008 were made for the 0.1 artifacts and keys. They remain as history and
   do not cover this boundary; it needs its own tests, review and acceptance records.

@@ -19,8 +19,8 @@ import re
 import sys
 from pathlib import Path
 
-# 2026-12-27: 706 and 203 tests passed.
-MINIMUM = {"workspace": 700, "test-hooks": 200, "weave-vectors": 1}
+# 2026-12-27: 733 and 206 tests passed.
+MINIMUM = {"workspace": 727, "test-hooks": 203, "weave-vectors": 1}
 # Runs in the gate weave-vectors, because it needs the vectors of another repository.
 IGNORED_TESTS = {"g5a_import_decision_on_the_container_vectors"}
 REQUIRED = {
@@ -33,6 +33,15 @@ REQUIRED = {
         "a_changed_ledger_is_not_opened", "every_operation_compares_its_rows_with_the_ledger",
         "replay_reports_every_event_that_contradicts_itself", "a_changed_row_does_not_revoke_its_capability",
         "a_recovered_identity_does_not_deliver_twice", "receipts_of_a_compromised_key_are_named",
+        # Refused receipts and ids that are used twice.
+        "two_executors_may_use_one_receipt_id", "two_issuers_may_use_one_envelope_id",
+        "a_reused_receipt_id_becomes_a_conflict", "only_an_accepted_executor_can_reuse_a_receipt_id",
+        "an_unaccepted_receipt_is_listed_and_blocks_nothing", "junk_in_a_bundle_is_one_event",
+        "a_checkpoint_that_cannot_be_judged_is_no_mismatch", "replay_reports_a_checkpoint_of_another_identity",
+        "replay_reports_a_checkpoint_by_a_replaced_key_of_the_device",
+        "replay_reports_a_reconciliation_that_hides_an_unaccepted_receipt",
+        "a_reconciliation_event_does_not_grow_with_the_unaccepted_receipts",
+        "a_ledger_with_many_refused_receipts_is_still_exported",
         # Secrets on disk.
         "a_changed_row_does_not_open", "a_crash_at_any_step_of_a_rotation_loses_nothing",
         "a_rotation_ends_only_after_the_new_file_opened_every_secret",

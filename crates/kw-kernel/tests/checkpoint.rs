@@ -20,6 +20,12 @@ fn expect(outcome: &str, key_state: &str) -> (String, Option<String>, String) {
     (outcome.to_owned(), code, key_state.to_owned())
 }
 
+/// Nobody can judge the signature here, for this reason.
+fn unjudged(code: &str, key_state: &str) -> (String, Option<String>, String) {
+    let outcome = "NOT_VERIFIABLE".to_owned();
+    (outcome, Some(code.to_owned()), key_state.to_owned())
+}
+
 /// Change the ledger and everything that follows from it, with correct hashes.
 fn rewrite(device: &Device, change: impl Fn(&str, &str) -> String) {
     let conn = device.storage().connection();
@@ -71,7 +77,7 @@ fn a_checkpoint_matches_its_own_ledger_only() {
     // Another device, first unknown and then pinned.
     let (_dir2, mut other) = ready_device(1, &clock);
     let theirs = other.create_checkpoint().unwrap();
-    assert_eq!(outcome(&device, &theirs), expect("MISMATCH", "unknown"));
+    assert_eq!(outcome(&device, &theirs), unjudged("KW-1006", "unknown"));
     let report = device.check_checkpoint(theirs.as_bytes()).unwrap();
     assert!(report.detail.contains("KW-1006"), "{}", report.detail);
     add_station(&mut device, &other);
@@ -111,15 +117,86 @@ fn the_state_of_the_key_is_shown() {
         outcome(&device, &report.checkpoint),
         expect("MATCH", "active")
     );
-    // Usage New: a forbidden suite proves nothing any more. The ledger itself still replays.
+    // Usage New: under a forbidden suite nothing is proved any more, neither that the ledger is
+    // good nor that it is not. The ledger itself still replays.
     device
         .tighten_crypto_policy(&Tightening::forbid(SUITE, None))
         .unwrap();
     assert_eq!(
         outcome(&device, &report.checkpoint),
-        expect("MISMATCH", "active")
+        unjudged("KW-8002", "active")
     );
     assert_replays(&device);
+}
+
+fn edited(checkpoint: &str, edit: impl FnOnce(&mut serde_json::Value)) -> String {
+    let mut value = serde_json::from_str(checkpoint).unwrap();
+    edit(&mut value);
+    value.to_string()
+}
+
+/// Ruling R6: a signature that cannot be judged is neither a mismatch nor a success, and a change
+/// of keys does not take such a checkpoint for one that matches.
+#[test]
+fn a_checkpoint_that_cannot_be_judged_is_no_mismatch() {
+    let clock = FixedClock::new(NOW);
+    let (dir, mut device) = ready_device(0, &clock);
+    let old_copy = copy_dir(dir.path());
+    device.create_checkpoint().unwrap();
+    // It covers the first one, which the copy does not have.
+    let checkpoint = device.create_checkpoint().unwrap();
+    // The device has rotated since, and the old copy does not know the new epoch.
+    let newer = device.rotate_identity(&rotation(), &[]).unwrap().checkpoint;
+    let mut copy = open(&old_copy, &clock);
+    let unknown_suite = edited(&checkpoint, |c| {
+        c["signature"]["suite"] = "id-NEW-SUITE".into()
+    });
+    let mut cases = vec![
+        (newer, "KW-1006", "unknown"),
+        (unknown_suite.clone(), "KW-8001", "active"),
+    ];
+    let known = device.create_checkpoint().unwrap();
+    device
+        .tighten_crypto_policy(&Tightening::forbid(SUITE, None))
+        .unwrap();
+    for (checkpoint, code, _) in &cases {
+        let report = copy.check_checkpoint(checkpoint.as_bytes()).unwrap();
+        assert_eq!(report.outcome, "NOT_VERIFIABLE", "{code}");
+        assert_eq!(report.code.as_deref(), Some(*code));
+        // The copy ends before these checkpoints, and that is said too.
+        for part in [code, "cannot be judged", "contradict", "ends before it"] {
+            assert!(report.detail.contains(part), "{part}: {}", report.detail);
+        }
+    }
+
+    // Its hashes agree, but nothing in the report may sound as if the ledger had passed.
+    let report = device.check_checkpoint(known.as_bytes()).unwrap();
+    assert_eq!(report.outcome, "NOT_VERIFIABLE");
+    assert!(report.detail.contains("shows nothing"), "{}", report.detail);
+    for word in ["holds everything", "match", "contradict"] {
+        assert!(!report.detail.contains(word), "{}", report.detail);
+    }
+
+    // A bad signature and a wrong key id do speak against the checkpoint.
+    let bad = edited(&checkpoint, |c| c["seq"] = 1.into());
+    let wrong_key = edited(&checkpoint, |c| {
+        c["signature"]["key_id"] = witness1().signer().key_id.to_string().into();
+    });
+    for forged in [bad, wrong_key] {
+        let report = copy.check_checkpoint(forged.as_bytes()).unwrap();
+        assert_eq!(
+            (&*report.outcome, report.code.as_deref()),
+            ("MISMATCH", Some("KW-4006"))
+        );
+    }
+
+    cases.push((edited(&checkpoint, |c| c["seq"] = 1.into()), "KW-4006", ""));
+    let before = event_count(&copy);
+    for (checkpoint, expected, _) in cases {
+        let result = copy.rotate_identity(&rotation(), &[checkpoint.into_bytes()]);
+        assert_eq!(code(result), expected);
+    }
+    assert_eq!(event_count(&copy), before);
 }
 
 /// Whoever can write the database can compute every hash again. The checkpoint shows it: the

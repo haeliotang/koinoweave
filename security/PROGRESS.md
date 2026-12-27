@@ -20,16 +20,18 @@ SPDX-License-Identifier: CC-BY-4.0
   - [x] weave 边界、CLI、koinod、FFI（19 条审查意见已处理；工作区 633 个测试、test-hooks 183 个测试通过；锁定版本的 H1 容器向量通过）
 - [x] CI 门禁（27 个，`scripts/run_checks.sh`）、密码学清单与种植违规的对照测试；工作流未在 GitHub 上跑过
 - [x] 对抗验证（45 条审查意见；114 个变异发现 113 个）、性能实测（`security/measurements/2026-12.json`）
-- [ ] 裁决项：收据编号按执行者唯一并留痕；已泄露密钥的收据进入对账报告；`envelope_id` 按签发者唯一；检查点 `NOT_VERIFIABLE`；垃圾条目合并记录；重放只认本机检查点
-- [ ] 安全交付文档
+- [x] 裁决项（代码和测试已在工作树中，尚未提交）：收据编号按执行者唯一并留痕；已泄露密钥的收据进入对账报告；`envelope_id` 按签发者唯一；检查点 `NOT_VERIFIABLE`；垃圾条目合并记录；重放只认本机检查点
+- [x] 安全交付文档（尚未提交）
 - [ ] 干净环境复现、最终报告
 
-## 自查发现（待与审计交叉印证）
+## 对 0.1 的自查发现（均已解决，仅作记录）
 
-- `check_trust` 不检查 `valid_from_unix`
-- `upsert_trust_issuer` / `upsert_peer_key` 会静默替换公钥，并清除撤销标记
-- 没有撤销接口：`revoked_at_unix` 从未被写入非空值
-- 发行者有效期用本机时钟判断，而不是时间锚
+这些描述的是 0.1 的代码，不是当前代码。对应关系见 `security/CRYPTO-AUDIT.md`（S-01、S-02、S-06、S-09、IDS-02、IDS-05、IDS-12）。
+
+- `check_trust` 当时不检查 `valid_from_unix`
+- `upsert_trust_issuer` / `upsert_peer_key` 当时会静默替换公钥，并清除撤销标记
+- 当时没有撤销接口：`revoked_at_unix` 从未被写入非空值
+- 发行者有效期当时用本机时钟判断，而不是时间锚
 
 ## 待办
 

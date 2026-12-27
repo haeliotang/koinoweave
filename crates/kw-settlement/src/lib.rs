@@ -45,16 +45,32 @@
 //! | Detection | Kind | Severity |
 //! | --- | --- | --- |
 //! | Receipt digest appears more than once | [`ConflictKind::DuplicateReceiptDigest`] | Critical |
-//! | One `operation_id` claimed by more than one receipt id | [`ConflictKind::DuplicateOperation`] | Critical |
+//! | One `operation_id` claimed by more than one receipt | [`ConflictKind::DuplicateOperation`] | Critical |
 //! | Sum of receipt quantities exceeds `maximum_quantity` | [`ConflictKind::OverQuantity`] | Critical |
 //! | Receipt count exceeds `maximum_offline_uses` | [`ConflictKind::OverUse`] | Critical |
 //! | Execution time outside the capability validity window | [`ConflictKind::TimeAnomaly`] | Warning |
 //! | Effective (verified) witness count below `minimum_witnesses` | [`ConflictKind::WitnessShortfall`] | Warning |
 //! | Resource class or unit differs from the quota | [`ConflictKind::ResourceMismatch`] | Critical |
 //! | Receipt digest belongs to no supplied quota | [`ConflictKind::UnknownCapability`] | Critical |
+//! | One executor signed two receipts with one `receipt_id` | [`ConflictKind::ReceiptIdReuse`] | Critical |
 //!
 //! Time anomalies and witness shortfalls are Warning, not Critical: unreliable time or missing
 //! corroboration is evidence for review, not proof of fraud or of a bad receipt.
+//!
+//! A receipt is identified by its digest. A `receipt_id` is chosen by the executor, so two
+//! executors can use the same one, and nothing here is counted or compared by it.
+//!
+//! ## Refused receipts
+//!
+//! The kernel also hands over what it refused although a known identity signed it
+//! ([`RefusedReceipts`]). It is never counted as an observation:
+//!
+//! * a second receipt with a `receipt_id` that its executor used before is a conflict on every
+//!   capability that one of the two receipts names, because only an accepted executor can cause it;
+//! * a receipt that the kernel did not accept, for example because the key is compromised, changes
+//!   nothing. Otherwise the holder of a stolen key could block any capability. The report has only
+//!   the number of these receipts and a digest of their list ([`unaccepted_digest`]): the kernel
+//!   keeps every report in its ledger, and that holder can make the list as long as it likes.
 //!
 //! ## Determinism and hashing
 //!
@@ -62,20 +78,24 @@
 //! reports, including all digests. Reports use these deterministic digests:
 //!
 //! * `conflict_id` = `"sha256:" + lowercase hex(SHA-256(s))` where `s` is the UTF-8 string
-//!   `kw-conflict-v1|<capability_digest>|<kind>|<sorted receipt ids joined by ','>|<observed>|<limit>`.
+//!   `kw-conflict-v2|<capability_digest>|<kind>|<sorted receipt digests joined by ','>|<observed>|<limit>`.
 //!   `<kind>` is the stable string from [`ConflictKind::as_str`]. The free-text `detail` is not
 //!   part of the id.
 //! * capability entry `digest` = SHA-256 over a length-prefixed field sequence: the domain tag
-//!   `kw-reconciliation-capability-v1`, then `capability_id`, `capability_digest`,
+//!   `kw-reconciliation-capability-v2`, then `capability_id`, `capability_digest`,
 //!   `receipts_observed`, `total_quantity`, the status string, then every conflict id sorted
 //!   ascending. Each field is encoded as 8-byte little-endian byte length followed by its UTF-8
 //!   bytes, which is unambiguous even for identifiers containing separators.
-//! * report `digest` = the same length-prefixed encoding over `kw-reconciliation-report-v1`,
+//! * report `digest` = the same length-prefixed encoding over `kw-reconciliation-report-v2`,
 //!   `generated_at_unix`, `receipts_observed`, `conflicts_total`, then for each capability in
 //!   report order: capability digest, capability id, receipts observed, total quantity, status,
-//!   the capability entry digest, and the conflict count.
+//!   the capability entry digest, and the conflict count; then the number of unaccepted receipts
+//!   and the digest of their list.
+//! * `unaccepted_digest` = the same encoding over `kw-unaccepted-receipts-v1`, the number of
+//!   receipts, then for each of them by ascending receipt digest: receipt digest, capability
+//!   digest, executor, receipt id, quantity, the number of codes and the codes, sorted.
 //!
-//! Conflict ids are computed from sorted, deduplicated receipt ids so that receipt input order
+//! Conflict ids are computed from sorted, deduplicated receipt digests so that receipt input order
 //! never leaks into the protocol surface.
 //!
 //! ## Error codes
@@ -93,6 +113,7 @@
 //! | [`ConflictKind::DuplicateOperation`] | `KW-3009` |
 //! | [`ConflictKind::DuplicateReceiptDigest`] | `KW-3010` |
 //! | [`ConflictKind::ResourceMismatch`] | `KW-3012` |
+//! | [`ConflictKind::ReceiptIdReuse`] | `KW-3013` |
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -146,7 +167,7 @@ pub enum ReceiptSource {
 /// to `kw-contract` and the kernel. Recognized values are documented on each field.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReceiptObservation {
-    /// Opaque receipt identifier (kernel-validated).
+    /// The executor's own number for the receipt. Another executor may use the same one.
     pub receipt_id: String,
     /// Digest of the exact signed receipt (`sha256:<lowercase hex>`); the receipt's identity.
     pub receipt_digest: String,
@@ -160,8 +181,8 @@ pub struct ReceiptObservation {
     pub resource_class: String,
     /// Unit claimed by the receipt.
     pub unit: String,
-    /// Key identifier of the executor that signed the receipt.
-    pub executor_key_id: String,
+    /// Identity of the executor that signed the receipt.
+    pub executor_identity_id: String,
     /// Claimed execution time (Unix seconds, UTC).
     pub executed_at_unix: i64,
     /// Time-confidence string as carried by the receipt:
@@ -176,6 +197,54 @@ pub struct ReceiptObservation {
     pub execution_status: String,
     /// Whether the receipt was observed locally or imported.
     pub source: ReceiptSource,
+}
+
+/// Two receipts of one accepted executor with one `receipt_id`. The first is an observation; the
+/// second was refused.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ReusedReceiptId {
+    /// Identity that signed both.
+    pub executor_identity_id: String,
+    /// The number it gave to both.
+    pub receipt_id: String,
+    /// Digest of the accepted receipt.
+    pub accepted_digest: String,
+    /// Capability that the accepted receipt names.
+    pub accepted_capability_digest: String,
+    /// Digest of the refused receipt.
+    pub refused_digest: String,
+    /// Capability that the refused receipt names, known here or not.
+    pub refused_capability_digest: String,
+    /// Quantity in the refused receipt.
+    pub refused_quantity: u64,
+}
+
+/// A receipt with a valid signature of a known identity that was not accepted. It is not counted
+/// and is no conflict; a person has to look at it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct UnacceptedReceipt {
+    /// Digest of the refused receipt.
+    pub receipt_digest: String,
+    /// Capability that the receipt names, known here or not.
+    pub capability_digest: String,
+    /// Identity that signed it.
+    pub executor_identity_id: String,
+    /// The executor's own number for it.
+    pub receipt_id: String,
+    /// Quantity claimed by the receipt.
+    pub quantity: u64,
+    /// Every reason for which it was refused. More than one if it was handed over again
+    /// after something had changed.
+    pub codes: Vec<String>,
+}
+
+/// Receipts that a known identity signed and that were refused.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RefusedReceipts {
+    /// Refused because their executor had used the `receipt_id` before.
+    pub reused: Vec<ReusedReceiptId>,
+    /// Refused because the executor or its key was not accepted; one entry for each receipt.
+    pub unaccepted: Vec<UnacceptedReceipt>,
 }
 
 /// The kind of conflict detected between observed receipts and a capability quota.
@@ -202,6 +271,8 @@ pub enum ConflictKind {
     ResourceMismatch,
     /// A receipt references a capability digest that is not in the supplied quota set.
     UnknownCapability,
+    /// One executor signed two different receipts with the same `receipt_id`.
+    ReceiptIdReuse,
 }
 
 impl ConflictKind {
@@ -219,6 +290,7 @@ impl ConflictKind {
             ConflictKind::WitnessShortfall => "WITNESS_SHORTFALL",
             ConflictKind::ResourceMismatch => "RESOURCE_MISMATCH",
             ConflictKind::UnknownCapability => "UNKNOWN_CAPABILITY",
+            ConflictKind::ReceiptIdReuse => "RECEIPT_ID_REUSE",
         }
     }
 }
@@ -252,10 +324,11 @@ pub struct Conflict {
     /// How urgent the conflict is.
     pub severity: Severity,
     /// Capability id the conflict is attributed to. Unknown-capability entries use
-    /// `unknown:<capability_digest>`.
+    /// `unknown:<capability_digest>`. Two issuers can use the same id: the capability is the one
+    /// with the digest of the entry that holds this conflict.
     pub capability_id: String,
-    /// Sorted, deduplicated ids of the receipts involved in this conflict.
-    pub receipt_ids: Vec<String>,
+    /// Sorted, deduplicated digests of the receipts involved in this conflict.
+    pub receipt_digests: Vec<String>,
     /// The measured quantity/count that contradicted the limit.
     pub observed: u64,
     /// The quota limit that was contradicted; `0` when the conflict is categorical rather than
@@ -328,8 +401,43 @@ pub struct ReconciliationReport {
     pub capabilities: Vec<CapabilityReconciliation>,
     /// Total number of preserved conflicts across all capabilities.
     pub conflicts_total: u64,
+    /// Number of signed receipts that were not accepted. They are not counted anywhere above, but
+    /// they need review: a delivery behind one of them may have happened.
+    pub unaccepted_count: u64,
+    /// [`unaccepted_digest`] of these receipts. The list itself has no bound and is not here.
+    pub unaccepted_digest: String,
     /// Deterministic digest of the whole report; see the crate docs.
     pub digest: String,
+}
+
+impl ReconciliationReport {
+    /// Do the total, the conflict ids and the digests follow from the rest of the report?
+    pub fn is_consistent(&self) -> bool {
+        let conflicts = |entry: &CapabilityReconciliation| entry.conflicts.len() as u64;
+        self.conflicts_total == self.capabilities.iter().map(conflicts).sum::<u64>()
+            && self.digest == report_digest(self)
+            && self.capabilities.iter().all(|entry| {
+                entry.digest
+                    == capability_entry_digest(
+                        &entry.capability_id,
+                        &entry.capability_digest,
+                        entry.receipts_observed,
+                        entry.total_quantity,
+                        entry.status,
+                        &entry.conflicts,
+                    )
+                    && entry.conflicts.iter().all(|conflict| {
+                        conflict.conflict_id
+                            == conflict_id(
+                                &entry.capability_digest,
+                                conflict.kind,
+                                &conflict.receipt_digests,
+                                conflict.observed,
+                                conflict.limit,
+                            )
+                    })
+            })
+    }
 }
 
 /// Returns the stable protocol error code for a conflict kind.
@@ -346,6 +454,7 @@ pub fn conflict_code(kind: ConflictKind) -> &'static str {
         ConflictKind::WitnessShortfall => "KW-3005",
         ConflictKind::ResourceMismatch => "KW-3012",
         ConflictKind::UnknownCapability => "KW-3003",
+        ConflictKind::ReceiptIdReuse => "KW-3013",
     }
 }
 
@@ -361,16 +470,21 @@ pub fn conflict_code(kind: ConflictKind) -> &'static str {
 /// The function is deterministic and pure: `generated_at_unix` is the only time value, it is
 /// never read from the clock here, and permuting `quotas` or `receipts` does not change the
 /// report. Within each capability, receipts are sorted by `(receipt_digest, receipt_id)` and all
-/// receipt-id lists in conflicts are sorted and deduplicated before hashing.
+/// lists of receipt digests in conflicts are sorted and deduplicated before hashing.
 ///
 /// If `quotas` contains more than one quota with the same `capability_digest` (the kernel
 /// registry must prevent this), the deterministically first quota by
 /// `(capability_digest, capability_id)` is used and the others are ignored; see the crate docs.
 ///
+/// `refused` is what the kernel did not store as a receipt; see the crate docs. A capability that
+/// is only named by a refused receipt with a reused id and is not among the quotas has a synthetic
+/// entry too, with no observation.
+///
 /// The returned report is provisional. `NoConflictDetected` does not mean settled.
 pub fn reconcile(
     quotas: &[CapabilityQuota],
     receipts: &[ReceiptObservation],
+    refused: &RefusedReceipts,
     generated_at_unix: i64,
 ) -> ReconciliationReport {
     let mut receipts_by_digest: BTreeMap<&str, Vec<&ReceiptObservation>> = BTreeMap::new();
@@ -379,6 +493,16 @@ pub fn reconcile(
             .entry(receipt.capability_digest.as_str())
             .or_default()
             .push(receipt);
+    }
+
+    let mut reused_by_digest: BTreeMap<&str, Vec<&ReusedReceiptId>> = BTreeMap::new();
+    for reused in &refused.reused {
+        for digest in BTreeSet::from([
+            reused.accepted_capability_digest.as_str(),
+            reused.refused_capability_digest.as_str(),
+        ]) {
+            reused_by_digest.entry(digest).or_default().push(reused);
+        }
     }
 
     // Select exactly one quota per capability digest, deterministically.
@@ -397,13 +521,21 @@ pub fn reconcile(
     let mut capabilities: Vec<CapabilityReconciliation> = Vec::new();
     for (digest, quota) in &quota_by_digest {
         let observed = receipts_by_digest.get(*digest).cloned().unwrap_or_default();
-        capabilities.push(reconcile_known_capability(quota, observed));
+        let reused = reused_by_digest.get(*digest).cloned().unwrap_or_default();
+        capabilities.push(reconcile_known_capability(quota, observed, &reused));
     }
-    for (digest, observed) in &receipts_by_digest {
-        if quota_by_digest.contains_key(*digest) {
+    let named: BTreeSet<&str> = receipts_by_digest
+        .keys()
+        .chain(reused_by_digest.keys())
+        .copied()
+        .collect();
+    for digest in named {
+        if quota_by_digest.contains_key(digest) {
             continue;
         }
-        capabilities.push(reconcile_unknown_capability(digest, observed));
+        let observed = receipts_by_digest.get(digest).cloned().unwrap_or_default();
+        let reused = reused_by_digest.get(digest).cloned().unwrap_or_default();
+        capabilities.push(reconcile_unknown_capability(digest, observed, &reused));
     }
     capabilities.sort_by(|a, b| {
         (a.capability_digest.as_str(), a.capability_id.as_str())
@@ -414,46 +546,78 @@ pub fn reconcile(
         .iter()
         .map(|capability| capability.conflicts.len() as u64)
         .sum::<u64>();
-    let receipts_observed = receipts.len() as u64;
-
-    let mut report_fields: Vec<String> = vec![
-        "kw-reconciliation-report-v1".to_owned(),
-        generated_at_unix.to_string(),
-        receipts_observed.to_string(),
-        conflicts_total.to_string(),
-    ];
-    for capability in &capabilities {
-        report_fields.push(capability.capability_digest.clone());
-        report_fields.push(capability.capability_id.clone());
-        report_fields.push(capability.receipts_observed.to_string());
-        report_fields.push(capability.total_quantity.to_string());
-        report_fields.push(capability.status.as_str().to_owned());
-        report_fields.push(capability.digest.clone());
-        report_fields.push(capability.conflicts.len().to_string());
-    }
-    let field_refs: Vec<&str> = report_fields.iter().map(String::as_str).collect();
-    let digest = hash_fields(&field_refs);
-
-    ReconciliationReport {
+    let mut report = ReconciliationReport {
         generated_at_unix,
-        receipts_observed,
+        receipts_observed: receipts.len() as u64,
         capabilities,
         conflicts_total,
-        digest,
+        unaccepted_count: refused.unaccepted.len() as u64,
+        unaccepted_digest: unaccepted_digest(&refused.unaccepted),
+        digest: String::new(),
+    };
+    report.digest = report_digest(&report);
+    report
+}
+
+/// Computes the deterministic digest of a report; its `digest` member is not read.
+fn report_digest(report: &ReconciliationReport) -> String {
+    let mut fields: Vec<String> = vec![
+        "kw-reconciliation-report-v2".to_owned(),
+        report.generated_at_unix.to_string(),
+        report.receipts_observed.to_string(),
+        report.conflicts_total.to_string(),
+    ];
+    for capability in &report.capabilities {
+        fields.push(capability.capability_digest.clone());
+        fields.push(capability.capability_id.clone());
+        fields.push(capability.receipts_observed.to_string());
+        fields.push(capability.total_quantity.to_string());
+        fields.push(capability.status.as_str().to_owned());
+        fields.push(capability.digest.clone());
+        fields.push(capability.conflicts.len().to_string());
     }
+    fields.push(report.unaccepted_count.to_string());
+    fields.push(report.unaccepted_digest.clone());
+    let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
+    hash_fields(&field_refs)
+}
+
+/// The digest that stands for a list of unaccepted receipts in a report, whatever the order of the
+/// receipts and of their codes. See the crate docs.
+pub fn unaccepted_digest(receipts: &[UnacceptedReceipt]) -> String {
+    let mut sorted: Vec<&UnacceptedReceipt> = receipts.iter().collect();
+    sorted.sort_by(|a, b| a.receipt_digest.cmp(&b.receipt_digest));
+    let mut fields = vec![
+        "kw-unaccepted-receipts-v1".to_owned(),
+        sorted.len().to_string(),
+    ];
+    for receipt in sorted {
+        let mut codes = receipt.codes.clone();
+        codes.sort();
+        fields.push(receipt.receipt_digest.clone());
+        fields.push(receipt.capability_digest.clone());
+        fields.push(receipt.executor_identity_id.clone());
+        fields.push(receipt.receipt_id.clone());
+        fields.push(receipt.quantity.to_string());
+        fields.push(codes.len().to_string());
+        fields.extend(codes);
+    }
+    let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
+    hash_fields(&field_refs)
 }
 
 /// Reconciles one known capability group.
 fn reconcile_known_capability(
     quota: &CapabilityQuota,
     mut observed: Vec<&ReceiptObservation>,
+    reused: &[&ReusedReceiptId],
 ) -> CapabilityReconciliation {
     observed.sort_by(|a, b| {
         (a.receipt_digest.as_str(), a.receipt_id.as_str())
             .cmp(&(b.receipt_digest.as_str(), b.receipt_id.as_str()))
     });
 
-    let mut conflicts: Vec<Conflict> = Vec::new();
+    let mut conflicts = reused_id_conflicts(&quota.capability_digest, &quota.capability_id, reused);
 
     // Same receipt digest observed more than once.
     let mut by_receipt_digest: BTreeMap<&str, Vec<&ReceiptObservation>> = BTreeMap::new();
@@ -470,7 +634,7 @@ fn reconcile_known_capability(
                 &quota.capability_id,
                 ConflictKind::DuplicateReceiptDigest,
                 Severity::Critical,
-                sorted_receipt_ids(group),
+                sorted_receipt_digests(group),
                 group.len() as u64,
                 1,
                 format!(
@@ -481,7 +645,7 @@ fn reconcile_known_capability(
         }
     }
 
-    // Same operation id claimed by more than one receipt id.
+    // Same operation id claimed by more than one receipt.
     let mut by_operation: BTreeMap<&str, Vec<&ReceiptObservation>> = BTreeMap::new();
     for receipt in &observed {
         by_operation
@@ -490,18 +654,18 @@ fn reconcile_known_capability(
             .push(receipt);
     }
     for (operation_id, group) in &by_operation {
-        let receipt_ids = sorted_receipt_ids(group);
-        if receipt_ids.len() > 1 {
+        let receipt_digests = sorted_receipt_digests(group);
+        if receipt_digests.len() > 1 {
             let detail = format!(
                 "operation_id {operation_id} is claimed by more than one receipt: {}",
-                receipt_ids.join(", ")
+                receipt_digests.join(", ")
             );
             conflicts.push(build_conflict(
                 &quota.capability_digest,
                 &quota.capability_id,
                 ConflictKind::DuplicateOperation,
                 Severity::Critical,
-                receipt_ids,
+                receipt_digests,
                 group.len() as u64,
                 1,
                 detail,
@@ -518,7 +682,7 @@ fn reconcile_known_capability(
             &quota.capability_id,
             ConflictKind::OverQuantity,
             Severity::Critical,
-            sorted_receipt_ids(&observed),
+            sorted_receipt_digests(&observed),
             total_quantity,
             quota.maximum_quantity,
             format!(
@@ -536,7 +700,7 @@ fn reconcile_known_capability(
             &quota.capability_id,
             ConflictKind::OverUse,
             Severity::Critical,
-            sorted_receipt_ids(&observed),
+            sorted_receipt_digests(&observed),
             receipt_count,
             maximum_offline_uses,
             format!(
@@ -561,7 +725,7 @@ fn reconcile_known_capability(
             &quota.capability_id,
             ConflictKind::TimeAnomaly,
             Severity::Warning,
-            sorted_receipt_ids(&anomalous),
+            sorted_receipt_digests(&anomalous),
             anomalous.len() as u64,
             0,
             format!(
@@ -600,7 +764,7 @@ fn reconcile_known_capability(
                 &quota.capability_id,
                 ConflictKind::WitnessShortfall,
                 Severity::Warning,
-                sorted_receipt_ids(&short),
+                sorted_receipt_digests(&short),
                 u64::from(lowest),
                 u64::from(quota.minimum_witnesses),
                 format!(
@@ -634,7 +798,7 @@ fn reconcile_known_capability(
             &quota.capability_id,
             ConflictKind::ResourceMismatch,
             Severity::Critical,
-            sorted_receipt_ids(&mismatched),
+            sorted_receipt_digests(&mismatched),
             mismatched.len() as u64,
             0,
             format!(
@@ -647,8 +811,7 @@ fn reconcile_known_capability(
         ));
     }
 
-    conflicts
-        .sort_by(|a, b| (a.kind, a.conflict_id.as_str()).cmp(&(b.kind, b.conflict_id.as_str())));
+    sort_conflicts(&mut conflicts);
     let status = if conflicts.is_empty() {
         ObservedSetStatus::NoConflictDetected
     } else {
@@ -675,13 +838,45 @@ fn reconcile_known_capability(
     }
 }
 
+/// One conflict for each refused receipt, on one of the capabilities that the two receipts name.
+fn reused_id_conflicts(
+    capability_digest: &str,
+    capability_id: &str,
+    reused: &[&ReusedReceiptId],
+) -> Vec<Conflict> {
+    let conflict = |reused: &&ReusedReceiptId| {
+        build_conflict(
+            capability_digest,
+            capability_id,
+            ConflictKind::ReceiptIdReuse,
+            Severity::Critical,
+            vec![
+                reused.accepted_digest.clone(),
+                reused.refused_digest.clone(),
+            ],
+            2,
+            1,
+            format!(
+                "executor {} signed two receipts with receipt_id {}: {} was accepted first, {} (quantity {}, capability {}) was refused and is not counted",
+                reused.executor_identity_id,
+                reused.receipt_id,
+                reused.accepted_digest,
+                reused.refused_digest,
+                reused.refused_quantity,
+                reused.refused_capability_digest,
+            ),
+        )
+    };
+    reused.iter().map(conflict).collect()
+}
+
 /// Reconciles one unattributed capability-digest group into a synthetic entry.
 fn reconcile_unknown_capability(
     capability_digest: &str,
-    observed: &[&ReceiptObservation],
+    mut observed: Vec<&ReceiptObservation>,
+    reused: &[&ReusedReceiptId],
 ) -> CapabilityReconciliation {
     let capability_id = format!("unknown:{capability_digest}");
-    let mut observed = observed.to_vec();
     observed.sort_by(|a, b| {
         (a.receipt_digest.as_str(), a.receipt_id.as_str())
             .cmp(&(b.receipt_digest.as_str(), b.receipt_id.as_str()))
@@ -691,19 +886,23 @@ fn reconcile_unknown_capability(
         total.saturating_add(receipt.quantity)
     });
     let receipts_observed = u32::try_from(observed.len()).unwrap_or(u32::MAX);
-    let conflicts = vec![build_conflict(
-        capability_digest,
-        &capability_id,
-        ConflictKind::UnknownCapability,
-        Severity::Critical,
-        sorted_receipt_ids(&observed),
-        observed.len() as u64,
-        0,
-        format!(
-            "{} receipt(s) reference capability digest {capability_digest}, which is not present in the supplied quota set; they are preserved as unresolved rather than dropped",
-            observed.len()
-        ),
-    )];
+    let mut conflicts = reused_id_conflicts(capability_digest, &capability_id, reused);
+    if !observed.is_empty() {
+        conflicts.push(build_conflict(
+            capability_digest,
+            &capability_id,
+            ConflictKind::UnknownCapability,
+            Severity::Critical,
+            sorted_receipt_digests(&observed),
+            observed.len() as u64,
+            0,
+            format!(
+                "{} receipt(s) reference capability digest {capability_digest}, which is not present in the supplied quota set; they are preserved as unresolved rather than dropped",
+                observed.len()
+            ),
+        ));
+    }
+    sort_conflicts(&mut conflicts);
     let status = ObservedSetStatus::ConflictsPendingReview;
     let digest = capability_entry_digest(
         &capability_id,
@@ -725,27 +924,32 @@ fn reconcile_unknown_capability(
     }
 }
 
-/// Builds a [`Conflict`], sorting and deduplicating its receipt ids and computing its id.
+fn sort_conflicts(conflicts: &mut [Conflict]) {
+    conflicts
+        .sort_by(|a, b| (a.kind, a.conflict_id.as_str()).cmp(&(b.kind, b.conflict_id.as_str())));
+}
+
+/// Builds a [`Conflict`], sorting and deduplicating its receipt digests and computing its id.
 #[allow(clippy::too_many_arguments)]
 fn build_conflict(
     capability_digest: &str,
     capability_id: &str,
     kind: ConflictKind,
     severity: Severity,
-    mut receipt_ids: Vec<String>,
+    mut receipt_digests: Vec<String>,
     observed: u64,
     limit: u64,
     detail: String,
 ) -> Conflict {
-    receipt_ids.sort();
-    receipt_ids.dedup();
-    let conflict_id = conflict_id(capability_digest, kind, &receipt_ids, observed, limit);
+    receipt_digests.sort();
+    receipt_digests.dedup();
+    let conflict_id = conflict_id(capability_digest, kind, &receipt_digests, observed, limit);
     Conflict {
         conflict_id,
         kind,
         severity,
         capability_id: capability_id.to_owned(),
-        receipt_ids,
+        receipt_digests,
         observed,
         limit,
         detail,
@@ -756,15 +960,15 @@ fn build_conflict(
 fn conflict_id(
     capability_digest: &str,
     kind: ConflictKind,
-    receipt_ids: &[String],
+    receipt_digests: &[String],
     observed: u64,
     limit: u64,
 ) -> String {
-    let joined_ids = receipt_ids.join(",");
+    let joined = receipt_digests.join(",");
     let observed = observed.to_string();
     let limit = limit.to_string();
     let payload = format!(
-        "kw-conflict-v1|{capability_digest}|{}|{joined_ids}|{observed}|{limit}",
+        "kw-conflict-v2|{capability_digest}|{}|{joined}|{observed}|{limit}",
         kind.as_str()
     );
     sha256_prefixed(payload.as_bytes())
@@ -780,7 +984,7 @@ fn capability_entry_digest(
     conflicts: &[Conflict],
 ) -> String {
     let mut fields: Vec<String> = vec![
-        "kw-reconciliation-capability-v1".to_owned(),
+        "kw-reconciliation-capability-v2".to_owned(),
         capability_id.to_owned(),
         capability_digest.to_owned(),
         receipts_observed.to_string(),
@@ -799,15 +1003,15 @@ fn capability_entry_digest(
     hash_fields(&field_refs)
 }
 
-/// Returns the sorted, deduplicated receipt ids of a group.
-fn sorted_receipt_ids(receipts: &[&ReceiptObservation]) -> Vec<String> {
-    let mut receipt_ids: Vec<String> = receipts
+/// Returns the sorted, deduplicated receipt digests of a group.
+fn sorted_receipt_digests(receipts: &[&ReceiptObservation]) -> Vec<String> {
+    let mut receipt_digests: Vec<String> = receipts
         .iter()
-        .map(|receipt| receipt.receipt_id.clone())
+        .map(|receipt| receipt.receipt_digest.clone())
         .collect();
-    receipt_ids.sort();
-    receipt_ids.dedup();
-    receipt_ids
+    receipt_digests.sort();
+    receipt_digests.dedup();
+    receipt_digests
 }
 
 /// Hashes a length-prefixed field sequence: for each part, 8-byte little-endian byte length

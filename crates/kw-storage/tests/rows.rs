@@ -463,9 +463,21 @@ fn capability_authority_and_status_are_independent() {
     assert_eq!(get(), row);
     assert_eq!(list_capabilities(conn).unwrap(), std::slice::from_ref(&row));
     assert_eq!(
-        get_capability_by_envelope_id(conn, "e").unwrap(),
+        get_capability_by_envelope_id(conn, "kwi2-i", "e").unwrap(),
         Some(row.clone())
     );
+    // Another issuer may use the same id; the same issuer may not.
+    let mut other = CapabilityRow {
+        content_digest: "sha256:d".to_owned(),
+        ..row.clone()
+    };
+    assert!(insert_capability(conn, &other).is_err());
+    other.issuer_id = "kwi2-j".to_owned();
+    let find = |issuer| get_capability_by_envelope_id(conn, issuer, "e").unwrap();
+    assert_eq!(find("kwi2-j"), None);
+    insert_capability(conn, &other).unwrap();
+    assert_eq!(find("kwi2-j"), Some(other));
+    assert_eq!(find("kwi2-i"), Some(row.clone()));
 
     let set = |state| update_capability_authority(conn, "sha256:c", state).unwrap();
     assert!(set(AuthorityState::Suspended));
@@ -522,9 +534,46 @@ fn a_receipt_is_a_duplicate_only_by_digest() {
     };
     assert!(insert_receipt(conn, &other).is_err());
     assert_eq!(list_receipts(conn).unwrap(), std::slice::from_ref(&row));
-    assert_eq!(get_receipt_by_id(conn, "r").unwrap(), Some(row.clone()));
+    let find = |executor| get_receipt_by_id(conn, executor, "r").unwrap();
+    assert_eq!(find("kwi2-e"), Some(row.clone()));
     assert_eq!(
         find_receipts_by_operation(conn, "sha256:c", "o").unwrap(),
-        [row]
+        std::slice::from_ref(&row)
     );
+    // The number belongs to its executor: another one may use the same.
+    let foreign = ReceiptRow {
+        executor_identity_id: "kwi2-f".to_owned(),
+        ..other
+    };
+    assert_eq!(find("kwi2-f"), None);
+    assert!(insert_receipt(conn, &foreign).unwrap());
+    assert_eq!(find("kwi2-f"), Some(foreign));
+    assert_eq!(find("kwi2-e"), Some(row));
+}
+
+#[test]
+fn a_refused_receipt_is_kept_once_for_each_reason() {
+    let storage = storage();
+    let conn = storage.connection();
+    let row = RefusedReceiptRow {
+        receipt_digest: "sha256:1".to_owned(),
+        error_code: "KW-8009".to_owned(),
+        capability_digest: "sha256:c".to_owned(),
+        executor_identity_id: "kwi2-e".to_owned(),
+        receipt_id: "r".to_owned(),
+        quantity: 2,
+        event_seq: 7,
+    };
+    let refused = |code| is_receipt_refused(conn, "sha256:1", code).unwrap();
+    assert!(!refused("KW-8009"));
+    insert_refused_receipt(conn, &row).unwrap();
+    assert!(refused("KW-8009") && !refused("KW-3013"));
+    assert!(insert_refused_receipt(conn, &row).is_err());
+    let other = RefusedReceiptRow {
+        error_code: "KW-3013".to_owned(),
+        event_seq: 8,
+        ..row.clone()
+    };
+    insert_refused_receipt(conn, &other).unwrap();
+    assert_eq!(list_refused_receipts(conn).unwrap(), [other, row]);
 }

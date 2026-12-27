@@ -111,10 +111,14 @@ pub enum Command {
         cmd: BundleCmd,
     },
     /// Reconcile observed receipts against known capabilities (provisional).
+    ///
+    /// A capability with a conflict cannot be used any more. Receipts that a known identity
+    /// signed and this device does not accept are listed apart: they are not counted and change
+    /// nothing, but they need review.
     Reconcile,
     /// Deterministic replay and projection verification.
     Replay,
-    /// Opt-in minimal audit export (Traceweave-style carrier).
+    /// Opt-in audit export with the whole ledger (Traceweave-style carrier).
     Audit {
         #[arg(long)]
         out: Option<PathBuf>,
@@ -467,8 +471,8 @@ pub enum CryptoPolicyCmd {
     ///
     /// Forbidding the suite of the device's own key stops all its signatures until
     /// `kw identity recover` moves it to another suite. Checkpoints signed under a forbidden
-    /// suite do not verify any more: if the ledger is to be checked against one later, move the
-    /// device to another suite and export a fresh checkpoint first
+    /// suite are NOT_VERIFIABLE from then on: if the ledger is to be checked against one later,
+    /// move the device to another suite and export a fresh checkpoint first
     /// (`kw ledger checkpoint create`).
     #[command(visible_alias = "tighten")]
     Forbid {
@@ -507,7 +511,10 @@ pub enum CheckpointCmd {
     },
     /// Compare a checkpoint file with the ledger of this device.
     ///
-    /// Exits with 0 only for MATCH, with 1 for MISMATCH (KW-4006) and OTHER_LEDGER.
+    /// Exits with 0 only for MATCH, with 1 for MISMATCH (KW-4006), OTHER_LEDGER and
+    /// NOT_VERIFIABLE. The last means that the signature cannot be judged here, because the
+    /// identity or its key epoch is unknown (KW-1006), or the suite is unknown (KW-8001) or
+    /// forbidden (KW-8002): the file then shows nothing about the ledger, good or bad.
     Verify {
         #[arg(long)]
         file: PathBuf,
@@ -682,6 +689,8 @@ pub enum DeliveryCmd {
 
 #[derive(Subcommand)]
 pub enum ReceiptCmd {
+    /// List the accepted receipts. An executor numbers its own receipts, so only the digest names
+    /// one for certain.
     List,
     /// Export receipts with their capabilities and identity records as an offline bundle.
     Export {
@@ -695,6 +704,8 @@ pub enum ReceiptCmd {
     ///
     /// Exits with 1 if anything in it was refused, although the rest is stored. Records of
     /// identities that are not known here are skipped and are no error.
+    ///
+    /// A refused receipt that a known identity signed is kept as evidence: see `kw reconcile`.
     Import {
         #[arg(long)]
         file: PathBuf,

@@ -22,19 +22,20 @@ use crate::delivery::{outbox_row, prepared_draft};
 use crate::device::Device;
 use crate::error::KernelError;
 use crate::events::{self, kind};
-use crate::exchange::receipt_row;
+use crate::exchange::{admit_receipt, receipt_of_same_id, receipt_row, refused_row};
 use crate::identity::{DEVICE_KEY, META_DEVICE_NAME, WEAVE_KEY, binding_row};
-use crate::reconcile::{apply_statuses, conflict_rows, run_row};
+use crate::reconcile::{apply_statuses, conflict_rows, reports_refused, run_row};
 use kw_contract::{
-    BindingRole, Digest, IdentityId, IdentityRegistry, InteropKeyBinding, KeyRef, LedgerCheckpoint,
-    ReceiptDraft, RecordBody, VerifyContext, parse_capability, parse_receipt, parse_receipt_strict,
+    BindingRole, Digest, ErrorCode, IdentityId, IdentityRegistry, InteropKeyBinding, KeyRef,
+    LedgerCheckpoint, ReceiptDraft, ReceiptEnvelope, RecordBody, VerifyContext, WitnessCheck,
+    parse_capability, parse_receipt, parse_receipt_strict,
 };
 use kw_crypto::{Policy, Usage};
 use kw_ledger::EventRecord;
 use kw_storage::{
     AuthorityState, CapabilityRow, IdentityRow, LedgerRows, PeerRole, ProposalRow, ReceiptRow,
-    ReservationRow, SecretLabel, StockRow, Storage, StorageError, TighteningRow, TimeAnchorRow,
-    ledger_rows,
+    RefusedReceiptRow, ReservationRow, SecretLabel, StockRow, Storage, StorageError, TighteningRow,
+    TimeAnchorRow, ledger_rows,
 };
 use rusqlite::Connection;
 use serde::de::DeserializeOwned;
@@ -47,7 +48,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct ReplayReport {
     pub chain_ok: bool,
     pub events: u64,
-    /// Capabilities and receipts whose signatures were verified again.
+    /// Capabilities and receipts, also refused ones, whose signatures were verified again.
     pub artifacts_verified: u64,
     pub digest_live: String,
     pub digest_replayed: String,
@@ -293,12 +294,15 @@ impl Replay {
                 self.receipt(&row, &payload.receipt_digest)
             }
             kind::RECONCILIATION_COMPLETED => self.reconciled(read(event)?, at),
-            // Refusals and the note about a divergence change no row.
-            kind::RECEIPT_REJECTED => {
-                let payload: events::ReceiptRejected = read(event)?;
-                self.used_elsewhere.extend(payload.own_capability_digest);
-                Ok(())
+            kind::RECEIPT_REJECTED => self.receipt_rejected(read(event)?, event.seq),
+            kind::IMPORT_ITEMS_REJECTED => {
+                let payload: events::ImportItemsRejected = read(event)?;
+                require(
+                    payload.count > 0 && payload.count == payload.total(),
+                    "count",
+                )
             }
+            // Other refusals and the note about a divergence change no row.
             kind::CAPABILITY_REJECTED | kind::DELIVERY_REJECTED | kind::LOCAL_IDENTITY_DIVERGED => {
                 Ok(())
             }
@@ -431,6 +435,17 @@ impl Replay {
         checkpoint
             .verify(&self.history())
             .map_err(|error| checkpoint::mismatch(error.to_string()))?;
+        // Somebody else's checkpoint can be true and still say nothing for this device.
+        let own = IdentityId::parse(&kw_storage::local_identity(self.conn())?.identity_id)?;
+        let chain = self
+            .registry
+            .chain(&own)
+            .ok_or_else(|| unknown("identity"))?;
+        if chain.current_signer().ok().as_ref() != Some(&checkpoint.signature.signer) {
+            return Err(checkpoint::mismatch(
+                "the checkpoint is not signed with the key this device had then",
+            ));
+        }
         let holds = checkpoint.seq + 1 == event.seq
             && checkpoint.head_hash.to_prefixed_hex() == event.prev_hash
             && checkpoint.first_event_hash.to_prefixed_hex() == self.first_event_hash;
@@ -642,6 +657,83 @@ impl Replay {
         Ok(())
     }
 
+    /// What a refused receipt says is signed, and why it was refused follows from the events
+    /// before it. So an edited or invented refusal does not replay.
+    fn receipt_rejected(
+        &mut self,
+        payload: events::ReceiptRejected,
+        event_seq: u64,
+    ) -> Result<(), KernelError> {
+        let receipt = ReceiptEnvelope::parse(payload.canonical_json.as_bytes())?;
+        let verified = receipt.verify(&self.history())?;
+        let conn = self.storage.connection();
+        let row = RefusedReceiptRow {
+            event_seq,
+            ..refused_row(&verified, &payload.error_code)
+        };
+        require(
+            verified.canonical_envelope == payload.canonical_json,
+            "receipt",
+        )?;
+        require(
+            row.receipt_digest == payload.receipt_digest,
+            "receipt digest",
+        )?;
+        require(
+            row.capability_digest == payload.capability_digest,
+            "capability",
+        )?;
+        require(
+            row.executor_identity_id == payload.executor_identity_id,
+            "executor",
+        )?;
+        require(row.receipt_id == payload.receipt_id, "receipt_id")?;
+        require(row.quantity == payload.quantity, "quantity")?;
+        require(
+            receipt_of_same_id(conn, &row)? == payload.stored_receipt_digest,
+            "stored receipt",
+        )?;
+        let is_own = kw_storage::local_identity(conn)?.identity_id == row.executor_identity_id;
+        let own_capability = is_own.then(|| row.capability_digest.clone());
+        require(
+            own_capability == payload.own_capability_digest,
+            "own capability",
+        )?;
+        require(
+            kw_storage::get_receipt_by_digest(conn, &row.receipt_digest)?.is_none(),
+            "the receipt was accepted before",
+        )?;
+
+        let code = if row.error_code == ErrorCode::ReceiptSignatureInvalid.as_str() {
+            // The policy only gets stricter, so a witness that failed then fails now.
+            let now = VerifyContext::new(&self.registry, &self.policy, Usage::New);
+            let witnesses = verified.receipt.check_witnesses(&now)?;
+            let failed = |check: &WitnessCheck| !check.verified() && !check.is_unknown();
+            witnesses
+                .iter()
+                .any(failed)
+                .then_some(ErrorCode::ReceiptSignatureInvalid.as_str())
+        } else {
+            let chain = self
+                .registry
+                .chain(&verified.executor_ref().identity_id)
+                .ok_or_else(|| unknown("identity"))?;
+            let executor = Pinned::new(chain.clone())?;
+            match admit_receipt(conn, &executor.state, &verified) {
+                Ok(()) => None,
+                Err(error) => Some(error.code()),
+            }
+        };
+        require(
+            code == Some(row.error_code.as_str()),
+            "the receipt was not to be refused for this reason",
+        )?;
+        kw_storage::insert_refused_receipt(conn, &row)?;
+        self.used_elsewhere.extend(own_capability);
+        self.artifacts_verified += 1;
+        Ok(())
+    }
+
     fn reconciled(
         &mut self,
         payload: events::ReconciliationCompleted,
@@ -652,6 +744,11 @@ impl Replay {
         let ids = conflicts.iter().map(|row| &row.conflict_id);
         require(ids.eq(&payload.conflict_ids), "conflict_ids")?;
         require(payload.report.digest == payload.report_digest, "digest")?;
+        require(payload.report.is_consistent(), "report")?;
+        require(
+            reports_refused(conn, &payload.report)?,
+            "the refused receipts in the report",
+        )?;
         kw_storage::clear_conflicts(conn)?;
         for row in &conflicts {
             kw_storage::insert_conflict(conn, row)?;

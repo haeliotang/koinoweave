@@ -27,9 +27,11 @@ fn derive_to(device: &mut Device, root: &Path, out: &Path) -> Result<derive::Der
 
 /// The capability in the device's store, if there is one.
 fn stored(device: &Device, root: &Path) -> Option<CapabilityEnvelope> {
-    let id = derive::envelope_id(GRANT2, issuer_dir(root).identity_id());
+    let issuer = issuer_dir(root);
+    let id = derive::envelope_id(GRANT2, issuer.identity_id());
     let conn = device.storage().connection();
-    let row = kw_storage::get_capability_by_envelope_id(conn, &id).unwrap()?;
+    let row =
+        kw_storage::get_capability_by_envelope_id(conn, issuer.identity_id(), &id).unwrap()?;
     Some(CapabilityEnvelope::parse(row.canonical_json.as_bytes()).unwrap())
 }
 

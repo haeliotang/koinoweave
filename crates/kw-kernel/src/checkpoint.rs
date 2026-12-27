@@ -19,9 +19,10 @@ use serde::{Deserialize, Serialize};
 /// Result of comparing an exported checkpoint with this device's ledger.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CheckpointReport {
-    /// `MATCH`, `OTHER_LEDGER` or `MISMATCH`. Only `MATCH` is success.
+    /// `MATCH`, `OTHER_LEDGER`, `MISMATCH` or `NOT_VERIFIABLE`. Only `MATCH` is success.
     pub outcome: String,
-    /// `KW-4006` for `MISMATCH`.
+    /// `KW-4006` for `MISMATCH`. For `NOT_VERIFIABLE` why the signature cannot be judged here:
+    /// `KW-1006`, `KW-8001` or `KW-8002`.
     pub code: Option<String>,
     pub detail: String,
     pub identity_id: String,
@@ -63,7 +64,7 @@ impl Device {
     /// Compare an exported checkpoint with this device's ledger. An error means that nothing was
     /// compared: the file is not a checkpoint, or the local ledger is damaged in itself.
     pub fn check_checkpoint(&self, bytes: &[u8]) -> Result<CheckpointReport, KernelError> {
-        let checkpoint = LedgerCheckpoint::parse(bytes)?;
+        let checkpoint = LedgerCheckpoint::parse_to_check(bytes)?;
         read(self.storage.connection(), self.clock.as_ref(), |view| {
             check(view, &checkpoint)
         })
@@ -77,23 +78,37 @@ pub(crate) fn check(
     let conn = view.conn;
     kw_storage::verify_event_chain(conn)?;
     let signer = &checkpoint.signature.signer;
-    let (outcome, detail) = match checkpoint.verify(&view.verify_with(Usage::New)) {
+    let first = event_digest(conn, 1)?.ok_or_else(empty_ledger)?;
+    let covered = event_digest(conn, checkpoint.seq)?;
+    let compared = checkpoint.compare(&first, covered.as_ref());
+    let hashes = match (compared, covered) {
+        (CheckpointOutcome::Match, _) => "the ledger holds everything it covers",
+        (CheckpointOutcome::OtherLedger, _) => "it is about a ledger with another start",
+        (_, None) => "the ledger ends before it: an old copy was restored or events lost",
+        (_, Some(_)) => "the ledger holds other events than the ones it covers",
+    };
+    let (outcome, code, detail) = match checkpoint.verify(&view.verify_with(Usage::New)) {
+        Ok(_) => {
+            let mismatch = compared == CheckpointOutcome::Mismatch;
+            let code = mismatch.then_some(ErrorCode::ReplayMismatch);
+            (compared, code, hashes.to_owned())
+        }
         Err(error) if KernelError::from(error.clone()).is_local_failure() => {
             return Err(error.into());
         }
-        Err(error) => (CheckpointOutcome::Mismatch, error.to_string()),
-        Ok(_) => {
-            let first = event_digest(conn, 1)?.ok_or_else(empty_ledger)?;
-            let covered = event_digest(conn, checkpoint.seq)?;
-            let outcome = checkpoint.compare(&first, covered.as_ref());
-            let detail = match (outcome, covered) {
-                (CheckpointOutcome::Match, _) => "the ledger holds everything it covers",
-                (CheckpointOutcome::OtherLedger, _) => "it is about a ledger with another start",
-                (_, None) => "the ledger ends before it: an old copy was restored or events lost",
-                (_, Some(_)) => "the ledger holds other events than the ones it covers",
-            };
-            (outcome, detail.to_owned())
-        }
+        Err(error) => match CheckpointOutcome::of_failure(error.code()) {
+            CheckpointOutcome::NotVerifiable => {
+                let mut detail = format!(
+                    "its signature cannot be judged here, so it shows nothing about the ledger: {error}"
+                );
+                // The other way round it would sound as if the ledger had passed.
+                if compared != CheckpointOutcome::Match {
+                    detail += &format!(". Its hashes contradict this ledger anyway: {hashes}");
+                }
+                (CheckpointOutcome::NotVerifiable, Some(error.code()), detail)
+            }
+            outcome => (outcome, Some(ErrorCode::ReplayMismatch), error.to_string()),
+        },
     };
     let identity = view.identity(&signer.identity_id)?;
     let key = identity
@@ -108,8 +123,7 @@ pub(crate) fn check(
     };
     Ok(CheckpointReport {
         outcome: outcome.as_str().to_owned(),
-        code: (outcome == CheckpointOutcome::Mismatch)
-            .then(|| ErrorCode::ReplayMismatch.as_str().to_owned()),
+        code: code.map(|code| code.as_str().to_owned()),
         detail,
         identity_id: signer.identity_id.to_string(),
         key_epoch: signer.key_epoch,

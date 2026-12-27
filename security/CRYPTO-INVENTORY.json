@@ -621,7 +621,7 @@
         {"name": "koinoweave:standard", "value": "draft-irtf-cfrg-xchacha-03, RFC 8439"},
         {"name": "koinoweave:quantum-status", "value": "resistant"},
         {"name": "koinoweave:policy-status", "value": "allowed"},
-        {"name": "koinoweave:migration", "value": "The algorithm is an identifier in both formats, so a second one can be added beside it."}
+        {"name": "koinoweave:migration", "value": "KWS2 and kw-recovery-key/1 allow one algorithm. A second one needs a new format version."}
       ]
     },
     {

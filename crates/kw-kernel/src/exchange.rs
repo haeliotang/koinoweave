@@ -3,7 +3,7 @@
 
 //! Offline exchange: receipt bundles in both directions, receipt import and audit export.
 
-use crate::authorize::{Act, authorize};
+use crate::authorize::{Act, authorize, authorize_receipt};
 use crate::bundle::{BUNDLE_FORMAT, ReceiptBundle};
 use crate::capability;
 use crate::context::{Flow, Tx, View, read};
@@ -15,11 +15,13 @@ use crate::model::{AdmissionOutcome, AuditSnapshot, ImportIssue, ImportReport, R
 use crate::recorded::Recorded;
 use crate::trust::{identity_files, import_records};
 use kw_contract::{
-    CapabilityEnvelope, ErrorCode, IdentityId, KeyState, MAX_CARRIER_BYTES, MAX_CARRIER_ITEMS,
-    ReceiptEnvelope, VerifiedReceipt, canonicalize, new_uuid_v4, parse_receipt,
+    CapabilityEnvelope, ContractError, Digest, ErrorCode, IdentityId, IdentityState, KeyState,
+    MAX_CARRIER_BYTES, MAX_CARRIER_ITEMS, ReceiptEnvelope, VerifiedReceipt, canonicalize,
+    new_uuid_v4,
 };
 use kw_crypto::Usage;
-use kw_storage::{OutboxRow, PeerRole, ReceiptRow};
+use kw_storage::{OutboxRow, PeerRole, ReceiptRow, RefusedReceiptRow};
+use rusqlite::Connection;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,8 +39,8 @@ pub struct ExportedBundle {
 /// To show when receipts of a compromised key are left in the ledger or go into a bundle.
 pub const COMPROMISED_RECEIPTS_WARNING: &str = "signed by a key that is declared compromised now. \
      Devices that imported them before the recovery keep them. Every other device refuses them \
-     (KW-8009), its reconciliation does not mention them, and they cannot be signed again: \
-     report these deliveries another way";
+     (KW-8009), and its reconciliation lists them as unaccepted receipts and does not count them. \
+     They cannot be signed again: report these deliveries another way";
 
 /// The receipts among `rows` whose executor key is compromised now.
 pub(crate) fn compromised_receipts(
@@ -93,6 +95,10 @@ impl Device {
     /// Import a bundle: identity records first, then capabilities, then receipts, each with the
     /// same rules as on its own and in its own transaction. What is refused is an issue in the
     /// report and does not stop the rest. A bundle never pins an identity and never gives trust.
+    ///
+    /// A receipt that a pinned identity signed and that is refused is kept as evidence. Everything
+    /// whose signature could not be verified becomes one event, written last: if the import ends
+    /// before it, nothing but this note is missing.
     pub fn import_receipt_bundle(&mut self, bytes: &[u8]) -> Result<ImportReport, KernelError> {
         self.require_writable()?;
         let bundle = ReceiptBundle::parse(bytes)?;
@@ -104,14 +110,21 @@ impl Device {
         };
         self.import_bundled_records(&bundle.identity_records, &mut report);
 
+        let origin = bundle.origin_identity_id.as_str();
+        let mut unverified = events::ImportItemsRejected {
+            input_digest: Digest::of_bytes(bytes).to_prefixed_hex(),
+            origin_identity_hint: Some(origin.to_owned()),
+            count: 0,
+            capabilities: BTreeMap::new(),
+            receipts: BTreeMap::new(),
+        };
         for (position, value) in bundle.capabilities.iter().enumerate() {
-            let result = canonicalize(value)
-                .map_err(KernelError::from)
-                .and_then(|text| {
-                    self.write(|tx| capability::import(tx, text.as_bytes()))?
-                        .into_result()
-                });
-            match result.map(|capability| capability.outcome) {
+            let flow = match parsed(value, CapabilityEnvelope::parse) {
+                Ok(envelope) => self.write(|tx| capability::import(tx, envelope)),
+                Err(error) => Ok(Flow::Unverified(error)),
+            };
+            count_unverified(&flow, &mut unverified.capabilities);
+            match flow.and_then(Flow::into_result).map(|done| done.outcome) {
                 Ok(AdmissionOutcome::Admitted) => report.capabilities_imported += 1,
                 Ok(AdmissionOutcome::Quarantined) => report.capabilities_quarantined += 1,
                 Ok(AdmissionOutcome::AlreadyIngested) => {
@@ -126,15 +139,13 @@ impl Device {
             }
         }
 
-        let origin = bundle.origin_identity_id.as_str();
         for (position, value) in bundle.receipts.iter().enumerate() {
-            let result = canonicalize(value)
-                .map_err(KernelError::from)
-                .and_then(|text| {
-                    self.write(|tx| import_receipt(tx, text.as_bytes(), origin))?
-                        .into_result()
-                });
-            match result {
+            let flow = match parsed(value, ReceiptEnvelope::parse) {
+                Ok(receipt) => self.write(|tx| import_receipt(tx, receipt, origin)),
+                Err(error) => Ok(Flow::Unverified(error)),
+            };
+            count_unverified(&flow, &mut unverified.receipts);
+            match flow.and_then(Flow::into_result) {
                 Ok(ReceiptOutcome::Imported) => report.receipts_imported += 1,
                 Ok(ReceiptOutcome::Duplicate) => report.receipts_duplicate += 1,
                 Err(error) => {
@@ -147,6 +158,10 @@ impl Device {
                     ));
                 }
             }
+        }
+        unverified.count = unverified.total();
+        if unverified.count > 0 {
+            self.write(|tx| tx.event(kind::IMPORT_ITEMS_REJECTED, &unverified))?;
         }
         Ok(report)
     }
@@ -223,6 +238,20 @@ impl Device {
 
     pub fn pending_outbox(&self) -> Result<Vec<OutboxRow>, KernelError> {
         Ok(kw_storage::pending_outbox(self.storage.connection(), 1000)?)
+    }
+}
+
+/// One item of a bundle, with everything checked that needs no key.
+fn parsed<T>(
+    value: &Value,
+    parse: fn(&[u8]) -> Result<T, ContractError>,
+) -> Result<T, KernelError> {
+    Ok(parse(canonicalize(value)?.as_bytes())?)
+}
+
+fn count_unverified<T>(flow: &Result<Flow<T>, KernelError>, codes: &mut BTreeMap<String, u64>) {
+    if let Ok(Flow::Unverified(error)) = flow {
+        *codes.entry(error.code().to_owned()).or_default() += 1;
     }
 }
 
@@ -310,56 +339,27 @@ fn fits(bundle: &ReceiptBundle, json: &str) -> bool {
 
 fn import_receipt(
     tx: &Tx,
-    bytes: &[u8],
+    receipt: ReceiptEnvelope,
     origin_hint: &str,
 ) -> Result<Flow<ReceiptOutcome>, KernelError> {
-    let reject = |digest: Option<String>, own_capability: Option<String>, error: KernelError| {
-        if error.is_local_failure() {
-            return Err(error);
-        }
-        tx.event(
-            kind::RECEIPT_REJECTED,
-            &events::ReceiptRejected {
-                receipt_digest: digest,
-                error_code: error.code().to_owned(),
-                detail: events::bounded(&error.detail()),
-                origin_identity_hint: Some(origin_hint.to_owned()),
-                own_capability_digest: own_capability,
-            },
-        )?;
-        Ok(Flow::Rejected(error))
-    };
-    let verified = match parse_receipt(bytes, &tx.verify_with(Usage::New)) {
+    let verified = match receipt.verify(&tx.verify_with(Usage::New)) {
         Ok(verified) => verified,
-        Err(error) => return reject(None, None, error.into()),
+        Err(error) => return capability::unverified(error.into()),
     };
     let digest = verified.content_digest.to_prefixed_hex();
     if kw_storage::get_receipt_by_digest(tx.conn, &digest)?.is_some() {
         return Ok(Flow::Done(ReceiptOutcome::Duplicate));
     }
+    let executor = tx.known_identity(&verified.executor_ref().identity_id)?;
+    let accepted = verified
+        .clone()
+        .require_importable()
+        .map_err(KernelError::from)
+        .and_then(|_| admit_receipt(tx.conn, &executor.state, &verified));
+    if let Err(error) = accepted {
+        return refuse_receipt(tx, &verified, origin_hint, error);
+    }
     let receipt = &verified.receipt;
-    if let Some(existing) = kw_storage::get_receipt_by_id(tx.conn, &receipt.receipt_id)? {
-        // Refused without a trace: no row, no event, so the receipt that was first stays the
-        // only thing this device says about the id.
-        return Err(KernelError::new(
-            ErrorCode::ReceiptIdCollision,
-            format!(
-                "receipt_id reuse with different content (incoming {digest}, stored {})",
-                existing.receipt_digest
-            ),
-        ));
-    }
-    let executor = Act::Receipt {
-        role: PeerRole::Executor,
-        signed_at: &receipt.signature.signed_at,
-    };
-    if let Err(error) = authorize(tx, verified.executor_ref(), executor) {
-        // This identity's own signature, and not in this ledger: refused as evidence, but the
-        // capability cannot be used here as if nothing had happened.
-        let is_own = verified.executor_ref().identity_id == *tx.own.id();
-        let used = is_own.then(|| receipt.source_capability_digest.to_prefixed_hex());
-        return reject(Some(digest), used, error);
-    }
     let row = receipt_row(receipt, "imported", count_witnesses(tx, &verified)?, tx.now)?;
     if !kw_storage::insert_receipt(tx.conn, &row)? {
         return Err(KernelError::internal("the receipt appeared meanwhile"));
@@ -375,6 +375,96 @@ fn import_receipt(
         },
     )?;
     Ok(Flow::Done(ReceiptOutcome::Imported))
+}
+
+/// May a receipt that is not stored yet be accepted from this executor, whose identity has this
+/// state? The authorization comes first: only an executor that is accepted now can cause
+/// `KW-3013`, which becomes a conflict.
+pub(crate) fn admit_receipt(
+    conn: &Connection,
+    executor: &IdentityState,
+    verified: &VerifiedReceipt,
+) -> Result<(), KernelError> {
+    let receipt = &verified.receipt;
+    let signer = verified.executor_ref();
+    let signed_at = &receipt.signature.signed_at;
+    authorize_receipt(conn, executor, signer, PeerRole::Executor, signed_at)?;
+    let id = signer.identity_id.as_str();
+    match kw_storage::get_receipt_by_id(conn, id, &receipt.receipt_id)? {
+        None => Ok(()),
+        Some(stored) => Err(KernelError::new(
+            ErrorCode::ReceiptIdCollision,
+            format!(
+                "receipt_id reuse with different content (incoming {}, stored {})",
+                verified.content_digest.to_prefixed_hex(),
+                stored.receipt_digest
+            ),
+        )),
+    }
+}
+
+/// Keep a refused receipt as evidence, once for each digest and code.
+fn refuse_receipt(
+    tx: &Tx,
+    verified: &VerifiedReceipt,
+    origin_hint: &str,
+    error: KernelError,
+) -> Result<Flow<ReceiptOutcome>, KernelError> {
+    if error.is_local_failure() {
+        return Err(error);
+    }
+    let mut row = refused_row(verified, error.code());
+    if kw_storage::is_receipt_refused(tx.conn, &row.receipt_digest, &row.error_code)? {
+        return Ok(Flow::Rejected(error));
+    }
+    // This identity's own signature, and not in this ledger: the capability cannot be used here
+    // as if nothing had happened.
+    let is_own = row.executor_identity_id == tx.own.id().as_str();
+    let event = tx.event(
+        kind::RECEIPT_REJECTED,
+        &events::ReceiptRejected {
+            receipt_digest: row.receipt_digest.clone(),
+            capability_digest: row.capability_digest.clone(),
+            executor_identity_id: row.executor_identity_id.clone(),
+            receipt_id: row.receipt_id.clone(),
+            quantity: row.quantity,
+            error_code: row.error_code.clone(),
+            detail: events::bounded(&error.detail()),
+            stored_receipt_digest: receipt_of_same_id(tx.conn, &row)?,
+            origin_identity_hint: Some(origin_hint.to_owned()),
+            own_capability_digest: is_own.then(|| row.capability_digest.clone()),
+            canonical_json: verified.canonical_envelope.clone(),
+        },
+    )?;
+    row.event_seq = event.seq;
+    kw_storage::insert_refused_receipt(tx.conn, &row)?;
+    Ok(Flow::Rejected(error))
+}
+
+/// The row of a refused receipt, without the number of its event.
+pub(crate) fn refused_row(verified: &VerifiedReceipt, code: &str) -> RefusedReceiptRow {
+    let receipt = &verified.receipt;
+    RefusedReceiptRow {
+        receipt_digest: verified.content_digest.to_prefixed_hex(),
+        error_code: code.to_owned(),
+        capability_digest: receipt.source_capability_digest.to_prefixed_hex(),
+        executor_identity_id: verified.executor_ref().identity_id.to_string(),
+        receipt_id: receipt.receipt_id.clone(),
+        quantity: receipt.resource.quantity,
+        event_seq: 0,
+    }
+}
+
+/// The digest of the receipt whose `receipt_id` a refused one repeats; `None` for other codes.
+pub(crate) fn receipt_of_same_id(
+    conn: &Connection,
+    refused: &RefusedReceiptRow,
+) -> Result<Option<String>, KernelError> {
+    if refused.error_code != ErrorCode::ReceiptIdCollision.as_str() {
+        return Ok(None);
+    }
+    let (executor, id) = (&refused.executor_identity_id, &refused.receipt_id);
+    Ok(kw_storage::get_receipt_by_id(conn, executor, id)?.map(|row| row.receipt_digest))
 }
 
 /// Witnesses whose signature verified and who may witness here. Anyone can add an entry to a

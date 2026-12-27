@@ -202,13 +202,16 @@ impl<'a> Tx<'a> {
 pub(crate) enum Flow<T> {
     Done(T),
     Rejected(KernelError),
+    /// The signature could not be verified for an identity known here, so this says nothing about
+    /// anybody. Nothing was recorded: that is up to the caller.
+    Unverified(KernelError),
 }
 
 impl<T> Flow<T> {
     pub fn into_result(self) -> Result<T, KernelError> {
         match self {
             Self::Done(value) => Ok(value),
-            Self::Rejected(error) => Err(error),
+            Self::Rejected(error) | Self::Unverified(error) => Err(error),
         }
     }
 }

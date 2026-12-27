@@ -21,7 +21,16 @@
     "cpu_seconds": 1.03,
     "events_added": 4095,
     "database_bytes_added": 2576384,
-    "command": "kw receipt import --file FILE, on a new device"
+    "command": "kw receipt import --file FILE, on a new device",
+    "one_event_per_import": {
+      "code": "the uncommitted tree on top of commit 6fb27aa with rulings R1 to R7",
+      "input": "another bundle file of 121718 bytes with 4095 receipts that are not receipts",
+      "seconds": 0.035,
+      "cpu_seconds": 0.02,
+      "events_added": 1,
+      "database_bytes_added": 0,
+      "note": "Median of three runs, each on a new device; the event fits into free space of the database file."
+    }
   },
   "commands": {
     "crypto": "cargo run --release -p kw-crypto --example measure -- 200",

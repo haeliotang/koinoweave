@@ -20,6 +20,7 @@ use kw_storage::rows::{
     weave_salt_get,
 };
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
@@ -88,23 +89,23 @@ pub struct CarriedRecord {
     pub digest: String,
     /// The exact stored record file bytes.
     pub bytes: Vec<u8>,
-    /// Envelope ids of the derived capabilities this record supports. The record is carried
+    /// Content digests of the derived capabilities this record supports. The record is carried
     /// only when one of them is in the exported set.
-    pub envelope_ids: Vec<String>,
+    pub capability_digests: Vec<String>,
 }
 
 /// The `derived_from` reference of a capability derived from a received grant (ADR 0007), or
 /// `None` for every other capability (whose bytes are unchanged from J1a).
-fn derived_from_ref(device: &Device, envelope_id: &str) -> Result<Option<Value>, WeaveError> {
+fn derived_from_ref(device: &Device, capability_digest: &str) -> Result<Option<Value>, WeaveError> {
     let conn = device.storage().connection();
     let mut statement = conn
         .prepare(
             "SELECT grant_origin_project, grant_origin_instance, grant_id, grant_digest \
-             FROM weave_grant_derivations WHERE envelope_id = ?1",
+             FROM weave_grant_derivations WHERE capability_digest = ?1",
         )
         .map_err(|e| WeaveError::Storage(e.to_string()))?;
     let mut rows = statement
-        .query([envelope_id])
+        .query([capability_digest])
         .map_err(|e| WeaveError::Storage(e.to_string()))?;
     let Some(row) = rows
         .next()
@@ -246,9 +247,9 @@ fn check_carried(carried: &CarriedRecord) -> Result<Value, WeaveError> {
 /// One key id, one declaration; one (origin, id), one byte string (pitfall 19, ADR 0007). Seeded
 /// with the declarations the export writes itself, then fed every carried record in order.
 struct CarriedUnique {
-    by_digest: std::collections::BTreeMap<String, Option<Vec<u8>>>,
-    by_id: std::collections::BTreeMap<(String, String, String), String>,
-    by_key: std::collections::BTreeMap<String, String>,
+    by_digest: BTreeMap<String, Option<Vec<u8>>>,
+    by_id: BTreeMap<(String, String, String), String>,
+    by_key: BTreeMap<String, String>,
 }
 
 impl CarriedUnique {
@@ -413,6 +414,45 @@ fn opaque_id_for(
         .weave_opaque_id_put(origin_instance, kind, id, &opaque)
         .map_err(|e| WeaveError::Kernel(e.to_string()))?;
     Ok(opaque)
+}
+
+/// The record id of every capability and receipt, by content digest. An id must name one record of
+/// this origin, but `envelope_id` is chosen by the issuer and `receipt_id` by the executor, so two
+/// of them can be equal. The first in the ledger has it; every later one gets an opaque id. The
+/// ledger only grows, so an id never changes.
+fn record_ids(
+    device: &mut Device,
+    instance: &str,
+    events: &[kw_ledger::EventRecord],
+    own_ids: &BTreeMap<&str, (&str, &str)>,
+) -> Result<BTreeMap<String, String>, WeaveError> {
+    let mut used = BTreeSet::new();
+    let mut ids = BTreeMap::new();
+    for event in events {
+        let member = match event.kind.as_str() {
+            "capability_admitted" | "capability_quarantined" => "content_digest",
+            "delivery_committed" | "receipt_ingested" => "receipt_digest",
+            _ => continue,
+        };
+        let payload: Value = serde_json::from_str(&event.payload_json)?;
+        let digest = payload[member].as_str().unwrap_or_default();
+        let (kind, own_id) = own_ids.get(digest).ok_or_else(|| {
+            WeaveError::Container(format!("{digest} is in the ledger but not stored"))
+        })?;
+        let id = if used.insert(own_id.to_string()) {
+            own_id.to_string()
+        } else {
+            opaque_id_for(device, instance, kind, digest)?
+        };
+        ids.insert(digest.to_owned(), id);
+    }
+    Ok(ids)
+}
+
+fn record_id<'a>(ids: &'a BTreeMap<String, String>, digest: &str) -> Result<&'a str, WeaveError> {
+    ids.get(digest)
+        .map(String::as_str)
+        .ok_or_else(|| WeaveError::Container(format!("{digest} is stored but not in the ledger")))
 }
 
 fn body_from_canonical(canonical_json: &str) -> Result<Value, WeaveError> {
@@ -732,7 +772,7 @@ fn write_one(
     origin: &str,
     scope: &str,
     recorded_at: &str,
-    raw: &std::collections::BTreeMap<String, Vec<u8>>,
+    raw: &BTreeMap<String, Vec<u8>>,
     bindings: &[u8],
 ) -> Result<ContainerInfo, WeaveError> {
     let mut records = Vec::new();
@@ -991,20 +1031,37 @@ pub fn export_container(
     let capabilities = list_capabilities(conn).map_err(|e| WeaveError::Storage(e.to_string()))?;
     let events = list_events(conn).map_err(|e| WeaveError::Storage(e.to_string()))?;
 
+    let own_ids = capabilities
+        .iter()
+        .map(|row| {
+            (
+                &*row.content_digest,
+                (crate::KIND_CAPABILITY, &*row.envelope_id),
+            )
+        })
+        .chain(receipts.iter().map(|row| {
+            (
+                &*row.receipt_digest,
+                (crate::KIND_RECEIPT, &*row.receipt_id),
+            )
+        }))
+        .collect();
+    let ids = record_ids(device, &instance, &events, &own_ids)?;
+
     let mut capability_records: Vec<(String, Value)> = Vec::new();
-    let mut capability_targets: std::collections::BTreeMap<String, Target> =
-        std::collections::BTreeMap::new();
+    let mut capability_targets: BTreeMap<String, Target> = BTreeMap::new();
     for row in &capabilities {
-        let salt = salt_for(device, &instance, crate::KIND_CAPABILITY, &row.envelope_id)?;
+        let id = record_id(&ids, &row.content_digest)?;
+        let salt = salt_for(device, &instance, crate::KIND_CAPABILITY, id)?;
         let body = body_from_canonical(&row.canonical_json)?;
         let value = build_project(
             crate::KIND_CAPABILITY,
-            &row.envelope_id,
+            id,
             &instance,
             &wr::ts_from_unix(row.imported_at_unix)?,
             None,
             body,
-            derived_from_ref(device, &row.envelope_id)?
+            derived_from_ref(device, &row.content_digest)?
                 .into_iter()
                 .collect(),
             &salt,
@@ -1014,7 +1071,7 @@ pub fn export_container(
             row.content_digest.clone(),
             Target {
                 instance: instance.clone(),
-                id: row.envelope_id.clone(),
+                id: id.to_owned(),
                 digest,
                 kind: crate::KIND_CAPABILITY.to_owned(),
             },
@@ -1023,8 +1080,7 @@ pub fn export_container(
     }
 
     let mut event_records = Vec::new();
-    let mut event_targets: std::collections::BTreeMap<String, Target> =
-        std::collections::BTreeMap::new();
+    let mut event_targets: BTreeMap<String, Target> = BTreeMap::new();
     {
         for event in &events {
             let salt = salt_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
@@ -1054,7 +1110,7 @@ pub fn export_container(
         }
     }
 
-    let referenced_capabilities: std::collections::BTreeSet<String> = receipts
+    let referenced_capabilities: BTreeSet<String> = receipts
         .iter()
         .filter_map(|row| {
             let value: Value = serde_json::from_str(&row.canonical_json).ok()?;
@@ -1067,7 +1123,8 @@ pub fn export_container(
 
     let mut receipt_records = Vec::new();
     for row in &receipts {
-        let salt = salt_for(device, &instance, crate::KIND_RECEIPT, &row.receipt_id)?;
+        let id = record_id(&ids, &row.receipt_digest)?;
+        let salt = salt_for(device, &instance, crate::KIND_RECEIPT, id)?;
         let body = body_from_canonical(&row.canonical_json)?;
         let source = body
             .get("source_capability_digest")
@@ -1100,7 +1157,7 @@ pub fn export_container(
         refs.dedup_by(|a, b| a["rel"] == b["rel"] && a["ref"] == b["ref"]);
         let value = build_project(
             crate::KIND_RECEIPT,
-            &row.receipt_id,
+            id,
             &instance,
             &wr::ts_from_unix(row.received_at_unix)?,
             Some(&wr::ts_from_unix(row.executed_at_unix)?),
@@ -1112,21 +1169,19 @@ pub fn export_container(
     }
 
     let mut values = Vec::new();
-    values.extend(
-        capability_records
-            .into_iter()
-            .filter(|(digest, _)| {
-                options.scope == ExportScope::Ledger || referenced_capabilities.contains(digest)
-            })
-            .map(|(_, value)| value),
-    );
+    capability_records.retain(|(digest, _)| {
+        options.scope == ExportScope::Ledger || referenced_capabilities.contains(digest)
+    });
+    let (exported, capability_values): (BTreeSet<String>, Vec<Value>) =
+        capability_records.into_iter().unzip();
+    values.extend(capability_values);
     values.extend(receipt_records);
     if options.scope == ExportScope::Ledger {
         values.extend(event_records);
     }
     let mut declarations = vec![owner_declaration.clone(), declaration];
     // J2b (ADR 0007): verbatim bytes for the ingested issuer declaration and carried records.
-    let mut raw: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+    let mut raw: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut bound = vec![BoundKey {
         role: BindingRole::Device,
         wr_key_id: instance.clone(),
@@ -1139,21 +1194,14 @@ pub fn export_container(
     }
     let bindings = sidecar::encode(device, &bound)?;
     if !options.carry_received.is_empty() {
-        let exported: std::collections::BTreeSet<&str> = values
-            .iter()
-            .filter(|value| {
-                value.get("kind").and_then(Value::as_str) == Some(crate::KIND_CAPABILITY)
-            })
-            .filter_map(|value| value.get("id").and_then(Value::as_str))
-            .collect();
         let mut carried_any = false;
         let mut unique = CarriedUnique::new(&declarations)?;
         for carried in &options.carry_received {
             let value = check_carried(carried)?;
             if !carried
-                .envelope_ids
+                .capability_digests
                 .iter()
-                .any(|id| exported.contains(id.as_str()))
+                .any(|digest| exported.contains(digest))
             {
                 continue;
             }
@@ -1348,7 +1396,7 @@ pub fn export_container(
 
 fn values_capability_count(
     options: &ExportOptions,
-    referenced: &std::collections::BTreeSet<String>,
+    referenced: &BTreeSet<String>,
     capabilities: &[kw_storage::rows::CapabilityRow],
 ) -> usize {
     if options.scope == ExportScope::Ledger {

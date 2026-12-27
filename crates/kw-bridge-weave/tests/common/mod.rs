@@ -124,20 +124,22 @@ pub fn setup_device(path: &Path) -> Device {
     open(path)
 }
 
+pub fn trust(device: &mut Device, issuer: &Issuer) {
+    let terms = IssuerTerms {
+        label: "j1-issuer".to_owned(),
+        accepted_policy_digests: vec![Digest::of_bytes(b"j1-policy").to_prefixed_hex()],
+        accept_unestablished_provenance: true,
+        ..IssuerTerms::default()
+    };
+    let id = issuer.chain.identity_id().as_str();
+    device
+        .add_trusted_issuer(id, &issuer.file(), terms)
+        .unwrap();
+}
+
 fn fill(device: &mut Device) {
     let issuer = Issuer::create();
-    device
-        .add_trusted_issuer(
-            issuer.chain.identity_id().as_str(),
-            &issuer.file(),
-            IssuerTerms {
-                label: "j1-issuer".to_owned(),
-                accepted_policy_digests: vec![Digest::of_bytes(b"j1-policy").to_prefixed_hex()],
-                accept_unestablished_provenance: true,
-                ..IssuerTerms::default()
-            },
-        )
-        .unwrap();
+    trust(device, &issuer);
     device.record_time_anchor("j1", NOW, 0).unwrap();
     device
         .register_stock("food-1", "FOOD", "RATION", 10)
@@ -167,7 +169,7 @@ fn fill(device: &mut Device) {
         .unwrap();
 }
 
-fn make_capability(issuer: &Issuer, ticket: &str, maximum: u64) -> CapabilityEnvelope {
+pub fn make_capability(issuer: &Issuer, ticket: &str, maximum: u64) -> CapabilityEnvelope {
     let signer = issuer.chain.current_signer().unwrap();
     let mut capability = CapabilityEnvelope {
         protocol: CAPABILITY_PROTOCOL.into(),

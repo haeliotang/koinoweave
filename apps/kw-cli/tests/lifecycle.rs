@@ -308,6 +308,15 @@ fn two_devices_deliver_through_a_rotation_and_a_recovery() {
         warnings.contains(kw_kernel::UNKNOWN_USE_WARNING),
         "{warnings}"
     );
+    // The others already have these receipts, but this device cannot know that.
+    let lost = kw_kernel::COMPROMISED_RECEIPTS_WARNING;
+    assert!(warnings.contains(lost), "{warnings}");
+    let bundle = a.join("after.json");
+    let out = command(&a, &["receipt", "export", "--out", s(&bundle)])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(text(&out).contains(lost), "{}", text(&out));
     ok(&a, &["identity", "export", "--out", s(&id_file)]);
     ok(&b, &["identity", "import", "--records", s(&id_file)]);
 

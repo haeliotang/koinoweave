@@ -786,3 +786,148 @@ mod crash {
         }
     }
 }
+
+/// `ingest` enables a key only with exactly the declaration that its registration asked for.
+#[test]
+fn only_the_cosigned_declaration_of_the_registered_key_is_ingested() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut device = device(&root.join("dev"));
+    owner_ready(&mut device, root);
+    write_issuer_key(&root.join("issuer.key"));
+    let path = root.join("issuer.declaration.json");
+    issuer::init(
+        &mut device,
+        &root.join("issuer"),
+        SUITE,
+        Some(&root.join("issuer.key")),
+        &MemoryRecovery::default(),
+        &registration(&path),
+        NOW,
+    )
+    .unwrap();
+    let declaration: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let (own, owner, other) = (
+        &key(KW_ISSUER_LABEL),
+        &key(KW_OWNER_LABEL),
+        &key(AW_ADMIN1_LABEL),
+    );
+    let signed = |pointer: &str, to: &str, keys: &[&kw_crypto::weave::WrSecretKey]| {
+        let mut value = declaration.clone();
+        if !pointer.is_empty() {
+            *value.pointer_mut(pointer).unwrap() = json!(to);
+        }
+        resign(&mut value, keys);
+        value
+    };
+    // The signature of `own` or `owner` replaced by one of the same key over another record.
+    let foreign = |index: usize| {
+        let mut value = signed("", "", &[own, owner]);
+        value["sigs"][index]["value"] =
+            signed("/id", "another", &[own, owner])["sigs"][index]["value"].clone();
+        value
+    };
+    let both = &[own, owner];
+    let other_id = key_id(other);
+    for (what, value) in [
+        ("kind", signed("/kind", "weave.grant", both)),
+        ("key_type", signed("/body/key_type", "device", both)),
+        ("actor type", signed("/actor/type", "human", both)),
+        ("actor key", signed("/actor/key", &other_id, both)),
+        ("owner", signed("/body/owner", &other_id, both)),
+        (
+            "public key",
+            signed("/body/public_key", &public_key(other), both),
+        ),
+        ("one signature", signed("", "", &[own])),
+        ("three signatures", signed("", "", &[own, owner, other])),
+        ("no own signature", signed("", "", &[other, owner])),
+        ("no owner signature", signed("", "", &[own, other])),
+        ("own signature of another record", foreign(0)),
+        ("owner signature of another record", foreign(1)),
+    ] {
+        let bytes = kw_bridge_weave::record::file_bytes(&value).unwrap();
+        let error = issuer::ingest(&device, &bytes, NOW).expect_err(what);
+        assert_eq!(error.code, codes::ISSUER_REFUSED, "{what}: {error}");
+        assert!(
+            issuer::list_ingested(device.storage().connection())
+                .unwrap()
+                .is_empty(),
+            "{what}"
+        );
+    }
+    let right = kw_bridge_weave::record::file_bytes(&signed("", "", both)).unwrap();
+    issuer::ingest(&device, &right, NOW).unwrap();
+}
+
+/// The binding in the directory has to be the issuer's own one, by the key in force.
+#[test]
+fn a_binding_of_another_role_or_generation_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, dir) = derive_device(root);
+    let path = root.join("issuer/current/binding.json");
+    let old = fs::read(&path).unwrap();
+    let refused = |bytes: &[u8]| {
+        let right = fs::read(&path).unwrap();
+        fs::write(&path, bytes).unwrap();
+        let error = IssuerDir::open(&root.join("issuer"))
+            .err()
+            .expect("refused");
+        assert_eq!(error.code, codes::ISSUER_KEY_FILE, "{error}");
+        assert!(error.message.contains("does not bind"), "{error}");
+        fs::write(&path, right).unwrap();
+    };
+    let mut other_role: Value = serde_json::from_slice(&old).unwrap();
+    other_role["role"] = json!("device");
+    refused(kw_contract::canonicalize(&other_role).unwrap().as_bytes());
+    drop(dir);
+    rotate(&mut device, root).unwrap();
+    refused(&old);
+    issuer_dir(root);
+}
+
+/// A copy of the directory from before a rotation does not come back by `init --adopt`.
+#[test]
+fn an_old_copy_of_the_directory_is_not_adopted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, dir) = derive_device(root);
+    copy_dir(&root.join("issuer"), &root.join("old"));
+    rotate(&mut device, root).unwrap();
+    let declaration = root.join("issuer.declaration.json");
+    let error = issuer::adopt(
+        &mut device,
+        &root.join("old"),
+        &registration(&declaration),
+        NOW,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, codes::ISSUER_REFUSED, "{error}");
+    assert!(error.message.contains("is not the one in force"), "{error}");
+    assert_eq!(epoch_here(&device, dir.identity_id()), Some(1));
+}
+
+/// A new recovery key does not go into the data directory of the device that uses the issuer.
+#[test]
+fn a_recovery_file_inside_the_data_directory_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, dir) = derive_device(root);
+    let target = root.join("dev/issuer.recovery");
+    let file = RecoveryFile::new(&target, "correct horse battery".to_owned().into());
+    let error = issuer::recover(
+        &mut device,
+        &root.join("issuer"),
+        &issuer_recovery(),
+        &recover_options(RecoverReason::KeyCompromise),
+        &file,
+        Some(&root.join("recovered.declaration.json")),
+        NOW,
+    )
+    .unwrap_err();
+    assert!(error.message.contains("recovery file"), "{error}");
+    assert!(!target.exists());
+    assert_eq!(epoch_here(&device, dir.identity_id()), Some(0));
+    assert_eq!(names(&root.join("issuer")), ["current", "gen-1"]);
+}

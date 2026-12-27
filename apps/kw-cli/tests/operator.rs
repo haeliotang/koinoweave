@@ -285,11 +285,22 @@ fn an_identity_moves_to_a_new_directory_and_ends() {
             &first,
             &second,
             &pass,
-            &["--new-device", "--new-passphrase-file", s(&new_pass)],
+            &[
+                "--new-device",
+                "--new-recovery-key",
+                "--new-passphrase-file",
+                s(&new_pass),
+            ],
         ),
     );
     assert!(out.status.success(), "{}", text(&out));
     let warning = String::from_utf8_lossy(&out.stderr);
+    for told in [
+        "the replaced recovery key keeps some of its power",
+        "Restrictions of the old device are not carried over",
+    ] {
+        assert!(warning.contains(told), "{warning}");
+    }
     assert!(
         warning.contains(kw_kernel::UNKNOWN_USE_WARNING),
         "{warning}"

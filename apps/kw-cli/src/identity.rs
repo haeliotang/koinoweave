@@ -8,10 +8,11 @@ use crate::args::*;
 use crate::io::*;
 use anyhow::{Result, anyhow, bail};
 use kw_contract::{MAX_ARTIFACT_BYTES, MAX_CARRIER_BYTES};
-use kw_crypto::{Policy, Purpose, Status, Suite, Tightening};
+use kw_crypto::{Policy, Purpose, Status, Suite, Tightening, Usage};
 use kw_kernel::{
-    Device, DeviceOptions, DeviceStatus, IssuerTerms, KeyChangeReport, OUTDATED_RECOVERY_WARNING,
-    PeerRole, RecoverOptions, RecoveryFile, RotateOptions, revoke_identity,
+    COMPROMISED_RECEIPTS_WARNING, Device, DeviceOptions, DeviceStatus, IssuerTerms,
+    KeyChangeReport, OUTDATED_RECOVERY_WARNING, PeerRole, RecoverOptions, RecoveryFile,
+    RotateOptions, revoke_identity,
 };
 use kw_weave_intake::issuer;
 use serde_json::json;
@@ -125,6 +126,18 @@ fn can_recover(policy: &Policy) -> bool {
                 && signs(suite, Purpose::LedgerCheckpoint)
                 && signs(suite, Purpose::InteropKeyBinding)
         })
+}
+
+/// Is there a suite whose checkpoints verify under `before` and not under `after`?
+fn checkpoints_go_stale(before: &Policy, after: &Policy) -> bool {
+    let verifies = |policy: &Policy, suite| {
+        policy
+            .check_verify(suite, Purpose::LedgerCheckpoint, Usage::New)
+            .is_ok()
+    };
+    Suite::ALL
+        .into_iter()
+        .any(|suite| verifies(before, suite) && !verifies(after, suite))
 }
 
 pub fn identity(cli: &Cli, cmd: &IdentityCmd) -> Result<()> {
@@ -299,6 +312,9 @@ fn recover(cli: &Cli, cmd: &IdentityCmd) -> Result<()> {
             if !report.finished_interrupted {
                 say!("new recovery file: {}", recovery.recovery_out.display());
                 say!("Destroy the old recovery file.");
+                if options.new_recovery_key {
+                    warn(OLD_RECOVERY_KEY_WARNING);
+                }
             }
             return Ok(());
         }
@@ -315,8 +331,33 @@ fn recover(cli: &Cli, cmd: &IdentityCmd) -> Result<()> {
         say!("new recovery file: {}", recovery.recovery_out.display());
         say!("Destroy the old recovery file.");
     }
+    if options.new_recovery_key {
+        warn(OLD_RECOVERY_KEY_WARNING);
+    }
+    if *new_device {
+        warn(POLICY_NOT_CARRIED_WARNING);
+    }
     print_change(cli, &report, change.checkpoint_out.as_deref())
 }
+
+pub fn warn_compromised_receipts(digests: &[String]) {
+    if !digests.is_empty() {
+        warn(&format!(
+            "{} receipt(s) are {COMPROMISED_RECEIPTS_WARNING}: {}",
+            digests.len(),
+            digests.join(", ")
+        ));
+    }
+}
+
+/// What a new recovery key does not do.
+const OLD_RECOVERY_KEY_WARNING: &str = "the replaced recovery key keeps some of its power: with it \
+     anyone can still put the identity into CONFLICT or revoke it for ever. If somebody else may \
+     have it, create a new identity instead";
+
+const POLICY_NOT_CARRIED_WARNING: &str = "the new device starts with the built-in crypto policy. \
+     Restrictions of the old device are not carried over: set them again with `kw crypto-policy \
+     forbid`";
 
 fn print_change(cli: &Cli, report: &KeyChangeReport, checkpoint_out: Option<&Path>) -> Result<()> {
     if cli.json {
@@ -344,6 +385,7 @@ fn print_change(cli: &Cli, report: &KeyChangeReport, checkpoint_out: Option<&Pat
     if let Some(warning) = &report.warning {
         warn(warning);
     }
+    warn_compromised_receipts(&report.compromised_receipts);
     if let Some(path) = checkpoint_out {
         write(path, report.checkpoint.as_bytes()).map_err(|e| {
             anyhow!("{e}; the key was changed, and `kw ledger checkpoint list` has the checkpoint")
@@ -482,6 +524,13 @@ pub fn crypto_policy(cli: &Cli, cmd: &CryptoPolicyCmd) -> Result<()> {
                 say!("the policy is tighter now");
             } else {
                 say!("the policy is that tight already; nothing changed");
+            }
+            if checkpoints_go_stale(&before, &after) {
+                warn(
+                    "checkpoints signed under this suite do not verify any more (MISMATCH, \
+                     KW-4006), also those that match the ledger. Export a fresh one with `kw \
+                     ledger checkpoint create`, if the key of this device can still sign",
+                );
             }
             if !can_recover(&after) {
                 warn("the identity of this device cannot be recovered any more");

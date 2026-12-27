@@ -57,6 +57,12 @@ pub struct ReplayReport {
 }
 
 pub(crate) fn verify_replay(device: &Device) -> Result<ReplayReport, KernelError> {
+    verify_replay_under(device, Policy::builtin())
+}
+
+/// `policy` is the built-in one of the running build. It may be stricter than that of the build
+/// which wrote the ledger, so everything recorded is judged as history.
+fn verify_replay_under(device: &Device, policy: Policy) -> Result<ReplayReport, KernelError> {
     let conn = device
         .storage()
         .connection()
@@ -68,7 +74,7 @@ pub(crate) fn verify_replay(device: &Device) -> Result<ReplayReport, KernelError
     if !chain_ok {
         mismatches.push("event hash chain does not verify".to_owned());
     }
-    let mut replay = Replay::new()?;
+    let mut replay = Replay::new(policy)?;
     for event in &events {
         if let Err(error) = replay.apply(event) {
             mismatches.push(format!("event {} ({}): {error}", event.seq, event.kind));
@@ -123,11 +129,11 @@ fn read<T: DeserializeOwned>(event: &EventRecord) -> Result<T, KernelError> {
 }
 
 impl Replay {
-    fn new() -> Result<Self, KernelError> {
+    fn new(policy: Policy) -> Result<Self, KernelError> {
         Ok(Self {
             storage: Storage::open_in_memory()?,
             registry: IdentityRegistry::new(),
-            policy: Policy::builtin(),
+            policy,
             stock: BTreeMap::new(),
             reservations: BTreeMap::new(),
             secrets: BTreeMap::new(),
@@ -365,7 +371,7 @@ impl Replay {
         at: i64,
     ) -> Result<Pinned, KernelError> {
         self.registry.pin(id);
-        let report = self.registry.import(id, records, &self.policy)?;
+        let report = self.registry.import_recorded(id, records, &self.policy)?;
         if let Some(issue) = report.issues.into_iter().next() {
             return Err(issue.error.into());
         }
@@ -707,4 +713,172 @@ fn describe_differences(live: &LedgerRows, replayed: &LedgerRows, out: &mut Vec<
 
 fn digest(rows: &LedgerRows) -> Result<String, KernelError> {
     Ok(Digest::of_bytes(&serde_json::to_vec(rows)?).to_prefixed_hex())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        DeliveryRequest, DeviceOptions, FixedClock, IssuerTerms, KeyChange, RecoverOptions,
+        RecoveryFile, RotateOptions, identity_files, new_identity, rotate_identity,
+    };
+    use kw_contract::*;
+    use kw_crypto::{Status, Suite, Tightening};
+    use std::sync::Arc;
+
+    const NOW: i64 = 1_800_000_000;
+    const RETIRED: Suite = Suite::MlDsa65Ed25519;
+
+    fn capability(issuer: &KeyChange) -> CapabilityEnvelope {
+        let at = |unix| {
+            let at = ::time::OffsetDateTime::from_unix_timestamp(unix).unwrap();
+            Timestamp::from_datetime_utc(at)
+        };
+        let signer = issuer.signer().clone();
+        let mut envelope = CapabilityEnvelope {
+            protocol: CAPABILITY_PROTOCOL.to_owned(),
+            version: PROTOCOL_VERSION.to_owned(),
+            envelope_id: new_uuid_v4().unwrap(),
+            source: CapabilitySource {
+                system: SourceSystem::Test,
+                contract_version: "test".to_owned(),
+                record_digest: Digest::of_bytes(b"record"),
+                assurance: SourceAssurance::NotEstablished,
+            },
+            authority: CapabilityAuthority {
+                issuer_id: signer.identity_id.clone(),
+                policy_digest: Digest::of_bytes(b"policy"),
+                authorization_digest: Digest::of_bytes(b"authorization"),
+            },
+            capability: CapabilityGrant {
+                ticket_ref: "AW/TEST/1".to_owned(),
+                action: Action::ReleaseResource,
+                resource_class: ResourceClass::Food,
+                unit: Unit::Ration,
+                maximum_quantity: 10,
+            },
+            constraints: CapabilityConstraints {
+                not_before: at(NOW - 60),
+                expires_at: at(NOW + 86_400),
+                maximum_offline_uses: 2,
+                minimum_witnesses: None,
+                allow_pending_review: Some(true),
+                time_policy: Some(TimePolicy::Strict),
+            },
+            signature: SignatureBlock::unsigned(signer),
+        };
+        sign_capability(&mut envelope, &issuer.signing, &Policy::builtin()).unwrap();
+        envelope
+    }
+
+    /// ADR 0009 decision 4, ADR 0010 decision 8: a later build that lowers the suite to
+    /// `HistoryOnly` still replays what a device did with it, and accepts nothing new under it.
+    /// A build with that built-in status is, for this, the same as one whose policy starts with it.
+    #[test]
+    fn a_ledger_replays_after_its_suite_was_retired() {
+        let builtin = Policy::builtin();
+        let dir = tempfile::tempdir().unwrap();
+        let recovery = |name: &str| {
+            let passphrase = "a passphrase for a test".to_owned();
+            RecoveryFile::new(dir.path().join(name), passphrase.into())
+        };
+        let options = DeviceOptions {
+            name: "old".to_owned(),
+            suite: RETIRED,
+        };
+        let clock = Arc::new(FixedClock::new(NOW));
+        let first = recovery("first");
+        let mut device =
+            Device::create(dir.path().join("device"), &first, clock, &options).unwrap();
+
+        // An issuer with a rotation in its past, and one more after it was pinned.
+        let role = BindingRole::Issuer;
+        let rotation = RotateOptions {
+            suite: None,
+            accept_until_unix: NOW + 60,
+            newer_records: vec![],
+        };
+        let rotate = |old: &KeyChange, weave| {
+            rotate_identity(
+                &old.chain,
+                &old.signing,
+                weave,
+                role,
+                &rotation,
+                NOW,
+                &builtin,
+            )
+            .unwrap()
+        };
+        let genesis = new_identity(role, RETIRED, None, NOW - 60, &builtin).unwrap();
+        let weave = genesis.new_weave.as_ref().unwrap();
+        let issuer = rotate(&genesis, weave);
+        let id = issuer.chain.identity_id().to_string();
+        let terms = IssuerTerms {
+            label: "issuer".to_owned(),
+            accepted_policy_digests: vec![Digest::of_bytes(b"policy").to_prefixed_hex()],
+            accept_unestablished_provenance: true,
+            ..IssuerTerms::default()
+        };
+        let files = identity_files(&issuer.chain).unwrap();
+        device.add_trusted_issuer(&id, &files[0], terms).unwrap();
+        device.record_time_anchor("test", NOW, 0).unwrap();
+        device.register_stock("food", "FOOD", "RATION", 10).unwrap();
+        let envelope = serde_json::to_vec(&capability(&issuer)).unwrap();
+        let imported = device.import_capability(&envelope).unwrap();
+        let proposal = device
+            .prepare_delivery(DeliveryRequest {
+                capability_digest: imported.capability.content_digest,
+                item_id: "food".to_owned(),
+                quantity: 1,
+                evidence_digest: Digest::of_bytes(b"evidence"),
+                evidence_kind: EvidenceKind::DeliveryAttestation,
+                witness_identity_ids: vec![],
+            })
+            .unwrap();
+        device
+            .commit_delivery(&proposal.proposal_id, vec![])
+            .unwrap();
+        let next = identity_files(&rotate(&issuer, weave).chain).unwrap();
+        device.import_identity_records(&next[0]).unwrap();
+        device.rotate_identity(&rotation, &[]).unwrap();
+        let options = RecoverOptions {
+            reason: RecoverReason::AlgorithmFailure,
+            suite: Some(Suite::MlDsa87EcdsaP384),
+            compromised_epochs: vec![],
+            new_recovery_key: false,
+            newer_records: vec![],
+        };
+        device
+            .recover_identity(&first.open().unwrap(), &options, &recovery("second"), &[])
+            .unwrap();
+
+        let status = |status| Tightening {
+            suite: RETIRED,
+            purpose: None,
+            status,
+        };
+        let retired = Policy::with_tightenings(&[status(Status::HistoryOnly)]);
+        for policy in [builtin.clone(), retired.clone()] {
+            let report = verify_replay_under(&device, policy).unwrap();
+            assert_eq!(report.mismatches, [] as [String; 0]);
+            assert!(report.projections_match);
+        }
+        // This is what must never become a built-in status of a released suite.
+        let forbidden = Policy::with_tightenings(&[status(Status::Forbidden)]);
+        let report = verify_replay_under(&device, forbidden).unwrap();
+        assert!(!report.projections_match);
+
+        // The ordinary import stays strict.
+        let records: Vec<Value> = kw_contract::IdentityRecordsFile::parse(&files[0])
+            .unwrap()
+            .records;
+        let id = IdentityId::parse(&id).unwrap();
+        let mut chain = IdentityChain::new(id);
+        let report = chain
+            .import(&records, &retired, &no_other_identities)
+            .unwrap();
+        assert_eq!(report.issues.len(), records.len());
+        assert_eq!(report.issues[0].error.code_str(), "KW-8002");
+    }
 }

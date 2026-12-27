@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! The closed set of signature suites.
+//! The closed set of signature suites. Adding one: `README.md` of this crate.
 
 use crate::composite::Composite;
 use crate::error::{CryptoError, Result};
@@ -22,6 +22,8 @@ pub enum Suite {
 }
 
 impl Suite {
+    /// Every suite. The compiler does not notice a variant missing here; [`Suite::from_id`] would
+    /// then refuse its id.
     pub const ALL: [Self; 3] = [
         Self::MlDsa87EcdsaP384,
         Self::MlDsa65Ed25519,

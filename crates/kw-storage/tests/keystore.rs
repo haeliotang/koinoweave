@@ -487,3 +487,108 @@ fn a_crash_at_any_step_of_a_rotation_loses_nothing() {
         assert_eq!(kek_files(dir.path()), [keystore.path()], "{step:?}");
     }
 }
+
+/// The file of the new KEK is all that is left after a rotation. If it holds another key than the
+/// one the secrets were sealed with, the rotation fails, and the old KEK is still there.
+#[test]
+fn a_rotation_ends_only_after_the_new_file_opened_every_secret() {
+    for step in [
+        RotationStep::KekPublished,
+        RotationStep::Committed,
+        RotationStep::WalTruncated,
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut storage, mut keystore) = create(dir.path());
+        let old = keystore.path().to_owned();
+        let good = std::cell::RefCell::new(None);
+        let error = rotate_kek_observed(&mut storage, &mut keystore, &|at| {
+            if at == step {
+                let files = kek_files(dir.path());
+                let new = files.into_iter().find(|path| *path != old).unwrap();
+                let bytes = std::fs::read(&new).unwrap();
+                let mut file: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                let first: serde_json::Value =
+                    serde_json::from_slice(&std::fs::read(&old).unwrap()).unwrap();
+                file["key"] = first["key"].clone();
+                std::fs::write(&new, file.to_string()).unwrap();
+                good.replace(Some((new, bytes)));
+            }
+        })
+        .unwrap_err();
+        assert_eq!(error.code(), "KW-4004", "{step:?}");
+        assert!(old.exists(), "{step:?}");
+        drop(storage);
+        // After the commit the database names the new file; with its real content it opens.
+        if step != RotationStep::KekPublished {
+            let (new, bytes) = good.take().unwrap();
+            assert_eq!(open_device(dir.path()).err().unwrap().code(), "KW-4004");
+            assert!(old.exists(), "{step:?}");
+            std::fs::write(new, bytes).unwrap();
+        }
+        let (storage, keystore) = open_device(dir.path()).unwrap();
+        assert_secrets(&storage, &keystore);
+        assert_eq!(kek_files(dir.path()), [keystore.path()], "{step:?}");
+    }
+}
+
+/// The database names the KEK to keep. If that is not the new one any more, nothing is deleted.
+#[test]
+fn a_rotation_that_was_not_stored_deletes_no_kek() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut storage, mut keystore) = create(dir.path());
+    let old = keystore.kek_id().to_string();
+    let database = storage.path().to_owned();
+    let sealed_before: Vec<(String, Vec<u8>)> = [SIGNING, WEAVE]
+        .map(|name| (name.to_owned(), sealed(storage.connection(), name)))
+        .into();
+    let error = rotate_kek_observed(&mut storage, &mut keystore, &|at| {
+        if at == RotationStep::WalTruncated {
+            let conn = Connection::open(&database).unwrap();
+            for (name, blob) in &sealed_before {
+                conn.execute(
+                    "UPDATE secrets SET sealed = ?2 WHERE name = ?1",
+                    params![name, blob],
+                )
+                .unwrap();
+            }
+            conn.execute("UPDATE meta SET value = ?1 WHERE key = 'kek_id'", [&old])
+                .unwrap();
+        }
+    })
+    .unwrap_err();
+    assert_eq!(error.code(), "KW-4002");
+    assert_eq!(kek_files(dir.path()).len(), 2);
+    drop(storage);
+    let (storage, keystore) = open_device(dir.path()).unwrap();
+    assert_secrets(&storage, &keystore);
+}
+
+#[test]
+fn a_kek_path_that_is_no_regular_file_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let (storage, keystore) = create(dir.path());
+    drop(storage);
+    let path = keystore.path();
+    let good = std::fs::read(path).unwrap();
+    let refused = |what: &str| {
+        let error = open_device(dir.path()).err().expect(what);
+        assert_eq!(error.code(), "KW-4003", "{what}: {error}");
+        assert!(error.to_string().contains("not a regular file"), "{error}");
+    };
+    std::fs::remove_file(path).unwrap();
+    std::fs::create_dir(path).unwrap();
+    set_mode(path, 0o700);
+    refused("directory");
+    std::fs::remove_dir(path).unwrap();
+    let made = std::process::Command::new("mkfifo")
+        .args(["-m", "600"])
+        .arg(path)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    refused("FIFO");
+    std::fs::remove_file(path).unwrap();
+    std::fs::write(path, good).unwrap();
+    set_mode(path, 0o600);
+    drop(open_device(dir.path()).unwrap());
+}

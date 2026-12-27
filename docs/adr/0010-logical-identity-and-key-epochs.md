@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0010: Logical identity and key epochs
 
-**Status:** Proposed; takes effect with the 0.2 implementation · **Date:** v0.2 — 2026-12-26 · **Scope:** identity, rotation, recovery, revocation, trust registration.
+**Status:** Proposed; implemented on branch `crypto/pq-agility`, not accepted by the maintainer · **Date:** v0.2 — 2026-12-26 · **Scope:** identity, rotation, recovery, revocation, trust registration.
 
 ---
 
@@ -32,6 +32,8 @@ Normative text: `docs/protocols/kw-004-identity-0.2.md`.
 **Positive.** Algorithm change, key rotation, device loss and compromise are ordinary records; offline devices converge once they hold the same records.
 
 **Negative.** The operator must keep a recovery file and its passphrase; losing both means a new identity. A stolen recovery key can take over the identity or force a permanent CONFLICT.
+Replacing it (`recover --new-recovery-key`) does not take this power from the old one: it can still cause a permanent CONFLICT or a final `revoke`. If it was stolen, a new identity is needed.
+Receipts that were not handed over before a `recover` are refused by peers, because their key is then compromised.
 A device that has not received a `recover` keeps accepting the stolen key; an operational key holder can stop an identity until the owner recovers. Restoring an old
 database can bring back a retired key; only a comparison with an exported checkpoint or later records shows it. These are listed in `security/RESIDUAL-RISKS.md`.
 

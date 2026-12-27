@@ -646,3 +646,52 @@ fn reconciliation_goes_on_after_a_suite_is_forbidden() {
     assert_eq!(device.reconcile().unwrap().report.receipts_observed, 1);
     assert_replays(&device);
 }
+
+/// The other direction of `witnesses_count_as_they_are_authorized_now`: a signature over another
+/// draft never counts, also when the witness is pinned after the import.
+#[test]
+fn a_witness_value_for_another_draft_never_counts() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device, envelope) = coordinator(&clock);
+    pin(&mut device, peer(), &[PeerRole::Executor]);
+    let other = receipt(&envelope, &[witness1()]);
+    let value = other.witnesses[0].value.clone();
+    let mut draft = receipt(&envelope, &[]).draft();
+    draft.witnesses = vec![witness1().signer()];
+    let policy = kw_crypto::Policy::builtin();
+    let forged = draft
+        .complete(&[value], ts(NOW), &peer().key, &policy)
+        .unwrap();
+    assert_eq!(import(&mut device, &forged).receipts_imported, 1);
+    pin(&mut device, witness1(), &[PeerRole::Witness]);
+    assert_eq!(conflicts(&mut device), ["WITNESS_SHORTFALL"]);
+    // The signature belongs to this one.
+    assert_eq!(import(&mut device, &other).receipts_imported, 1);
+    let stored = device.list_receipts().unwrap();
+    let counts: Vec<_> = stored.iter().map(|r| r.verified_witness_count).collect();
+    assert_eq!(counts.iter().sum::<u32>(), 1);
+}
+
+/// A failure of the own storage says nothing about a receipt, so it is no refusal of it.
+#[test]
+fn a_storage_failure_is_not_recorded_as_a_refusal() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device, envelope) = coordinator(&clock);
+    pin(&mut device, peer(), &[PeerRole::Executor]);
+    // The rows are compared with the ledger once for the bundle; this breaks them after that.
+    let trigger = format!(
+        "CREATE TEMP TRIGGER break_records AFTER INSERT ON main.events
+             WHEN NEW.kind = 'receipt_ingested' BEGIN
+             UPDATE identity_records SET canonical_json = '{{}}' WHERE identity_id = '{}';
+         END",
+        peer().id()
+    );
+    let conn = device.storage().connection();
+    conn.execute_batch(&trigger).unwrap();
+    let (first, second) = (receipt(&envelope, &[]), receipt(&envelope, &[]));
+    let bytes = bundle(&[], &[], &[&first, &second]);
+    let report = device.import_receipt_bundle(&bytes).unwrap();
+    assert_eq!(report.receipts_imported, 1);
+    assert_eq!(issue_codes(&report), [("receipt", "KW-4002")]);
+    assert!(events(&device, "receipt_rejected").is_empty());
+}

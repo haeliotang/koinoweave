@@ -401,6 +401,7 @@ fn run() -> Result<()> {
                 let exported = device.export_receipt_bundle(selected).kw()?;
                 write(out, exported.bundle_json.as_bytes())?;
                 say!("bundle written to {}", out.display());
+                identity::warn_compromised_receipts(&exported.compromised_receipts);
                 // Records that did not fit into the bundle. Import them first.
                 if !exported.identity_files.is_empty() {
                     let mut beside = out.as_os_str().to_owned();

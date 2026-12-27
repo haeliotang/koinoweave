@@ -11,6 +11,7 @@ mod support;
 use serde_json::Value;
 use std::fs::{self, File};
 use std::io::{Read as _, Write as _};
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::process::{Output, Stdio};
 use std::sync::LazyLock;
@@ -140,10 +141,16 @@ fn no_output_replaces_a_key_or_another_file_of_the_command() {
         refused(root, &args, "nothing was changed");
     }
     let rotate = "identity rotate --accept-until 2100-01-01T00:00:00Z --checkpoint-out";
-    let mut args: Vec<&str> = rotate.split(' ').collect();
+    let closed = root.join("closed");
+    fs::create_dir(&closed).unwrap();
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o500)).unwrap();
+    for out in ["missing/cp", "closed/cp", "home"] {
+        let mut args: Vec<&str> = rotate.split(' ').collect();
+        let out = path(out);
+        args.push(&out);
+        refused(root, &args, "nothing was changed");
+    }
     let out = path("missing/cp");
-    args.push(&out);
-    refused(root, &args, "nothing was changed");
     let mut args: Vec<&str> = "identity revoke --authority operational --reason ceased --confirm"
         .split(' ')
         .collect();
@@ -152,6 +159,29 @@ fn no_output_replaces_a_key_or_another_file_of_the_command() {
     assert_eq!(ok(root, &["identity", "show"]), shown);
     assert_eq!(fs::read(root.join("dev.recovery")).unwrap(), recovery);
     assert!(!root.join("new.recovery").exists());
+
+    // The directory of an owner key takes no output, whatever the file is called.
+    let owner = path("own");
+    ok(root, &["weave", "owner", "init", "--out", &owner]);
+    let declaration = path("own/owner.declaration.json");
+    let before = fs::read(&declaration).unwrap();
+    let args = ["ledger", "checkpoint", "create", "--out", &declaration];
+    refused(root, &args, "directory of an owner key");
+    assert_eq!(fs::read(&declaration).unwrap(), before);
+    assert_eq!(ok(root, &["ledger", "checkpoint", "list"]), "");
+}
+
+/// An error quotes names that other people chose.
+#[test]
+fn an_error_message_cannot_control_the_terminal() {
+    let dir = copy(&support::DEVICE);
+    let root = dir.path();
+    let file = root.join("grant\u{1b}[2J\u{202e}.json");
+    let out = run(root, &["capability", "import", "--file", s(&file)]);
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(stderr.contains("grant\\u001b[2J\\u202e.json"), "{stderr:?}");
+    assert!(!stderr.contains(['\u{1b}', '\u{202e}']), "{stderr:?}");
 }
 
 #[test]
@@ -248,6 +278,35 @@ fn a_bundle_is_reported_honestly() {
     let skipped = issues.matches("issue [KW-1006] identity_record").count();
     assert_eq!(issues.matches("issue [").count(), skipped + 1, "{issues}");
     assert!(skipped > 0, "{issues}");
+
+    // Now the issuer too. What is left are the records of an identity that nobody pinned here:
+    // they are named, and the import is a success.
+    let issuer = root.join("issuer/identity.json");
+    let records: Value = serde_json::from_slice(&fs::read(&issuer).unwrap()).unwrap();
+    let issuer_id = records["identity_id"].as_str().unwrap();
+    let mut args = vec!["trust", "add", "--identity-id", issuer_id];
+    args.extend(["--records", s(&issuer), "--policy-digest", POLICY]);
+    args.push("--accept-unestablished-provenance");
+    ok(there, &args);
+    let stranger = root.join("stranger");
+    let args = ["dev", "identity", "--out", s(&stranger), "--suite", SUITE];
+    ok(root, &args);
+    let records: Value =
+        serde_json::from_slice(&fs::read(stranger.join("identity.json")).unwrap()).unwrap();
+    let mut value: Value = serde_json::from_slice(&fs::read(&bundle).unwrap()).unwrap();
+    value["identity_records"]
+        .as_array_mut()
+        .unwrap()
+        .extend(records["records"].as_array().unwrap().iter().cloned());
+    fs::write(&bundle, serde_json::to_vec(&value).unwrap()).unwrap();
+    let out = import(&bundle);
+    let issues = text(&out);
+    assert_eq!(out.status.code(), Some(0), "{issues}");
+    assert_eq!(issues.matches("issue [").count(), 1, "{issues}");
+    assert!(
+        issues.contains("issue [KW-1006] identity_record"),
+        "{issues}"
+    );
 }
 
 /// `kw ... | head` or a closed window: the command does its work, and nothing panics.
@@ -280,6 +339,48 @@ fn a_reader_that_goes_away_is_no_failure() {
         assert_eq!(out.status.code(), Some(1));
         assert!(String::from_utf8_lossy(&out.stderr).contains("[KW-4001]"));
     }
+}
+
+/// Not every system has `/dev/full`: here a file has reached the size limit of the process.
+#[test]
+fn lost_output_is_a_failure() {
+    // In units of 512 or 1024 bytes, by shell, and far more than the database needs.
+    const LIMIT: usize = 65_536;
+    let dir = copy(&support::DEVICE);
+    let root = dir.path();
+    let log = root.join("log");
+    File::create(&log)
+        .unwrap()
+        .set_len(LIMIT as u64 * 1024)
+        .unwrap();
+    let script = format!("trap '' XFSZ; ulimit -f {LIMIT}; exec \"$@\"");
+    let limited = |args: &[&str]| {
+        let kw = command(root, args);
+        std::process::Command::new("sh")
+            .args(["-c", &script, "sh"])
+            .arg(kw.get_program())
+            .args(kw.get_args())
+            .env("HOME", root.join("home"))
+            .env_remove("KW_DATA_DIR")
+            .stdout(File::options().append(true).open(&log).unwrap())
+            .stderr(Stdio::piped())
+            .output()
+            .unwrap()
+    };
+    let out = limited(&[
+        "ledger",
+        "checkpoint",
+        "create",
+        "--out",
+        s(&root.join("cp")),
+    ]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.contains("[KW-4001] standard output") && stderr.contains("was carried out"),
+        "{stderr}"
+    );
+    assert!(root.join("cp").is_file());
 }
 
 #[test]
@@ -317,6 +418,23 @@ fn the_policy_is_not_tightened_beyond_recovery_by_accident() {
     let left = json(root, &["identity", "show"])["signing_purposes"].clone();
     assert_eq!(left.as_array().unwrap().len(), 6);
     assert_eq!(left, json(root, &["status"])["signing_purposes"]);
+
+    // A checkpoint under a forbidden suite does not verify any more: said when it happens, and
+    // the help says it before.
+    let checkpoint = root.join("cp");
+    ok(
+        root,
+        &["ledger", "checkpoint", "create", "--out", s(&checkpoint)],
+    );
+    let verify = ["ledger", "checkpoint", "verify", "--file", s(&checkpoint)];
+    ok(root, &verify);
+    let out = forbid(SUITE, "--purpose receipt-witness");
+    assert!(!text(&out).contains("checkpoints signed"), "{}", text(&out));
+    let out = forbid(SUITE, "--purpose ledger-checkpoint");
+    assert!(text(&out).contains("checkpoints signed"), "{}", text(&out));
+    refused(root, &verify, "[KW-4006]");
+    let help = ok(root, &["crypto-policy", "forbid", "--help"]);
+    assert!(help.contains("export a fresh checkpoint first"), "{help}");
 
     // The last suite that a recovery could move to.
     for suite in kw_crypto::Suite::ALL {

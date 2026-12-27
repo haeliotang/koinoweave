@@ -3,7 +3,7 @@
 
 //! Frozen read-only JSON command protocol for the T02 FFI surface.
 //!
-//! Request: exactly one field, `{"cmd": "<name>"}`. Unknown fields, missing or
+//! Request: exactly one field, `{"cmd": "<name>"}`. Unknown or repeated fields, missing or
 //! non-string `cmd`, invalid UTF-8, empty requests and requests above
 //! [`MAX_REQUEST_BYTES`] are rejected before touching the kernel.
 //!
@@ -132,7 +132,8 @@ pub fn dispatch_read_only(device: &Device, request: &str) -> String {
             format!("request exceeds {MAX_REQUEST_BYTES} bytes"),
         );
     }
-    let parsed: Value = match serde_json::from_str(request) {
+    // A general parser takes the last of two `cmd` members; another reader may take the first.
+    let parsed = match kw_contract::strict::parse_value(request.as_bytes()) {
         Ok(value) => value,
         Err(error) => return error_json("KW-1001", format!("invalid JSON: {error}")),
     };

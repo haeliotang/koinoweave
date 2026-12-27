@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR 0011 — weave boundary for generation 0.2
 
-**Status:** Proposed; takes effect with the 0.2 implementation. **Date:** v0.2 — 2026-12-26. Non-normative with respect to the Hyphaweave specification. The texts of ADR 0006, 0007 and
+**Status:** Proposed; implemented on branch `crypto/pq-agility`, not accepted by the maintainer. **Date:** v0.2 — 2026-12-26. Non-normative with respect to the Hyphaweave specification. The texts of ADR 0006, 0007 and
 0008 are not edited; this ADR supersedes the parts named below. Everything else in them stands.
 
 ## Context
@@ -54,6 +54,7 @@ use a key id as the issuer. The audit also found that an unverifiable revocation
 
 - The weave boundary remains classical. A quantum attacker can forge weave records and grants, and through a grant the *source* of a capability. The binding lets a KW verifier tie a WR key to an
   identity; it does not repair the record signatures. Recorded in `security/RESIDUAL-RISKS.md`.
+- An `envelope_id` can be computed before the envelope exists, and it is unique across issuers. Another *trusted* issuer could use it first and so block the derived capability (KW-1209); same place.
 - `weave-record/1` verifiers need no change and see an ordinary Ed25519 container.
 - **Evidence does not carry over.** Sign-offs, review results, vector runs and acceptance records for J1a, J2b and ADR 0008 were made for the 0.1 artifacts and keys. They remain as history and
   do not cover this boundary; it needs its own tests, review and acceptance records.

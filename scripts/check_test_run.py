@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""Check that a green test run ran the tests: `cargo test` also ends with 0 if they were removed,
+compiled out or ignored.
+
+LOG is the output of `cargo test`, IGNORED that of `cargo test -- --ignored --list`. At least the
+minimum number of tests must have passed, every test in REQUIRED among them, and exactly the tests
+in IGNORED_TESTS may be ignored. Lowering a minimum or removing a name needs a reason in the commit.
+
+Usage: python3 scripts/check_test_run.py workspace|test-hooks|weave-vectors LOG [IGNORED]
+Exit 0 complete, 1 not. Controls: scripts/test_gates.py.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+# 2026-12-27: 706 and 203 tests passed.
+MINIMUM = {"workspace": 700, "test-hooks": 200, "weave-vectors": 1}
+# Runs in the gate weave-vectors, because it needs the vectors of another repository.
+IGNORED_TESTS = {"g5a_import_decision_on_the_container_vectors"}
+REQUIRED = {
+    "workspace": {
+        # Signatures, policy and identity.
+        "acvp_ml_dsa_sigver", "wycheproof_ml_dsa", "wycheproof_ecdsa_p384", "rfc9106_argon2id",
+        "committed_policy_file_is_current", "a_rotation_does_not_vouch_for_a_forbidden_suite",
+        "recorded_records_of_a_retired_suite_are_history", "a_ledger_replays_after_its_suite_was_retired",
+        # Ledger, authorization and recovery.
+        "a_changed_ledger_is_not_opened", "every_operation_compares_its_rows_with_the_ledger",
+        "replay_reports_every_event_that_contradicts_itself", "a_changed_row_does_not_revoke_its_capability",
+        "a_recovered_identity_does_not_deliver_twice", "receipts_of_a_compromised_key_are_named",
+        # Secrets on disk.
+        "a_changed_row_does_not_open", "a_crash_at_any_step_of_a_rotation_loses_nothing",
+        "a_rotation_ends_only_after_the_new_file_opened_every_secret",
+        # The boundary to weave-record and the program.
+        "only_the_cosigned_declaration_of_the_registered_key_is_ingested",
+        "only_a_self_signed_program_declaration_of_this_owner_is_cosigned",
+        "a_stored_original_is_not_exchanged_for_another_valid_container",
+        "no_output_replaces_a_key_or_another_file_of_the_command", "an_error_message_cannot_control_the_terminal",
+    },
+    "test-hooks": {
+        "a_crash_leaves_no_container_without_its_sidecar", "a_repetition_never_signs_twice",
+        "adopt_finishes_an_interrupted_rotation", "an_interrupted_recovery_is_finished_and_not_repeated",
+        "an_interrupted_rotation_is_finished_and_not_repeated", "derive_fault_points_then_rerun",
+        "import_killed_at_random_points_then_rerun", "promote_fault_then_rerun",
+    },
+    "weave-vectors": IGNORED_TESTS,
+}
+
+
+def problems(run: str, log: str, ignored: str | None) -> list[str]:
+    found = []
+    passed = sum(int(count) for count in re.findall(r"^test result: ok\. (\d+) passed", log, re.M))
+    if passed < MINIMUM[run]:
+        found.append(f"{passed} tests passed, at least {MINIMUM[run]} are expected")
+    names = {name.split("::")[-1] for name in re.findall(r"^test (\S+) \.\.\. ok$", log, re.M)}
+    found += [f"{name} did not run and pass" for name in sorted(REQUIRED[run] - names)]
+    if ignored is not None:
+        listed = {name.split("::")[-1] for name in re.findall(r"^(\S.*): test$", ignored, re.M)}
+        found += [f"{name} is ignored" for name in sorted(listed - IGNORED_TESTS)]
+        found += [f"{name} is not ignored any more: update this script" for name in sorted(IGNORED_TESTS - listed)]
+    return found
+
+
+def main(arguments: list[str]) -> int:
+    if len(arguments) not in (2, 3) or arguments[0] not in MINIMUM:
+        print(__doc__, file=sys.stderr)
+        return 2
+    texts = [Path(name).read_text("utf-8", "replace") for name in arguments[1:]]
+    found = problems(arguments[0], texts[0], texts[1] if len(texts) > 1 else None)
+    print("\n".join(found) or "every expected test ran")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

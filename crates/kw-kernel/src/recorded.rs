@@ -10,6 +10,7 @@
 //! rows with signed content are verified where they are used. Somebody who rewrites the whole
 //! ledger is found only by a checkpoint kept elsewhere.
 
+use crate::context::Tx;
 use crate::error::KernelError;
 use crate::events::{self, kind};
 use crate::model::CapabilityStatus;
@@ -81,14 +82,12 @@ fn authority(text: &str) -> Result<AuthorityState, KernelError> {
 impl Recorded {
     /// Verify the hash chain, fold the ledger, and compare every row that an authorization reads:
     /// trust, roles, crypto policy, time anchors and identity records.
-    pub fn checked(conn: &Connection) -> Result<Self, KernelError> {
-        let events = kw_storage::list_events(conn)?;
-        kw_ledger::verify_chain(&events).map_err(StorageError::from)?;
+    pub fn checked(tx: &Tx) -> Result<Self, KernelError> {
         let mut recorded = Self::default();
-        for event in &events {
+        for event in &*tx.ledger()? {
             recorded.apply(event)?;
         }
-        recorded.compare_authority(conn)?;
+        recorded.compare_authority(tx.conn)?;
         Ok(recorded)
     }
 

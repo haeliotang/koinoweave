@@ -333,9 +333,14 @@ mod at {
             *libc::__error() = 0;
         }
         // SAFETY: as above.
-        #[cfg(any(target_os = "linux", target_os = "android"))]
+        #[cfg(target_os = "linux")]
         unsafe {
             *libc::__errno_location() = 0;
+        }
+        // SAFETY: as above.
+        #[cfg(target_os = "android")]
+        unsafe {
+            *libc::__errno() = 0;
         }
     }
 

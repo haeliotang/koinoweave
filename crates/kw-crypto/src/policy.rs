@@ -89,7 +89,8 @@ pub struct Policy {
     lowered: BTreeMap<(Suite, Purpose), Status>,
 }
 
-/// A build MUST NOT set a pair to `Forbidden` that a released build could sign with.
+/// A build MUST NOT set a pair to `Forbidden` that a released build could sign with; the lowest is
+/// `HistoryOnly`. Before lowering anything here read "Retire a suite" in `README.md` of this crate.
 const fn builtin_status(suite: Suite, purpose: Purpose) -> Status {
     match (suite, purpose) {
         (Suite::SlhDsaSha2_192s, Purpose::IdentityRecovery) => Status::Preferred,

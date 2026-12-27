@@ -374,7 +374,8 @@ pub enum IdentityCmd {
         /// Earlier key epoch that may be known to others too, repeatable.
         #[arg(long = "compromised-epoch")]
         compromised_epochs: Vec<u32>,
-        /// Also replace the recovery key.
+        /// Also replace the recovery key. The replaced one can still put the identity into
+        /// CONFLICT or revoke it for ever, so if it was stolen, create a new identity instead.
         #[arg(long)]
         new_recovery_key: bool,
         #[command(flatten)]
@@ -384,7 +385,9 @@ pub enum IdentityCmd {
         #[arg(long = "checkpoint", conflicts_with_all = ["issuer_dir", "new_device"])]
         checkpoints: Vec<PathBuf>,
         /// Create a new device in --data-dir for the identity. It starts without trust, stock
-        /// and history.
+        /// and history, and with the built-in crypto policy: set restrictions of the old device
+        /// again with `kw crypto-policy forbid`. If one of them forbids the suite of the old
+        /// key, choose another with --suite.
         #[arg(long, conflicts_with = "issuer_dir")]
         new_device: bool,
         /// Name of the new device.
@@ -463,7 +466,10 @@ pub enum CryptoPolicyCmd {
     /// Restrict the policy of this device. It cannot be relaxed again.
     ///
     /// Forbidding the suite of the device's own key stops all its signatures until
-    /// `kw identity recover` moves it to another suite.
+    /// `kw identity recover` moves it to another suite. Checkpoints signed under a forbidden
+    /// suite do not verify any more: if the ledger is to be checked against one later, move the
+    /// device to another suite and export a fresh checkpoint first
+    /// (`kw ledger checkpoint create`).
     #[command(visible_alias = "tighten")]
     Forbid {
         #[arg(long)]

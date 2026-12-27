@@ -3,13 +3,20 @@
 
 //! An in-memory registry of pinned identities, for ledger replay, validators and tests.
 
-use crate::chain::{IdentityChain, ImportReport};
+use crate::chain::{ForeignKeyCheck, IdentityChain, ImportReport};
 use crate::error::{ContractError, ErrorCode};
 use crate::identity::{invalid, key_fingerprints};
 use crate::keys::{IdentityId, KeyRegistry, RegisteredKey};
 use kw_crypto::{Policy, PublicKey};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
+
+type Import = fn(
+    &mut IdentityChain,
+    &[Value],
+    &Policy,
+    ForeignKeyCheck,
+) -> Result<ImportReport, ContractError>;
 
 /// Pinned identities and the rule that a key or component belongs to one of them only.
 ///
@@ -57,6 +64,26 @@ impl IdentityRegistry {
         records: &[Value],
         policy: &Policy,
     ) -> Result<ImportReport, ContractError> {
+        self.import_by(IdentityChain::import, identity_id, records, policy)
+    }
+
+    /// [`Self::import`] for ledger replay only, see [`IdentityChain::import_recorded`].
+    pub fn import_recorded(
+        &mut self,
+        identity_id: &IdentityId,
+        records: &[Value],
+        policy: &Policy,
+    ) -> Result<ImportReport, ContractError> {
+        self.import_by(IdentityChain::import_recorded, identity_id, records, policy)
+    }
+
+    fn import_by(
+        &mut self,
+        import: Import,
+        identity_id: &IdentityId,
+        records: &[Value],
+        policy: &Policy,
+    ) -> Result<ImportReport, ContractError> {
         let chain = self.chains.get_mut(identity_id).ok_or_else(|| {
             ContractError::new(
                 ErrorCode::SignatureKeyUnknown,
@@ -69,7 +96,7 @@ impl IdentityRegistry {
                 .iter()
                 .any(|f| owners.get(f).is_some_and(|owner| owner != identity_id)))
         };
-        let report = chain.import(records, policy, &foreign)?;
+        let report = import(chain, records, policy, &foreign)?;
         for checked in report.added.iter().filter_map(|d| chain.record(d)) {
             for fingerprint in checked.new_keys().flat_map(key_fingerprints) {
                 self.owners.insert(fingerprint, identity_id.clone());

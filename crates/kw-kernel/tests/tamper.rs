@@ -7,9 +7,13 @@
 mod common;
 
 use common::*;
-use kw_crypto::{Purpose, Suite, Tightening};
+use kw_contract::{BindingRole, InteropKeyBinding, LedgerCheckpoint, ReceiptDraft};
+use kw_crypto::weave::WrSecretKey;
+use kw_crypto::{Policy, Purpose, Suite, Tightening};
 use kw_kernel::{Device, FixedClock, PeerRole};
 use rusqlite::types::Value;
+use serde_json::Value as Json;
+use std::collections::BTreeSet;
 
 /// A device with a row in every table that replay rebuilds.
 fn full_device(clock: &FixedClock) -> (tempfile::TempDir, Device) {
@@ -246,6 +250,8 @@ fn a_changed_ledger_is_not_opened() {
         drop(device);
         let result = Device::open_with_clock(dir.path(), std::sync::Arc::new(clock.clone()));
         assert_eq!(code(result), "KW-4005", "{statement}");
+        let result = Device::open_existing_readonly(dir.path());
+        assert_eq!(code(result), "KW-4005", "read-only: {statement}");
     }
 }
 
@@ -524,4 +530,606 @@ fn a_diverged_identity_is_not_put_in_force_by_an_edit() {
     assert_eq!(code(device.sign_weave_record_digest(&weave)), "KW-4002");
     assert_eq!(code(device.create_checkpoint()), "KW-4002");
     assert_eq!(code(device.rotate_identity(&rotation(), &[])), "KW-4002");
+}
+
+/// A row that decides or is reported, changed so that each operation which reads it would act on it.
+#[test]
+fn every_operation_compares_its_rows_with_the_ledger() {
+    type Act = fn(&mut Device, &str) -> &'static str;
+    let clock = FixedClock::new(NOW);
+    let (dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    deliver(&mut device, &digest, 1, &[]);
+    drop(device);
+    let prepare: Act = |device, digest| code(device.prepare_delivery(request(digest, 1, &[])));
+    let reconcile: Act = |device, _| code(device.reconcile());
+    let reevaluate: Act = |device, _| code(device.reevaluate_quarantined());
+    for (statement, act) in [
+        (
+            "UPDATE capabilities SET authority_state = 'SUSPENDED'",
+            prepare,
+        ),
+        ("UPDATE capabilities SET status = 'QUARANTINED'", reevaluate),
+        ("DELETE FROM capabilities", reconcile),
+        ("UPDATE receipts SET origin = 'imported'", reconcile),
+    ] {
+        let copy = copy_dir(dir.path());
+        let mut device = open(&copy, &clock);
+        batch(&device, "PRAGMA foreign_keys = OFF");
+        sql(&device, statement);
+        let before = event_count(&device);
+        assert_eq!(act(&mut device, &digest), "KW-4002", "{statement}");
+        assert_eq!(event_count(&device), before, "{statement}");
+    }
+}
+
+/// Taking out the record that ended the use of the key does not give the key its power back.
+#[test]
+fn a_replaced_key_neither_rotates_nor_stops_the_identity() {
+    let clock = FixedClock::new(NOW);
+    let old = &template(0).chain;
+    let (chain, _) = recover(old, &template(0).recovery, &[]);
+    let head = chain.state().unwrap().head.unwrap().to_prefixed_hex();
+    for rotate in [true, false] {
+        let (_dir, mut device) = bare_device(0, &clock);
+        device
+            .import_identity_records(&records_file(&chain))
+            .unwrap();
+        let conn = device.storage().connection();
+        batch(&device, "PRAGMA foreign_keys = OFF");
+        for table in ["identity_records", "identity_keys"] {
+            let delete = format!("DELETE FROM {table} WHERE record_digest = ?1");
+            assert!(conn.execute(&delete, [&head]).unwrap() > 0, "{table}");
+        }
+        kw_storage::update_identity_state(conn, old.identity_id(), &old.state().unwrap()).unwrap();
+        let before = event_count(&device);
+        let result = if rotate {
+            device.rotate_identity(&rotation(), &[]).map(drop)
+        } else {
+            device.stop_identity(kw_contract::RevokeReason::KeyCompromise)
+        };
+        assert_eq!(code(result), "KW-4002");
+        assert_eq!(event_count(&device), before);
+    }
+}
+
+/// R3-1 for the columns of a proposal: what is signed is what was prepared.
+#[test]
+fn a_changed_proposal_row_is_not_committed() {
+    let clock = FixedClock::new(NOW);
+    let (dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    admit(&mut device, &capability(|_| {}));
+    let proposal = device.prepare_delivery(request(&digest, 1, &[])).unwrap();
+    drop(device);
+    for change in [
+        "receipt_draft_json = receipt_draft_json || ' '",
+        "receipt_id = 'x'",
+        "operation_id = 'x'",
+        "capability_digest = (SELECT content_digest FROM capabilities
+             WHERE content_digest <> capability_digest)",
+        "item_id = 'x'",
+        "quantity = 2",
+        "reservation_id = 'x'",
+    ] {
+        let copy = copy_dir(dir.path());
+        let mut device = open(&copy, &clock);
+        batch(&device, "PRAGMA foreign_keys = OFF");
+        sql(&device, &format!("UPDATE proposals SET {change}"));
+        let error = device.commit_delivery(&proposal.proposal_id, vec![]);
+        let error = error.unwrap_err().to_string();
+        assert!(
+            error.contains("not the one that was prepared"),
+            "{change}: {error}"
+        );
+        assert!(device.list_receipts().unwrap().is_empty());
+    }
+}
+
+/// [`full_device`] with an event of every kind that an ordinary use leaves, the last one a
+/// rotation with its checkpoint.
+fn eventful_device(clock: &FixedClock) -> (tempfile::TempDir, Device) {
+    let (dir, mut device) = full_device(clock);
+    let digest = device.list_capabilities().unwrap()[0]
+        .content_digest
+        .clone();
+    let excess = foreign_receipt(
+        &peer().signer(),
+        &peer().key,
+        &kw_kernel::Digest::parse_prefixed(&digest).unwrap(),
+        &[],
+        NOW,
+        |draft| draft.resource.quantity = 1000,
+    );
+    device
+        .import_receipt_bundle(&bundle(&[], &[], &[&excess]))
+        .unwrap();
+    assert!(device.reconcile().unwrap().report.conflicts_total > 0);
+    let binding = binding_of(issuer());
+    device
+        .store_issuer_binding(&binding.to_canonical().unwrap().into_bytes())
+        .unwrap();
+    device.rotate_identity(&rotation(), &[]).unwrap();
+    assert_replays(&device);
+    (dir, device)
+}
+
+fn binding_of(issuer: &Identity) -> InteropKeyBinding {
+    InteropKeyBinding::create(
+        issuer.signer(),
+        BindingRole::Issuer,
+        ts(NOW),
+        &WrSecretKey::generate().unwrap(),
+        &issuer.key,
+        &Policy::builtin(),
+    )
+    .unwrap()
+}
+
+/// S-10: a row that the ledger knows nothing about, in each table that replay compares.
+#[test]
+fn replay_reports_an_added_row_in_every_table() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, device) = eventful_device(&clock);
+    let conn = device.storage().connection();
+    batch(
+        &device,
+        "PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON",
+    );
+    let tables: BTreeSet<String> = kw_storage::ledger_rows(conn)
+        .unwrap()
+        .into_keys()
+        .map(|key| key.split(' ').next().unwrap().to_owned())
+        .chain(["secrets".to_owned()])
+        .collect();
+    assert_eq!(tables.len(), 20, "{tables:?}");
+    for table in tables {
+        let columns: Vec<(String, String)> = conn
+            .prepare(&format!(
+                "SELECT name, type FROM pragma_table_info('{table}')"
+            ))
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
+        // Every value differs from the one copied, so no uniqueness is violated.
+        let values: Vec<String> = columns
+            .iter()
+            .map(|(name, kind)| match kind.as_str() {
+                "INTEGER" => format!("{name} + 1000"),
+                "BLOB" => name.clone(),
+                _ => format!("{name} || 'x'"),
+            })
+            .collect();
+        let row = if table == "meta" {
+            "WHERE key = 'device_name'"
+        } else {
+            ""
+        };
+        batch(&device, "SAVEPOINT added");
+        sql(
+            &device,
+            &format!(
+                "INSERT INTO {table} ({}) SELECT {} FROM {table} {row} ORDER BY rowid LIMIT 1",
+                names.join(", "),
+                values.join(", ")
+            ),
+        );
+        // Replay opens its own transaction, so keep the row for a moment.
+        batch(&device, "RELEASE added");
+        let report = device.verify_replay().unwrap();
+        assert!(!report.projections_match, "{table}");
+        let [only] = &report.mismatches[..] else {
+            panic!("{table}: {:?}", report.mismatches);
+        };
+        assert!(only.starts_with(&format!("{table} ")), "{only}");
+        assert!(only.ends_with("exists live but not in replay"), "{only}");
+        let delete = format!("DELETE FROM {table} WHERE rowid = (SELECT max(rowid) FROM {table})");
+        sql(&device, &delete);
+        assert_replays(&device);
+    }
+}
+
+/// An event as somebody would forge it who can compute the hash chain again.
+#[derive(Clone)]
+struct Forged {
+    kind: String,
+    payload: Json,
+    at: i64,
+}
+
+/// Replace the whole ledger by an edited one with a valid hash chain.
+fn rewrite(device: &Device, edit: impl FnOnce(&mut Vec<Forged>)) {
+    let conn = device.storage().connection();
+    let old = kw_storage::list_events(conn).unwrap();
+    let mut events: Vec<Forged> = old
+        .iter()
+        .map(|event| Forged {
+            kind: event.kind.clone(),
+            payload: serde_json::from_str(&event.payload_json).unwrap(),
+            at: event.created_at_unix,
+        })
+        .collect();
+    edit(&mut events);
+    sql(device, "DELETE FROM events");
+    for event in events {
+        let payload = event.payload.to_string();
+        kw_storage::append_event(conn, &event.kind, &payload, event.at).unwrap();
+    }
+}
+
+/// Give the ledger the bytes that [`rewrite`] writes, so that a later rewrite keeps the hashes of all
+/// events before the changed one.
+fn settle(device: &Device) {
+    rewrite(device, |_| ());
+    let report = device.verify_replay().unwrap();
+    assert!(report.projections_match, "{:?}", report.mismatches);
+}
+
+fn position(events: &[Forged], kind: &str) -> usize {
+    let found = events.iter().position(|event| event.kind == kind);
+    found.unwrap_or_else(|| panic!("no event {kind}"))
+}
+
+/// The finding must be about the forged event, not about a row that differs as a consequence.
+fn assert_reported(device: &Device, seq: usize, kind: &str, what: &str) {
+    let report = device.verify_replay().unwrap();
+    assert!(report.chain_ok);
+    assert!(!report.projections_match);
+    let start = format!("event {seq} ({kind}): ");
+    let found = |m: &String| m.starts_with(&start) && m.contains(what);
+    assert!(
+        report.mismatches.iter().any(found),
+        "{start}{what}: {:?}",
+        report.mismatches
+    );
+}
+
+/// M-04: the hash chain can be computed again, so replay does not believe what an event says about
+/// itself. One member after the other says something else than the signed content beside it.
+#[test]
+fn replay_reports_every_event_that_contradicts_itself() {
+    type Edit = fn(&mut Json, &[Forged]);
+    let clock = FixedClock::new(NOW);
+    let (dir, device) = eventful_device(&clock);
+    drop(device);
+    fn genesis(all: &[Forged]) -> &Json {
+        &all[0].payload
+    }
+    fn more(value: &mut Json, name: &str) {
+        value[name] = match &value[name] {
+            Json::Number(number) => (number.as_u64().unwrap() + 1).into(),
+            Json::String(text) => format!("{text}x").into(),
+            Json::Bool(old) => (!old).into(),
+            Json::Array(items) => {
+                let mut items = items.clone();
+                items.push("x".into());
+                items.into()
+            }
+            other => panic!("{name}: {other}"),
+        };
+    }
+    const DRAFT: &str = "does not match its draft";
+    let cases: &[(&str, &str, Edit)] = &[
+        ("interop_binding_stored", "itself: role", |p, all| {
+            p["interop_binding"] = genesis(all)["interop_binding"].clone();
+        }),
+        (
+            "identity_records_imported",
+            "itself: newly_pinned",
+            |p, _| {
+                more(p, "newly_pinned");
+            },
+        ),
+        ("identity_records_imported", "itself: state", |p, _| {
+            more(p, "state")
+        }),
+        (
+            "identity_records_imported",
+            "itself: head_digest",
+            |p, _| {
+                more(p, "head_digest");
+            },
+        ),
+        ("identity_rotated", "not the device's identity", |p, _| {
+            p["identity_id"] = peer().id().into();
+        }),
+        ("identity_rotated", "itself: key", |p, _| {
+            more(p, "key_epoch")
+        }),
+        ("identity_rotated", "itself: key", |p, _| more(p, "key_id")),
+        (
+            "identity_rotated",
+            "a record was stored before",
+            |p, all| {
+                let known = genesis(all)["identity_records"][0].clone();
+                p["records"].as_array_mut().unwrap().insert(0, known);
+            },
+        ),
+        ("identity_rotated", "role of the binding", |p, _| {
+            p["interop_binding"] = serde_json::to_value(binding_of(issuer())).unwrap();
+        }),
+        ("identity_rotated", "the binding's key", |p, all| {
+            p["interop_binding"] = genesis(all)["interop_binding"].clone();
+        }),
+        ("capability_admitted", "itself: digest", |p, _| {
+            more(p, "content_digest")
+        }),
+        ("capability_admitted", "itself: envelope_id", |p, _| {
+            more(p, "envelope_id")
+        }),
+        ("delivery_prepared", "itself: executor", |p, _| {
+            let draft = p["receipt_draft_json"].as_str().unwrap();
+            let mut draft = ReceiptDraft::parse(draft.as_bytes()).unwrap();
+            draft.signature.key_epoch += 1;
+            p["receipt_draft_digest"] = draft.digest().unwrap().to_prefixed_hex().into();
+            p["receipt_draft_json"] = serde_json::to_string(&draft).unwrap().into();
+        }),
+        ("delivery_prepared", DRAFT, |p, _| {
+            more(p, "receipt_draft_digest")
+        }),
+        ("delivery_prepared", DRAFT, |p, _| more(p, "receipt_id")),
+        ("delivery_prepared", DRAFT, |p, _| more(p, "operation_id")),
+        ("delivery_prepared", DRAFT, |p, _| {
+            more(p, "capability_digest")
+        }),
+        ("delivery_prepared", DRAFT, |p, _| more(p, "quantity")),
+        ("delivery_committed", "itself: capability", |p, _| {
+            more(p, "capability_digest")
+        }),
+        ("delivery_committed", "itself: quantity", |p, _| {
+            more(p, "quantity")
+        }),
+        ("delivery_committed", "itself: receipt_id", |p, _| {
+            more(p, "receipt_id")
+        }),
+        ("delivery_committed", "itself: receipt digest", |p, _| {
+            more(p, "receipt_digest")
+        }),
+        ("delivery_committed", "itself: proposal", |p, all| {
+            // A reservation that exists, of the other delivery.
+            let other = all.iter().rfind(|event| event.kind == "delivery_prepared");
+            p["reservation_id"] = other.unwrap().payload["reservation_id"].clone();
+        }),
+        ("delivery_committed", "itself: proposal", |p, _| {
+            more(p, "item_id")
+        }),
+        ("receipt_ingested", "itself: receipt digest", |p, _| {
+            more(p, "receipt_digest")
+        }),
+        (
+            "reconciliation_completed",
+            "itself: conflict_ids",
+            |p, _| more(p, "conflict_ids"),
+        ),
+        ("reconciliation_completed", "itself: digest", |p, _| {
+            more(p, "report_digest")
+        }),
+    ];
+    for (kind, what, edit) in cases {
+        let copy = copy_dir(dir.path());
+        let device = open(&copy, &clock);
+        let mut seq = 0;
+        rewrite(&device, |events| {
+            seq = position(events, kind);
+            let mut payload = events[seq].payload.clone();
+            edit(&mut payload, events);
+            assert_ne!(payload, events[seq].payload, "{kind}: {what}");
+            events[seq].payload = payload;
+        });
+        assert_reported(&device, seq + 1, kind, what);
+    }
+
+    // The same payload under another name.
+    let forge = |edit: &dyn Fn(&mut Vec<Forged>) -> usize, what: &str| {
+        let copy = copy_dir(dir.path());
+        let device = open(&copy, &clock);
+        let (mut at, mut kind) = (0, String::new());
+        rewrite(&device, |events| {
+            at = edit(events);
+            kind.clone_from(&events[at].kind);
+        });
+        assert_reported(&device, at + 1, &kind, what);
+    };
+    forge(
+        &|events| {
+            let at = position(events, "identity_rotated");
+            events[at].kind = "identity_recovered".to_owned();
+            at
+        },
+        "type of the record",
+    );
+    forge(
+        &|events| {
+            let mut unknown = events[1].clone();
+            unknown.kind = "something_else".to_owned();
+            events.push(unknown);
+            events.len() - 1
+        },
+        "unknown kind of event",
+    );
+    // One delivery counted twice.
+    forge(
+        &|events| {
+            let at = position(events, "delivery_committed");
+            let again = events[at].clone();
+            events.insert(at + 1, again);
+            at + 1
+        },
+        "itself: proposal",
+    );
+    // A capability accepted after its suite was forbidden.
+    forge(
+        &|events| {
+            let mut tightened = events[position(events, "crypto_policy_tightened")].clone();
+            tightened.payload["tightening"]["suite"] = SUITE.id().into();
+            let at = position(events, "capability_admitted");
+            events.insert(at, tightened);
+            at + 1
+        },
+        "KW-8002",
+    );
+    // The own receipt with a witness whose key this device never had.
+    forge(
+        &|events| {
+            let id = witness1().id();
+            events.retain(|event| {
+                event.payload["identity_id"] != id
+                    || !["identity_records_imported", "peer_added"].contains(&&*event.kind)
+            });
+            position(events, "delivery_committed")
+        },
+        "KW-1006",
+    );
+}
+
+/// Only a quarantine that is lifted changes a status without a reconciliation, and a delivery needs
+/// a capability that is admitted and was not used elsewhere.
+#[test]
+fn replay_reports_a_status_that_no_rule_gives() {
+    let clock = FixedClock::new(NOW);
+    let (dir, mut device) = bare_device(0, &clock);
+    trust_issuer(&mut device);
+    let envelope = capability(|_| {});
+    device.import_capability(&json(&envelope)).unwrap();
+    let digest = envelope.content_digest().unwrap().to_prefixed_hex();
+    let stock = |device: &mut Device| {
+        device
+            .register_stock("food-1", "FOOD", "RATION", 20)
+            .unwrap();
+    };
+    drop(device);
+    let copy = || {
+        let copy = copy_dir(dir.path());
+        let device = open(&copy, &clock);
+        (copy, device)
+    };
+    let (_other, mut other) = copy();
+    other.record_time_anchor("a", NOW, 0).unwrap();
+    assert_eq!(other.reevaluate_quarantined().unwrap().len(), 1);
+    stock(&mut other);
+    deliver(&mut other, &digest, 1, &[]);
+    assert_replays(&other);
+    let last = |device: &Device| event_count(device) as usize;
+
+    let (_a, mut quarantined) = copy();
+    stock(&mut quarantined);
+    graft(&quarantined, &other, 2, str::to_owned);
+    let prepared = last(&quarantined) - 1;
+    let what = "the capability was QUARANTINED";
+    assert_reported(&quarantined, prepared, "delivery_prepared", what);
+
+    let (_b, mut used) = copy();
+    used.record_time_anchor("a", NOW, 0).unwrap();
+    used.reevaluate_quarantined().unwrap();
+    stock(&mut used);
+    let elsewhere = serde_json::json!({
+        "receipt_digest": null, "error_code": "KW-8009", "detail": "", "origin_identity_hint": null,
+        "own_capability_digest": digest,
+    });
+    let conn = used.storage().connection();
+    kw_storage::append_event(conn, "receipt_rejected", &elsewhere.to_string(), NOW).unwrap();
+    graft(&used, &other, 2, str::to_owned);
+    let what = "the capability was used outside this ledger";
+    assert_reported(&used, last(&used) - 1, "delivery_prepared", what);
+
+    // The events of `other` in short, with one more or another status change.
+    let change = |device: &Device, status: &str| {
+        let change = serde_json::json!({
+            "content_digest": digest, "status": status, "accepted_at_unix": null,
+            "reason_code": null, "detail": "",
+        });
+        let conn = device.storage().connection();
+        let kind = "capability_status_changed";
+        kw_storage::append_event(conn, kind, &change.to_string(), NOW).unwrap();
+        assert_reported(
+            device,
+            last(device),
+            kind,
+            "only a quarantine that is lifted",
+        );
+    };
+    // Its authority is SUSPENDED without a time anchor.
+    let (_c, suspended) = copy();
+    change(&suspended, "ADMITTED");
+    let (_d, mut active) = copy();
+    active.record_time_anchor("a", NOW, 0).unwrap();
+    change(&active, "RECONCILED_PENDING_AUTHORITY");
+    let (_e, mut admitted) = copy();
+    admitted.record_time_anchor("a", NOW, 0).unwrap();
+    admitted.reevaluate_quarantined().unwrap();
+    change(&admitted, "ADMITTED");
+}
+
+/// The signatures of checkpoints and of issuers' bindings are verified, not only compared: here
+/// ledger and row have the same bad one.
+#[test]
+fn replay_verifies_checkpoints_and_bindings() {
+    let clock = FixedClock::new(NOW);
+    let bad = |value: &str| {
+        let first = if value.starts_with('A') { "B" } else { "A" };
+        format!("{first}{}", &value[1..])
+    };
+    let break_last = |device: &Device, kind: &str, table: &str, value: &str| {
+        let row = format!("UPDATE {table} SET canonical_json = replace(canonical_json, ?1, ?2)");
+        let conn = device.storage().connection();
+        assert!(conn.execute(&row, [value, &bad(value)]).unwrap() > 0);
+        rewrite(device, |events| {
+            let last = events.last_mut().unwrap();
+            assert_eq!(last.kind, kind);
+            let text = last.payload.to_string().replace(value, &bad(value));
+            last.payload = serde_json::from_str(&text).unwrap();
+        });
+        assert_reported(device, event_count(device) as usize, kind, "KW-1005");
+    };
+    let (_a, mut device) = station(0, &clock);
+    settle(&device);
+    let text = device.create_checkpoint().unwrap();
+    let checkpoint = LedgerCheckpoint::parse(text.as_bytes()).unwrap();
+    let kind = "ledger_checkpoint_created";
+    break_last(
+        &device,
+        kind,
+        "ledger_checkpoints",
+        &checkpoint.signature.value,
+    );
+
+    let (_b, mut device) = station(0, &clock);
+    let binding = binding_of(issuer());
+    device
+        .store_issuer_binding(&binding.to_canonical().unwrap().into_bytes())
+        .unwrap();
+    let kind = "interop_binding_stored";
+    break_last(&device, kind, "interop_bindings", &binding.signature.value);
+}
+
+/// A checkpoint with a good signature that covers something else than the events before it.
+#[test]
+fn replay_reports_a_checkpoint_of_other_events() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    settle(&device);
+    let text = device.create_checkpoint().unwrap();
+    let good = LedgerCheckpoint::parse(text.as_bytes()).unwrap();
+    settle(&device);
+    let other = kw_kernel::Digest::of_bytes(b"other");
+    for (first, seq, head) in [
+        (other, good.seq, good.head_hash),
+        (good.first_event_hash, good.seq - 1, good.head_hash),
+        (good.first_event_hash, good.seq, other),
+    ] {
+        // Signed by a key that this device knows.
+        let (signer, key) = (witness1().signer(), &witness1().key);
+        let policy = Policy::builtin();
+        let forged = LedgerCheckpoint::create(signer, first, seq, head, ts(NOW), key, &policy);
+        let forged = serde_json::to_value(forged.unwrap()).unwrap();
+        rewrite(&device, |events| {
+            events.last_mut().unwrap().payload["checkpoint"] = forged;
+        });
+        let last = event_count(&device) as usize;
+        let what = "covers other events";
+        assert_reported(&device, last, "ledger_checkpoint_created", what);
+    }
 }

@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0009: Post-quantum composite signatures and crypto agility
 
-**Status:** Proposed; takes effect with the 0.2 implementation · **Date:** v0.2 — 2026-12-26 · **Scope:** signature algorithms, suite and policy model, contract generation 0.2.
+**Status:** Proposed; implemented on branch `crypto/pq-agility`, not accepted by the maintainer · **Date:** v0.2 — 2026-12-26 · **Scope:** signature algorithms, suite and policy model, contract generation 0.2.
 
 ---
 
@@ -13,8 +13,15 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Generation 0.1 signs everything with Ed25519, and the algorithm, key size and signature size are fixed in schemas, decoders and fixtures. An attacker with a
 quantum computer can forge such signatures and so issue capabilities, receipts and witness statements. The algorithm cannot be changed without a new protocol generation.
-BSI (2026-12-18) and NSA (2026-12) ask to leave 256-bit curves. There are no deployed users, so a breaking change is cheapest now. The project has no network
-protocol, no key establishment and no recipient encryption, so there is no key-exchange problem to solve.
+There are no deployed users, so a breaking change is cheapest now. The project has no network protocol, no key establishment and no recipient encryption, so there is no key-exchange problem to solve.
+
+Advice on curves in December 2026, as far as it goes:
+
+- **NSA** ([advisory](https://www.aha.org/system/files/media/file/2026/12/national-security-agency-cybersecurity-advisory-immediate-actions-to-push-toward-post-quantum-december-2026.pdf)): when taking inventory,
+  check algorithms that are not approved for CNSA; it names EdDSA and curves other than P-384 and P-521. It does not say that EdDSA is broken.
+- **BSI** ([notice](https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html), 2026-12-18): replace 256-bit curves early by curves of at least 384 bits.
+  The results behind this are not scientifically validated and there is no immediate danger. If they are confirmed, P-384 could also fall below the 120-bit target. This concerns the classical half of
+  the preferred suite. The advice on post-quantum algorithms is unchanged.
 
 ## Decision
 
@@ -32,9 +39,10 @@ Normative text: `docs/protocols/README-0.2.md` and the documents it lists.
 
 ## Consequences
 
-**Positive.** Forging needs a break of both halves; recovery survives a break of lattices and curves together; an algorithm can be withdrawn by policy and replaced through `recover`.
+**Positive.** Forging needs a break of both halves; the recovery signature depends on neither lattices nor curves; an algorithm can be withdrawn by policy and replaced through `recover`.
 
-**Negative.** A signature grows from 64 bytes to about 4.7 KB, so bundles, QR sequences and exports grow several times. More dependencies, one of them in C. ECDSA nonces and ML-DSA
+**Negative.** If lattices and curves are both broken, the recovery key can still end an identity for good, but resuming needs a new operational suite, because `recover` installs a composite key.
+Both operational suites use ML-DSA from the same library (ADR 0012, *Limits*). A signature grows from 64 bytes to about 4.7 KB, so bundles, QR sequences and exports grow several times. More dependencies, one of them in C. ECDSA nonces and ML-DSA
 hedging values are drawn inside AWS-LC, which aborts the process if its entropy source fails (recorded in `security/RESIDUAL-RISKS.md`).
 
 **Evidence does not carry over.** Every existing sign-off, gate record and acceptance evidence was made for generation 0.1 and its artifact set. None of it applies to 0.2 (ADR-0005, decision 4). The old records stay
@@ -53,7 +61,8 @@ unchanged; 0.2 has no passing gate record, no independent review and no deployme
 ## Compliance and verification
 
 - Official RFC 10073, ACVP and Wycheproof vectors pass in both code bases; differential tests run between them.
-- Only `kw-crypto` depends on primitive libraries; CI enforces it.
+- Of our crates only `kw-crypto` depends on primitive libraries; CI enforces it. Exception: `kw-weave-intake` uses the external verifier `hyphaweave-verify` at a pinned commit, which brings
+  `curve25519-dalek`, `p256`, `p384` and `rsa`. It only verifies weave records and gives no KW authority by itself.
 - Rust and Python return the same code for every fixture of `docs/protocols/validation-0.2.md`.
 
 ## References

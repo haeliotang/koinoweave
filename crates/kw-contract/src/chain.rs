@@ -47,7 +47,7 @@ fn check_signature(
 ) -> Result<(), ContractError> {
     // `VouchedHistory` ignores tightenings, but not the built-in policy: a composite key never
     // passes as recovery key, whatever the checks before this one. The caller applies the policy
-    // for `New` itself, because which usage applies depends on the record's descendants.
+    // itself, because which usage applies depends on the record's descendants.
     Ok(kw_crypto::verify(
         key,
         purpose,
@@ -326,7 +326,21 @@ impl IdentityChain {
         policy: &Policy,
         foreign: ForeignKeyCheck,
     ) -> Result<ImportReport, ContractError> {
-        self.import_with(records, Some(policy), foreign, check_signature)
+        let judged = Some((policy, Usage::New));
+        self.import_with(records, judged, foreign, check_signature)
+    }
+
+    /// [`Self::import`] for ledger replay only: the records were accepted at an earlier event, and
+    /// `policy` is the one of that event. A suite that was retired since then (`HistoryOnly`) is
+    /// permitted. Never use this for records from outside.
+    pub fn import_recorded(
+        &mut self,
+        records: &[Value],
+        policy: &Policy,
+        foreign: ForeignKeyCheck,
+    ) -> Result<ImportReport, ContractError> {
+        let judged = Some((policy, Usage::History));
+        self.import_with(records, judged, foreign, check_signature)
     }
 
     /// Like [`Self::load`], for a chain that must be exactly one line in ascending order: each
@@ -356,7 +370,7 @@ impl IdentityChain {
     fn import_with(
         &mut self,
         records: &[Value],
-        policy: Option<&Policy>,
+        judged: Option<(&Policy, Usage)>,
         foreign: ForeignKeyCheck,
         check: SignatureCheck,
     ) -> Result<ImportReport, ContractError> {
@@ -412,7 +426,7 @@ impl IdentityChain {
                 None => Some(0),
                 Some(_) => (1..copies.len()).find(|i| verdict(&copies[*i].1).is_ok()),
             };
-            let (Some(good), permitted) = (good, permitted(&expected, checked, policy)) else {
+            let (Some(good), permitted) = (good, permitted(&expected, checked, judged)) else {
                 if let Some((position, error)) = first_failure {
                     report.refuse(position, Some(digest), error);
                 }
@@ -1102,15 +1116,15 @@ fn check_signatures(
     Ok(())
 }
 
-/// Step I5 for usage `New`; without a policy everything is permitted.
+/// Step I5; without a policy everything is permitted.
 fn permitted(
     signers: &[PublicKey],
     checked: &CheckedRecord,
-    policy: Option<&Policy>,
+    judged: Option<(&Policy, Usage)>,
 ) -> Result<(), ContractError> {
-    if let Some(policy) = policy {
+    if let Some((policy, usage)) = judged {
         for (key, signature) in signers.iter().zip(&checked.record().signatures) {
-            policy.check_verify(key.suite(), signature.purpose, Usage::New)?;
+            policy.check_verify(key.suite(), signature.purpose, usage)?;
         }
     }
     Ok(())

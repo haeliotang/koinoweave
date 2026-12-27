@@ -15,6 +15,7 @@ use crate::context::{Pinned, Tx, timestamp};
 use crate::device::Device;
 use crate::error::KernelError;
 use crate::events::{self, kind};
+use crate::exchange::compromised_receipts;
 use crate::identity::{
     self, DEVICE_KEY, DeviceOptions, OwnIdentity, OwnKeys, RecoverySink, WEAVE_KEY, binding_row,
     check_name,
@@ -57,6 +58,9 @@ pub struct KeyChangeReport {
     pub old_secret_erased: bool,
     /// After a recovery [`crate::UNKNOWN_USE_WARNING`], to be shown.
     pub warning: Option<String>,
+    /// After a recovery the digests of the receipts in this ledger whose key is compromised now,
+    /// with [`crate::COMPROMISED_RECEIPTS_WARNING`].
+    pub compromised_receipts: Vec<String>,
 }
 
 /// The points of creating, rotating and recovering at which a crash is tested.
@@ -170,7 +174,7 @@ impl Device {
         let replaced = self.write(|tx| {
             let signing = tx.signing_key()?;
             // A record that ended the use of this key may have been taken out.
-            Recorded::checked(tx.conn)?;
+            Recorded::checked(tx)?;
             check_ledger(tx, checkpoints)?;
             let change = rotate_identity(
                 &tx.known_identity(tx.own.id())?.chain,
@@ -243,6 +247,8 @@ impl Device {
             at(KeyStep::RecoveryStored);
             let mut replaced = replace_keys(tx, change, kind::IDENTITY_RECOVERED)?;
             replaced.report.warning = Some(UNKNOWN_USE_WARNING.to_owned());
+            replaced.report.compromised_receipts =
+                compromised_receipts(tx, &kw_storage::list_receipts(tx.conn)?)?;
             at(KeyStep::Written);
             Ok(replaced)
         })?;
@@ -308,7 +314,7 @@ impl Device {
         self.write(|tx| {
             let signing = tx.signing_key()?;
             // As in a rotation: the use of this key may have ended already.
-            Recorded::checked(tx.conn)?;
+            Recorded::checked(tx)?;
             let id = tx.own.id();
             let record = tx.known_identity(id)?.chain.revoke_operational(
                 signing,
@@ -495,5 +501,6 @@ fn report(
         checkpoint,
         old_secret_erased: true,
         warning: None,
+        compromised_receipts: Vec::new(),
     }
 }

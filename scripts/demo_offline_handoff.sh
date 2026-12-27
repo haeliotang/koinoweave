@@ -23,7 +23,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-KW="${KW:-$ROOT/target/debug/kw}"
+KW="${KW:-${CARGO_TARGET_DIR:-$ROOT/target}/debug/kw}"
 if [ ! -x "$KW" ]; then
   echo "error: $KW not found; run: cargo build -p kw-cli" >&2
   exit 1

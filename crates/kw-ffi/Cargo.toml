@@ -15,12 +15,12 @@ name = "kw_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
+kw-contract.workspace = true
 kw-kernel.workspace = true
 kw-storage.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-kw-contract.workspace = true
 kw-crypto.workspace = true
 tempfile.workspace = true

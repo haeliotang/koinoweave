@@ -559,9 +559,10 @@ pub fn decode_frame(bytes: &[u8], max_message_bytes: usize) -> Result<Frame, Tra
 ///
 /// The reassembler is keyed by advertised message id. It accepts frames in any order; duplicate
 /// chunks with identical bytes are idempotent no-ops. A frame whose `chunk_count` or `total_len`
-/// disagrees with previously seen frames for the same id, or that repeats a chunk index with
-/// different bytes, fails with [`TransportError::FrameMetadataMismatch`] and leaves existing
-/// state unchanged. On completion the body is concatenated, its `total_len` and
+/// disagrees with previously seen frames for the same id, that repeats a chunk index with
+/// different bytes, or that brings the chunks beyond `total_len`, fails with
+/// [`TransportError::FrameMetadataMismatch`] and leaves existing state unchanged. So the buffers
+/// hold at most `max_pending_messages` times `max_message_bytes`. On completion the body is concatenated, its `total_len` and
 /// [`message_id`] are verified, and the pending state is removed.
 ///
 /// The number of concurrently pending incomplete messages is bounded; adding a new message when
@@ -583,6 +584,8 @@ struct PendingMessage {
     chunk_count: u16,
     total_len: u32,
     chunks: BTreeMap<u16, Vec<u8>>,
+    /// Bytes in `chunks`, never more than `total_len`.
+    received: usize,
     last_touched: u64,
 }
 
@@ -642,6 +645,16 @@ impl Reassembler {
                 state.last_touched = now;
                 return Ok(None);
             }
+            // Without this a peer could have each of 65,535 chunks be as long as the message and
+            // fill the memory long before the length is checked at the end.
+            let received = state.received + frame.payload.len();
+            if received > state.total_len as usize {
+                return Err(metadata_mismatch(format!(
+                    "message {id:02x?} chunks exceed its total_len {}",
+                    state.total_len
+                )));
+            }
+            state.received = received;
             state.chunks.insert(frame.chunk_index, frame.payload);
             state.last_touched = now;
             if state.chunks.len() != usize::from(state.chunk_count) {
@@ -656,6 +669,7 @@ impl Reassembler {
             let state = PendingMessage {
                 chunk_count: 1,
                 total_len: frame.total_len,
+                received: frame.payload.len(),
                 chunks: BTreeMap::from([(0, frame.payload)]),
                 last_touched: now,
             };
@@ -671,6 +685,7 @@ impl Reassembler {
             PendingMessage {
                 chunk_count: frame.chunk_count,
                 total_len: frame.total_len,
+                received: chunks.values().map(Vec::len).sum(),
                 chunks,
                 last_touched: now,
             },

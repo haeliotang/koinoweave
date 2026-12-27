@@ -166,6 +166,7 @@ fn malformed_and_oversized_requests_are_rejected_without_touching_state() {
         ("not json", "KW-1001"),
         (r#"{"cmd":123}"#, "KW-1001"),
         (r#"{"cmd":"status","extra":true}"#, "KW-1001"),
+        (r#"{"cmd":"init","cmd":"status"}"#, "KW-1001"),
         (r#"{"nope":"status"}"#, "KW-1001"),
         (r#"{"cmd":"does-not-exist"}"#, "KW-6001"),
     ] {

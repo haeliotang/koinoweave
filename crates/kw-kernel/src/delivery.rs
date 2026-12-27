@@ -24,7 +24,7 @@
 
 use crate::authorize::{Act, authorize, recheck};
 use crate::context::{Flow, Tx, timestamp};
-use crate::device::{Device, load_allocation_from_events, persist_allocation};
+use crate::device::{Device, load_allocation, persist_allocation};
 use crate::error::KernelError;
 use crate::events::{self, kind};
 use crate::exchange::receipt_row;
@@ -107,8 +107,7 @@ impl Device {
                 _ => {}
             }
             let prepared = find_prepared(tx, proposal_id)?;
-            let (mut ledger, stock_created, reservation_created) =
-                load_allocation_from_events(tx.conn)?;
+            let (mut ledger, stock_created, reservation_created) = load_allocation(tx)?;
             ledger.release(&prepared.reservation_id)?;
             persist_allocation(
                 tx.conn,
@@ -162,7 +161,7 @@ fn check_capability(
             format!("capability {digest} is not ingested"),
         )
     })?;
-    let recorded = Recorded::checked(tx.conn)?;
+    let recorded = Recorded::checked(tx)?;
     recorded.compare_capability(&row)?;
     if quantity == 0 {
         return Err(KernelError::new(
@@ -283,7 +282,7 @@ fn check_request(tx: &Tx, request: &DeliveryRequest) -> Result<Plan, KernelError
         ));
     };
 
-    let (ledger, _, _) = load_allocation_from_events(tx.conn)?;
+    let (ledger, _, _) = load_allocation(tx)?;
     let item = ledger.stock(&request.item_id).ok_or_else(|| {
         kw_allocation::AllocationError::UnknownItem {
             item_id: request.item_id.clone(),
@@ -324,7 +323,7 @@ fn prepare(
     let capability_digest = plan.capability.content_digest;
     let digest_text = capability_digest.to_prefixed_hex();
     let reservation_id = new_uuid_v4()?;
-    let (mut ledger, stock_created, reservation_created) = load_allocation_from_events(tx.conn)?;
+    let (mut ledger, stock_created, reservation_created) = load_allocation(tx)?;
     ledger.reserve(
         &reservation_id,
         &request.item_id,
@@ -420,11 +419,10 @@ fn find_proposal(tx: &Tx, proposal_id: &str) -> Result<ProposalRow, KernelError>
     })
 }
 
-/// The recorded preparation. The event log is what this device relies on, so its chain is
-/// checked first; the proposals row is only a copy.
+/// The recorded preparation. The event log is what this device relies on; the proposals row is
+/// only a copy.
 fn find_prepared(tx: &Tx, proposal_id: &str) -> Result<events::DeliveryPrepared, KernelError> {
-    kw_storage::verify_event_chain(tx.conn)?;
-    for event in kw_storage::list_events(tx.conn)? {
+    for event in &*tx.ledger()? {
         if event.kind == kind::DELIVERY_PREPARED {
             let prepared: events::DeliveryPrepared = serde_json::from_str(&event.payload_json)?;
             if prepared.proposal_id == proposal_id {
@@ -603,7 +601,7 @@ fn finish(tx: &Tx, new: NewReceipt) -> Result<ReceiptView, KernelError> {
     )?;
     let row = receipt_row(&receipt, "local", receipt.witnesses.len() as u32, tx.now)?;
 
-    let (mut ledger, stock_created, reservation_created) = load_allocation_from_events(tx.conn)?;
+    let (mut ledger, stock_created, reservation_created) = load_allocation(tx)?;
     ledger.commit_delivery(&prepared.reservation_id)?;
     persist_allocation(
         tx.conn,

@@ -8,7 +8,7 @@ mod common;
 use common::*;
 use kw_contract::{SourceAssurance, TimePolicy};
 use kw_crypto::{Purpose, SecretKey, Suite, Tightening};
-use kw_kernel::{AdmissionOutcome, CapabilityStatus, Device, FixedClock, IssuerTerms};
+use kw_kernel::{AdmissionOutcome, CapabilityStatus, Device, FixedClock, IssuerTerms, PeerRole};
 
 fn trusting(clock: &FixedClock, terms: IssuerTerms) -> (tempfile::TempDir, Device) {
     let (dir, mut device) = bare_device(0, clock);
@@ -614,4 +614,56 @@ fn an_empty_window_is_never_admitted() {
         assert_eq!(code(device.import_capability(&empty)), "KW-1102");
         assert_eq!(code(without_anchor.import_capability(&empty)), "KW-1102");
     }
+}
+
+/// A peer is registered once: a second registration neither revives nor changes it, and does not
+/// look as if it had.
+#[test]
+fn a_peer_is_written_once() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let add = |device: &mut Device, label: &str, roles: &[PeerRole]| {
+        device.add_peer(witness1().id(), &witness1().file(), label, roles)
+    };
+    let before = event_count(&device);
+    add(&mut device, "witness", &[PeerRole::Witness]).unwrap();
+    assert_eq!(
+        code(add(&mut device, "other", &[PeerRole::Witness])),
+        "KW-6001"
+    );
+    let both = [PeerRole::Executor, PeerRole::Witness];
+    assert_eq!(code(add(&mut device, "witness", &both)), "KW-6001");
+    let executor = [PeerRole::Executor];
+    assert_eq!(code(add(&mut device, "witness", &executor)), "KW-6001");
+    assert_eq!(event_count(&device), before);
+
+    device.revoke_peer(witness1().id(), None, "left").unwrap();
+    let revoked = event_count(&device);
+    assert_eq!(
+        code(add(&mut device, "witness", &[PeerRole::Witness])),
+        "KW-1210"
+    );
+    assert_eq!(event_count(&device), revoked);
+}
+
+/// REVOKED is final, so it must not follow from content that was put into the row later.
+#[test]
+fn a_changed_row_does_not_revoke_its_capability() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    let (recovered, _) = witness1().recovered();
+    device
+        .import_identity_records(&records_file(&recovered))
+        .unwrap();
+    // By a compromised key, and with a signature that does not verify.
+    let mut other = capability_by(witness1().signer(), &witness1().key, |_| {});
+    let genuine = capability_by(witness1().signer(), &witness1().key, |_| {});
+    other.signature.value = genuine.signature.value;
+    let text = kw_contract::canonicalize(&serde_json::to_value(&other).unwrap()).unwrap();
+    let conn = device.storage().connection();
+    let changed = conn.execute("UPDATE capabilities SET canonical_json = ?1", [text]);
+    assert_eq!(changed.unwrap(), 1);
+    device.recheck_capabilities().unwrap();
+    assert_eq!(authority(&device, &digest), "SUSPENDED");
 }

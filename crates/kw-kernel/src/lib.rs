@@ -64,7 +64,7 @@ pub use clock::{
 };
 pub use device::Device;
 pub use error::KernelError;
-pub use exchange::ExportedBundle;
+pub use exchange::{COMPROMISED_RECEIPTS_WARNING, ExportedBundle};
 pub use identity::{DeviceOptions, RecoveryFile, RecoverySink};
 pub use model::{
     AdmissionOutcome, AuditSnapshot, CapabilityReport, CapabilityStatus, CapabilityView,

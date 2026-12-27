@@ -15,7 +15,7 @@ use crate::model::{AdmissionOutcome, AuditSnapshot, ImportIssue, ImportReport, R
 use crate::recorded::Recorded;
 use crate::trust::{identity_files, import_records};
 use kw_contract::{
-    CapabilityEnvelope, ErrorCode, IdentityId, MAX_CARRIER_BYTES, MAX_CARRIER_ITEMS,
+    CapabilityEnvelope, ErrorCode, IdentityId, KeyState, MAX_CARRIER_BYTES, MAX_CARRIER_ITEMS,
     ReceiptEnvelope, VerifiedReceipt, canonicalize, new_uuid_v4, parse_receipt,
 };
 use kw_crypto::Usage;
@@ -29,6 +29,35 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct ExportedBundle {
     pub bundle_json: String,
     pub identity_files: Vec<Vec<u8>>,
+    /// Digests of the exported receipts by a key that is compromised now. A device that does not
+    /// have them yet refuses them (`KW-8009`): [`COMPROMISED_RECEIPTS_WARNING`], to be shown.
+    pub compromised_receipts: Vec<String>,
+}
+
+/// To show when receipts of a compromised key are left in the ledger or go into a bundle.
+pub const COMPROMISED_RECEIPTS_WARNING: &str = "signed by a key that is declared compromised now. \
+     Devices that imported them before the recovery keep them. Every other device refuses them \
+     (KW-8009), its reconciliation does not mention them, and they cannot be signed again: \
+     report these deliveries another way";
+
+/// The receipts among `rows` whose executor key is compromised now.
+pub(crate) fn compromised_receipts(
+    view: &View,
+    rows: &[ReceiptRow],
+) -> Result<Vec<String>, KernelError> {
+    let mut found = Vec::new();
+    for row in rows {
+        let receipt = ReceiptEnvelope::parse(row.canonical_json.as_bytes())?;
+        let signer = &receipt.signature.signer;
+        let known = view.identity(&signer.identity_id)?;
+        let key = known
+            .as_ref()
+            .and_then(|known| known.state.key(signer.key_epoch, &signer.key_id));
+        if key.is_some_and(|key| key.state == KeyState::Compromised) {
+            found.push(row.receipt_digest.clone());
+        }
+    }
+    Ok(found)
 }
 
 enum ReceiptOutcome {
@@ -68,7 +97,7 @@ impl Device {
         self.require_writable()?;
         let bundle = ReceiptBundle::parse(bytes)?;
         // Once for the bundle: it reads the whole ledger.
-        self.write(|tx| Recorded::checked(tx.conn))?;
+        self.write(|tx| Recorded::checked(tx))?;
         let mut report = ImportReport {
             bundle_id: bundle.bundle_id.clone(),
             ..ImportReport::default()
@@ -207,6 +236,7 @@ fn build_bundle(
     receipts: &[ReceiptRow],
     now: i64,
 ) -> Result<ExportedBundle, KernelError> {
+    let compromised_receipts = compromised_receipts(view, receipts)?;
     let referenced: BTreeSet<&str> = receipts
         .iter()
         .map(|receipt| receipt.capability_digest.as_str())
@@ -251,6 +281,7 @@ fn build_bundle(
             return Ok(ExportedBundle {
                 bundle_json,
                 identity_files: Vec::new(),
+                compromised_receipts,
             });
         }
         bundle.identity_records.clear();
@@ -263,6 +294,7 @@ fn build_bundle(
             return Ok(ExportedBundle {
                 bundle_json,
                 identity_files: files,
+                compromised_receipts,
             });
         }
     }

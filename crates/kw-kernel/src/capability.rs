@@ -22,7 +22,7 @@ impl Device {
     /// is stored and reported as such.
     pub fn import_capability(&mut self, bytes: &[u8]) -> Result<CapabilityReport, KernelError> {
         self.write(|tx| {
-            Recorded::checked(tx.conn)?;
+            Recorded::checked(tx)?;
             import(tx, bytes)
         })?
         .into_result()
@@ -34,7 +34,7 @@ impl Device {
         self.write(|tx| {
             let mut reports = Vec::new();
             let rows = kw_storage::list_capabilities(tx.conn)?;
-            Recorded::checked(tx.conn)?.compare_capabilities(&rows)?;
+            Recorded::checked(tx)?.compare_capabilities(&rows)?;
             for mut row in rows {
                 if row.status != CapabilityStatus::Quarantined.as_str()
                     || recheck(tx, &mut row)?.is_err()

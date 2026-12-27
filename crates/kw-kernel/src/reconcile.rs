@@ -112,7 +112,7 @@ fn reconcile(tx: &Tx) -> Result<ReconciliationSummary, KernelError> {
     let capabilities = kw_storage::list_capabilities(conn)?;
     let receipts = kw_storage::list_receipts(conn)?;
     // The report becomes part of the ledger, so it must not be about rows from anywhere else.
-    let recorded = Recorded::checked(conn)?;
+    let recorded = Recorded::checked(tx)?;
     recorded.compare_capabilities(&capabilities)?;
     let accepted = recorded.receipts(&receipts)?;
     let quotas = capabilities
@@ -176,13 +176,14 @@ pub(crate) fn apply_statuses(
     conn: &Connection,
     report: &ReconciliationReport,
 ) -> Result<BTreeMap<String, String>, KernelError> {
+    let mut entries = BTreeMap::new();
+    for entry in &report.capabilities {
+        entries.entry(&entry.capability_digest).or_insert(entry);
+    }
     let mut changed = BTreeMap::new();
     for cap in kw_storage::list_capabilities(conn)? {
         let digest = cap.content_digest;
-        let entry = report
-            .capabilities
-            .iter()
-            .find(|entry| entry.capability_digest == digest);
+        let entry = entries.get(&digest);
         let has_conflict = entry.is_some_and(|entry| !entry.conflicts.is_empty());
         kw_storage::set_capability_conflict(conn, &digest, has_conflict)?;
         let status = if has_conflict {

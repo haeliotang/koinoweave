@@ -19,6 +19,8 @@
 //!
 //! A successful [`verify`] proves only that the key holder signed these bytes for this purpose.
 //! It says nothing about trust, revocation, epochs or time; the kernel decides those.
+//!
+//! How to replace an algorithm, add a suite or retire one: `README.md` of this crate.
 
 #![forbid(unsafe_code)]
 

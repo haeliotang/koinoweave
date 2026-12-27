@@ -18,8 +18,10 @@ SPDX-License-Identifier: CC-BY-4.0
   - [x] 上述四项的对抗审查与修复（16 条全部成立并已修）
   - [x] 存储 v6、内核授权、轮换/恢复/撤销、账本重放（17 条审查意见全部成立并已修；11 个 crate 共 449 个测试通过）
   - [x] weave 边界、CLI、koinod、FFI（19 条审查意见已处理；工作区 633 个测试、test-hooks 183 个测试通过；锁定版本的 H1 容器向量通过）
-- [ ] 协议、夹具、Python 校验器、CI 门禁
-- [ ] 对抗验证、性能实测
+- [x] CI 门禁（27 个，`scripts/run_checks.sh`）、密码学清单与种植违规的对照测试；工作流未在 GitHub 上跑过
+- [x] 对抗验证（45 条审查意见；114 个变异发现 113 个）、性能实测（`security/measurements/2026-12.json`）
+- [ ] 裁决项：收据编号按执行者唯一并留痕；已泄露密钥的收据进入对账报告；`envelope_id` 按签发者唯一；检查点 `NOT_VERIFIABLE`；垃圾条目合并记录；重放只认本机检查点
+- [ ] 安全交付文档
 - [ ] 干净环境复现、最终报告
 
 ## 自查发现（待与审计交叉印证）
@@ -29,9 +31,7 @@ SPDX-License-Identifier: CC-BY-4.0
 - 没有撤销接口：`revoked_at_unix` 从未被写入非空值
 - 发行者有效期用本机时钟判断，而不是时间锚
 
-## 待办（来自各批实现）
+## 待办
 
-- [ ] 新回归测试（weave/CLI 批）需证实在撤掉修复后会失败
-- [ ] CI：test-hooks 测试、0.2 Python 校验器、冻结语料、文档、动态库加载、MSRV、macOS/Android
-- [ ] 大账本下 prepare/commit/import 的耗时
-- [ ] CONTRIBUTING、LICENSING 更新
+- [ ] MSRV 1.89 构建（需安装工具链，由维护者决定）
+- [ ] Linux 运行（CI 尚未执行）

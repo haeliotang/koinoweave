@@ -992,3 +992,84 @@ fn a_recovered_identity_does_not_deliver_twice() {
     deliver(&mut device, &fresh, 1, &[]);
     assert_replays(&device);
 }
+
+/// A receipt that nobody has yet when its key is declared compromised is lost to the others. The
+/// one who recovers and the one who exports are told which.
+#[test]
+fn receipts_of_a_compromised_key_are_named() {
+    let clock = FixedClock::new(NOW);
+    let (_a, mut device) = station(0, &clock);
+    let (_b, mut coordinator) = ready_device(1, &clock);
+    add_station(&mut coordinator, &device);
+    let digest = admit(&mut device, &capability(|_| ()));
+    deliver(&mut device, &digest, 1, &[]);
+    let old = device.list_receipts().unwrap()[0].receipt_digest.clone();
+    let export = |device: &Device| device.export_receipt_bundle(None).unwrap();
+    assert!(export(&device).compromised_receipts.is_empty());
+    // A retired key is no compromised one.
+    let report = device.rotate_identity(&rotation(), &[]).unwrap();
+    assert!(report.compromised_receipts.is_empty());
+    assert!(export(&device).compromised_receipts.is_empty());
+
+    let options = RecoverOptions {
+        compromised_epochs: vec![0],
+        ..recovery(RecoverReason::KeyCompromise)
+    };
+    let report = device
+        .recover_identity(&recovery_file(0), &options, &MemoryRecovery::default(), &[])
+        .unwrap();
+    assert_eq!(report.compromised_receipts, [old.as_str()]);
+    // A receipt by the new key is not among them, and only the others are refused.
+    deliver(&mut device, &digest, 1, &[]);
+    let bundle = export(&device);
+    assert_eq!(bundle.compromised_receipts, [old]);
+    let report = coordinator
+        .import_receipt_bundle(bundle.bundle_json.as_bytes())
+        .unwrap();
+    assert_eq!((report.receipts_imported, report.receipts_rejected), (1, 1));
+    assert_eq!(report.issues.last().unwrap().code, "KW-8009");
+}
+
+/// The recovery made elsewhere put the key of this device off the line of recoveries, so the new
+/// recovery follows that one and not the own key.
+#[test]
+fn a_recovery_follows_one_that_was_made_elsewhere() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = bare_device(0, &clock);
+    device.rotate_identity(&rotation(), &[]).unwrap();
+    let (elsewhere, _) = recover(&template(0).chain, &template(0).recovery, &[]);
+    device
+        .import_identity_records(&records_file(&elsewhere))
+        .unwrap();
+    let report = device
+        .recover_identity(
+            &recovery_file(0),
+            &recovery(RecoverReason::KeyCompromise),
+            &MemoryRecovery::default(),
+            &[],
+        )
+        .unwrap();
+    assert_eq!(report.key_epoch, 2 * 65536);
+    assert_eq!(state(&device), "ACTIVE");
+    device.create_checkpoint().unwrap();
+    assert_replays(&device);
+}
+
+/// A stop is the head then, and nothing can follow it: the recovery follows the record before.
+#[test]
+fn a_stopped_identity_is_recovered_into_a_new_directory() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut lost) = bare_device(0, &clock);
+    lost.rotate_identity(&rotation(), &[]).unwrap();
+    lost.stop_identity(RevokeReason::KeyCompromise).unwrap();
+    let options = RecoverOptions {
+        newer_records: lost.export_own_identity().unwrap(),
+        ..recovery(RecoverReason::DeviceLoss)
+    };
+    let sink = MemoryRecovery::default();
+    let (_root, mut device, report) = recover_new(&sink, &recovery_file(0), &options).unwrap();
+    assert_eq!(state(&device), "ACTIVE");
+    assert_eq!(report.compromised_key_ids, [lost.key_ref().key_id.as_str()]);
+    device.create_checkpoint().unwrap();
+    assert_replays(&device);
+}

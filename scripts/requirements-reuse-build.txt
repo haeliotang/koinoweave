@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds the source package of requirements-reuse.txt, which has no wheel for the runner.
+# Generated, never edited by hand:
+#   echo poetry-core==2.5.0 | uv pip compile --universal --python-version 3.12 --generate-hashes -
+poetry-core==2.5.0 \
+    --hash=sha256:81d04c9253b19d0604718268d781867c8f7b2128e5b25bbf1e84141eec6b89c4 \
+    --hash=sha256:98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add

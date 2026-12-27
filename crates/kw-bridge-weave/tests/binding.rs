@@ -9,9 +9,9 @@ mod common;
 use common::*;
 use kw_bridge_weave::sidecar::{self, BindingStatus};
 use kw_bridge_weave::{ExportOptions, WeaveError, export_container, record};
-use kw_contract::{BindingRole, BindingSidecar, InteropKeyBinding, RecoverReason};
-use kw_crypto::Suite;
+use kw_contract::{BindingRole, BindingSidecar, InteropKeyBinding, RecoverReason, RevokeReason};
 use kw_crypto::weave::{WrPublicKey, WrSecretKey};
+use kw_crypto::{Status, Suite, Tightening};
 use kw_kernel::{Device, RecoverOptions, RotateOptions};
 use serde_json::{Value, json};
 use std::fs;
@@ -530,5 +530,214 @@ mod crash {
         fs::remove_file(&left).unwrap();
         let out = place.export("out").unwrap();
         assert_eq!(bindings(&out).len(), 2);
+    }
+}
+
+/// The binding is judged like something new: an identity that ended or a suite that is only good
+/// for history establishes nothing.
+#[test]
+fn an_ended_identity_or_a_retired_suite_establishes_nothing() {
+    type End = fn(&mut Place);
+    let ends: [(&str, End); 3] = [
+        ("stopped", |place| {
+            place
+                .device
+                .stop_identity(RevokeReason::KeyCompromise)
+                .unwrap();
+        }),
+        ("revoked", |place| {
+            let files = kw_kernel::revoke_identity(
+                &opened_recovery(),
+                RevokeReason::Ceased,
+                NOW,
+                &kw_crypto::Policy::builtin(),
+            )
+            .unwrap();
+            for file in files {
+                place.device.import_identity_records(&file).unwrap();
+            }
+        }),
+        ("history only", |place| {
+            let retired = Tightening {
+                suite: place.device.key_ref().suite().unwrap(),
+                purpose: None,
+                status: Status::HistoryOnly,
+            };
+            assert!(place.device.tighten_crypto_policy(&retired).unwrap());
+        }),
+    ];
+    for (what, end) in ends {
+        let mut place = Place::new();
+        let out = place.export("out").unwrap();
+        assert_eq!(place.status(&out).as_str(), "ESTABLISHED", "{what}");
+        end(&mut place);
+        assert_eq!(place.status(&out).as_str(), "NOT_ESTABLISHED", "{what}");
+    }
+}
+
+fn reason(status: BindingStatus) -> String {
+    match status {
+        BindingStatus::NotEstablished { reason } => reason,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// One refused record spoils the sidecar, also if the device knows the identity without it.
+#[test]
+fn a_sidecar_with_a_refused_record_establishes_nothing() {
+    let mut place = Place::new();
+    let out = place.export("out").unwrap();
+    // The same identity elsewhere: its rotation, with a changed signature.
+    let mut ahead = Place::new();
+    ahead.rotate();
+    let rotated = ahead.export("out").unwrap();
+    let elements = |path: &Path| -> Vec<Value> {
+        serde_json::from_slice(&fs::read(sidecar::path_of(path)).unwrap()).unwrap()
+    };
+    let rotation = elements(&rotated).pop().unwrap();
+    assert_eq!(rotation["seq"], 1);
+    let write = |rotation: &Value| {
+        let mut all = elements(&out);
+        all.truncate(2);
+        all.push(rotation.clone());
+        let text = kw_contract::canonicalize(&json!(all)).unwrap();
+        fs::write(sidecar::path_of(&out), text).unwrap();
+    };
+    write(&rotation);
+    assert_eq!(place.status(&out).as_str(), "ESTABLISHED");
+    let mut broken = rotation.clone();
+    let (first, second) = (
+        rotation["signatures"][0]["value"].clone(),
+        rotation["signatures"][1]["value"].clone(),
+    );
+    assert!(first.is_string() && second.is_string());
+    broken["signatures"][0]["value"] = second;
+    broken["signatures"][1]["value"] = first;
+    write(&broken);
+    let reason = reason(place.status(&out));
+    assert!(reason.contains("identity record is refused"), "{reason}");
+}
+
+#[test]
+fn a_key_that_is_bound_to_another_identity_here_is_not_established() {
+    let mut place = Place::new();
+    let out = place.export("out").unwrap();
+    let id = place.device.wr_key_id();
+    let other = kw_storage::Storage::open_in_memory().unwrap();
+    let conn = other.connection();
+    assert_eq!(sidecar::key_status(conn, &out, &id).as_str(), "ESTABLISHED");
+    conn.pragma_update(None, "foreign_keys", false).unwrap();
+    let row = kw_storage::InteropBindingRow {
+        identity_id: format!("kwi2-{}", "ab".repeat(32)),
+        role: "device".to_owned(),
+        wr_key_id: id.clone(),
+        key_epoch: 0,
+        canonical_json: "{}".to_owned(),
+        stored_at_unix: NOW,
+    };
+    kw_storage::insert_interop_binding(conn, &row).unwrap();
+    let reason = reason(sidecar::key_status(conn, &out, &id));
+    assert!(reason.contains("another identity"), "{reason}");
+}
+
+#[test]
+fn a_sidecar_that_is_no_regular_file_is_not_read() {
+    let mut place = Place::new();
+    let out = place.export("out").unwrap();
+    let path = sidecar::path_of(&out);
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    let reason = reason(place.status(&out));
+    assert!(reason.contains("not a regular file"), "{reason}");
+}
+
+/// `cosign_program` signs only what the declared key said about itself, for this owner.
+#[test]
+fn only_a_self_signed_program_declaration_of_this_owner_is_cosigned() {
+    let place = Place::new();
+    let program = WrSecretKey::generate().unwrap();
+    let id = program.public_key().key_id().to_string();
+    let owner_id = {
+        let bytes = fs::read(place.owner.join("owner.key")).unwrap();
+        let key = WrSecretKey::from_secret_bytes(&bytes).unwrap();
+        key.public_key().key_id().to_string()
+    };
+    let declaration = record::build(&record::RecordSpec {
+        kind: kw_bridge_weave::KIND_KEY_DECLARED.to_owned(),
+        id: "koinoweave-issuer-key-declared-test".to_owned(),
+        origin_instance: id.clone(),
+        actor_type: "program".to_owned(),
+        actor_key: id.clone(),
+        stage: "accepted".to_owned(),
+        recorded_at: "2026-12-01T00:00:00.000Z".to_owned(),
+        occurred_at: None,
+        body: json!({
+            "algorithm": "ed25519",
+            "key": id,
+            "key_type": "program",
+            "owner": owner_id,
+            "public_key": kw_bridge_weave::wr::b64_encode(program.public_key().as_bytes()),
+        }),
+        refs: Vec::new(),
+        labels: Some(json!({"sensitivity": "public"})),
+        salt: None,
+    })
+    .unwrap();
+    let cosign = |value: &Value| {
+        let bytes = record::file_bytes(value).unwrap();
+        kw_bridge_weave::owner::cosign_program(&place.owner, &bytes)
+    };
+    let signed = |change: &dyn Fn(&mut Value), keys: &[&WrSecretKey]| {
+        let mut value = declaration.clone();
+        change(&mut value);
+        for key in keys {
+            record::sign(&mut value, key).unwrap();
+        }
+        value
+    };
+    let right = cosign(&signed(&|_| (), &[&program])).unwrap();
+    assert_eq!((right.program_key_id, right.owner_key_id), (id, owner_id));
+
+    let other = WrSecretKey::generate().unwrap();
+    let other_id = other.public_key().key_id().to_string();
+    let set = |pointer: &'static str, to: String| {
+        move |value: &mut Value| *value.pointer_mut(pointer).unwrap() = json!(to)
+    };
+    let own: &[&WrSecretKey] = &[&program];
+    let mut wrong_signature = signed(&|_| (), own);
+    wrong_signature["sigs"][0]["value"] =
+        signed(&set("/id", "another".to_owned()), own)["sigs"][0]["value"].clone();
+    for (what, value) in [
+        ("kind", signed(&set("/kind", "weave.grant".to_owned()), own)),
+        (
+            "key_type",
+            signed(&set("/body/key_type", "device".to_owned()), own),
+        ),
+        (
+            "actor type",
+            signed(&set("/actor/type", "human".to_owned()), own),
+        ),
+        (
+            "actor key",
+            signed(&set("/actor/key", other_id.clone()), own),
+        ),
+        ("owner", signed(&set("/body/owner", other_id), own)),
+        (
+            "public key",
+            signed(
+                &set(
+                    "/body/public_key",
+                    kw_bridge_weave::wr::b64_encode(other.public_key().as_bytes()),
+                ),
+                own,
+            ),
+        ),
+        ("no signature", signed(&|_| (), &[])),
+        ("two signatures", signed(&|_| (), &[&program, &other])),
+        ("signature of another key", signed(&|_| (), &[&other])),
+        ("signature of other content", wrong_signature),
+    ] {
+        let error = cosign(&value).expect_err(what);
+        assert_eq!(error.code(), "KWW-3017", "{what}: {error}");
     }
 }

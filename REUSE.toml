@@ -49,7 +49,7 @@ path = ["docs/strategy/independent-social-life.md"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Draft kind schemas are documentation (CC-BY-4.0), not executable specs.
+# Draft kind schemas are open for reuse, like the schemas in specs/.
 [[annotations]]
 path = ["docs/interop/weave-record/kinds/schemas/**"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
@@ -74,5 +74,11 @@ SPDX-License-Identifier = "Apache-2.0"
 # Generated from kw-crypto by `cargo run -p kw-crypto --example write_policy`.
 [[annotations]]
 path = ["security/crypto-policy.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Cryptographic inventory (CycloneDX JSON, no comments possible).
+[[annotations]]
+path = ["security/CRYPTO-INVENTORY.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "Apache-2.0"

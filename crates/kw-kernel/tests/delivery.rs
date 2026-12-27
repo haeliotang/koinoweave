@@ -6,7 +6,7 @@
 mod common;
 
 use common::*;
-use kw_kernel::{FixedClock, PeerRole};
+use kw_kernel::{Device, FixedClock, PeerRole};
 
 /// M-02: a changed proposal is not signed.
 #[test]
@@ -198,4 +198,77 @@ fn a_failed_event_leaves_nothing_behind() {
     assert_eq!(code(result), "KW-1102");
     assert_eq!(authority(&device, &digest), "SUSPENDED");
     assert_replays(&device);
+}
+
+/// A capability for one thing does not release another: class and unit of the stock must be its own.
+#[test]
+fn stock_of_another_class_or_unit_is_not_reserved() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    device
+        .register_stock("water", "WATER", "RATION", 20)
+        .unwrap();
+    device.register_stock("soup", "FOOD", "LITER", 20).unwrap();
+    for (item, expected) in [("water", "KW-1205"), ("soup", "KW-1206")] {
+        let mut request = request(&digest, 1, &[]);
+        request.item_id = item.to_owned();
+        assert_eq!(code(device.prepare_delivery(request)), expected);
+    }
+    assert!(device.list_proposals().unwrap().is_empty());
+    let stock = device.list_stock().unwrap();
+    assert!(stock.iter().all(|item| item.reserved == 0));
+}
+
+/// A signature by somebody the draft does not name is not dropped silently.
+#[test]
+fn a_witness_the_draft_does_not_name_is_refused() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    let plain = device.prepare_delivery(request(&digest, 1, &[])).unwrap();
+    let witnessed = device
+        .prepare_delivery(request(&digest, 1, &[witness1()]))
+        .unwrap();
+    let block = sign_as_witness(&draft(&witnessed), witness1().id(), &witness1().key);
+    let result = device.commit_delivery(&plain.proposal_id, vec![block]);
+    assert_eq!(code(result), "KW-3004");
+    assert!(device.list_receipts().unwrap().is_empty());
+}
+
+/// A witness that could not sign is found before stock is bound, not at the commit.
+#[test]
+fn a_witness_that_cannot_sign_is_refused_at_prepare() {
+    let clock = FixedClock::new(NOW);
+    let (_dir, mut device) = station(0, &clock);
+    let digest = admit(&mut device, &capability(|_| {}));
+    let record = witness1()
+        .chain
+        .rotate(
+            &witness1().key,
+            &new_key(),
+            &[kw_crypto::Purpose::IdentityControl],
+            ts(NOW),
+            ts(NOW),
+            &kw_crypto::Policy::builtin(),
+        )
+        .unwrap();
+    let chain = with(&witness1().chain, &record);
+    device
+        .import_identity_records(&records_file(&chain))
+        .unwrap();
+    let refused = |device: &mut Device, witness| {
+        let code = code(device.prepare_delivery(request(&digest, 1, &[witness])));
+        assert!(device.list_proposals().unwrap().is_empty());
+        assert!(device.list_stock().unwrap().iter().all(|s| s.reserved == 0));
+        code
+    };
+    assert_eq!(refused(&mut device, witness1()), "KW-8011");
+    device
+        .tighten_crypto_policy(&kw_crypto::Tightening::forbid(
+            SUITE,
+            Some(kw_crypto::Purpose::ReceiptWitness),
+        ))
+        .unwrap();
+    assert_eq!(refused(&mut device, witness2()), "KW-8002");
 }

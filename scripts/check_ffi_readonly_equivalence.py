@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -29,8 +30,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-KW = ROOT / "target" / "debug" / "kw"
-PROBE = ROOT / "target" / "debug" / "examples" / "ffi_probe"
+TARGET = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target").resolve()
+KW = TARGET / "debug" / "kw"
+PROBE = TARGET / "debug" / "examples" / "ffi_probe"
 
 POLICY = "sha256:" + "1" * 64
 EVIDENCE = "sha256:" + "2" * 64

@@ -12,7 +12,7 @@ use crate::StorageError;
 use kw_crypto::Purpose;
 use rusqlite::types::Type;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A column with a JSON list of strings.
 pub(crate) fn json_list(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<Vec<String>> {
@@ -474,19 +474,26 @@ pub fn load_reservations(conn: &Connection) -> Result<Vec<ReservationRow>, Stora
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-/// Replace the complete allocation projection in one transaction. The ledger
-/// data volumes are small; wholesale replacement keeps persistence obviously
-/// consistent with the in-memory `kw-allocation` model.
+/// Make the complete allocation projection equal to these rows. Only
+/// rows that differ are written: a device keeps every reservation, and one delivery changes one.
 pub fn replace_allocation(
     conn: &Connection,
     stock: &[StockRow],
     reservations: &[ReservationRow],
 ) -> Result<(), StorageError> {
-    conn.execute("DELETE FROM stock", [])?;
-    conn.execute("DELETE FROM reservations", [])?;
+    let before: BTreeMap<String, StockRow> = load_stock(conn)?
+        .into_iter()
+        .map(|row| (row.item_id.clone(), row))
+        .collect();
+    let mut gone: BTreeSet<&String> = before.keys().collect();
     for row in stock {
+        gone.remove(&row.item_id);
+        if before.get(&row.item_id) == Some(row) {
+            continue;
+        }
         conn.execute(
-            "INSERT INTO stock(item_id, resource_class, unit, total, reserved, delivered, registered_at_unix)
+            "INSERT OR REPLACE INTO stock(item_id, resource_class, unit, total, reserved, delivered,
+                 registered_at_unix)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 row.item_id,
@@ -499,10 +506,23 @@ pub fn replace_allocation(
             ],
         )?;
     }
+    for item_id in gone {
+        conn.execute("DELETE FROM stock WHERE item_id = ?1", [item_id])?;
+    }
+
+    let before: BTreeMap<String, ReservationRow> = load_reservations(conn)?
+        .into_iter()
+        .map(|row| (row.reservation_id.clone(), row))
+        .collect();
+    let mut gone: BTreeSet<&String> = before.keys().collect();
     for row in reservations {
+        gone.remove(&row.reservation_id);
+        if before.get(&row.reservation_id) == Some(row) {
+            continue;
+        }
         conn.execute(
-            "INSERT INTO reservations(reservation_id, item_id, capability_digest, quantity, purpose,
-                 status, created_at_unix)
+            "INSERT OR REPLACE INTO reservations(reservation_id, item_id, capability_digest,
+                 quantity, purpose, status, created_at_unix)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 row.reservation_id,
@@ -513,6 +533,12 @@ pub fn replace_allocation(
                 row.status,
                 row.created_at_unix
             ],
+        )?;
+    }
+    for reservation_id in gone {
+        conn.execute(
+            "DELETE FROM reservations WHERE reservation_id = ?1",
+            [reservation_id],
         )?;
     }
     Ok(())
@@ -1286,4 +1312,55 @@ pub fn weave_export_state_list(
         out.push(row?);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A device keeps every reservation, so an operation that wrote all of them again would take
+    /// longer with every delivery.
+    #[test]
+    fn replace_allocation_writes_only_what_differs() {
+        let storage = crate::Storage::open_in_memory().unwrap();
+        let conn = storage.connection();
+        let stock = |item_id: &str, reserved| StockRow {
+            item_id: item_id.to_owned(),
+            resource_class: "FOOD".to_owned(),
+            unit: "RATION".to_owned(),
+            total: 1000,
+            reserved,
+            delivered: 0,
+            registered_at_unix: 1,
+        };
+        let reservation = |index: usize, status: &str| ReservationRow {
+            reservation_id: format!("r-{index:03}"),
+            item_id: "food".to_owned(),
+            capability_digest: "sha256:00".to_owned(),
+            quantity: 1,
+            purpose: "delivery".to_owned(),
+            status: status.to_owned(),
+            created_at_unix: 1,
+        };
+        let written = |stock: &[StockRow], reservations: &[ReservationRow]| {
+            let before = conn.total_changes();
+            replace_allocation(conn, stock, reservations).unwrap();
+            assert_eq!(load_stock(conn).unwrap(), stock);
+            assert_eq!(load_reservations(conn).unwrap(), reservations);
+            conn.total_changes() - before
+        };
+        let mut items = vec![stock("food", 100), stock("water", 0)];
+        let mut all: Vec<_> = (0..100).map(|index| reservation(index, "ACTIVE")).collect();
+        assert_eq!(written(&items, &all), 102);
+        assert_eq!(written(&items, &all), 0);
+        items[0] = stock("food", 101);
+        all[7] = reservation(7, "RELEASED");
+        all.push(reservation(100, "ACTIVE"));
+        assert_eq!(written(&items, &all), 3);
+        // Also rows that should not be there go away.
+        items.pop();
+        all.remove(3);
+        assert_eq!(written(&items, &all), 2);
+        assert_eq!(written(&[], &[]), 101);
+    }
 }

@@ -13,8 +13,8 @@ Labels such as S-05, IDS-07, M-01, FI-08 refer to findings in `security/CRYPTO-A
 | # | Decision | Reason |
 |---|---|---|
 | D1 | Composite signatures follow RFC 10073 byte for byte. No own combiner. | Standard with official vectors |
-| D2 | Preferred suite `id-MLDSA87-ECDSA-P384-SHA512`; allowed suite `id-MLDSA65-Ed25519-SHA512` (smaller). Both halves must verify. | BSI 2026-12-18 and NSA 2026-12 ask to leave 256-bit curves; there are no users, so switching is cheapest now |
-| D3 | Recovery root: pure SLH-DSA-SHA2-192s (FIPS 205) | Hash-based; survives failure of lattices and curves |
+| D2 | Preferred suite `id-MLDSA87-ECDSA-P384-SHA512`; allowed suite `id-MLDSA65-Ed25519-SHA512` (smaller). Both halves must verify. | CNSA 2.0 names ML-DSA-87, and BSI and NSA advised in December 2026 to look at 256-bit curves first (what each said is in ADR 0009, *Context*); there are no users, so switching is cheapest now |
+| D3 | Recovery root: pure SLH-DSA-SHA2-192s (FIPS 205) | Hash-based: its signature does not depend on lattices or curves. If both fail it can still end an identity for good; resuming needs a new operational suite |
 | D4 | Production: `aws-lc-rs` =1.20.0 (non-FIPS build, `unstable` only for the ML-DSA context API) and RustCrypto `slh-dsa` =0.2.0. Independent check in Rust tests: `ml-dsa`, `p384`, `ed25519-dalek`, `fips205`. Independent check in Python: `cryptography` =51.0.1 (ML-DSA, ECDSA, Ed25519) and `pycryptodome` =4.8.0 for SLH-DSA-SHA2-192s only; pycryptodome's ML-DSA MUST NOT be used, it shares the mldsa-native origin with AWS-LC | Two independent code bases per primitive |
 | D5 | SHA-256 for content ids and the ledger chain; XChaCha20-Poly1305 for sealing | Adequate symmetric/collision strength; replacing them adds nothing |
 | D6 | No KEM. No key establishment, network code or recipient encryption exists. The policy reserves the rule: a future one MUST start with a standardized hybrid KEM | Scope honesty |

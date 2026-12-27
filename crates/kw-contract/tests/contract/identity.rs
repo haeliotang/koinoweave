@@ -6,7 +6,7 @@
 
 use crate::support::*;
 use kw_contract::*;
-use kw_crypto::{Policy, Purpose, SecretKey, Suite, Tightening, Usage};
+use kw_crypto::{Policy, Purpose, SecretKey, Status, Suite, Tightening, Usage};
 use serde_json::{Value, json};
 use std::sync::OnceLock;
 
@@ -236,6 +236,56 @@ fn a_forbidden_suite_is_accepted_only_when_vouched_for() {
     assert_eq!(before.state().unwrap().status, IdentityStatus::Active);
 }
 
+/// A `rotate` never vouches, whoever signed it: only the recovery key outranks a suite that may be
+/// broken. S -> L -> L, where the last record is by L alone.
+#[test]
+fn a_rotation_does_not_vouch_for_a_forbidden_suite() {
+    let builtin = Policy::builtin();
+    let start = Identity::create(SMALL, ALL);
+    let (first, second) = (new_key(LARGE), new_key(LARGE));
+    let mut chain = start.chain;
+    for (old, new) in [(&start.key, &first), (&first, &second)] {
+        let until = time("2026-07-01T00:00:00Z");
+        let record = chain.rotate(old, new, ALL, until, now(), &builtin).unwrap();
+        add(&mut chain, &record);
+    }
+    let records: Vec<Value> = chain
+        .records()
+        .iter()
+        .map(|checked| checked.record().to_value().unwrap())
+        .collect();
+    let mut fresh = IdentityChain::new(chain.identity_id().clone());
+    // The last one is permitted by itself, but its parent was refused.
+    assert_eq!(
+        import(&mut fresh, &records, &without_small()),
+        ["KW-8002", "KW-8002", "KW-8007"]
+    );
+    assert!(fresh.is_empty());
+    assert_eq!(import(&mut fresh, &records, &builtin), [""; 0]);
+}
+
+/// Replay judges recorded records as history: a retired suite passes, a forbidden one does not.
+#[test]
+fn recorded_records_of_a_retired_suite_are_history() {
+    let s = story();
+    let records = values(&[&s.genesis, &s.r1]);
+    let retired = Policy::with_tightenings(&[Tightening {
+        suite: SMALL,
+        purpose: None,
+        status: Status::HistoryOnly,
+    }]);
+    assert_eq!(import(&mut empty(), &records, &retired), ["KW-8002"; 2]);
+    let codes = |policy: &Policy| -> Vec<&str> {
+        let mut registry = IdentityRegistry::new();
+        let id = &s.genesis.identity_id;
+        registry.pin(id);
+        let report = registry.import_recorded(id, &records, policy).unwrap();
+        report.issues.iter().map(|i| i.error.code_str()).collect()
+    };
+    assert_eq!(codes(&retired), [""; 0]);
+    assert_eq!(codes(&without_small()), ["KW-8002"; 2]);
+}
+
 /// A vouching record must itself be permitted, and it must be valid.
 #[test]
 fn an_invalid_or_forbidden_recover_vouches_for_nothing() {
@@ -430,6 +480,22 @@ fn document_checks() {
         big["signatures"][i]["value"] = json!("A".repeat(21_632));
     }
     assert_eq!(judge(&big), schema);
+}
+
+/// The list of compromised epochs is bounded before anything is computed from it.
+#[test]
+fn compromised_epochs_are_bounded_and_ascending() {
+    let s = story();
+    let with = |epochs: Vec<u32>| {
+        let mut record = values(&[&s.c]);
+        record[0]["body"]["compromised_epochs"] = json!(epochs);
+        import(&mut empty(), &record, &Policy::builtin())
+    };
+    // Well-formed, but its parent is not held.
+    assert_eq!(with((0..256).collect()), ["KW-8007"]);
+    assert_eq!(with((0..257).collect()), ["KW-1001"]);
+    assert_eq!(with(vec![1, 0]), ["KW-1001"]);
+    assert_eq!(with(vec![1, 1]), ["KW-1001"]);
 }
 
 /// What an attacker with the operational key can make: a signature by the wrong key never helps.

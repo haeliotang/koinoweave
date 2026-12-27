@@ -3,6 +3,10 @@
 #
 # Runs the checks of CONTRIBUTING.md. A green run is producer evidence only: it is not an
 # independent review, a gate record or a deployment authorization.
+# The steps call scripts/run_checks.sh, so that the same commands run locally.
+#
+# There is no Windows job: the code uses Unix file modes, directory descriptors and
+# std::os::unix, and does not compile there.
 name: ci
 
 on:
@@ -21,13 +25,18 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  # Pinned so that a new Rust release cannot turn an unchanged commit red.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  # The version of scripts/run_checks.sh, which refuses another one. Pinned so that a new Rust
+  # release cannot turn an unchanged commit red.
   RUSTUP_TOOLCHAIN: "1.94.0"
+  # Every job links the AWS-LC source pinned in Cargo.lock, never one installed on the runner.
+  AWS_LC_SYS_USE_SYSTEM: "0"
 
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +47,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install Python dependencies
-        run: python3 -m pip install --disable-pip-version-check jsonschema==4.23.0 cryptography==46.0.5
       - name: Build
-        run: cargo build --workspace --all-targets --locked
+        run: scripts/run_checks.sh build
       - name: Workspace tests
-        run: cargo test --workspace --locked
+        run: scripts/run_checks.sh test
+      - name: Tests with fault and clock hooks
+        run: scripts/run_checks.sh test-hooks
       - name: Fetch the Hyphaweave vectors at the revision pinned in Cargo.lock
         run: |
           rev=$(sed -n 's|^source = "git+https://github.com/haeliotang/hyphaweave?rev=[0-9a-f]*#\([0-9a-f]\{40\}\)"$|\1|p' Cargo.lock | sort -u)
@@ -53,19 +62,149 @@ jobs:
           git fetch -q --depth 1 https://github.com/haeliotang/hyphaweave "$rev"
           git checkout -q FETCH_HEAD
       - name: Hyphaweave container vectors
-        run: |
-          KW_WEAVE_VECTORS="$RUNNER_TEMP/hyphaweave/vectors" \
-            cargo test -p kw-weave-intake --locked --test vectors -- --ignored
-      - name: Independent Python validator
-        run: python3 tools/pyvalidator/validator.py --fixtures fixtures/contract
+        env:
+          KW_WEAVE_VECTORS: ${{ runner.temp }}/hyphaweave/vectors
+        run: scripts/run_checks.sh weave-vectors
       - name: CLI/FFI read-only equivalence
-        run: python3 scripts/check_ffi_readonly_equivalence.py
+        run: scripts/run_checks.sh ffi-equivalence
       - name: Offline handoff demo
-        run: ./scripts/demo_offline_handoff.sh
+        run: scripts/run_checks.sh demo
+      - name: Load the release libkw_ffi.so
+        run: scripts/run_checks.sh ffi-library
+      - name: SBOM and SHA-256 of the release files
+        run: scripts/run_checks.sh sbom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-build-linux-x86_64
+          path: target/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Workspace tests
+        run: scripts/run_checks.sh test
+      - name: Tests with fault and clock hooks
+        run: scripts/run_checks.sh test-hooks
+      - name: Offline handoff demo
+        run: scripts/run_checks.sh demo
+      - name: Load the release libkw_ffi.dylib
+        run: scripts/run_checks.sh ffi-library
+      - name: SBOM and SHA-256 of the release files
+        run: scripts/run_checks.sh sbom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-build-macos-arm64
+          path: target/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Compiles and links only. Nothing runs on a device or an emulator.
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install the pinned NDK
+        env:
+          NDK_VERSION: "26.3.11579264"
+        run: |
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$ndk" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Cross-build kw-ffi and kw-cli for arm64
+        run: scripts/run_checks.sh android
+
+  msrv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # `rust-version` in Cargo.toml.
+      RUSTUP_TOOLCHAIN: "1.89.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build with the oldest supported Rust
+        run: scripts/run_checks.sh msrv
+
+  # The second implementation of the contracts, without any Rust.
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: >-
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary :all:
+          -r tools/pyvalidator_v2/requirements.txt
+      # A second place for the digests that scripts/check_frozen_corpora.py pins.
+      - name: The manifests of frozen files are the pinned ones
+        run: |
+          sha256sum -c - <<'EOF'
+          ad33f53008c6e1bcc49760062e8d6c4c704b694e8030a35e31cf036f1453a8f0  security/frozen-corpora.sha256
+          d44665c01e27d5d293dbf2ea04b7e28084dda4a659effd595433686c5629e394  security/frozen-documents.sha256
+          EOF
+      - name: Frozen files are unchanged
+        run: scripts/run_checks.sh frozen-corpora
+      - name: Independent Python validator, 0.1
+        run: scripts/run_checks.sh validator-0.1
+      - name: Independent Python validator, 0.2
+        run: scripts/run_checks.sh validator-0.2
+      - name: Tests of the 0.2 validator
+        run: scripts/run_checks.sh validator-0.2-tests
+      - name: Published vectors in Python
+        run: scripts/run_checks.sh vectors-0.2
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Secret scan of the whole history
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          name="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          mkdir "$RUNNER_TEMP/gitleaks"
+          cd "$RUNNER_TEMP/gitleaks"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/$name"
+          echo "$GITLEAKS_SHA256  $name" | sha256sum -c -
+          tar -xzf "$name" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          PATH="$RUNNER_TEMP/gitleaks:$PATH" scripts/run_checks.sh secrets
 
   lint:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,17 +216,31 @@ jobs:
         with:
           python-version: "3.12"
       - name: Format
-        run: cargo fmt --all --check
+        run: scripts/run_checks.sh fmt
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: scripts/run_checks.sh clippy
+      - name: Documentation
+        run: scripts/run_checks.sh doc
       - name: No test hooks in production dependency trees
-        run: sh scripts/check_no_test_hooks.sh
+        run: scripts/run_checks.sh no-test-hooks
       - name: Apache component licences
-        run: python3 scripts/check_apache_component_licenses.py
+        run: scripts/run_checks.sh apache-licences
+      - name: Links and paths in the documentation
+        run: scripts/run_checks.sh links
+      - name: The other checks find planted violations
+        run: scripts/run_checks.sh gate-controls
+      - name: Cryptographic inventory and policy
+        run: scripts/run_checks.sh crypto-inventory
+      - name: The inventory check finds planted violations
+        run: scripts/run_checks.sh crypto-inventory-controls
       - name: REUSE compliance
         run: |
-          python3 -m pip install --disable-pip-version-check reuse==5.0.2
-          reuse lint
+          # reuse has no wheel for this runner. Its source package is built with a pinned backend.
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary :all: \
+            -r scripts/requirements-reuse-build.txt
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary :all: \
+            --no-binary reuse --no-build-isolation -r scripts/requirements-reuse.txt
+          scripts/run_checks.sh reuse
       # Last, because a newly published advisory can fail it without any change here.
       - name: Dependency advisories, licences and sources
         env:
@@ -100,4 +253,4 @@ jobs:
           echo "$DENY_SHA256  $name.tar.gz" | sha256sum -c -
           tar -xzf "$name.tar.gz"
           cd "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/$name/cargo-deny" --locked check
+          PATH="$RUNNER_TEMP/$name:$PATH" scripts/run_checks.sh deny

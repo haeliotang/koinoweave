@@ -1752,3 +1752,125 @@ fn carry_refuses_a_declaration_stored_with_other_bytes() {
         "{error}"
     );
 }
+
+/// Put the container in `from` where the store keeps the original `import_id`.
+fn replace_original(device: &Device, import_id: &str, from: &Path) {
+    let stored = Layout::new(device.data_dir()).store(import_id);
+    std::fs::remove_dir_all(&stored).unwrap();
+    copy_dir(from, &stored);
+}
+
+/// The id of a stored original is its content. Another container is refused, valid or not.
+#[test]
+fn a_stored_original_is_not_exchanged_for_another_valid_container() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let grant = grant("g-swap", "t-swap", "7");
+    import_crafted(&device, root, "first", std::slice::from_ref(&grant));
+    let digest = digest_of(&grant);
+    let ids: Vec<String> = derive::accepted_imports_with(device.storage().connection(), &digest)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.import_id)
+        .collect();
+    assert_eq!(ids.len(), 1);
+    let other = root.join("other");
+    aw_container(
+        &other,
+        std::slice::from_ref(&grant),
+        None,
+        "2026-11-23T13:00:00.000Z",
+    );
+    let original = root.join("original");
+    copy_dir(&Layout::new(device.data_dir()).store(&ids[0]), &original);
+    replace_original(&device, &ids[0], &other);
+    let error = try_derive(&mut device, root, &digest).unwrap_err();
+    assert_eq!(error.code, codes::DERIVE_NOT_VALID_NOW, "{error}");
+    assert!(error.message.contains("no longer matches"), "{error}");
+    replace_original(&device, &ids[0], &original);
+    try_derive(&mut device, root, &digest).unwrap();
+}
+
+#[test]
+fn promote_takes_only_the_pending_original_itself() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let device = device(&root.join("dev"));
+    let conn = device.storage().connection();
+    let promote = |id: &str| import::promote(conn, device.data_dir(), id, NOW);
+    let container = |name: &str, at: &str| {
+        aw_container(&root.join(name), &[], None, at);
+        root.join(name)
+    };
+    let first = container("first", "2026-11-23T12:00:00.000Z");
+    let other = container("other", "2026-11-23T13:00:00.000Z");
+    let outcome = import_at(&device, &first);
+    assert_eq!(outcome.decision, "pending", "{}", outcome.message);
+    let id = outcome.import_id.unwrap();
+    add_key(&device, &aw_org());
+    replace_original(&device, &id, &other);
+    let error = promote(&id).unwrap_err();
+    assert_eq!(error.code, codes::PENDING_NOT_VALID, "{error}");
+    assert!(error.message.contains("content address"), "{error}");
+    replace_original(&device, &id, &first);
+    assert_eq!(promote(&id).unwrap().decision, "accepted");
+    // It is not pending any more.
+    assert_eq!(code_of(promote(&id)), codes::PENDING_UNKNOWN);
+}
+
+/// The one who authorized is still trusted, the one who signed the manifest is not: the
+/// container is not valid now, although the record in it is.
+#[test]
+fn derive_needs_a_container_that_is_valid_now() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let layout = Layout::new(device.data_dir());
+    add_key(&device, &sample_record(ADMIN1_DECLARATION));
+    keyset::remove(&layout, AW_ORG_KEY_ID).unwrap();
+    let error = try_derive(&mut device, root, GRANT2).unwrap_err();
+    assert_eq!(error.code, codes::DERIVE_NOT_VALID_NOW, "{error}");
+    assert!(error.message.contains("and record valid"), "{error}");
+}
+
+/// The derivation remembers its ticket without the import that it came from.
+#[test]
+fn a_ticket_stays_used_when_only_its_derivation_is_left() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (mut device, _) = derive_device(root);
+    let first = grant("g-first", "t-once", "7");
+    import_crafted(&device, root, "first", std::slice::from_ref(&first));
+    try_derive(&mut device, root, &digest_of(&first)).unwrap();
+    device
+        .storage()
+        .connection()
+        .execute(
+            "DELETE FROM weave_import_records WHERE digest = ?1",
+            [digest_of(&first)],
+        )
+        .unwrap();
+    let second = grant("g-second", "t-once", "7");
+    import_crafted(&device, root, "second", std::slice::from_ref(&second));
+    assert_eq!(
+        code_of(try_derive(&mut device, root, &digest_of(&second))),
+        codes::DERIVE_TICKET_REUSED
+    );
+}
+
+/// Pending means: valid once its own root declarations are trusted. A record by a key that
+/// nobody declares stays unverifiable, so there is nothing to wait for.
+#[test]
+fn a_container_that_trust_would_not_make_valid_is_rejected() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let device = device(&root.join("dev"));
+    let undeclared = grant_by(AW_ADMIN2_LABEL, "g-undeclared", "t-undeclared", "7");
+    let dir = root.join("container");
+    aw_container(&dir, &[undeclared], None, "2026-11-23T12:00:00.000Z");
+    let outcome = import_at(&device, &dir);
+    assert_eq!(outcome.decision, "rejected", "{}", outcome.message);
+    assert_eq!(outcome.code, Some(codes::IMPORT_UNVERIFIABLE));
+    assert!(outcome.message.contains("still"), "{}", outcome.message);
+}

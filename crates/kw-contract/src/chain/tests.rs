@@ -228,7 +228,7 @@ fn import(chain: &mut IdentityChain, values: &[Value]) -> ImportReport {
     chain
         .import_with(
             values,
-            Some(&Policy::builtin()),
+            Some((&Policy::builtin(), Usage::New)),
             &no_other_identities,
             accept_all,
         )
@@ -693,7 +693,12 @@ fn copies_of_one_record() {
         let mut chain = IdentityChain::new(w.all.identity_id.clone());
         let policy = Policy::builtin();
         chain
-            .import_with(values, Some(&policy), &no_other_identities, only_good)
+            .import_with(
+                values,
+                Some((&policy, Usage::New)),
+                &no_other_identities,
+                only_good,
+            )
             .unwrap()
     };
     let report = run(&[bad.clone(), good.clone(), bad.clone()]);
@@ -813,7 +818,12 @@ fn a_registry_failure_is_not_a_refusal() {
     let broken = |_: &PublicKey| Err(ContractError::new(ErrorCode::StorageIo, "gone"));
     let values = [w.values[&g].clone()];
     let error = chain
-        .import_with(&values, Some(&Policy::builtin()), &broken, accept_all)
+        .import_with(
+            &values,
+            Some((&Policy::builtin(), Usage::New)),
+            &broken,
+            accept_all,
+        )
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::StorageIo);
     assert!(chain.is_empty() && chain.state().is_none());

@@ -2,13 +2,17 @@
 # SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Check the dependency closure of Apache-2.0 contract components.
+"""Check the dependency closure of Apache-2.0 contract components, and the licence of each layer.
 
 The main `deny.toml` allowlist covers the AGPL application as a whole. Apache
 contract crates have a stricter requirement: a closed-source product must be
 able to implement the contract, so their normal/build dependency closure may
 only use permissive licences. This script separately checks `kw-contract` and
 `kw-crypto` with its own allowlist. It is deliberately not part of `cargo deny check licenses`.
+
+It also checks that every Rust source and manifest carries the licence of its layer in
+LICENSING.md: a file that was copied from the AGPL kernel into an Apache crate, or the other way
+round, has the wrong header.
 
 Usage: python3 scripts/check_apache_component_licenses.py
 """
@@ -18,6 +22,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 ROOTS = ("kw-contract", "kw-crypto")
 ALLOWED = {
@@ -126,13 +131,56 @@ def self_test() -> None:
             raise SystemExit(f"self-test failed: `{expr}` should be {expected}")
 
 
+REPOSITORY = Path(__file__).resolve().parents[1]
+# LICENSING.md. The first prefix that fits decides. REUSE.toml alone speaks for frozen files.
+FROZEN = ("scripts/evidence/", "scripts/ic-r0/")
+LAYERS = (
+    ("crates/kw-contract/", "Apache-2.0"),
+    ("crates/kw-crypto/", "Apache-2.0"),
+    ("tools/pyvalidator", "Apache-2.0"),
+    ("crates/", "AGPL-3.0-or-later"),
+    ("apps/", "AGPL-3.0-or-later"),
+    ("tests/", "AGPL-3.0-or-later"),
+    ("scripts/", "AGPL-3.0-or-later"),
+)
+IDENTIFIER = "SPDX-License-" + "Identifier: "
+
+
+def layer_failures(root: Path) -> tuple[int, list[str]]:
+    """How many files were looked at, and which have not the header of their layer."""
+    names = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root, text=True
+    ).split("\0")
+    count, failures = 0, []
+    for name in sorted(set(filter(None, names))):
+        licence = next((licence for prefix, licence in LAYERS if name.startswith(prefix)), None)
+        path = root / name
+        if licence is None or name.startswith(FROZEN) or path.suffix not in (".rs", ".py", ".sh", ".toml") or not path.is_file():
+            continue
+        count += 1
+        head = path.read_text("utf-8").splitlines()[:5]
+        found = [line.split(IDENTIFIER, 1)[1].strip() for line in head if IDENTIFIER in line]
+        if found != [licence]:
+            failures.append(f"{name}: the header says {found or 'nothing'}, the layer is {licence}")
+    return count, failures
+
+
 def main() -> int:
     self_test()
+    count, wrong = layer_failures(REPOSITORY)
     data = metadata()
     packages = {package["id"]: package for package in data["packages"]}
     nodes = {node["id"]: node for node in data["resolve"]["nodes"]}
     by_name = {package["name"]: package for package in data["packages"]}
-    failures: list[str] = []
+    failures: list[str] = list(wrong)
+    if not count:
+        failures.append("no source file was found")
+    for package in data["packages"]:
+        if package["source"] is None:
+            path = Path(package["manifest_path"]).resolve().relative_to(REPOSITORY).as_posix()
+            licence = next((licence for prefix, licence in LAYERS if path.startswith(prefix)), None)
+            if package["license"] != licence:
+                failures.append(f"{path}: license `{package['license']}`, the layer is {licence}")
     checked: set[str] = set()
 
     for root_name in ROOTS:
@@ -170,6 +218,7 @@ def main() -> int:
 
     print(f"Apache component roots: {', '.join(ROOTS)}")
     print(f"Checked dependency packages: {len(checked)}")
+    print(f"Checked licence headers: {count}")
     if failures:
         print("FAILED")
         for failure in failures:

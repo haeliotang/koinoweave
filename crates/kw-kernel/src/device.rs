@@ -382,7 +382,7 @@ impl Device {
         }
         self.write(|tx| {
             let (conn, now) = (tx.conn, tx.now);
-            let (mut ledger, mut stock_created, res_created) = load_allocation_from_events(conn)?;
+            let (mut ledger, mut stock_created, res_created) = load_allocation(tx)?;
             if ledger.stock(item_id).is_some() {
                 return Err(KernelError::from(
                     kw_allocation::AllocationError::DuplicateItem {
@@ -498,8 +498,8 @@ fn parse_weave_digest(digest: &str) -> Result<[u8; 32], KernelError> {
 /// Rebuild the allocation ledger from the event log.
 ///
 /// The ledger is the only mutable inventory model; reconstructing it from events
-/// on every write makes projections provably derived from the audit log and
-/// avoids a second, divergent state store. Returned maps carry registration
+/// on every write makes projections provably derived from the audit log, whose chain is verified,
+/// and avoids a second, divergent state store. Returned maps carry registration
 /// timestamps for rows that need one.
 pub(crate) type AllocationReplay = (
     AllocationLedger,
@@ -507,13 +507,11 @@ pub(crate) type AllocationReplay = (
     BTreeMap<String, i64>,
 );
 
-pub(crate) fn load_allocation_from_events(
-    conn: &rusqlite::Connection,
-) -> Result<AllocationReplay, KernelError> {
+pub(crate) fn load_allocation(tx: &Tx) -> Result<AllocationReplay, KernelError> {
     let mut ledger = AllocationLedger::new();
     let mut stock_created: BTreeMap<String, i64> = BTreeMap::new();
     let mut reservation_created: BTreeMap<String, i64> = BTreeMap::new();
-    for event in kw_storage::list_events(conn)? {
+    for event in &*tx.ledger()? {
         match event.kind.as_str() {
             kind::STOCK_REGISTERED => {
                 let payload: events::StockRegistered = serde_json::from_str(&event.payload_json)?;

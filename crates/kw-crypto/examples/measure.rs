@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! Prints JSON with sizes, latency (median, p95) and peak memory per suite.
+//! Prints JSON with sizes, latency (median, p95), CPU time and peak memory per suite.
 //!
-//! Usage: `cargo run -p kw-crypto --example measure [-- ITERATIONS]`
+//! Usage: `cargo run --release -p kw-crypto --example measure [-- ITERATIONS]`
 //!
 //! Each suite runs in its own process, because the peak resident set size is a property of a
 //! whole process. SLH-DSA uses a tenth of the iterations.
@@ -63,26 +63,17 @@ fn measure(suite: Suite, iterations: usize) -> Value {
     };
     let message = [0x5a; 1024];
     let baseline = peak_rss_bytes();
-    let mut times = [Vec::new(), Vec::new(), Vec::new()];
+    let mut times = [const { [Vec::new(), Vec::new()] }; 3];
     let mut lengths = Vec::new();
     for _ in 0..iterations {
-        let start = Instant::now();
-        let key = SecretKey::generate(suite).expect("generate");
-        times[0].push(start.elapsed().as_nanos());
-        let start = Instant::now();
-        let signature = sign(&key, purpose, &message, &policy).expect("sign");
-        times[1].push(start.elapsed().as_nanos());
-        let start = Instant::now();
-        verify(
-            key.public_key(),
-            purpose,
-            &message,
-            &signature,
-            &policy,
-            Usage::New,
-        )
+        let key = time(&mut times[0], || SecretKey::generate(suite)).expect("generate");
+        let signature =
+            time(&mut times[1], || sign(&key, purpose, &message, &policy)).expect("sign");
+        time(&mut times[2], || {
+            let key = key.public_key();
+            verify(key, purpose, &message, &signature, &policy, Usage::New)
+        })
         .expect("verify");
-        times[2].push(start.elapsed().as_nanos());
         lengths.push(signature.len());
     }
     let [keygen, sign, verify] = times.map(summary);
@@ -96,33 +87,52 @@ fn measure(suite: Suite, iterations: usize) -> Value {
         "keygen_us": keygen,
         "sign_us": sign,
         "verify_us": verify,
+        "process_cpu_seconds": cpu_microseconds() / 1e6,
         "peak_rss_bytes": peak_rss_bytes(),
         "peak_rss_before_bytes": baseline,
     })
 }
 
+/// Microseconds: elapsed, and CPU time of the process.
+fn time<T>(times: &mut [Vec<f64>; 2], f: impl FnOnce() -> T) -> T {
+    let (start, cpu) = (Instant::now(), cpu_microseconds());
+    let value = f();
+    let used = cpu_microseconds() - cpu;
+    times[0].push(start.elapsed().as_nanos() as f64 / 1000.0);
+    times[1].push(used);
+    value
+}
+
 /// Nearest-rank percentiles in microseconds.
-fn summary(mut nanoseconds: Vec<u128>) -> Value {
-    nanoseconds.sort_unstable();
-    let rank = |percent: usize| {
-        let index = (nanoseconds.len() * percent).div_ceil(100).max(1) - 1;
-        nanoseconds[index] as f64 / 1000.0
-    };
-    json!({"median": rank(50), "p95": rank(95)})
+fn summary(times: [Vec<f64>; 2]) -> Value {
+    let [elapsed, used] = times.map(|mut times| {
+        times.sort_unstable_by(f64::total_cmp);
+        [50, 95].map(|percent| times[(times.len() * percent).div_ceil(100).max(1) - 1])
+    });
+    json!({"median": elapsed[0], "p95": elapsed[1], "cpu_median": used[0]})
+}
+
+fn cpu_microseconds() -> f64 {
+    let usage = usage();
+    let microseconds = |time: libc::timeval| time.tv_sec as f64 * 1e6 + time.tv_usec as f64;
+    microseconds(usage.ru_utime) + microseconds(usage.ru_stime)
 }
 
 fn peak_rss_bytes() -> u64 {
-    // SAFETY: getrusage writes one rusage structure; all-zero is a valid value for it.
-    let usage = unsafe {
-        let mut usage: libc::rusage = std::mem::zeroed();
-        assert_eq!(libc::getrusage(libc::RUSAGE_SELF, &mut usage), 0);
-        usage
-    };
     // Apple systems report bytes, the others KiB.
     let unit = if cfg!(target_vendor = "apple") {
         1
     } else {
         1024
     };
-    usage.ru_maxrss as u64 * unit
+    usage().ru_maxrss as u64 * unit
+}
+
+fn usage() -> libc::rusage {
+    // SAFETY: getrusage writes one rusage structure; all-zero is a valid value for it.
+    unsafe {
+        let mut usage: libc::rusage = std::mem::zeroed();
+        assert_eq!(libc::getrusage(libc::RUSAGE_SELF, &mut usage), 0);
+        usage
+    }
 }

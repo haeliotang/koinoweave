@@ -12,6 +12,10 @@ SPDX-License-Identifier: CC-BY-4.0
 (producer evidence)** but **not GRANTED**: independent reproduction and reviewer sign-off are still
 missing. G2 is split into G2A/G2B/G2C; see `docs/acceptance/G2A-plan.md`.
 
+**Note (2026-12-27):** this document and every existing record concern generation 0.1. The software now speaks only
+generation 0.2 (ADR 0009, *Evidence does not carry over*), which has no gate record. The Rust test of the 0.1 corpus
+is removed; `crates/kw-contract/tests/contract/corpus.rs` tests the 0.2 corpus.
+
 Status tags follow the status-tag legend at the top of `docs/architecture/overview.md`. Gate status here is the status of the gate's **evidence**, not of the feature: code can exist while the gate is still `[NOT IMPLEMENTED]`.
 
 ---
@@ -97,7 +101,7 @@ v0.1 baseline evidence covers **Linux processes and file/removable-media bundle 
 
 **Purpose.** Freeze the protocol and security baseline and prove that two independent implementations agree on it: KW-001/KW-002/KW-003 specs, KW-CJ canonicalization, the error-code registry, trust-root and version rules, the threat model, and the Security Claims Register. "Cryptographic correctness" here means implementation conformance, not a security proof.
 
-**Entry conditions.** Canonical encoding rules, validation pipeline, error-code registry, trust-root/version rules frozen in `docs/protocols/`; `docs/security/threat-model.md` and its claims register reviewed for the freeze; fixture manifest `fixtures/contract/cases.json` frozen with a SHA-256 manifest; `fixtures/contract/keys.json` declared test-only; fixture generator `tools/pyvalidator/generate_fixtures.py` provenance recorded; Rust fixture test (`crates/kw-contract/tests/fixtures.rs`) consumes the same committed manifest independently; both validators runnable from documented commands (`cargo test -p kw-contract --test fixtures`, and `python3 tools/pyvalidator/validator.py --fixtures fixtures/contract`); named reviewer; clean build environment recorded.
+**Entry conditions.** Canonical encoding rules, validation pipeline, error-code registry, trust-root/version rules frozen in `docs/protocols/`; `docs/security/threat-model.md` and its claims register reviewed for the freeze; fixture manifest `fixtures/contract/cases.json` frozen with a SHA-256 manifest; `fixtures/contract/keys.json` declared test-only; fixture generator `tools/pyvalidator/generate_fixtures.py` provenance recorded; Rust fixture test (of generation 0.1; removed with 0.2, see the note at the top) consumes the same committed manifest independently; both validators runnable from documented commands (`cargo test -p kw-contract --test fixtures`, and `python3 tools/pyvalidator/validator.py --fixtures fixtures/contract`); named reviewer; clean build environment recorded.
 
 **Deliverables.** Frozen baseline record listing each frozen artifact with digest (protocol docs, schemas, error-code registry, trust-root/version rules, threat model, claims register); fixture manifest digest; Rust validator transcript; Python validator transcript; per-case differential table; canonical-byte hashes for accepted cases and all `fixtures/contract/canonicalization.json` vectors; divergence report; environment/build digests.
 
@@ -113,7 +117,7 @@ v0.1 baseline evidence covers **Linux processes and file/removable-media bundle 
 
 **Does not count as evidence.** One validator importing the other; fixtures produced by the same code path as one validator without review; skips without record; agreement measured only on a hand-picked favorable subset; a passing unit-test suite without the differential record; an unsigned or undated "freeze". A hard-coded fixture count in a test is a synchronization check, not conformance evidence.
 
-**Status in this repo.** Contract source, protocol documents, independent Python validator, Rust fixture test, and the generated fixture corpus exist: `fixtures/contract/cases.json` (37 cases: 9 positive / 28 negative), `fixtures/contract/canonicalization.json` (20 vectors), `fixtures/contract/keys.json` (test-only), generator and README; the Rust side consumes the same manifest in `crates/kw-contract/tests/fixtures.rs`. The frozen baseline record and a combined differential evidence record are pending, and the Rust test currently asserts the manifest case count (37), so fixture regeneration and test updates must stay in lockstep. Gate record: none.
+**Status in this repo.** Contract source, protocol documents, independent Python validator, Rust fixture test, and the generated fixture corpus exist: `fixtures/contract/cases.json` (37 cases: 9 positive / 28 negative), `fixtures/contract/canonicalization.json` (20 vectors), `fixtures/contract/keys.json` (test-only), generator and README; the Rust side consumed the same manifest until generation 0.2 replaced it. The frozen baseline record and a combined differential evidence record are pending, and the Rust test currently asserts the manifest case count (37), so fixture regeneration and test updates must stay in lockstep. Gate record: none.
 
 ---
 
@@ -324,7 +328,7 @@ Rules for the template:
 - `sub_record_of` is set for the security review; a security-review sub-record is required before G5 can pass.
 - `approvers` for a deployment authorization record must include the accountable operator, safety lead, and an institutional representative; for technical gates, the reviewer and gate owner sign.
 - Machine-readable metrics carry units and denominators in `results.metrics`; prose claims without a metric path are not evidence.
-- No deployment authorization is ever filed as a gate record. When the template is reused for a deployment authorization, `gate` is `"none"`, `sub_record_of` is `null`, `record_type` is `deployment-authorization`, and the file lives under `docs/acceptance/authorizations/`, never under `docs/acceptance/records/`.
+- No deployment authorization is ever filed as a gate record. When the template is reused for a deployment authorization, `gate` is `"none"`, `sub_record_of` is `null`, `record_type` is `deployment-authorization`, and the file lives in a separate directory `authorizations/` in `docs/acceptance/`, never under `docs/acceptance/records/`.
 
 ---
 
@@ -437,7 +441,7 @@ Snapshot at the time this document was written. Gate records, when they exist, a
 | v0.1 offline core crates and apps | present | All workspace crates build; kernel admission/delivery/bundle/reconciliation/replay tested; `kw` CLI and `koinod` run; scope matrix in `docs/architecture/overview.md` §7 |
 | Contract fixture corpus | present | `fixtures/contract/cases.json` (37 cases: 9 positive / 28 negative), `keys.json` (test-only), `canonicalization.json` (20 vectors), README; generated by `tools/pyvalidator/generate_fixtures.py`; not hand-edited |
 | Python validator | present | `tools/pyvalidator/validator.py` (CLI: `--fixtures fixtures/contract`), `kwcj.py`, `canonical_vectors.py`, `generate_fixtures.py`; differential record pending |
-| Rust fixture test | present | `crates/kw-contract/tests/fixtures.rs` reads the same manifest, keys and canonicalization vectors independently; asserts a minimum corpus size rather than a hard-coded case count |
+| Rust fixture test | present in 0.1, removed with 0.2 | read the same manifest, keys and canonicalization vectors independently; asserts a minimum corpus size rather than a hard-coded case count |
 | Combined differential evidence record | **present (producer evidence)** | `docs/acceptance/records/G0-G1-2026-11-07/` binds candidate `e29502c`, tag `v0.1.0-rc.1`, commands/logs/exit codes and a SHA-256 manifest; independent reproduction pending |
 | Adversarial fixtures | partial | `fixtures/adversarial/` reserved; executable adversarial cases (tamper, replay mismatch, double-spend, corrupted frames, duplicate imports) live in `crates/kw-kernel/tests/flow.rs`, `crates/kw-kernel/tests/faults.rs` and `tests/integration/tests/offline_handoff.rs` |
 | Reconciliation fixtures | pending | `fixtures/reconciliation/` reserved; current reconciliation scenarios are exercised by `crates/kw-kernel/tests/flow.rs`; KW-G4 requires a dedicated fixture set |

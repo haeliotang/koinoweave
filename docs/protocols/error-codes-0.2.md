@@ -42,3 +42,4 @@ Use of existing codes in 0.2:
 | KW-5007 | also a carrier (`kw-receipt-bundle/2`, `kw-identity-records/1`) that breaks its schema |
 
 Weave bridge code added (namespace `KWW-`, ADR 0011): KWW-3019 `DERIVE_KEY_REVOCATION`, derivation check 14.
+Added by ADR 0013: KWW-2017 `IMPORT_SIGNER_UNROOTED`, a signer of a received container is not covered by a declaration.

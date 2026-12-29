@@ -7,6 +7,7 @@ use crate::decide::{self, Decision, SimulatedKey};
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio::{self, Form, Members, Original, Staged};
 use crate::keyset::{self, KeyFile};
+use crate::rooted;
 use crate::store::{self, ImportRow, Layout};
 use hyphaweave_verify::{ContainerInput, Report, json, limits, report_json};
 use kw_bridge_weave::sidecar::{self, BindingStatus};
@@ -534,7 +535,22 @@ fn judge_and_store(
         let original = Original::open(&staged.root, staged.form);
         let members = original.members();
         let read = |digest: &str| members.as_ref()?.record(digest);
-        decide::decide(&report, &input, keyset, previous_input.as_ref(), &read)
+        match decide::decide(&report, &input, keyset, previous_input.as_ref(), &read) {
+            rejected @ Decision::Reject { .. } => rejected,
+            // ADR 0013: H1 `valid` alone does not say that a declared key signed.
+            other => {
+                let sigs = members.as_ref().and_then(|m| {
+                    m.member("signatures/manifest.sig.json", limits::MAX_SIGFILE_BYTES)
+                });
+                match rooted::check(&report, keyset, sigs.as_deref(), &read) {
+                    Ok(()) => other,
+                    Err(reason) => Decision::Reject {
+                        code: codes::IMPORT_SIGNER_UNROOTED,
+                        reason,
+                    },
+                }
+            }
+        }
     };
     let (state, simulated) = match decision {
         Decision::Accept => ("accepted", Vec::new()),

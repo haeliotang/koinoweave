@@ -30,7 +30,7 @@ speaks protocol generation 0.2 only. Read the threat models ([general](docs/secu
 ## Status at a glance
 
 "Implemented" here means: code and tests of the producers. Generation 0.2 has **no gate record and no
-independent review**; ADRs 0009 to 0012 are proposed, not accepted.
+independent review**; ADRs 0009 to 0013 are proposed, not accepted.
 
 | Area | Status in generation 0.2 |
 | ---- | ------------------------ |

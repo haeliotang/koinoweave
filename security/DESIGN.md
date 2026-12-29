@@ -227,6 +227,7 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
 - **derive** is re-runnable: envelope_id = UUIDv4 form of SHA-256(`koinoweave weave grant derive/2\n` || grant digest || `\n` || issuer identity_id). Absent: sign, import, write --out from the STORED envelope. Present: never sign; issuer_id, source.record_digest, capability must match (KWW-3014).
   Existing --out accepted only if equal to stored bytes. All fault points tested with hedged signatures, also with a rotation between crash and rerun.
 - Check 14 (KWW-3019): any `weave.key.revoked` in any accepted import for the grant's actor key: `key-compromise` refuses always; `retired`/`other` refuses when recorded_at >= effective_at (H1 9.4). Cannot be verified/read: refuse, naming the import. Check 4: an unverifiable indexed revocation of this grant refuses (KWW-3005).
+- **Import** accepts a container only if H1 judges it `valid` and every key that signed a record or the manifest is declared in the container or keyset, or linked to such a key by rotations in the container and acting in its class (KWW-2017, ADR 0013).
 - Export splits also by bytes: a part closes before 48 MiB of record files.
 
 ## 8. Out of scope

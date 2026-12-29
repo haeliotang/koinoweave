@@ -25,6 +25,7 @@ pub mod grants;
 pub mod import;
 pub mod issuer;
 pub mod keyset;
+pub mod rooted;
 pub mod store;
 
 pub use error::{IntakeError, Result};

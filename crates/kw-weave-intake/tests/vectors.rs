@@ -11,7 +11,7 @@
 
 use hyphaweave_verify::{ContainerInput, Verdict, VerifyOptions, operator, verify_container};
 use kw_weave_intake::decide::{self, Decision};
-use kw_weave_intake::{fsio, keyset};
+use kw_weave_intake::{fsio, keyset, rooted};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -113,6 +113,7 @@ fn g5a_import_decision_on_the_container_vectors() {
     let mut h1_valid = Vec::new();
     let mut accepted = Vec::new();
     let mut pending = Vec::new();
+    let mut unrooted = Vec::new();
     let mut rejected: BTreeMap<String, usize> = BTreeMap::new();
     let mut verdicts: BTreeMap<String, usize> = BTreeMap::new();
     let mut notes = Vec::new();
@@ -155,7 +156,16 @@ fn g5a_import_decision_on_the_container_vectors() {
         }
         let read = |digest: &str| fsio::read_record(&built.read_root, built.form, digest);
         match decide::decide_with(&report, &built.input, &built.keyset, &built.options, &read) {
-            Decision::Accept => accepted.push(id.clone()),
+            Decision::Accept => {
+                accepted.push(id.clone());
+                let sigs = fsio::Original::open(&built.read_root, built.form)
+                    .members()
+                    .and_then(|m| m.member("signatures/manifest.sig.json", 1 << 20));
+                if let Err(reason) = rooted::check(&report, &built.keyset, sigs.as_deref(), &read) {
+                    notes.push(format!("{id}: signer check: {reason}"));
+                    unrooted.push(id.clone());
+                }
+            }
             Decision::Pending(keys) => {
                 notes.push(format!(
                     "{id}: pending, simulated {}",
@@ -194,6 +204,8 @@ fn g5a_import_decision_on_the_container_vectors() {
         "accepted must be exactly the H1-valid cases"
     );
     assert_eq!(accepted.len(), 153);
+    // ADR 0013 refuses none of them.
+    assert_eq!(unrooted, Vec::<String>::new(), "signer check");
     pending.sort();
     assert_eq!(pending, PENDING, "pending set");
     assert_eq!(

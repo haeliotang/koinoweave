@@ -30,6 +30,7 @@ incomplete. Normative texts are in `docs/protocols`; the threats are in [`THREAT
 | R-11 | **The verifier is an external crate** at a pinned commit. It brings `curve25519-dalek`, `p256`, `p384` and `rsa` into the build. It verifies only. | Review the pinned commit when it changes |
 | R-12 | WR key ids are 128-bit truncated hashes, fixed by the external format. | None here |
 | R-13 | **The cost of the external verifier grows with the square of the number of revocations** in a container, and `kw weave grants` runs it once for each grant. The sender chooses both numbers. | Import containers only from senders you know |
+| R-14 | **A sender with a declared key can stop grants of others.** A signed erasure, a second record under the same id or a second grant with the same ticket refuses the derivation for good, whoever signed it, because accepted imports are never removed. Senders without a declared key are refused at import (KWW-2017, ADR 0013). Containers accepted by an earlier build are not checked again. | Trust and import only senders you know; have a new grant issued. After an import by an earlier build start with a new data directory |
 
 ## Identity and recovery
 

@@ -11,7 +11,7 @@ Setup and the CLA are in `CONTRIBUTING.md`, licences in `LICENSING.md`. This fil
 
 ## Before you change anything
 
-- Cryptography, identity or storage of keys: read `security/DESIGN.md` (normative), then ADR 0009 to 0012.
+- Cryptography, identity or storage of keys: read `security/DESIGN.md` (normative), then ADR 0009 to 0013.
 - Adding, replacing or retiring an algorithm: follow `crates/kw-crypto/README.md`.
 - Format changes: `docs/protocols/*-0.2.md`. Changed bytes, signature coverage, members, suites or purposes need a new version.
 

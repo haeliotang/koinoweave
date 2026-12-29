@@ -17,6 +17,11 @@ can be repeated after a crash and signs at most once, a revoked granter key refu
 `KWW-3019`), and a revocation that cannot be verified any more keeps refusing (check 4,
 `KWW-3005`).
 
+`docs/adr/0013-signers-of-accepted-containers.md` narrows the import: besides H1 `valid`, every
+signer of a record or of the manifest must be declared or linked by rotations to a declared key,
+in the class of that key (`src/rooted.rs`, `KWW-2017`). Statements below that the accepted set
+equals the H1-valid set are about the vectors, where it still holds.
+
 ## Erasure across imports
 
 The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by

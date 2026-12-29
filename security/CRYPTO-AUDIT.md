@@ -203,4 +203,16 @@ R2 replaced one assertion in `receipt_id_collision.rs`: it had pinned that the r
 | ADV-2 | minor | No test noticed if replay accepted a checkpoint by a replaced own key, or a report that hides an unaccepted receipt | fixed: `replay_reports_a_checkpoint_by_a_replaced_key_of_the_device`, `replay_reports_a_reconciliation_that_hides_an_unaccepted_receipt` |
 | ADV-3 | minor | Three rules of the split between verified and unverified refusals had no test | fixed: `a_storage_failure_is_not_recorded_as_a_refusal`, `a_storage_failure_is_not_recorded_as_a_bad_capability`, `two_issuers_may_use_one_envelope_id`, `a_single_capability_that_does_not_verify_is_recorded` |
 
-A review of the claims in these documents at the same time gave 19 findings, 4 of them major: too much was claimed for G0, G6, the tests behind `DESIGN.md` and the effect of a refused receipt. All were corrected in the texts, except that `owner.key` was corrected in the code.
+## Follow-up on the external verifier
+
+An AI review of the embedded verifier 1.0.2 reported S-01, S-19 and S-20 (its own labels, not those above) and tested them against the path from grant to capability. It is not an independent audit.
+
+| Label | Finding | State and where |
+|---|---|---|
+| S-20 | A key known only from a rotation signs `valid` records. No capability can be gained (KWW-3003), but such a sender could stop grants of others for good, in five ways | fixed at import: ADR 0013, `crates/kw-weave-intake/tests/rooted.rs`. Open for declared senders: R-14 |
+| S-19 | A key revocation can be disabled inside one container | not repeated here. The review found the whole container refused. Check 14 (ADR 0011) covers revocations that arrive in another container |
+| S-01 | A timestamp receipt rescues a revoked key | not reachable by reading: every call has an empty `tsa_trust`. Not tested with a real receipt |
+
+## Claims
+
+A review of the claims in these documents, at the time of the rulings, gave 19 findings, 4 of them major: too much was claimed for G0, G6, the tests behind `DESIGN.md` and the effect of a refused receipt. All were corrected in the texts, except that `owner.key` was corrected in the code.

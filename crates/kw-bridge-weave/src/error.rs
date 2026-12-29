@@ -137,6 +137,9 @@ pub mod codes {
     /// Import refused: the verifier judged the container, but its manifest origin cannot be
     /// read back (K4 ④); nothing is stored with an empty origin.
     pub const IMPORT_FACTS_UNREADABLE: &str = "KWW-2016";
+    /// Import refused: a signer is not covered by any declaration, or acts outside the class of
+    /// the key it was rotated from (ADR 0013).
+    pub const IMPORT_SIGNER_UNROOTED: &str = "KWW-2017";
 
     /// Derive: no accepted `weave.grant` with that digest.
     pub const DERIVE_GRANT_UNKNOWN: &str = "KWW-3001";
@@ -202,6 +205,7 @@ pub mod codes {
         VERIFY_NOT_REPRODUCED,
         INTAKE_STORAGE,
         IMPORT_FACTS_UNREADABLE,
+        IMPORT_SIGNER_UNROOTED,
         DERIVE_GRANT_UNKNOWN,
         DERIVE_NOT_VALID_NOW,
         DERIVE_NOT_HUMAN_ROOT,

@@ -85,10 +85,10 @@
       "sha256": "sha256:c50038d51ae631fe92b52fa36b56a1c6dd0b8080221c32d49d7e2f0a8e191124"
     },
     {
-      "bytes": 1371,
+      "bytes": 3420,
       "path": ".github/workflows/research-ic-r0.yml",
       "role": "research CI workflow",
-      "sha256": "sha256:f9ad809dfa09c4201fe6f9b81ad5a68a8c83263488b248017616af3445eb6055"
+      "sha256": "sha256:8ea36d1af6e4b9bb70e5a62c8185a1d9e253510cbcb010ee28cb4cfd94cecad3"
     },
     {
       "bytes": 3412,

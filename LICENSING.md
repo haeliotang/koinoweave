@@ -20,7 +20,7 @@ Koinoweave uses layered licensing. The licence depends on what a path is for:
 | `docs/interop/weave-record/kinds/schemas/**`, `security/measurements/**`, `.gitleaks.toml` | `Apache-2.0` | Schemas of the record kinds, for reuse like `specs/**`; measured values; configuration of the secret scan. |
 | `scripts/**` | `AGPL-3.0-or-later` | Build, demo and operational scripts. |
 | `Cargo.toml`, `Cargo.lock`, `rustfmt.toml`, `deny.toml`, `.github/workflows/**`, `.gitignore` | `AGPL-3.0-or-later` | Build and tooling configuration for the application/runtime. |
-| `docs/**` except the schemas above, `security/*.md`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `CLA.md`, `LICENSING.md`, `NOTICE` | `CC-BY-4.0` | Documentation, specifications prose and project notices. |
+| `docs/**` except the schemas above, `security/*.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`, `CLA.md`, `LICENSING.md`, `NOTICE` | `CC-BY-4.0` | Documentation, specifications prose and project notices. |
 | `assets/brand/**` | `LicenseRef-Inceptless-Brand` | Project name, word mark and logo/icon assets; excluded from the open-source licence grant. |
 | Third-party vendored code/assets | original licence | Any future vendored material keeps its own licence and notices. |
 
@@ -44,7 +44,7 @@ Questions: support@inceptless.com.
 ## Contributions
 
 Contributions require the Inceptless Contributor License Agreement in [`CLA.md`](CLA.md).
-Pull requests are merged only after the `license/cla` check passes. See
+The maintainer confirms the signature before merging; there is no automated `license/cla` check at present. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Evidence records and licence headers

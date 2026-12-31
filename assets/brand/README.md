@@ -1,7 +1,7 @@
 # Koinoweave brand assets
 
 - `koinoweave-mono.svg` — canonical monochrome "Koinoweave — Commons" mark supplied by
-  Inceptless (`/Users/hao/Documents/inceptless/assets/projects/koinoweave-mono.svg`).
+  Inceptless.
 - `koinoweave-mono-inverse.svg` — generated derivative with white strokes for dark backgrounds.
   It is mechanically identical to the canonical mark apart from the stroke colour.
 

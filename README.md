@@ -26,6 +26,7 @@ does not treat Traceweave internals as a stable API.
 speaks protocol generation 0.2 only. Read the threat models ([general](docs/security/threat-model.md),
 [cryptography and identity in 0.2](security/THREAT-MODEL.md)) and the
 [residual risks](security/RESIDUAL-RISKS.md) before making any deployment claim.
+Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
 ## Status at a glance
 
@@ -244,4 +245,4 @@ guarantee.
 
 ## License
 
-Koinoweave uses layered licensing: **AGPL-3.0-or-later** for applications, daemon, CLI, kernel, engine and operational scripts; **Apache-2.0** for the crates `kw-contract` and `kw-crypto`, JSON Schemas, fixtures and the independent validator; **CC-BY-4.0** for documentation. Brand assets are excluded under `LicenseRef-Inceptless-Brand`. See [`LICENSING.md`](LICENSING.md) and [`LICENSE`](LICENSE). Contributions require the Inceptless CLA; pull requests are merged only after the `license/cla` check passes.
+Koinoweave uses layered licensing: **AGPL-3.0-or-later** for applications, daemon, CLI, kernel, engine and operational scripts; **Apache-2.0** for the crates `kw-contract` and `kw-crypto`, JSON Schemas, fixtures and the independent validator; **CC-BY-4.0** for documentation. Brand assets are excluded under `LicenseRef-Inceptless-Brand`. See [`LICENSING.md`](LICENSING.md) and [`LICENSE`](LICENSE). Contributions require the Inceptless CLA; the maintainer confirms the signature before merging.

@@ -13,6 +13,8 @@ Names in `code` without a path are tests.
 
 # Part 1: generation 0.1
 
+The labels S-01 to S-23 in this part belong to this audit. S-01, S-19 and S-20 under "Follow-up on the external verifier" in part 2 are labels of another review and mean other findings.
+
 Commit audited: `33c8d7c`, with throwaway tests and by reading, repeated once by a second pass that tried to refute it. Four parts: signatures (S), identity and storage (IDS), formats and interoperability (FI), supply chain (SC).
 The second pass confirmed 76 of 77 findings, refuted IDS-22, and added M-01 to M-11. Many labels describe one cause twice.
 

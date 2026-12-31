@@ -5,6 +5,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Contributing to Koinoweave
 
+Report vulnerabilities privately, as described in [`SECURITY.md`](SECURITY.md).
+
 Koinoweave is currently maintained by Inceptless. Contributions are welcome, but they
 are gated on the Inceptless Contributor License Agreement (CLA).
 
@@ -14,7 +16,7 @@ Every contributor must sign the Inceptless CLA in [`CLA.md`](CLA.md) before a co
 can be merged. Signing is handled at
 <https://cla-assistant.io/haeliotang/koinoweave>.
 
-Pull requests are merged only after the `license/cla` check passes.
+The maintainer confirms the signature before merging; there is no automated `license/cla` check at present.
 
 The project no longer uses a Developer Certificate of Origin (DCO) and does not require
 `git commit -s`. Do not add sign-off lines as a substitute for the CLA.

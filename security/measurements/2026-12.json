@@ -1,0 +1,461 @@
+{
+  "format": "koinoweave-measurements/1",
+  "date": "2026-12-27",
+  "code": {
+    "commit": "69c4c02",
+    "changes": "with the uncommitted changes that this file was added with (ledger read once per operation, allocation rows written only if changed, SHA-256 with processor instructions)",
+    "protocol": "0.2"
+  },
+  "toolchain": "rustc 1.94.0 (4a4ef493e 2026-03-02), release profile",
+  "machine": {
+    "model": "MacBookPro18,3",
+    "cpu": "Apple M1 Pro, 6 performance and 2 efficiency cores",
+    "memory_gb": 16,
+    "os": "Darwin 27.3.0 arm64"
+  },
+  "conditions": "Other programs ran on the machine: one-minute load average between 7 and 18 at the times it was read, but up to 90 during the run to 5000. Elapsed times are therefore upper values; compare the CPU times.",
+  "values": "[median, p95, median CPU time]; nearest rank. CPU time does not contain waiting for the disk. Growth values other than import_capability, prepare and commit come from one or a few runs. The process of a growth run holds the sending and the receiving device and replays both, so its peak memory is that of a replay.",
+  "refused_items": {
+    "input": "a bundle file of 121718 bytes with 4095 receipts that are not receipts",
+    "seconds": 21.1,
+    "cpu_seconds": 1.03,
+    "events_added": 4095,
+    "database_bytes_added": 2576384,
+    "command": "kw receipt import --file FILE, on a new device",
+    "one_event_per_import": {
+      "code": "the uncommitted tree on top of commit 6fb27aa with rulings R1 to R7",
+      "input": "another bundle file of 121718 bytes with 4095 receipts that are not receipts",
+      "seconds": 0.035,
+      "cpu_seconds": 0.02,
+      "events_added": 1,
+      "database_bytes_added": 0,
+      "note": "Median of three runs, each on a new device; the event fits into free space of the database file."
+    }
+  },
+  "commands": {
+    "crypto": "cargo run --release -p kw-crypto --example measure -- 200",
+    "operations": "cargo run --release -p kw-kernel --example measure -- operations 10",
+    "growth": "cargo run --release -p kw-kernel --example measure -- growth 100 1000; the values at 5000 are from a run of growth 100 1000 5000",
+    "growth_before": "the same example at sizes 100 1000, on the kernel, storage and ledger code of the commit",
+    "background": "taskpolicy -b measure operations 5; taskpolicy -b measure 50 (kw-crypto)"
+  },
+  "crypto": {
+    "id-MLDSA87-ECDSA-P384-SHA512": {
+      "iterations": 200,
+      "keygen_us": [136.0, 357.2, 136.0],
+      "sign_us": [300.8, 2840.2, 300.0],
+      "verify_us": [224.0, 622.9, 224.0],
+      "public_key_bytes": 2689,
+      "secret_key_bytes": 96,
+      "signature_bytes": {"max": 4731, "min": 4728},
+      "cpu_seconds": 0.19,
+      "peak_rss_bytes": 3276800
+    },
+    "id-MLDSA65-Ed25519-SHA512": {
+      "iterations": 200,
+      "keygen_us": [37.5, 38.7, 37.0],
+      "sign_us": [115.0, 220.8, 114.0],
+      "verify_us": [60.2, 60.7, 60.0],
+      "public_key_bytes": 1984,
+      "secret_key_bytes": 64,
+      "signature_bytes": {"max": 3373, "min": 3373},
+      "cpu_seconds": 0.08,
+      "peak_rss_bytes": 2949120
+    },
+    "SLH-DSA-SHA2-192s": {
+      "iterations": 20,
+      "keygen_us": [46957.4, 94532.0, 43393.0],
+      "sign_us": [286236.4, 491433.2, 235562.0],
+      "verify_us": [187.6, 377.8, 188.0],
+      "public_key_bytes": 48,
+      "secret_key_bytes": 96,
+      "signature_bytes": {"max": 16224, "min": 16224},
+      "cpu_seconds": 5.64,
+      "peak_rss_bytes": 1966080
+    }
+  },
+  "operations": {
+    "id-MLDSA87-ECDSA-P384-SHA512": {
+      "milliseconds": {
+        "checkpoint": [6.7, 18.2, 1.89],
+        "commit": [7.96, 13.9, 3.57],
+        "commit_2_witnesses": [10.23, 30.69, 5.9],
+        "export_bundle": [1.84, 18.62, 1.84],
+        "import_bundle_1_receipt": [13.08, 25.41, 5.91],
+        "import_capability": [6.53, 17.76, 2.2],
+        "init": [790.6, 1559.51, 615.98],
+        "open": [6.22, 7.56, 5.91],
+        "open_read_only": [4.62, 4.94, 4.57],
+        "open_recovery_file": [127.36, 186.63, 124.5],
+        "prepare": [7.07, 11.78, 2.92],
+        "prepare_2_witnesses": [9.88, 23.14, 4.54],
+        "reconcile": [7.95, 18.2, 2.59],
+        "recover": [630.94, 1112.84, 569.21],
+        "replay": [14.95, 47.31, 14.91],
+        "rotate": [30.97, 52.83, 10.67]
+      },
+      "cpu_seconds": 21.78,
+      "peak_rss_bytes": 92733440
+    },
+    "id-MLDSA65-Ed25519-SHA512": {
+      "milliseconds": {
+        "checkpoint": [4.99, 7.05, 1.27],
+        "commit": [6.98, 7.12, 2.65],
+        "commit_2_witnesses": [7.7, 8.64, 4.03],
+        "export_bundle": [1.39, 1.42, 1.38],
+        "import_bundle_1_receipt": [11.98, 15.88, 4.32],
+        "import_capability": [5.53, 7.04, 1.67],
+        "init": [650.26, 683.95, 589.08],
+        "open": [4.63, 5.37, 4.52],
+        "open_read_only": [3.47, 5.46, 3.44],
+        "open_recovery_file": [119.23, 128.8, 118.51],
+        "prepare": [5.05, 7.04, 2.26],
+        "prepare_2_witnesses": [7.87, 11.93, 3.36],
+        "reconcile": [5.16, 6.01, 1.98],
+        "recover": [593.49, 633.08, 555.97],
+        "replay": [10.55, 12.1, 10.46],
+        "rotate": [22.91, 53.8, 7.15]
+      },
+      "cpu_seconds": 20.14,
+      "peak_rss_bytes": 91750400
+    }
+  },
+  "growth": {
+    "id-MLDSA87-ECDSA-P384-SHA512": {
+      "by_deliveries": {
+        "100": {
+          "events": 307,
+          "database_bytes": 4509696,
+          "receiver_database_bytes": 7298912,
+          "milliseconds": {
+            "checkpoint": [9.25, 9.25, 4.61],
+            "commit": [12.93, 19.14, 8.47],
+            "export_bundle": [3.53, 3.71, 3.51],
+            "import_bundle": [140.36, 204.41, 53.58],
+            "import_capability": [10.6, 13.07, 6.29],
+            "open": [8.72, 8.72, 8.58],
+            "prepare": [11.98, 24.38, 8.29],
+            "reconcile_receiver": [73.78, 73.78, 58.79],
+            "replay": [127.01, 127.01, 121.6],
+            "replay_receiver": [99.99, 99.99, 98.27],
+            "status": [2.51, 2.51, 2.51],
+            "time_anchor": [37.56, 37.56, 33.25]
+          }
+        },
+        "1000": {
+          "events": 3009,
+          "database_bytes": 40181760,
+          "receiver_database_bytes": 46369248,
+          "milliseconds": {
+            "checkpoint": [36.71, 36.71, 31.44],
+            "commit": [68.06, 93.91, 63.45],
+            "export_bundle": [12.43, 12.43, 12.43],
+            "import_bundle": [209.55, 209.55, 102.21],
+            "import_capability": [57.5, 85.69, 52.81],
+            "open": [47.77, 47.77, 47.39],
+            "prepare": [71.05, 95.07, 66.14],
+            "reconcile_receiver": [536.16, 536.16, 500.54],
+            "replay": [1108.68, 1108.68, 1101.77],
+            "replay_receiver": [1112.8, 1112.8, 1004.94],
+            "status": [7.48, 7.48, 7.46],
+            "time_anchor": [329.82, 329.82, 323.81]
+          }
+        },
+        "5000": {
+          "events": 15011,
+          "database_bytes": 198725632,
+          "receiver_database_bytes": 213074432,
+          "milliseconds": {
+            "checkpoint": [151.11, 151.11, 147.54],
+            "commit": [307.75, 317.0, 302.41],
+            "export_bundle": [50.93, 53.84, 50.93],
+            "import_bundle": [349.5, 410.68, 264.19],
+            "import_capability": [258.63, 282.67, 254.08],
+            "open": [231.92, 231.92, 229.61],
+            "prepare": [326.35, 341.98, 322.04],
+            "reconcile_receiver": [2518.33, 2518.33, 2421.74],
+            "replay": [5886.52, 5886.52, 5689.81],
+            "replay_receiver": [5036.59, 5036.59, 4824.24],
+            "status": [28.34, 28.34, 28.33],
+            "time_anchor": [1602.03, 1602.03, 1595.24]
+          }
+        }
+      },
+      "cpu_seconds": {"to_1000": 114.81, "to_5000": 2562.56},
+      "peak_rss_bytes": {"to_1000": 235503616, "to_5000": 1112621056}
+    },
+    "id-MLDSA65-Ed25519-SHA512": {
+      "by_deliveries": {
+        "100": {
+          "events": 307,
+          "database_bytes": 4083712,
+          "receiver_database_bytes": 6991448,
+          "milliseconds": {
+            "checkpoint": [10.12, 10.12, 6.48],
+            "commit": [12.84, 18.94, 7.8],
+            "export_bundle": [3.18, 7.03, 3.17],
+            "import_bundle": [121.28, 186.97, 37.54],
+            "import_capability": [9.7, 15.24, 5.36],
+            "open": [8.64, 8.64, 7.98],
+            "prepare": [10.98, 17.85, 7.14],
+            "reconcile_receiver": [39.93, 39.93, 34.92],
+            "replay": [93.52, 93.52, 83.17],
+            "replay_receiver": [82.5, 82.5, 66.01],
+            "status": [4.55, 4.55, 4.25],
+            "time_anchor": [24.82, 24.82, 21.42]
+          }
+        },
+        "1000": {
+          "events": 3009,
+          "database_bytes": 36057088,
+          "receiver_database_bytes": 39215424,
+          "milliseconds": {
+            "checkpoint": [34.97, 34.97, 27.25],
+            "commit": [63.9, 78.55, 55.13],
+            "export_bundle": [11.19, 11.19, 11.15],
+            "import_bundle": [304.85, 304.85, 72.58],
+            "import_capability": [52.78, 57.03, 44.99],
+            "open": [47.56, 47.56, 44.35],
+            "prepare": [66.97, 83.99, 58.56],
+            "reconcile_receiver": [335.14, 335.14, 284.81],
+            "replay": [684.78, 684.78, 681.62],
+            "replay_receiver": [520.56, 520.56, 517.59],
+            "status": [6.29, 6.29, 6.27],
+            "time_anchor": [144.62, 144.62, 139.47]
+          }
+        },
+        "5000": {
+          "events": 15011,
+          "database_bytes": 178262016,
+          "receiver_database_bytes": 182351616,
+          "milliseconds": {
+            "checkpoint": [135.13, 135.13, 129.33],
+            "commit": [284.78, 508.46, 276.99],
+            "export_bundle": [51.7, 53.75, 51.58],
+            "import_bundle": [307.38, 460.61, 227.52],
+            "import_capability": [239.34, 619.67, 231.96],
+            "open": [347.92, 347.92, 233.49],
+            "prepare": [301.07, 603.63, 295.15],
+            "reconcile_receiver": [2714.92, 2714.92, 1641.27],
+            "replay": [3637.99, 3637.99, 3604.23],
+            "replay_receiver": [4208.7, 4208.7, 3010.88],
+            "status": [28.45, 28.45, 28.08],
+            "time_anchor": [1198.68, 1198.68, 814.55]
+          }
+        }
+      },
+      "cpu_seconds": {"to_1000": 99.24, "to_5000": 2276.84},
+      "peak_rss_bytes": {"to_1000": 206684160, "to_5000": 962789376}
+    }
+  },
+  "growth_before": {
+    "id-MLDSA87-ECDSA-P384-SHA512": {
+      "by_deliveries": {
+        "100": {
+          "events": 307,
+          "database_bytes": 4505600,
+          "receiver_database_bytes": 7274192,
+          "milliseconds": {
+            "checkpoint": [21.35, 21.35, 14.29],
+            "commit": [41.9, 72.99, 32.29],
+            "export_bundle": [3.86, 4.65, 3.77],
+            "import_bundle": [243.13, 312.9, 49.58],
+            "import_capability": [24.06, 28.22, 15.82],
+            "open": [29.9, 29.9, 18.96],
+            "prepare": [29.82, 35.06, 19.78],
+            "reconcile_receiver": [67.77, 67.77, 61.35],
+            "replay": [155.44, 155.44, 144.91],
+            "replay_receiver": [122.24, 122.24, 113.44],
+            "status": [3.71, 3.71, 2.73],
+            "time_anchor": [42.26, 42.26, 32.96]
+          }
+        },
+        "1000": {
+          "events": 3009,
+          "database_bytes": 40128512,
+          "receiver_database_bytes": 46311520,
+          "milliseconds": {
+            "checkpoint": [132.98, 132.98, 126.33],
+            "commit": [322.57, 349.5, 314.44],
+            "export_bundle": [22.46, 22.46, 22.12],
+            "import_bundle": [333.84, 333.84, 192.38],
+            "import_capability": [166.54, 174.38, 154.63],
+            "open": [161.44, 161.44, 157.87],
+            "prepare": [206.65, 224.07, 191.07],
+            "reconcile_receiver": [729.94, 729.94, 666.46],
+            "replay": [1415.99, 1415.99, 1328.01],
+            "replay_receiver": [1176.43, 1176.43, 1096.09],
+            "status": [8.0, 8.0, 7.78],
+            "time_anchor": [364.06, 364.06, 347.07]
+          }
+        }
+      },
+      "cpu_seconds": 335.95,
+      "peak_rss_bytes": 227082240
+    },
+    "id-MLDSA65-Ed25519-SHA512": {
+      "by_deliveries": {
+        "100": {
+          "events": 307,
+          "database_bytes": 4079616,
+          "receiver_database_bytes": 6999688,
+          "milliseconds": {
+            "checkpoint": [15.97, 15.97, 11.28],
+            "commit": [33.97, 51.9, 30.5],
+            "export_bundle": [2.95, 6.9, 2.93],
+            "import_bundle": [121.59, 202.94, 43.1],
+            "import_capability": [20.66, 27.91, 15.92],
+            "open": [15.01, 15.01, 14.85],
+            "prepare": [24.02, 43.04, 18.46],
+            "reconcile_receiver": [41.13, 41.13, 35.43],
+            "replay": [87.58, 87.58, 84.47],
+            "replay_receiver": [62.83, 62.83, 62.6],
+            "status": [1.9, 1.9, 1.73],
+            "time_anchor": [21.85, 21.85, 15.47]
+          }
+        },
+        "1000": {
+          "events": 3009,
+          "database_bytes": 35995648,
+          "receiver_database_bytes": 39104208,
+          "milliseconds": {
+            "checkpoint": [118.94, 118.94, 100.19],
+            "commit": [259.65, 330.8, 245.26],
+            "export_bundle": [10.84, 10.84, 10.84],
+            "import_bundle": [302.1, 302.1, 148.33],
+            "import_capability": [125.29, 144.21, 116.83],
+            "open": [134.59, 134.59, 122.55],
+            "prepare": [156.28, 169.24, 149.59],
+            "reconcile_receiver": [466.43, 466.43, 388.19],
+            "replay": [848.76, 848.76, 781.92],
+            "replay_receiver": [626.25, 626.25, 604.15],
+            "status": [6.24, 6.24, 6.24],
+            "time_anchor": [192.93, 192.93, 160.15]
+          }
+        }
+      },
+      "cpu_seconds": 275.49,
+      "peak_rss_bytes": 198656000
+    }
+  },
+  "background_qos": {
+    "note": "Rough proxy for a slow device: background quality of service, which macOS runs on the efficiency cores with throttled disk access. It says nothing about any phone.",
+    "crypto": {
+      "id-MLDSA87-ECDSA-P384-SHA512": {
+        "iterations": 50,
+        "keygen_us": [399.0, 1417.8, 380.0],
+        "sign_us": [963.4, 3732.6, 868.0],
+        "verify_us": [672.8, 1593.8, 621.0],
+        "public_key_bytes": 2689,
+        "secret_key_bytes": 96,
+        "signature_bytes": {"max": 4731, "min": 4729},
+        "cpu_seconds": 0.19,
+        "peak_rss_bytes": 3162112
+      },
+      "id-MLDSA65-Ed25519-SHA512": {
+        "iterations": 50,
+        "keygen_us": [126.6, 544.3, 125.0],
+        "sign_us": [408.1, 2372.0, 391.0],
+        "verify_us": [213.2, 1359.2, 211.0],
+        "public_key_bytes": 1984,
+        "secret_key_bytes": 64,
+        "signature_bytes": {"max": 3373, "min": 3373},
+        "cpu_seconds": 0.18,
+        "peak_rss_bytes": 2916352
+      },
+      "SLH-DSA-SHA2-192s": {
+        "iterations": 5,
+        "keygen_us": [206916.6, 274307.5, 128600.0],
+        "sign_us": [1120509.0, 1220228.8, 662037.0],
+        "verify_us": [920.9, 2921.1, 445.0],
+        "public_key_bytes": 48,
+        "secret_key_bytes": 96,
+        "signature_bytes": {"max": 16224, "min": 16224},
+        "cpu_seconds": 4.03,
+        "peak_rss_bytes": 1884160
+      }
+    },
+    "operations": {
+      "id-MLDSA87-ECDSA-P384-SHA512": {
+        "milliseconds": {
+          "checkpoint": [14.81, 31.92, 4.97],
+          "commit": [68.77, 86.21, 16.24],
+          "commit_2_witnesses": [97.18, 119.69, 22.46],
+          "export_bundle": [12.16, 16.44, 7.06],
+          "import_bundle_1_receipt": [43.75, 117.89, 16.1],
+          "import_capability": [36.45, 53.95, 6.71],
+          "init": [3494.42, 4778.66, 1689.26],
+          "open": [81.52, 91.55, 19.61],
+          "open_read_only": [50.75, 68.07, 14.17],
+          "open_recovery_file": [830.97, 2649.49, 393.83],
+          "prepare": [39.04, 77.9, 8.35],
+          "prepare_2_witnesses": [52.19, 90.37, 16.54],
+          "reconcile": [17.88, 43.35, 6.86],
+          "recover": [3462.78, 4367.66, 1633.9],
+          "replay": [80.84, 97.21, 52.7],
+          "rotate": [207.5, 397.95, 43.19]
+        },
+        "cpu_seconds": 31.09,
+        "peak_rss_bytes": 90472448
+      },
+      "id-MLDSA65-Ed25519-SHA512": {
+        "milliseconds": {
+          "checkpoint": [8.95, 100.76, 3.74],
+          "commit": [12.09, 13.92, 7.13],
+          "commit_2_witnesses": [18.21, 167.23, 11.61],
+          "export_bundle": [3.42, 233.27, 3.39],
+          "import_bundle_1_receipt": [28.99, 32.55, 19.6],
+          "import_capability": [9.4, 11.62, 4.26],
+          "init": [2174.58, 5131.86, 1492.15],
+          "open": [21.51, 24.04, 17.5],
+          "open_read_only": [10.38, 27.47, 9.72],
+          "open_recovery_file": [481.74, 2551.55, 401.36],
+          "prepare": [10.93, 19.1, 5.93],
+          "prepare_2_witnesses": [15.05, 46.73, 8.56],
+          "reconcile": [12.99, 185.85, 5.91],
+          "recover": [2118.97, 2540.85, 1596.32],
+          "replay": [41.41, 59.13, 34.34],
+          "rotate": [49.01, 551.0, 25.53]
+        },
+        "cpu_seconds": 29.37,
+        "peak_rss_bytes": 89735168
+      }
+    }
+  },
+  "artifacts": {
+    "note": "Bytes as exchanged. QR lines at the default 600 bytes per line; the number of characters of a line is larger (base64 and a header).",
+    "protocol_0_2": {
+      "id-MLDSA87-ECDSA-P384-SHA512": {
+        "bundle_1_receipt": {"bytes": 80031, "qr_lines": 134},
+        "capability": {"bytes": 7416, "qr_lines": 13},
+        "checkpoint": {"bytes": 6916, "qr_lines": 12},
+        "database_files": {"bytes": 1380208},
+        "identity_file": {"bytes": 32613, "qr_lines": 55},
+        "interop_binding": {"bytes": 6965, "qr_lines": 12},
+        "receipt": {"bytes": 7395, "qr_lines": 13},
+        "receipt_2_witnesses": {"bytes": 20476, "qr_lines": 35},
+        "recovery_file": {"bytes": 32959, "qr_lines": 55}
+      },
+      "id-MLDSA65-Ed25519-SHA512": {
+        "bundle_1_receipt": {"bytes": 70901, "qr_lines": 119},
+        "capability": {"bytes": 5605, "qr_lines": 10},
+        "checkpoint": {"bytes": 5105, "qr_lines": 9},
+        "database_files": {"bytes": 1339008},
+        "identity_file": {"bytes": 29859, "qr_lines": 50},
+        "interop_binding": {"bytes": 5154, "qr_lines": 9},
+        "receipt": {"bytes": 5584, "qr_lines": 10},
+        "receipt_2_witnesses": {"bytes": 15043, "qr_lines": 26},
+        "recovery_file": {"bytes": 30205, "qr_lines": 51}
+      }
+    },
+    "protocol_0_1": {
+      "source": "fixtures/contract/positive, canonical form, Ed25519",
+      "sizes": {
+        "capability": {"bytes": 889, "qr_lines": 2},
+        "capability_all_constraints": {"bytes": 962, "qr_lines": 2},
+        "receipt": {"bytes": 854, "qr_lines": 2},
+        "receipt_2_witnesses": {"bytes": 1157, "qr_lines": 2}
+      }
+    }
+  }
+}

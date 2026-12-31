@@ -16,13 +16,19 @@ pub enum WeaveError {
     Kernel(String),
     #[error("storage error: {0}")]
     Storage(String),
+    #[error("cryptography error: {0}")]
+    Crypto(#[from] kw_crypto::CryptoError),
+    #[error("interop binding sidecar: {0}")]
+    Sidecar(String),
     #[error("invalid owner key material: {0}")]
     OwnerKey(String),
     #[error("device key declaration is missing at {0}; run `kw weave owner cosign` first")]
     MissingDeviceDeclaration(PathBuf),
     #[error("device key declaration already exists; pass --replace to co-sign a new declaration")]
     AlreadyCosigned,
-    #[error("device declaration does not match the opened device key")]
+    #[error(
+        "the device declaration is not one of this device's weave-record key; co-sign the key it has now with `kw weave owner cosign --replace`"
+    )]
     DeviceDeclarationMismatch,
     #[error("export refused: a local-only record may not leave the device")]
     LocalOnlyExported,
@@ -58,6 +64,12 @@ pub enum WeaveError {
     IssuerDeclaration(String),
     #[error("cosign-program accepts only a `program` key declaration: {0}")]
     NotProgramDeclaration(String),
+}
+
+impl From<kw_storage::StorageError> for WeaveError {
+    fn from(error: kw_storage::StorageError) -> Self {
+        Self::Storage(error.to_string())
+    }
 }
 
 /// Prefix of every code in this crate. It is deliberately not `KW-`: the `KW-xxxx` registry
@@ -125,6 +137,9 @@ pub mod codes {
     /// Import refused: the verifier judged the container, but its manifest origin cannot be
     /// read back (K4 ④); nothing is stored with an empty origin.
     pub const IMPORT_FACTS_UNREADABLE: &str = "KWW-2016";
+    /// Import refused: a signer is not covered by any declaration, or acts outside the class of
+    /// the key it was rotated from (ADR 0013).
+    pub const IMPORT_SIGNER_UNROOTED: &str = "KWW-2017";
 
     /// Derive: no accepted `weave.grant` with that digest.
     pub const DERIVE_GRANT_UNKNOWN: &str = "KWW-3001";
@@ -165,7 +180,11 @@ pub mod codes {
     /// granter in an accepted original holding it; carrying refuses such a grant too (`KWW-1006`).
     pub const DERIVE_ERASURE_ATTESTED: &str = "KWW-3018";
 
-    /// Every J2b code and every code added since (ADR 0008), for the registry checks.
+    /// Derive (check 14, ADR 0011): the key that signed the grant is revoked in an accepted import,
+    /// or a key revocation there cannot be verified or read.
+    pub const DERIVE_KEY_REVOKED: &str = "KWW-3019";
+
+    /// Every J2b code and every code added since (ADR 0008, ADR 0011), for the registry checks.
     pub const ALL: &[&str] = &[
         EXPORT_CARRY_DIGEST_MISMATCH,
         EXPORT_CARRY_REFUSED,
@@ -186,6 +205,7 @@ pub mod codes {
         VERIFY_NOT_REPRODUCED,
         INTAKE_STORAGE,
         IMPORT_FACTS_UNREADABLE,
+        IMPORT_SIGNER_UNROOTED,
         DERIVE_GRANT_UNKNOWN,
         DERIVE_NOT_VALID_NOW,
         DERIVE_NOT_HUMAN_ROOT,
@@ -204,6 +224,7 @@ pub mod codes {
         ISSUER_KEY_FILE,
         ISSUER_COSIGN_NOT_PROGRAM,
         DERIVE_ERASURE_ATTESTED,
+        DERIVE_KEY_REVOKED,
     ];
 }
 
@@ -226,6 +247,8 @@ mod tests {
             (WeaveError::ExportBusy, "KWW-1004"),
             (WeaveError::MissingExportState, "KWW-1004"),
             (WeaveError::StateMismatch, "KWW-1004"),
+            (WeaveError::Sidecar("x".into()), "KWW-1004"),
+            (kw_crypto::CryptoError::RandomFailure.into(), "KWW-1004"),
             (WeaveError::Limit("x".into()), "KWW-1004"),
             (WeaveError::Container("x".into()), "KWW-1004"),
             (
@@ -265,20 +288,24 @@ mod tests {
     }
 
     /// ADR 0008 adds one code after the last J2b one and registers it: `KWW-3018` (check 13,
-    /// erasure attested in an accepted import). Codes are never renumbered or reused.
+    /// erasure attested in an accepted import); ADR 0011 adds `KWW-3019` (check 14, key revoked).
+    /// Codes are never renumbered or reused.
     #[test]
-    fn adr_0008_erasure_code_is_registered_after_the_j2b_codes() {
+    fn codes_of_later_adrs_are_registered_after_the_j2b_codes() {
         assert_eq!(codes::DERIVE_ERASURE_ATTESTED, "KWW-3018");
-        assert!(codes::ALL.contains(&codes::DERIVE_ERASURE_ATTESTED));
-        let last_3xxx = codes::ALL.iter().filter(|c| c.starts_with("KWW-3")).max();
-        assert_eq!(last_3xxx, Some(&codes::DERIVE_ERASURE_ATTESTED));
+        assert_eq!(codes::DERIVE_KEY_REVOKED, "KWW-3019");
+        let mut in_3xxx: Vec<_> = codes::ALL
+            .iter()
+            .filter(|c| c.starts_with("KWW-3"))
+            .collect();
+        in_3xxx.sort();
         assert_eq!(
-            codes::ALL
-                .iter()
-                .filter(|c| **c == codes::DERIVE_ERASURE_ATTESTED)
-                .count(),
-            1
+            in_3xxx[in_3xxx.len() - 2..],
+            [&codes::DERIVE_ERASURE_ATTESTED, &codes::DERIVE_KEY_REVOKED]
         );
+        for code in [codes::DERIVE_ERASURE_ATTESTED, codes::DERIVE_KEY_REVOKED] {
+            assert_eq!(codes::ALL.iter().filter(|c| **c == code).count(), 1);
+        }
     }
 
     /// The bridge reports its own codes under `KWW-`, and none of them is a registered

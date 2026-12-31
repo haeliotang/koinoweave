@@ -1,0 +1,2485 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "koinoweave",
+      "name": "koinoweave",
+      "version": "0.1.0",
+      "description": "Cryptographic inventory for protocol generation 0.2. No FIPS certification and no independent audit is claimed. Checked by scripts/check_crypto_inventory.py."
+    },
+    "properties": [
+      {"name": "koinoweave:not-crypto", "value": "adler2"},
+      {"name": "koinoweave:not-crypto", "value": "anstream"},
+      {"name": "koinoweave:not-crypto", "value": "anstyle"},
+      {"name": "koinoweave:not-crypto", "value": "anstyle-parse"},
+      {"name": "koinoweave:not-crypto", "value": "anstyle-query"},
+      {"name": "koinoweave:not-crypto", "value": "anstyle-wincon"},
+      {"name": "koinoweave:not-crypto", "value": "anyhow"},
+      {"name": "koinoweave:not-crypto", "value": "autocfg"},
+      {"name": "koinoweave:not-crypto", "value": "base64"},
+      {"name": "koinoweave:not-crypto", "value": "bitflags"},
+      {"name": "koinoweave:not-crypto", "value": "cc"},
+      {"name": "koinoweave:not-crypto", "value": "cfg-if"},
+      {"name": "koinoweave:not-crypto", "value": "clap"},
+      {"name": "koinoweave:not-crypto", "value": "clap_builder"},
+      {"name": "koinoweave:not-crypto", "value": "clap_derive"},
+      {"name": "koinoweave:not-crypto", "value": "clap_lex"},
+      {"name": "koinoweave:not-crypto", "value": "cmake"},
+      {"name": "koinoweave:not-crypto", "value": "colorchoice"},
+      {"name": "koinoweave:not-crypto", "value": "deranged"},
+      {"name": "koinoweave:not-crypto", "value": "dunce"},
+      {"name": "koinoweave:not-crypto", "value": "errno"},
+      {"name": "koinoweave:not-crypto", "value": "fallible-iterator"},
+      {"name": "koinoweave:not-crypto", "value": "fallible-streaming-iterator"},
+      {"name": "koinoweave:not-crypto", "value": "find-msvc-tools"},
+      {"name": "koinoweave:not-crypto", "value": "foldhash"},
+      {"name": "koinoweave:not-crypto", "value": "hashbrown"},
+      {"name": "koinoweave:not-crypto", "value": "hashlink"},
+      {"name": "koinoweave:not-crypto", "value": "heck"},
+      {"name": "koinoweave:not-crypto", "value": "hex"},
+      {"name": "koinoweave:not-crypto", "value": "is_terminal_polyfill"},
+      {"name": "koinoweave:not-crypto", "value": "itoa"},
+      {"name": "koinoweave:not-crypto", "value": "jobserver"},
+      {"name": "koinoweave:not-crypto", "value": "libc"},
+      {"name": "koinoweave:not-crypto", "value": "linux-raw-sys"},
+      {"name": "koinoweave:not-crypto", "value": "memchr"},
+      {"name": "koinoweave:not-crypto", "value": "miniz_oxide"},
+      {"name": "koinoweave:not-crypto", "value": "num-conv"},
+      {"name": "koinoweave:not-crypto", "value": "num-traits"},
+      {"name": "koinoweave:not-crypto", "value": "once_cell"},
+      {"name": "koinoweave:not-crypto", "value": "once_cell_polyfill"},
+      {"name": "koinoweave:not-crypto", "value": "pkg-config"},
+      {"name": "koinoweave:not-crypto", "value": "powerfmt"},
+      {"name": "koinoweave:not-crypto", "value": "proc-macro2"},
+      {"name": "koinoweave:not-crypto", "value": "quote"},
+      {"name": "koinoweave:not-crypto", "value": "r-efi"},
+      {"name": "koinoweave:not-crypto", "value": "rsqlite-vfs"},
+      {"name": "koinoweave:not-crypto", "value": "rusqlite"},
+      {"name": "koinoweave:not-crypto", "value": "rustc_version"},
+      {"name": "koinoweave:not-crypto", "value": "rustix"},
+      {"name": "koinoweave:not-crypto", "value": "semver"},
+      {"name": "koinoweave:not-crypto", "value": "serde"},
+      {"name": "koinoweave:not-crypto", "value": "serde_core"},
+      {"name": "koinoweave:not-crypto", "value": "serde_derive"},
+      {"name": "koinoweave:not-crypto", "value": "serde_json"},
+      {"name": "koinoweave:not-crypto", "value": "shlex"},
+      {"name": "koinoweave:not-crypto", "value": "smallvec"},
+      {"name": "koinoweave:not-crypto", "value": "sqlite-wasm-rs"},
+      {"name": "koinoweave:not-crypto", "value": "strsim"},
+      {"name": "koinoweave:not-crypto", "value": "syn"},
+      {"name": "koinoweave:not-crypto", "value": "tempfile"},
+      {"name": "koinoweave:not-crypto", "value": "thiserror"},
+      {"name": "koinoweave:not-crypto", "value": "thiserror-impl"},
+      {"name": "koinoweave:not-crypto", "value": "time"},
+      {"name": "koinoweave:not-crypto", "value": "time-core"},
+      {"name": "koinoweave:not-crypto", "value": "time-macros"},
+      {"name": "koinoweave:not-crypto", "value": "typenum"},
+      {"name": "koinoweave:not-crypto", "value": "unicode-ident"},
+      {"name": "koinoweave:not-crypto", "value": "utf8parse"},
+      {"name": "koinoweave:not-crypto", "value": "vcpkg"},
+      {"name": "koinoweave:not-crypto", "value": "version_check"},
+      {"name": "koinoweave:not-crypto", "value": "wasi"},
+      {"name": "koinoweave:not-crypto", "value": "windows-link"},
+      {"name": "koinoweave:not-crypto", "value": "windows-sys"},
+      {"name": "koinoweave:not-crypto", "value": "zerocopy"},
+      {"name": "koinoweave:not-crypto", "value": "zerocopy-derive"},
+      {"name": "koinoweave:not-crypto", "value": "zmij"}
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "suite/mldsa87-p384",
+      "name": "id-MLDSA87-ECDSA-P384-SHA512",
+      "description": "Default suite of devices and issuers: signs capabilities, receipts, witness statements, identity records, checkpoints and bindings. Both halves must verify.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/suite.rs", "symbol": "MlDsa87EcdsaP384"},
+          {"location": "crates/kw-crypto/src/composite.rs", "symbol": "COMPSIG-MLDSA87-ECDSA-P384-SHA512"},
+          {"location": "crates/kw-crypto/src/sign.rs", "symbol": "pub fn sign"},
+          {"location": "docs/protocols/signatures-0.2.md"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "id-MLDSA87-ECDSA-P384-SHA512",
+          "curve": "P-384",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 10073"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "preferred"},
+        {"name": "koinoweave:migration", "value": "Replace through the policy table and an identity rotate or recover record."},
+        {"name": "koinoweave:suite", "value": "true"},
+        {"name": "koinoweave:public-key-bytes", "value": "2689"},
+        {"name": "koinoweave:secret-key-bytes", "value": "96"},
+        {"name": "koinoweave:signature-bytes-min", "value": "4635"},
+        {"name": "koinoweave:signature-bytes-max", "value": "4731"},
+        {"name": "koinoweave:policy:capability-issue", "value": "preferred"},
+        {"name": "koinoweave:policy:receipt-execute", "value": "preferred"},
+        {"name": "koinoweave:policy:receipt-witness", "value": "preferred"},
+        {"name": "koinoweave:policy:identity-control", "value": "preferred"},
+        {"name": "koinoweave:policy:identity-proof-of-possession", "value": "preferred"},
+        {"name": "koinoweave:policy:identity-recovery", "value": "forbidden"},
+        {"name": "koinoweave:policy:ledger-checkpoint", "value": "preferred"},
+        {"name": "koinoweave:policy:interop-key-binding", "value": "preferred"}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "suite/mldsa65-ed25519",
+      "name": "id-MLDSA65-Ed25519-SHA512",
+      "description": "Smaller suite for the same purposes. Both halves must verify.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/suite.rs", "symbol": "MlDsa65Ed25519"},
+          {"location": "crates/kw-crypto/src/composite.rs", "symbol": "COMPSIG-MLDSA65-Ed25519-SHA512"},
+          {"location": "docs/protocols/signatures-0.2.md"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "id-MLDSA65-Ed25519-SHA512",
+          "curve": "Ed25519",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 10073"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Can be tightened per device; move to id-MLDSA87-ECDSA-P384-SHA512 by rotate."},
+        {"name": "koinoweave:suite", "value": "true"},
+        {"name": "koinoweave:public-key-bytes", "value": "1984"},
+        {"name": "koinoweave:secret-key-bytes", "value": "64"},
+        {"name": "koinoweave:signature-bytes-min", "value": "3373"},
+        {"name": "koinoweave:signature-bytes-max", "value": "3373"},
+        {"name": "koinoweave:policy:capability-issue", "value": "allowed"},
+        {"name": "koinoweave:policy:receipt-execute", "value": "allowed"},
+        {"name": "koinoweave:policy:receipt-witness", "value": "allowed"},
+        {"name": "koinoweave:policy:identity-control", "value": "allowed"},
+        {"name": "koinoweave:policy:identity-proof-of-possession", "value": "allowed"},
+        {"name": "koinoweave:policy:identity-recovery", "value": "forbidden"},
+        {"name": "koinoweave:policy:ledger-checkpoint", "value": "allowed"},
+        {"name": "koinoweave:policy:interop-key-binding", "value": "allowed"}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "suite/slh-dsa-sha2-192s",
+      "name": "SLH-DSA-SHA2-192s",
+      "description": "Recovery key only: signs recover, recovery revoke and the genesis record. Pure, hedged.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/slh.rs", "symbol": "Sha2_192s"},
+          {"location": "crates/kw-crypto/src/suite.rs", "symbol": "SlhDsaSha2_192s"},
+          {"location": "docs/protocols/kw-004-identity-0.2.md"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "SHA2-192s",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 205"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "preferred"},
+        {"name": "koinoweave:migration", "value": "Rests on hash functions alone. Replace with a recover record that names a new recovery key."},
+        {"name": "koinoweave:suite", "value": "true"},
+        {"name": "koinoweave:public-key-bytes", "value": "48"},
+        {"name": "koinoweave:secret-key-bytes", "value": "96"},
+        {"name": "koinoweave:signature-bytes-min", "value": "16224"},
+        {"name": "koinoweave:signature-bytes-max", "value": "16224"},
+        {"name": "koinoweave:policy:capability-issue", "value": "forbidden"},
+        {"name": "koinoweave:policy:receipt-execute", "value": "forbidden"},
+        {"name": "koinoweave:policy:receipt-witness", "value": "forbidden"},
+        {"name": "koinoweave:policy:identity-control", "value": "forbidden"},
+        {"name": "koinoweave:policy:identity-proof-of-possession", "value": "forbidden"},
+        {"name": "koinoweave:policy:identity-recovery", "value": "preferred"},
+        {"name": "koinoweave:policy:ledger-checkpoint", "value": "forbidden"},
+        {"name": "koinoweave:policy:interop-key-binding", "value": "forbidden"}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ml-dsa-87",
+      "name": "ML-DSA-87",
+      "description": "Post-quantum half of the default suite. Pure, context is the composite label.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/backend.rs", "symbol": "PqAlg"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "ML-DSA-87",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 204"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Never used alone. Public key 2592, seed 32, signature 4627 bytes."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ml-dsa-65",
+      "name": "ML-DSA-65",
+      "description": "Post-quantum half of the smaller suite. Pure, context is the composite label.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/backend.rs", "symbol": "PqAlg"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "ML-DSA-65",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 204"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Never used alone. Public key 1952, seed 32, signature 3309 bytes."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ecdsa-p384",
+      "name": "ECDSA-P384-SHA384",
+      "description": "Classical half of the default suite. DER signatures, uncompressed points.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/backend.rs", "symbol": "EcdsaP384"},
+          {"location": "crates/kw-crypto/src/encoding.rs", "symbol": "ecdsa_p384_der_ok"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-384",
+          "curve": "P-384",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 186-5"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Hedge against a break of ML-DSA; carries no post-quantum security. Never used alone."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ed25519",
+      "name": "Ed25519",
+      "description": "Classical half of the smaller suite.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/backend.rs", "symbol": "Ed25519"},
+          {"location": "crates/kw-crypto/src/encoding.rs", "symbol": "ed25519_point_ok"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519",
+          "curve": "Ed25519",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 8032, FIPS 186-5"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Hedge against a break of ML-DSA; carries no post-quantum security. Never used alone in koinoweave artifacts."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/ed25519-weave",
+      "name": "Ed25519 (weave-record/1)",
+      "description": "Signs and verifies weave record digests, manifest digests and the interop binding proof. The external format allows nothing else.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/weave.rs", "symbol": "WrSecretKey"},
+          {"location": "crates/kw-bridge-weave/src/record.rs"},
+          {"location": "crates/kw-weave-intake/src/import.rs"},
+          {"location": "docs/protocols/interop-key-binding-0.2.md"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519",
+          "curve": "Ed25519",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keygen", "sign", "verify"],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 8032, weave-record/1"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "Such records count as CLASSICAL_ONLY. A post-quantum binding ties the key to an identity. Moves when weave-record defines another algorithm."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/rfc3161-rsa",
+      "name": "RSA PKCS#1 v1.5 (RFC 3161)",
+      "description": "Verification of time-stamp tokens inside the external weave-record verifier. No RSA key is created here.",
+      "evidence": {"occurrences": [{"location": "crates/kw-weave-intake/Cargo.toml", "symbol": "hyphaweave-verify"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "padding": "pkcs1v15",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["verify"],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 8017, RFC 3161"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "Grants no authority in koinoweave. Follows the upstream verifier."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/rfc3161-ecdsa",
+      "name": "ECDSA P-256 and P-384 (RFC 3161)",
+      "description": "Verification of time-stamp tokens inside the external weave-record verifier.",
+      "evidence": {"occurrences": [{"location": "crates/kw-weave-intake/Cargo.toml", "symbol": "hyphaweave-verify"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "P-256, P-384",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["verify"],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 186-5, RFC 3161"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "Grants no authority in koinoweave. Follows the upstream verifier."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/sha-256",
+      "name": "SHA-256",
+      "description": "Content digests, key ids, identity ids, event ids and chain, component digests, binding and weave digests, frame message digests.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/key.rs", "symbol": "KEY_ID_DOMAIN"},
+          {"location": "crates/kw-contract/src/canonical.rs", "symbol": "with_domain"},
+          {"location": "crates/kw-ledger/src/lib.rs", "symbol": "kw-event-hash-v2"},
+          {"location": "crates/kw-settlement/src/lib.rs", "symbol": "hash_fields"},
+          {"location": "crates/kw-transport/src/lib.rs", "symbol": "Sha256"},
+          {"location": "crates/kw-bridge-weave/src/wr.rs", "symbol": "RECORD_DIGEST_PREFIX"},
+          {"location": "crates/kw-weave-intake/src/fsio.rs", "symbol": "Sha256"},
+          {"location": "crates/kw-weave-intake/src/derive.rs", "symbol": "Sha256"},
+          {"location": "crates/kw-identity/src/lib.rs", "symbol": "kw-dev-nullifier-v1"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "256",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["digest"],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 180-4"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Collision strength of NIST category 2. A change needs new domains and a new protocol generation."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/sha-512",
+      "name": "SHA-512",
+      "description": "Prehash of the composite signatures, inside Ed25519 and SLH-DSA-SHA2-192s. Also in RFC 3161 time stamps of weave-record containers, checked by the pinned verifier.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/composite.rs", "symbol": "Sha512"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "512",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["digest"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 180-4"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Fixed by the suites."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/sha-384",
+      "name": "SHA-384",
+      "description": "Message hash of ECDSA P-384, inside AWS-LC. Also in RFC 3161 time stamps of weave-record containers, checked by the pinned verifier.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/backend.rs", "symbol": "P384"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "384",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["digest"],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 4
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 180-4"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Fixed by the suite."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/shake",
+      "name": "SHAKE128 and SHAKE256",
+      "description": "Inside ML-DSA.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/backend.rs", "symbol": "PqAlg"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "xof",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["digest"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 202"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Fixed by the suites."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/hmac-sha2",
+      "name": "HMAC-SHA-512",
+      "description": "Message randomizer inside SLH-DSA-SHA2-192s.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/slh.rs"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["tag"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "FIPS 198-1, FIPS 205"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Fixed by the suite."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/blake2b",
+      "name": "BLAKE2b",
+      "description": "Inside Argon2id.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/kdf.rs", "symbol": "Argon2id"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["digest"],
+          "classicalSecurityLevel": 256
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 7693"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "Fixed by the KDF."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/xchacha20-poly1305",
+      "name": "XChaCha20-Poly1305",
+      "description": "Seals operational secrets in the database (KWS2) and the recovery file. Random 24-byte nonce, 16-byte tag, 32-byte key.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/aead.rs", "symbol": "XChaCha20Poly1305"},
+          {"location": "crates/kw-storage/src/keystore.rs", "symbol": "KWS2"},
+          {"location": "crates/kw-contract/src/recovery.rs", "symbol": "seal_recovery_file"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["encrypt", "decrypt"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "draft-irtf-cfrg-xchacha-03, RFC 8439"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "KWS2 and kw-recovery-key/1 allow one algorithm. A second one needs a new format version."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/argon2id",
+      "name": "Argon2id",
+      "description": "Passphrase to key of the recovery file. Version 1.3, 16-byte salt; default 64 MiB, t=3, p=4; accepted 64 to 512 MiB, t 3 to 8, p 1 to 4.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-crypto/src/kdf.rs", "symbol": "Argon2id"},
+          {"location": "crates/kw-contract/src/recovery.rs", "symbol": "open_recovery_file"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "parameterSetIdentifier": "v1.3",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["keyderive"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 9106"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Parameters are stored in the file and can be raised. The strength is that of the passphrase."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/os-random",
+      "name": "Operating system random source",
+      "description": "Every key, nonce, salt, identifier and signing randomizer that koinoweave draws itself. Failure is KW-8005.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/rng.rs", "symbol": "getrandom::fill"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["generate"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "platform"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Part of the platform."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/aws-lc-random",
+      "name": "AWS-LC internal generator",
+      "description": "ECDSA nonces and the ML-DSA hedge. It aborts the process if entropy fails.",
+      "evidence": {"occurrences": [{"location": "crates/kw-crypto/src/backend.rs", "symbol": "SystemRandom"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["generate"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "SP 800-90A"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "component-only"},
+        {"name": "koinoweave:migration", "value": "A residual risk. Goes away with a backend that takes the randomizer from the caller."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/fastrand",
+      "name": "fastrand (not cryptographic)",
+      "description": "Names of temporary files in tests.",
+      "evidence": {"occurrences": [{"location": "Cargo.toml", "symbol": "tempfile"}]},
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["generate"],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "none"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "test-only"},
+        {"name": "koinoweave:migration", "value": "No secret depends on it."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg/crc-32",
+      "name": "CRC-32 (not cryptographic)",
+      "description": "Detects transmission errors in KW-003 frames and ZIP entries. Integrity comes from SHA-256 and signatures.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-transport/src/lib.rs", "symbol": "crc32fast::hash"},
+          {"location": "crates/kw-bridge-weave/src/container.rs", "symbol": "crc32fast::hash"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "certificationLevel": ["none"],
+          "cryptoFunctions": ["other"],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "ISO 3309"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "not-a-security-control"},
+        {"name": "koinoweave:migration", "value": "None needed."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/device",
+      "name": "Device signing key",
+      "description": "Operational key of one identity epoch, 96 or 64 bytes by suite.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-storage/src/keystore.rs", "symbol": "put_signing_secret"},
+          {"location": "crates/kw-crypto/src/key.rs", "symbol": "SecretKey"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "suite/mldsa87-p384",
+          "format": "KWS2",
+          "securedBy": {"mechanism": "Software", "algorithmRef": "alg/xchacha20-poly1305"}
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "KW-004"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "preferred"},
+        {"name": "koinoweave:migration", "value": "Replaced by rotate; deleted from the database afterwards."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/recovery",
+      "name": "Recovery key",
+      "description": "Kept in a passphrase-protected file outside the device.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-contract/src/recovery.rs", "symbol": "RECOVERY_FILE_FORMAT"},
+          {"location": "specs/kw-recovery-key/1"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "suite/slh-dsa-sha2-192s",
+          "size": 768,
+          "format": "kw-recovery-key/1",
+          "securedBy": {"mechanism": "Software", "algorithmRef": "alg/xchacha20-poly1305"}
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "KW-004"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "preferred"},
+        {"name": "koinoweave:migration", "value": "Replaced by recover with a new recovery key."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/weave",
+      "name": "Weave-record key",
+      "description": "Device, issuer and owner key for the external format.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-storage/src/keystore.rs", "symbol": "put_weave_secret"},
+          {"location": "crates/kw-bridge-weave/src/owner.rs"},
+          {"location": "crates/kw-weave-intake/src/issuer.rs", "symbol": "WR_KEY_FILE"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {"type": "private-key", "algorithmRef": "alg/ed25519-weave", "size": 256, "format": "32-byte seed"}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "weave-record/1"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "New key on recover for device loss or key compromise."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/issuer",
+      "name": "Issuer signing key file",
+      "description": "Operational key of an issuer directory. The file is not encrypted; mode 0600.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-weave-intake/src/issuer.rs", "symbol": "SIGNING_KEY_FILE"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "suite/mldsa87-p384",
+          "format": "kw.key",
+          "securedBy": {"mechanism": "File mode 0600"}
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "KW-004"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "preferred"},
+        {"name": "koinoweave:migration", "value": "Replaced by rotate with --issuer-dir."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/kek",
+      "name": "Key encryption key",
+      "description": "Random key that seals the secrets in the database. The file is not encrypted; mode 0600.",
+      "evidence": {"occurrences": [{"location": "crates/kw-storage/src/keystore.rs", "symbol": "KEK_FORMAT"}]},
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key",
+          "algorithmRef": "alg/xchacha20-poly1305",
+          "size": 256,
+          "format": "kw-keystore-kek/2",
+          "securedBy": {"mechanism": "File mode 0600"}
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "kw-keystore-kek/2"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Replaced by kw keystore rotate. A hardware keystore is out of scope."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/passphrase",
+      "name": "Recovery passphrase",
+      "description": "Typed or read from a file, at least 12 characters. Never stored.",
+      "evidence": {"occurrences": [{"location": "crates/kw-contract/src/recovery.rs", "symbol": "passphrase"}]},
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {"type": "password", "algorithmRef": "alg/argon2id"}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "none"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "allowed"},
+        {"name": "koinoweave:migration", "value": "Strength depends on the operator."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key/test",
+      "name": "Published test keys",
+      "description": "Keys of the fixture corpora. Never used by a device.",
+      "evidence": {
+        "occurrences": [
+          {"location": "fixtures/contract-0.2/test-keys.json"},
+          {"location": "fixtures/contract/keys.json"},
+          {"location": ".gitleaks.toml"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {"type": "private-key"}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "none"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "test-only"},
+        {"name": "koinoweave:migration", "value": "None needed."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/kw-001",
+      "name": "KW-001 capability",
+      "description": "Signed grant of an issuer.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw001-capability/0.2.0/schema.json"},
+          {"location": "crates/kw-contract/src/capability.rs", "symbol": "CONTENT_DOMAIN"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "0.2.0",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "alg/sha-256"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-001-capability-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/kw-002",
+      "name": "KW-002 receipt",
+      "description": "Delivery signed by the executor and by witnesses.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw002-receipt/0.2.0/schema.json"},
+          {"location": "crates/kw-contract/src/receipt.rs", "symbol": "CONTENT_DOMAIN"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "0.2.0",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "alg/sha-256"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-002-receipt-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/kw-004",
+      "name": "KW-004 identity record",
+      "description": "Genesis, rotate, recover and revoke of an identity.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw004-identity-record/0.2.0"},
+          {"location": "crates/kw-contract/src/identity.rs", "symbol": "RECORD_DOMAIN"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "0.2.0",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "suite/slh-dsa-sha2-192s", "alg/sha-256"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-004-identity-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/kw-005",
+      "name": "KW-005 ledger checkpoint",
+      "description": "Signed head of the event chain.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw005-ledger-checkpoint/0.2.0"},
+          {"location": "crates/kw-contract/src/checkpoint.rs"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "0.2.0",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "alg/sha-256"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-005-ledger-checkpoint-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/interop-binding",
+      "name": "Interop key binding",
+      "description": "Ties a weave-record key to an identity. Signed by both.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw-interop-key-binding/0.2.0"},
+          {"location": "crates/kw-contract/src/interop.rs"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "0.2.0",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "alg/ed25519-weave", "alg/sha-256"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/interop-key-binding-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "hybrid"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/recovery-file",
+      "name": "Recovery file",
+      "description": "Encrypted recovery key with the public identity chain.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw-recovery-key/1"},
+          {"location": "crates/kw-contract/src/recovery.rs", "symbol": "AAD_DOMAIN"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {"type": "other", "version": "1", "cryptoRefArray": ["alg/argon2id", "alg/xchacha20-poly1305"]}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-004-identity-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/event-chain",
+      "name": "Event ledger",
+      "description": "Hash chain of all local events; checkpoints sign its head.",
+      "evidence": {"occurrences": [{"location": "crates/kw-ledger/src/lib.rs", "symbol": "kw-event-id-v2"}]},
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {"type": "other", "version": "2", "cryptoRefArray": ["alg/sha-256"]}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/kw-005-ledger-checkpoint-0.2.md"},
+        {"name": "koinoweave:quantum-status", "value": "resistant"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "New protocol generation; suites change by policy without one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/bundle",
+      "name": "Receipt bundle and KW-003 frames",
+      "description": "Carry signed artifacts in clear. Not signed, not encrypted; frames have a SHA-256 message digest and a CRC-32.",
+      "evidence": {
+        "occurrences": [
+          {"location": "specs/kw-receipt-bundle/2"},
+          {"location": "crates/kw-kernel/src/bundle.rs", "symbol": "BUNDLE_FORMAT"},
+          {"location": "crates/kw-transport/src/lib.rs", "symbol": "FRAME_MAGIC"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {"type": "other", "version": "2", "cryptoRefArray": ["alg/sha-256", "alg/crc-32"]}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "docs/protocols/receipt-bundle-0.2.md, docs/protocols/kw-003-transport.md"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "no-confidentiality"},
+        {"name": "koinoweave:migration", "value": "Encryption would need a new decision and a standardized hybrid KEM."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "artifact/policy",
+      "name": "kw-crypto-policy/1",
+      "description": "Default-deny table of suite and purpose. A device can only tighten it.",
+      "evidence": {
+        "occurrences": [
+          {"location": "security/crypto-policy.json"},
+          {"location": "crates/kw-crypto/src/policy.rs", "symbol": "builtin_status"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1",
+          "cryptoRefArray": ["suite/mldsa87-p384", "suite/mldsa65-ed25519", "suite/slh-dsa-sha2-192s"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "security/DESIGN.md"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "required"},
+        {"name": "koinoweave:migration", "value": "Generated from the code by the write_policy example of kw-crypto."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "boundary/weave-record",
+      "name": "weave-record/1 containers",
+      "description": "External format, imported and exported. Foreign records are checked by the pinned verifier.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-weave-intake/src/lib.rs", "symbol": "HYPHAWEAVE_REV"},
+          {"location": "crates/kw-bridge-weave/src/container.rs"},
+          {"location": "docs/adr/0011-weave-boundary-for-generation-0.2.md"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1",
+          "cryptoRefArray": ["alg/ed25519-weave", "alg/rfc3161-rsa", "alg/rfc3161-ecdsa", "alg/sha-256", "alg/sha-384", "alg/sha-512"]
+        }
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "weave-record/1"},
+        {"name": "koinoweave:quantum-status", "value": "vulnerable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "Needs a new version of the external format."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "boundary/sqlite",
+      "name": "SQLite database",
+      "description": "Bundled library, no database encryption. Its page and WAL checksums and its internal generator are not cryptographic.",
+      "evidence": {
+        "occurrences": [
+          {"location": "crates/kw-storage/src/schema.rs"},
+          {"location": "Cargo.toml", "symbol": "bundled"}
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {"type": "other", "version": "storage schema 6", "cryptoRefArray": ["alg/xchacha20-poly1305"]}
+      },
+      "properties": [
+        {"name": "koinoweave:standard", "value": "none"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "external-boundary"},
+        {"name": "koinoweave:migration", "value": "Encryption of the whole database is out of scope; secrets are sealed one by one."}
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "boundary/build-transport",
+      "name": "Build-time downloads",
+      "description": "git, crates.io, PyPI, GitHub releases and actions over TLS or SSH, at build time only. Content is pinned by commit or SHA-256.",
+      "evidence": {
+        "occurrences": [
+          {"location": "Cargo.lock"},
+          {"location": "tools/pyvalidator_v2/requirements.txt"},
+          {"location": "scripts/requirements-reuse.txt"},
+          {"location": ".github/workflows/ci.yml"}
+        ]
+      },
+      "cryptoProperties": {"assetType": "protocol", "protocolProperties": {"type": "tls"}},
+      "properties": [
+        {"name": "koinoweave:standard", "value": "RFC 8446"},
+        {"name": "koinoweave:quantum-status", "value": "not-applicable"},
+        {"name": "koinoweave:policy-status", "value": "build-time"},
+        {"name": "koinoweave:migration", "value": "Integrity does not rest on the key exchange. Git commit ids are SHA-1 with collision detection; crates and wheels use SHA-256. No runtime code opens a network connection."}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/aead@0.5.2",
+      "name": "aead",
+      "version": "0.5.2",
+      "description": "AEAD traits of chacha20poly1305.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"}
+      ],
+      "purl": "pkg:cargo/aead@0.5.2",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/argon2@0.6.0",
+      "name": "argon2",
+      "version": "0.6.0",
+      "description": "Argon2id, the KDF of the recovery file.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "134c52ddac6d63c576bef8168db10c83c49c26444ecbc68060fef078925a901c"}
+      ],
+      "purl": "pkg:cargo/argon2@0.6.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/aws-lc-rs@1.20.0",
+      "name": "aws-lc-rs",
+      "version": "1.20.0",
+      "description": "Rust API of AWS-LC: ML-DSA, ECDSA P-384, Ed25519. Non-FIPS build.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"}
+      ],
+      "purl": "pkg:cargo/aws-lc-rs@1.20.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/aws-lc-sys@0.48.0",
+      "name": "aws-lc-sys",
+      "version": "0.48.0",
+      "description": "Bundled AWS-LC C and assembly source. A system library is never used.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "82ec955e13eec806cd038e664fd67b891ed5df90d973b525ce6b61464f0e2563"}
+      ],
+      "purl": "pkg:cargo/aws-lc-sys@0.48.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/base16ct@1.0.0",
+      "name": "base16ct",
+      "version": "1.0.0",
+      "description": "Constant-time hex, below the curve crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6"}
+      ],
+      "purl": "pkg:cargo/base16ct@1.0.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/base64ct@1.8.3",
+      "name": "base64ct",
+      "version": "1.8.3",
+      "description": "Constant-time base64, below the PEM and PKCS crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"}
+      ],
+      "purl": "pkg:cargo/base64ct@1.8.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/blake2@0.11.0",
+      "name": "blake2",
+      "version": "0.11.0",
+      "description": "BLAKE2b inside Argon2id. Direct only to switch on zeroize.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "5b5d4d889834ee8ecfc0f8426ad30faf7cdcb10f741a8e6d7224d95325479f6f"}
+      ],
+      "purl": "pkg:cargo/blake2@0.11.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/block-buffer@0.10.4",
+      "name": "block-buffer",
+      "version": "0.10.4",
+      "description": "Block buffering of the hash crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"}
+      ],
+      "purl": "pkg:cargo/block-buffer@0.10.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/block-buffer@0.12.1",
+      "name": "block-buffer",
+      "version": "0.12.1",
+      "description": "Block buffering of the hash crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"}
+      ],
+      "purl": "pkg:cargo/block-buffer@0.12.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/chacha20@0.9.1",
+      "name": "chacha20",
+      "version": "0.9.1",
+      "description": "ChaCha20 stream cipher of the AEAD.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"}
+      ],
+      "purl": "pkg:cargo/chacha20@0.9.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/chacha20poly1305@0.10.1",
+      "name": "chacha20poly1305",
+      "version": "0.10.1",
+      "description": "XChaCha20-Poly1305, seals every stored secret and the recovery file.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "10cd79432192d1c0f4e1a0fef9527696cc039165d729fb41b3f4f4f354c2dc35"}
+      ],
+      "purl": "pkg:cargo/chacha20poly1305@0.10.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cipher@0.4.4",
+      "name": "cipher",
+      "version": "0.4.4",
+      "description": "Cipher traits of the AEAD.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"}
+      ],
+      "purl": "pkg:cargo/cipher@0.4.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cmov@0.5.4",
+      "name": "cmov",
+      "version": "0.5.4",
+      "description": "Constant-time conditional move.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"}
+      ],
+      "purl": "pkg:cargo/cmov@0.5.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/const-oid@0.10.3",
+      "name": "const-oid",
+      "version": "0.10.3",
+      "description": "Object identifiers.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"}
+      ],
+      "purl": "pkg:cargo/const-oid@0.10.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cpubits@0.1.1",
+      "name": "cpubits",
+      "version": "0.1.1",
+      "description": "Word size selection of the hash and curve crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"}
+      ],
+      "purl": "pkg:cargo/cpubits@0.1.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cpufeatures@0.2.17",
+      "name": "cpufeatures",
+      "version": "0.2.17",
+      "description": "CPU feature detection, selects hash and cipher backends.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"}
+      ],
+      "purl": "pkg:cargo/cpufeatures@0.2.17",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/cpufeatures@0.3.1",
+      "name": "cpufeatures",
+      "version": "0.3.1",
+      "description": "CPU feature detection, selects hash and cipher backends.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"}
+      ],
+      "purl": "pkg:cargo/cpufeatures@0.3.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/crc32fast@1.5.4",
+      "name": "crc32fast",
+      "version": "1.5.4",
+      "description": "CRC-32 for transport frames and ZIP. Not a security control.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "5f97d3416d5337d15c4b0d78c8c91df922ca143f57ec20e2d1c188333047ef04"}
+      ],
+      "purl": "pkg:cargo/crc32fast@1.5.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-bridge-weave, kw-transport"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/crypto-bigint@0.7.11",
+      "name": "crypto-bigint",
+      "version": "0.7.11",
+      "description": "Big integers of the curve and RSA crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "914c195c4d7fbc5ed7f88d14cbf85914d5c664967658d43404b263913a477e82"}
+      ],
+      "purl": "pkg:cargo/crypto-bigint@0.7.11",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/crypto-common@0.1.7",
+      "name": "crypto-common",
+      "version": "0.1.7",
+      "description": "Common traits of the hash and cipher crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"}
+      ],
+      "purl": "pkg:cargo/crypto-common@0.1.7",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/crypto-common@0.2.2",
+      "name": "crypto-common",
+      "version": "0.2.2",
+      "description": "Common traits of the hash and cipher crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"}
+      ],
+      "purl": "pkg:cargo/crypto-common@0.2.2",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/crypto-primes@0.7.2",
+      "name": "crypto-primes",
+      "version": "0.7.2",
+      "description": "Prime tests, a dependency of rsa. No key is generated with it.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "3633a51a39c69ebbaa4feaa694bd83d241e4093901c84a0963b19d9bb3f0cf8f"}
+      ],
+      "purl": "pkg:cargo/crypto-primes@0.7.2",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ctutils@0.4.8",
+      "name": "ctutils",
+      "version": "0.4.8",
+      "description": "Constant-time helpers.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "261af4dc7a06ea8a527a8717d8cbba3417530d6ea14e1edb3de6b67806be474f"}
+      ],
+      "purl": "pkg:cargo/ctutils@0.4.8",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/curve25519-dalek@5.1.0",
+      "name": "curve25519-dalek",
+      "version": "5.1.0",
+      "description": "Curve25519 arithmetic: Ed25519 in the weave-record verifier; edge-case tests in kw-crypto.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"}
+      ],
+      "purl": "pkg:cargo/curve25519-dalek@5.1.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto (dev)"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/curve25519-dalek-derive@0.1.1",
+      "name": "curve25519-dalek-derive",
+      "version": "0.1.1",
+      "description": "Macro of curve25519-dalek.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"}
+      ],
+      "purl": "pkg:cargo/curve25519-dalek-derive@0.1.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "build"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/der@0.8.3",
+      "name": "der",
+      "version": "0.8.3",
+      "description": "DER codec, below rsa and the curve crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004"}
+      ],
+      "purl": "pkg:cargo/der@0.8.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/digest@0.10.7",
+      "name": "digest",
+      "version": "0.10.7",
+      "description": "Hash traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"}
+      ],
+      "purl": "pkg:cargo/digest@0.10.7",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/digest@0.11.3",
+      "name": "digest",
+      "version": "0.11.3",
+      "description": "Hash traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"}
+      ],
+      "purl": "pkg:cargo/digest@0.11.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ecdsa@0.17.1",
+      "name": "ecdsa",
+      "version": "0.17.1",
+      "description": "ECDSA for RFC 3161 time stamps in the weave-record verifier.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "b31635845eb6b8be1cc614f7362b617641f5cac177e88da15cc759461c832d53"}
+      ],
+      "purl": "pkg:cargo/ecdsa@0.17.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ed25519@3.0.0",
+      "name": "ed25519",
+      "version": "3.0.0",
+      "description": "Ed25519 signature type of ed25519-dalek.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"}
+      ],
+      "purl": "pkg:cargo/ed25519@3.0.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ed25519-dalek@3.0.0",
+      "name": "ed25519-dalek",
+      "version": "3.0.0",
+      "description": "Second Ed25519 implementation, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"}
+      ],
+      "purl": "pkg:cargo/ed25519-dalek@3.0.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-bridge-weave (dev), kw-crypto (dev), kw-weave-intake (dev)"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/elliptic-curve@0.14.3",
+      "name": "elliptic-curve",
+      "version": "0.14.3",
+      "description": "Curve traits of p256 and p384.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "900f37e7e18d74a2347389af6cd69e3a30d5cc9e697f40004865679aa75e9c7c"}
+      ],
+      "purl": "pkg:cargo/elliptic-curve@0.14.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/fastrand@2.5.0",
+      "name": "fastrand",
+      "version": "2.5.0",
+      "description": "Non-cryptographic generator, names temporary files in tests.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"}
+      ],
+      "purl": "pkg:cargo/fastrand@2.5.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ff@0.14.0",
+      "name": "ff",
+      "version": "0.14.0",
+      "description": "Finite field traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "a1f686ab92a9fb0eaf188f6c6c87b89490baa6fdb0db4544ba4dc47f7942489f"}
+      ],
+      "purl": "pkg:cargo/ff@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/fiat-crypto@0.3.0",
+      "name": "fiat-crypto",
+      "version": "0.3.0",
+      "description": "Field arithmetic of curve25519-dalek.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"}
+      ],
+      "purl": "pkg:cargo/fiat-crypto@0.3.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/fips205@0.5.0",
+      "name": "fips205",
+      "version": "0.5.0",
+      "description": "Second SLH-DSA implementation, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "4a5a5dcc490a93ad15deabf0534af8b2b6e9d20e01e8066f6fcba4da7e316100"}
+      ],
+      "purl": "pkg:cargo/fips205@0.5.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto (dev)"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/generic-array@0.14.7",
+      "name": "generic-array",
+      "version": "0.14.7",
+      "description": "Array type of the older hash and cipher crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"}
+      ],
+      "purl": "pkg:cargo/generic-array@0.14.7",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/getrandom@0.2.17",
+      "name": "getrandom",
+      "version": "0.2.17",
+      "description": "Older version, a dependency of fips205, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"}
+      ],
+      "purl": "pkg:cargo/getrandom@0.2.17",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/getrandom@0.4.3",
+      "name": "getrandom",
+      "version": "0.4.3",
+      "description": "Operating system random source.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"}
+      ],
+      "purl": "pkg:cargo/getrandom@0.4.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/group@0.14.0",
+      "name": "group",
+      "version": "0.14.0",
+      "description": "Group traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "7fd1a1c7a5206c5b7a3f5a0d7ccd3ff85d0c8f5133d62a02680255b0004af5f4"}
+      ],
+      "purl": "pkg:cargo/group@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hmac@0.13.0",
+      "name": "hmac",
+      "version": "0.13.0",
+      "description": "HMAC inside slh-dsa. Direct only to switch on zeroize.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"}
+      ],
+      "purl": "pkg:cargo/hmac@0.13.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hybrid-array@0.4.15",
+      "name": "hybrid-array",
+      "version": "0.4.15",
+      "description": "Array type of the newer hash and curve crates.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"}
+      ],
+      "purl": "pkg:cargo/hybrid-array@0.4.15",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/hyphaweave-verify@1.0.2?vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Fhaeliotang%2Fhyphaweave%407353a1fa3a38a01b28ea92abecd0821ce3043679",
+      "name": "hyphaweave-verify",
+      "version": "1.0.2",
+      "description": "External weave-record/1 verifier, pinned to a commit. Decides alone on foreign records.",
+      "scope": "required",
+      "purl": "pkg:cargo/hyphaweave-verify@1.0.2?vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Fhaeliotang%2Fhyphaweave%407353a1fa3a38a01b28ea92abecd0821ce3043679",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-weave-intake"},
+        {"name": "koinoweave:source", "value": "git+https://github.com/haeliotang/hyphaweave?rev=7353a1fa3a38a01b28ea92abecd0821ce3043679#7353a1fa3a38a01b28ea92abecd0821ce3043679"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/inout@0.1.4",
+      "name": "inout",
+      "version": "0.1.4",
+      "description": "Buffer types of cipher.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"}
+      ],
+      "purl": "pkg:cargo/inout@0.1.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/keccak@0.1.6",
+      "name": "keccak",
+      "version": "0.1.6",
+      "description": "Keccak of sha3, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "cb26cec98cce3a3d96cbb7bced3c4b16e3d13f27ec56dbd62cbc8f39cfb9d653"}
+      ],
+      "purl": "pkg:cargo/keccak@0.1.6",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/keccak@0.2.2",
+      "name": "keccak",
+      "version": "0.2.2",
+      "description": "Keccak permutation.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d8f198d1db720e4940b5a493201d199d9f24f568f8f746bd13706243a2f71598"}
+      ],
+      "purl": "pkg:cargo/keccak@0.2.2",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/libsqlite3-sys@0.39.1",
+      "name": "libsqlite3-sys",
+      "version": "0.39.1",
+      "description": "Bundled SQLite. Stores sealed secrets; it encrypts nothing itself.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3"}
+      ],
+      "purl": "pkg:cargo/libsqlite3-sys@0.39.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ml-dsa@0.1.3",
+      "name": "ml-dsa",
+      "version": "0.1.3",
+      "description": "Second ML-DSA implementation, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "38e28827319205698f363692c269e81a627ed8a4817b0e2e94e26a062c39614f"}
+      ],
+      "purl": "pkg:cargo/ml-dsa@0.1.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto (dev)"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/module-lattice@0.2.7",
+      "name": "module-lattice",
+      "version": "0.2.7",
+      "description": "Lattice arithmetic of ml-dsa.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "c396ab437b035a3a853cb605424c527a62400ce0388cdd6391c2167b3e1e54b4"}
+      ],
+      "purl": "pkg:cargo/module-lattice@0.2.7",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/opaque-debug@0.3.1",
+      "name": "opaque-debug",
+      "version": "0.3.1",
+      "description": "Redacted Debug of chacha20 and poly1305.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"}
+      ],
+      "purl": "pkg:cargo/opaque-debug@0.3.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/p256@0.14.0",
+      "name": "p256",
+      "version": "0.14.0",
+      "description": "ECDSA P-256 for RFC 3161 time stamps in the weave-record verifier.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a"}
+      ],
+      "purl": "pkg:cargo/p256@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/p384@0.14.0",
+      "name": "p384",
+      "version": "0.14.0",
+      "description": "ECDSA P-384 for RFC 3161 time stamps in the weave-record verifier; second implementation in tests of kw-crypto.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d17b851e6b3e378ab4ecb07fa2ed23f4d15f075735f8fec9fa1e7bdce5f8301f"}
+      ],
+      "purl": "pkg:cargo/p384@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto (dev)"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/password-hash@0.6.1",
+      "name": "password-hash",
+      "version": "0.6.1",
+      "description": "Optional part of argon2, not built.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "aab41826031698d6ffcd9cff78ef56ef998e39dc7e5067cdfebe373842d4723b"}
+      ],
+      "purl": "pkg:cargo/password-hash@0.6.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "not-built"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/pem-rfc7468@1.0.0",
+      "name": "pem-rfc7468",
+      "version": "1.0.0",
+      "description": "PEM codec, below pkcs8 and spki.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"}
+      ],
+      "purl": "pkg:cargo/pem-rfc7468@1.0.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/phc@0.6.1",
+      "name": "phc",
+      "version": "0.6.1",
+      "description": "Optional part of argon2, not built.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "44dc769b75f93afdddd8c7fa12d685292ddeff1e66f7f0f3a234cf1818afe892"}
+      ],
+      "purl": "pkg:cargo/phc@0.6.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "not-built"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/pkcs1@0.8.0",
+      "name": "pkcs1",
+      "version": "0.8.0",
+      "description": "RSA key encoding in the weave-record verifier.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "6250dd7321adbe93d12b750aee0ced159fd13e77f625edcdf1cb6f83cd99f650"}
+      ],
+      "purl": "pkg:cargo/pkcs1@0.8.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/pkcs8@0.11.0",
+      "name": "pkcs8",
+      "version": "0.11.0",
+      "description": "Key encoding, below rsa.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "451913da69c775a56034ea8d9003d27ee8948e12443eae7c038ba100a4f21cb7"}
+      ],
+      "purl": "pkg:cargo/pkcs8@0.11.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/poly1305@0.8.0",
+      "name": "poly1305",
+      "version": "0.8.0",
+      "description": "Authenticator of the AEAD.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"}
+      ],
+      "purl": "pkg:cargo/poly1305@0.8.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/primefield@0.14.0",
+      "name": "primefield",
+      "version": "0.14.0",
+      "description": "Prime field arithmetic of p256 and p384.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "c555a6e4eb7d4e158fcb028c835c3b8642206ddc279b5c6b202ef9a8bdb592f4"}
+      ],
+      "purl": "pkg:cargo/primefield@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/primeorder@0.14.0",
+      "name": "primeorder",
+      "version": "0.14.0",
+      "description": "Curve arithmetic of p256 and p384.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "5c9f42978c78a00e3d68f69fc03e57a234debae69da4020a4fb588fcdcd07b06"}
+      ],
+      "purl": "pkg:cargo/primeorder@0.14.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rand_core@0.10.1",
+      "name": "rand_core",
+      "version": "0.10.1",
+      "description": "Random generator traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"}
+      ],
+      "purl": "pkg:cargo/rand_core@0.10.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rand_core@0.6.4",
+      "name": "rand_core",
+      "version": "0.6.4",
+      "description": "Older version, a dependency of fips205, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"}
+      ],
+      "purl": "pkg:cargo/rand_core@0.6.4",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rfc6979@0.6.0",
+      "name": "rfc6979",
+      "version": "0.6.0",
+      "description": "Deterministic ECDSA nonces, a dependency of ecdsa. No secret key reaches it in production.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "b4a459cddafb3fe76b31fd8f1108007566c40301feb64dc7b54656eb7388172b"}
+      ],
+      "purl": "pkg:cargo/rfc6979@0.6.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rsa@0.10.0",
+      "name": "rsa",
+      "version": "0.10.0",
+      "description": "RSA signature verification for RFC 3161 time stamps in the weave-record verifier.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "23e77fd77e0dea28b3011fd62d15445b7de7959333b0276d930e03be0f755699"}
+      ],
+      "purl": "pkg:cargo/rsa@0.10.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sec1@0.8.1",
+      "name": "sec1",
+      "version": "0.8.1",
+      "description": "SEC1 point encoding.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "d56d437c2f19203ce5f7122e507831de96f3d2d4d3be5af44a0b0a09d8a80e4d"}
+      ],
+      "purl": "pkg:cargo/sec1@0.8.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serdect@0.4.3",
+      "name": "serdect",
+      "version": "0.4.3",
+      "description": "Optional part of the curve crates, not built.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "66cf8fedced2fcf12406bcb34223dffb92eaf34908ede12fed414c82b7f00b3e"}
+      ],
+      "purl": "pkg:cargo/serdect@0.4.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "not-built"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sha2@0.10.9",
+      "name": "sha2",
+      "version": "0.10.9",
+      "description": "SHA-256 and SHA-512 for content digests, key ids and the composite prehash.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"}
+      ],
+      "purl": "pkg:cargo/sha2@0.10.9",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-bridge-weave, kw-cli (dev), kw-contract, kw-crypto, kw-identity, kw-settlement, kw-transport, kw-weave-intake"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sha2@0.11.3",
+      "name": "sha2",
+      "version": "0.11.3",
+      "description": "SHA-256 of the event chain; SHA-2 inside slh-dsa and the curve crates. kw-crypto names it only to switch on zeroize.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"}
+      ],
+      "purl": "pkg:cargo/sha2@0.11.3",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto, kw-ledger"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sha3@0.10.9",
+      "name": "sha3",
+      "version": "0.10.9",
+      "description": "SHA-3 and SHAKE of fips205, tests only.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "77fd7028345d415a4034cf8777cd4f8ab1851274233b45f84e3d955502d93874"}
+      ],
+      "purl": "pkg:cargo/sha3@0.10.9",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/shake@0.1.0",
+      "name": "shake",
+      "version": "0.1.0",
+      "description": "SHAKE of slh-dsa and ml-dsa. SLH-DSA-SHA2-192s does not use it.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "09057cb2149ad4cbd2da1e26b351f9a4c354219421229c69c3063e6f61947c4a"}
+      ],
+      "purl": "pkg:cargo/shake@0.1.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/signature@3.0.0",
+      "name": "signature",
+      "version": "3.0.0",
+      "description": "Signature traits.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"}
+      ],
+      "purl": "pkg:cargo/signature@3.0.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/slh-dsa@0.2.0",
+      "name": "slh-dsa",
+      "version": "0.2.0",
+      "description": "SLH-DSA-SHA2-192s, the recovery key.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "0dd7976c8380341ee0de5d3f492465e8dd7d4f8a8d77819676346de9143313a8"}
+      ],
+      "purl": "pkg:cargo/slh-dsa@0.2.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-crypto"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/spki@0.8.1",
+      "name": "spki",
+      "version": "0.8.1",
+      "description": "Public key encoding, below rsa.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "7ef958a98b9d5da290cfc78946e9f3e61e1e62a18db0d92cac0b83cc161491a9"}
+      ],
+      "purl": "pkg:cargo/spki@0.8.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/sponge-cursor@0.1.0",
+      "name": "sponge-cursor",
+      "version": "0.1.0",
+      "description": "Sponge buffer of shake.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "3a0219bd7d979d58245a4f41f695e1ac9f8befdffadd7f61f1bae9e39abc6620"}
+      ],
+      "purl": "pkg:cargo/sponge-cursor@0.1.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/subtle@2.6.1",
+      "name": "subtle",
+      "version": "2.6.1",
+      "description": "Constant-time comparison.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"}
+      ],
+      "purl": "pkg:cargo/subtle@2.6.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/universal-hash@0.5.1",
+      "name": "universal-hash",
+      "version": "0.5.1",
+      "description": "Traits of poly1305.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"}
+      ],
+      "purl": "pkg:cargo/universal-hash@0.5.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wnaf@0.14.1",
+      "name": "wnaf",
+      "version": "0.14.1",
+      "description": "Scalar multiplication helper.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "795ca18b3fdb5e62bf982199278341ddcf7ebf7d32e25e212ad05d496e95f6fa"}
+      ],
+      "purl": "pkg:cargo/wnaf@0.14.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/zeroize@1.9.1",
+      "name": "zeroize",
+      "version": "1.9.1",
+      "description": "Wipes secrets from memory.",
+      "scope": "required",
+      "hashes": [
+        {"alg": "SHA-256", "content": "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"}
+      ],
+      "purl": "pkg:cargo/zeroize@1.9.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "production"},
+        {"name": "koinoweave:direct-dependents", "value": "kw-bridge-weave, kw-cli, kw-crypto, kw-kernel, kw-storage"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/zeroize_derive@1.5.0",
+      "name": "zeroize_derive",
+      "version": "1.5.0",
+      "description": "Macro of zeroize.",
+      "scope": "excluded",
+      "hashes": [
+        {"alg": "SHA-256", "content": "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"}
+      ],
+      "purl": "pkg:cargo/zeroize_derive@1.5.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "build"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cryptography@51.0.1",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "description": "ML-DSA, ECDSA, Ed25519, Argon2id and hashes of the independent Python validator.",
+      "scope": "excluded",
+      "purl": "pkg:pypi/cryptography@51.0.1",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pycryptodome@4.8.0",
+      "name": "pycryptodome",
+      "version": "4.8.0",
+      "description": "SLH-DSA-SHA2-192s and XChaCha20-Poly1305 of the independent Python validator. Its ML-DSA is not used.",
+      "scope": "excluded",
+      "purl": "pkg:pypi/pycryptodome@4.8.0",
+      "properties": [
+        {"name": "koinoweave:usage", "value": "dev-only"}
+      ]
+    }
+  ],
+  "dependencies": [
+    {"ref": "pkg:cargo/argon2@0.6.0", "provides": ["alg/argon2id"]},
+    {"ref": "pkg:cargo/aws-lc-rs@1.20.0", "provides": ["suite/mldsa87-p384", "suite/mldsa65-ed25519"]},
+    {
+      "ref": "pkg:cargo/aws-lc-sys@0.48.0",
+      "provides": [
+        "alg/ml-dsa-87",
+        "alg/ml-dsa-65",
+        "alg/ecdsa-p384",
+        "alg/ed25519",
+        "alg/ed25519-weave",
+        "alg/sha-512",
+        "alg/sha-384",
+        "alg/shake",
+        "alg/aws-lc-random"
+      ]
+    },
+    {"ref": "pkg:cargo/blake2@0.11.0", "provides": ["alg/blake2b"]},
+    {"ref": "pkg:cargo/chacha20poly1305@0.10.1", "provides": ["alg/xchacha20-poly1305"]},
+    {"ref": "pkg:cargo/crc32fast@1.5.4", "provides": ["alg/crc-32"]},
+    {"ref": "pkg:cargo/curve25519-dalek@5.1.0", "provides": ["alg/ed25519-weave"]},
+    {"ref": "pkg:cargo/ed25519-dalek@3.0.0", "provides": ["alg/ed25519"]},
+    {"ref": "pkg:cargo/fastrand@2.5.0", "provides": ["alg/fastrand"]},
+    {"ref": "pkg:cargo/fips205@0.5.0", "provides": ["suite/slh-dsa-sha2-192s"]},
+    {"ref": "pkg:cargo/getrandom@0.4.3", "provides": ["alg/os-random"]},
+    {"ref": "pkg:cargo/hmac@0.13.0", "provides": ["alg/hmac-sha2"]},
+    {
+      "ref": "pkg:cargo/hyphaweave-verify@1.0.2?vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Fhaeliotang%2Fhyphaweave%407353a1fa3a38a01b28ea92abecd0821ce3043679",
+      "provides": ["alg/ed25519-weave", "alg/crc-32"]
+    },
+    {"ref": "pkg:cargo/ml-dsa@0.1.3", "provides": ["alg/ml-dsa-87", "alg/ml-dsa-65"]},
+    {"ref": "pkg:cargo/p256@0.14.0", "provides": ["alg/rfc3161-ecdsa"]},
+    {"ref": "pkg:cargo/p384@0.14.0", "provides": ["alg/ecdsa-p384", "alg/rfc3161-ecdsa"]},
+    {"ref": "pkg:cargo/rsa@0.10.0", "provides": ["alg/rfc3161-rsa"]},
+    {"ref": "pkg:cargo/sha2@0.10.9", "provides": ["alg/sha-256", "alg/sha-512", "alg/sha-384"]},
+    {"ref": "pkg:cargo/sha2@0.11.3", "provides": ["alg/sha-256", "alg/sha-512", "alg/sha-384"]},
+    {"ref": "pkg:cargo/sha3@0.10.9", "provides": ["alg/shake"]},
+    {"ref": "pkg:cargo/shake@0.1.0", "provides": ["alg/shake"]},
+    {"ref": "pkg:cargo/slh-dsa@0.2.0", "provides": ["suite/slh-dsa-sha2-192s"]},
+    {
+      "ref": "pkg:pypi/cryptography@51.0.1",
+      "provides": ["alg/ml-dsa-87", "alg/ml-dsa-65", "alg/ecdsa-p384", "alg/ed25519", "alg/argon2id"]
+    },
+    {
+      "ref": "pkg:pypi/pycryptodome@4.8.0",
+      "provides": ["suite/slh-dsa-sha2-192s", "alg/xchacha20-poly1305"]
+    }
+  ]
+}

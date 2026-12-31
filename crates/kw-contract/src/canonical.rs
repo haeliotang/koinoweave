@@ -36,11 +36,10 @@ pub fn canonicalize_bytes(value: &Value) -> Result<Vec<u8>, CanonicalError> {
     Ok(canonicalize(value)?.into_bytes())
 }
 
-/// Parse JSON bytes and canonicalize them. Duplicate object members are not
-/// detected in v0.1 (see the known limitation in the canonical-encoding spec).
+/// Parse strict JSON (see [`crate::strict`]) and canonicalize it.
 pub fn canonicalize_json_bytes(bytes: &[u8]) -> Result<Vec<u8>, CanonicalError> {
-    let value: Value =
-        serde_json::from_slice(bytes).map_err(|e| CanonicalError::Unsupported(e.to_string()))?;
+    let value = crate::strict::parse_value(bytes)
+        .map_err(|e| CanonicalError::Unsupported(e.detail().to_owned()))?;
     canonicalize_bytes(&value)
 }
 
@@ -146,6 +145,15 @@ impl Digest {
     /// Digest of arbitrary bytes.
     pub fn of_bytes(data: &[u8]) -> Self {
         Self(sha256_bytes(data))
+    }
+
+    /// SHA-256(`domain` || `\n` || `data`), the form of every 0.2 content digest.
+    pub fn with_domain(domain: &str, data: &[u8]) -> Self {
+        let hash = Sha256::new()
+            .chain_update(domain)
+            .chain_update(b"\n")
+            .chain_update(data);
+        Self(hash.finalize().into())
     }
 
     pub fn from_bytes(bytes: [u8; 32]) -> Self {
@@ -281,5 +289,35 @@ mod tests {
         let a = canonicalize_json_bytes(br#"{ "b" : 2, "a" : 1 }"#).unwrap();
         let b = canonicalize_json_bytes(br#"{"a":1,"b":2}"#).unwrap();
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn canonicalize_json_bytes_refuses_duplicates() {
+        assert!(canonicalize_json_bytes(br#"{"a":1,"a":2}"#).is_err());
+    }
+
+    /// Check values printed in `canonical-encoding-0.2.md` section 4.
+    #[test]
+    fn domain_digests_match_the_published_check_values() {
+        for (domain, hex) in [
+            (
+                "koinoweave/2/capability",
+                "544b0f365d279356c9b4142a18ce9d324997f71c0476e74725c09ee49c2e5f35",
+            ),
+            (
+                "koinoweave/2/receipt",
+                "cac4636c47a05ff44176ef212446f0e756bd5e312d50bc9e051c7a9932a87127",
+            ),
+            (
+                "koinoweave/2/identity-record",
+                "0e44c7a216e59d54ce06f18ae97408271a6f86fbd2f1264133d1078b2ef51ce8",
+            ),
+            (
+                "koinoweave/2/identity-id",
+                "e059f5ad19dc7ebf7107c3fd2fc595a021903adcbb6d14dca1fdd8593549192b",
+            ),
+        ] {
+            assert_eq!(Digest::with_domain(domain, br#"{"a":1}"#).to_hex(), hex);
+        }
     }
 }

@@ -47,13 +47,29 @@ fn receipt(
         quantity,
         resource_class: "FOOD".to_owned(),
         unit: "RATION".to_owned(),
-        executor_key_id: "executor-test".to_owned(),
+        executor_identity_id: "executor-test".to_owned(),
         executed_at_unix: 1_500,
         time_confidence: "TRUSTED_ANCHOR".to_owned(),
-        witness_count: 2,
+        effective_witness_count: 2,
         execution_status: "LOCALLY_COMPLETED".to_owned(),
         source: ReceiptSource::Local,
     }
+}
+
+/// Nothing was refused.
+fn report_of(
+    quotas: &[CapabilityQuota],
+    receipts: &[ReceiptObservation],
+    generated_at_unix: i64,
+) -> ReconciliationReport {
+    let report = reconcile(
+        quotas,
+        receipts,
+        &RefusedReceipts::default(),
+        generated_at_unix,
+    );
+    assert!(report.is_consistent());
+    report
 }
 
 fn capability<'a>(
@@ -97,19 +113,19 @@ fn length_prefixed_sha256(parts: &[&str]) -> String {
 
 #[test]
 fn empty_input_reports_zero_observations() {
-    let report = reconcile(&[], &[], 1_700_000_000);
+    let report = report_of(&[], &[], 1_700_000_000);
     assert_eq!(report.generated_at_unix, 1_700_000_000);
     assert_eq!(report.receipts_observed, 0);
     assert_eq!(report.conflicts_total, 0);
     assert!(report.capabilities.is_empty());
     assert!(is_sha256_prefixed_hex(&report.digest));
-    assert_eq!(report, reconcile(&[], &[], 1_700_000_000));
+    assert_eq!(report, report_of(&[], &[], 1_700_000_000));
 }
 
 #[test]
 fn quota_without_receipts_is_no_conflict_and_not_settlement() {
     let capability_digest = digest(0xA);
-    let report = reconcile(&[quota("cap-a", &capability_digest)], &[], 42);
+    let report = report_of(&[quota("cap-a", &capability_digest)], &[], 42);
 
     assert_eq!(report.receipts_observed, 0);
     assert_eq!(report.conflicts_total, 0);
@@ -125,7 +141,7 @@ fn quota_without_receipts_is_no_conflict_and_not_settlement() {
     assert!(is_sha256_prefixed_hex(&entry.digest));
     assert_eq!(
         report,
-        reconcile(&[quota("cap-a", &capability_digest)], &[], 42)
+        report_of(&[quota("cap-a", &capability_digest)], &[], 42)
     );
 }
 
@@ -175,7 +191,7 @@ fn consistent_receipts_report_no_conflict() {
     second.executed_at_unix = 1_600;
     let receipts = [first, second];
 
-    let report = reconcile(&[quota.clone()], &receipts, 1_234);
+    let report = report_of(&[quota.clone()], &receipts, 1_234);
     assert_eq!(report.receipts_observed, 2);
     assert_eq!(report.conflicts_total, 0);
     let entry = capability(&report, &capability_digest);
@@ -184,7 +200,7 @@ fn consistent_receipts_report_no_conflict() {
     assert_eq!(entry.status, ObservedSetStatus::NoConflictDetected);
     assert!(entry.conflicts.is_empty());
     assert!(is_sha256_prefixed_hex(&entry.digest));
-    assert_eq!(report, reconcile(&[quota], &receipts, 1_234));
+    assert_eq!(report, report_of(&[quota], &receipts, 1_234));
 }
 
 #[test]
@@ -198,14 +214,14 @@ fn over_quantity_is_critical() {
         receipt("receipt-1", &digest(1), &capability_digest, "op-1", 3),
         receipt("receipt-2", &digest(2), &capability_digest, "op-2", 4),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
 
     assert_eq!(report.conflicts_total, 1);
     let conflict = single_conflict(&report, ConflictKind::OverQuantity);
     assert_eq!(conflict.severity, Severity::Critical);
     assert_eq!(conflict.observed, 7);
     assert_eq!(conflict.limit, 5);
-    assert_eq!(conflict.receipt_ids, ["receipt-1", "receipt-2"]);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
     assert_eq!(conflict_code(conflict.kind), "KW-3008");
     assert_eq!(
         capability(&report, &capability_digest).status,
@@ -226,7 +242,7 @@ fn over_use_is_critical() {
         receipt("receipt-1", &digest(1), &capability_digest, "op-1", 1),
         receipt("receipt-2", &digest(2), &capability_digest, "op-2", 1),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
 
     assert_eq!(report.conflicts_total, 1);
     let conflict = single_conflict(&report, ConflictKind::OverUse);
@@ -264,15 +280,15 @@ fn duplicate_receipt_digest_preserves_both_observations() {
             2,
         ),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
 
     assert_eq!(report.conflicts_total, 1);
     let conflict = single_conflict(&report, ConflictKind::DuplicateReceiptDigest);
     assert_eq!(conflict.severity, Severity::Critical);
     assert_eq!(conflict.observed, 2);
     assert_eq!(conflict.limit, 1);
-    // Receipt ids are sorted regardless of input order; both duplicates are preserved.
-    assert_eq!(conflict.receipt_ids, ["receipt-a", "receipt-b"]);
+    // A receipt is identified by its digest, so there is one; both observations are preserved.
+    assert_eq!(conflict.receipt_digests, [shared_receipt_digest]);
     assert_eq!(conflict_code(conflict.kind), "KW-3010");
     let entry = capability(&report, &capability_digest);
     assert_eq!(entry.receipts_observed, 2, "duplicates are not dropped");
@@ -290,14 +306,14 @@ fn duplicate_operation_is_critical() {
         receipt("receipt-1", &digest(1), &capability_digest, "op-shared", 1),
         receipt("receipt-2", &digest(2), &capability_digest, "op-shared", 1),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
 
     assert_eq!(report.conflicts_total, 1);
     let conflict = single_conflict(&report, ConflictKind::DuplicateOperation);
     assert_eq!(conflict.severity, Severity::Critical);
     assert_eq!(conflict.observed, 2);
     assert_eq!(conflict.limit, 1);
-    assert_eq!(conflict.receipt_ids, ["receipt-1", "receipt-2"]);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
     assert_eq!(conflict_code(conflict.kind), "KW-3009");
     assert!(conflict.detail.contains("op-shared"), "{}", conflict.detail);
 }
@@ -323,7 +339,7 @@ fn time_anomaly_is_warning_and_unverified_inside_window_is_not_flagged() {
     unverified_inside.executed_at_unix = 1_500;
     unverified_inside.time_confidence = "UNVERIFIED".to_owned();
 
-    let report = reconcile(&[quota], &[before, after, unverified_inside], 0);
+    let report = report_of(&[quota], &[before, after, unverified_inside], 0);
     assert_eq!(report.conflicts_total, 1);
     let conflict = single_conflict(&report, ConflictKind::TimeAnomaly);
     assert_eq!(
@@ -333,7 +349,7 @@ fn time_anomaly_is_warning_and_unverified_inside_window_is_not_flagged() {
     );
     assert_eq!(conflict.observed, 2);
     assert_eq!(conflict.limit, 0);
-    assert_eq!(conflict.receipt_ids, ["receipt-after", "receipt-before"]);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
     assert_eq!(conflict_code(conflict.kind), "KW-3006");
     assert!(conflict.detail.contains("Warning"), "{}", conflict.detail);
 }
@@ -345,24 +361,24 @@ fn witness_shortfall_is_warning_and_zero_minimum_is_enforced() {
     quota.minimum_witnesses = 2;
 
     let mut pending = receipt("receipt-pending", &digest(1), &capability_digest, "op-1", 1);
-    pending.witness_count = 1;
+    pending.effective_witness_count = 1;
     pending.execution_status = "PENDING_REVIEW".to_owned();
     let mut uncorroborated = receipt("receipt-zero", &digest(2), &capability_digest, "op-2", 1);
-    uncorroborated.witness_count = 0;
+    uncorroborated.effective_witness_count = 0;
 
-    let report = reconcile(
+    let report = report_of(
         &[quota.clone()],
         &[pending.clone(), uncorroborated.clone()],
         0,
     );
     let conflict = single_conflict(&report, ConflictKind::WitnessShortfall);
     assert_eq!(conflict.severity, Severity::Warning);
-    assert_eq!(conflict.observed, 0, "lowest observed witness count");
+    assert_eq!(conflict.observed, 0, "lowest effective witness count");
     assert_eq!(conflict.limit, 2);
     assert_eq!(
-        conflict.receipt_ids,
-        ["receipt-pending", "receipt-zero"],
-        "ids are sorted"
+        conflict.receipt_digests,
+        [digest(1), digest(2)],
+        "digests are sorted"
     );
     assert_eq!(conflict_code(conflict.kind), "KW-3005");
     assert!(
@@ -373,7 +389,7 @@ fn witness_shortfall_is_warning_and_zero_minimum_is_enforced() {
 
     // With a zero witness minimum, shortfalls are not a conflict.
     quota.minimum_witnesses = 0;
-    let report = reconcile(&[quota], &[pending, uncorroborated], 0);
+    let report = report_of(&[quota], &[pending, uncorroborated], 0);
     assert_eq!(report.conflicts_total, 0);
     assert_eq!(
         capability(&report, &capability_digest).status,
@@ -400,12 +416,12 @@ fn resource_mismatch_is_critical() {
     // Correct resource: must not be flagged.
     let matching = receipt("receipt-match", &digest(2), &capability_digest, "op-2", 1);
 
-    let report = reconcile(&[quota], &[mismatched, matching], 0);
+    let report = report_of(&[quota], &[mismatched, matching], 0);
     let conflict = single_conflict(&report, ConflictKind::ResourceMismatch);
     assert_eq!(conflict.severity, Severity::Critical);
     assert_eq!(conflict.observed, 1);
     assert_eq!(conflict.limit, 0);
-    assert_eq!(conflict.receipt_ids, ["receipt-mismatch"]);
+    assert_eq!(conflict.receipt_digests, [digest(1)]);
     assert_eq!(conflict_code(conflict.kind), "KW-3012");
     assert!(
         conflict.detail.contains("FOOD/RATION") && conflict.detail.contains("WATER/LITER"),
@@ -424,7 +440,7 @@ fn unknown_capability_receipts_are_preserved_under_synthetic_entry() {
         receipt("receipt-u1", &digest(1), &unknown_digest, "op-u1", 2),
         receipt("receipt-u2", &digest(2), &unknown_digest, "op-u2", 3),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
 
     assert_eq!(
         report.receipts_observed, 2,
@@ -451,7 +467,7 @@ fn unknown_capability_receipts_are_preserved_under_synthetic_entry() {
     assert_eq!(conflict.severity, Severity::Critical);
     assert_eq!(conflict.observed, 2);
     assert_eq!(conflict.limit, 0);
-    assert_eq!(conflict.receipt_ids, ["receipt-u1", "receipt-u2"]);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
     assert_eq!(conflict_code(conflict.kind), "KW-3003");
     assert!(
         conflict.detail.contains(&unknown_digest),
@@ -474,7 +490,7 @@ fn rich_input() -> (Vec<CapabilityQuota>, Vec<ReceiptObservation>) {
     let quota_b = quota("cap-b", &digest_b);
 
     let mut r1 = receipt("receipt-r1", &digest(0x31), &digest_a, "op-r1", 2);
-    r1.witness_count = 1;
+    r1.effective_witness_count = 1;
     let mut r2 = receipt("receipt-r2", &digest(0x32), &digest_a, "op-r2", 4);
     r2.executed_at_unix = 300;
     let mut r3 = receipt("receipt-r3", &digest(0x33), &digest_a, "op-r3", 1);
@@ -494,20 +510,20 @@ fn input_order_permutation_does_not_change_the_report() {
     let (quotas, receipts) = rich_input();
     let generated_at = 1_700_000_123;
 
-    let baseline = reconcile(&quotas, &receipts, generated_at);
+    let baseline = report_of(&quotas, &receipts, generated_at);
 
     let mut reversed_receipts = receipts.clone();
     reversed_receipts.reverse();
     assert_eq!(
         baseline,
-        reconcile(&quotas, &reversed_receipts, generated_at)
+        report_of(&quotas, &reversed_receipts, generated_at)
     );
 
     let mut reversed_quotas = quotas.clone();
     reversed_quotas.reverse();
     assert_eq!(
         baseline,
-        reconcile(&reversed_quotas, &receipts, generated_at)
+        report_of(&reversed_quotas, &receipts, generated_at)
     );
 
     // Interleave: rotate the receipt list by three positions.
@@ -515,7 +531,7 @@ fn input_order_permutation_does_not_change_the_report() {
     rotated_receipts.rotate_left(3);
     assert_eq!(
         baseline,
-        reconcile(&quotas, &rotated_receipts, generated_at)
+        report_of(&quotas, &rotated_receipts, generated_at)
     );
 
     // The rich input must actually contain several distinct conflict kinds.
@@ -566,8 +582,8 @@ fn duplicate_quota_digests_are_resolved_deterministically() {
     let second = quota("a-cap", &shared_digest);
     let generated_at = 7;
 
-    let forward = reconcile(&[first.clone(), second.clone()], &[], generated_at);
-    let backward = reconcile(&[second, first], &[], generated_at);
+    let forward = report_of(&[first.clone(), second.clone()], &[], generated_at);
+    let backward = report_of(&[second, first], &[], generated_at);
     assert_eq!(forward, backward);
     assert_eq!(forward.capabilities.len(), 1);
     assert_eq!(forward.capabilities[0].capability_id, "a-cap");
@@ -583,8 +599,8 @@ fn generated_at_is_part_of_the_report_digest() {
         "op-1",
         1,
     )];
-    let first = reconcile(&[quota("cap", &capability_digest)], &receipts, 10);
-    let second = reconcile(&[quota("cap", &capability_digest)], &receipts, 11);
+    let first = report_of(&[quota("cap", &capability_digest)], &receipts, 10);
+    let second = report_of(&[quota("cap", &capability_digest)], &receipts, 11);
     assert_eq!(first.capabilities, second.capabilities);
     assert_ne!(first.digest, second.digest);
     assert_eq!(first.generated_at_unix, 10);
@@ -597,16 +613,16 @@ fn conflict_id_uses_the_documented_pipe_delimited_format() {
     let mut quota = quota("cap", &capability_digest);
     quota.maximum_quantity = 1;
     let receipts = [
-        receipt("receipt-b", &digest(1), &capability_digest, "op-b", 1),
         receipt("receipt-a", &digest(2), &capability_digest, "op-a", 1),
+        receipt("receipt-b", &digest(1), &capability_digest, "op-b", 1),
     ];
-    let report = reconcile(&[quota], &receipts, 0);
+    let report = report_of(&[quota], &receipts, 0);
     let conflict = single_conflict(&report, ConflictKind::OverQuantity);
-    assert_eq!(conflict.receipt_ids, ["receipt-a", "receipt-b"]);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
 
     let payload = format!(
-        "kw-conflict-v1|{capability_digest}|OVER_QUANTITY|{}|{}|{}",
-        conflict.receipt_ids.join(","),
+        "kw-conflict-v2|{capability_digest}|OVER_QUANTITY|{}|{}|{}",
+        conflict.receipt_digests.join(","),
         conflict.observed,
         conflict.limit
     );
@@ -624,12 +640,12 @@ fn capability_and_report_digests_use_length_prefixed_fields() {
         receipt("receipt-2", &digest(2), &capability_digest, "op-2", 4),
     ];
     let generated_at = 99;
-    let report = reconcile(&[quota], &receipts, generated_at);
+    let report = report_of(&[quota], &receipts, generated_at);
 
     let entry = capability(&report, &capability_digest);
     assert_eq!(entry.status, ObservedSetStatus::NoConflictDetected);
     let expected_entry_digest = length_prefixed_sha256(&[
-        "kw-reconciliation-capability-v1",
+        "kw-reconciliation-capability-v2",
         &entry.capability_id,
         &entry.capability_digest,
         "2",
@@ -639,7 +655,7 @@ fn capability_and_report_digests_use_length_prefixed_fields() {
     assert_eq!(entry.digest, expected_entry_digest);
 
     let expected_report_digest = length_prefixed_sha256(&[
-        "kw-reconciliation-report-v1",
+        "kw-reconciliation-report-v2",
         &generated_at.to_string(),
         "2",
         "0",
@@ -650,8 +666,33 @@ fn capability_and_report_digests_use_length_prefixed_fields() {
         "NO_CONFLICT_DETECTED",
         &entry.digest,
         "0",
+        "0",
+        &report.unaccepted_digest,
     ]);
     assert_eq!(report.digest, expected_report_digest);
+    let none = length_prefixed_sha256(&["kw-unaccepted-receipts-v1", "0"]);
+    assert_eq!(report.unaccepted_digest, none);
+    let one = UnacceptedReceipt {
+        receipt_digest: digest(3),
+        capability_digest: digest(4),
+        executor_identity_id: "executor-test".to_owned(),
+        receipt_id: "receipt-3".to_owned(),
+        quantity: 6,
+        codes: vec!["KW-8009".to_owned(), "KW-1210".to_owned()],
+    };
+    let expected = length_prefixed_sha256(&[
+        "kw-unaccepted-receipts-v1",
+        "1",
+        &digest(3),
+        &digest(4),
+        "executor-test",
+        "receipt-3",
+        "6",
+        "2",
+        "KW-1210",
+        "KW-8009",
+    ]);
+    assert_eq!(unaccepted_digest(&[one]), expected);
 }
 
 #[test]
@@ -685,6 +726,7 @@ fn conflict_codes_and_stable_kind_strings() {
             "KW-3003",
             "UNKNOWN_CAPABILITY",
         ),
+        (ConflictKind::ReceiptIdReuse, "KW-3013", "RECEIPT_ID_REUSE"),
     ];
     for (kind, code, stable_string) in expected {
         assert_eq!(conflict_code(kind), code);
@@ -705,10 +747,10 @@ fn conflict_codes_and_stable_kind_strings() {
 #[test]
 fn rich_report_digest_is_deterministic() {
     let (quotas, receipts) = rich_input();
-    let first = reconcile(&quotas, &receipts, 1_700_000_123);
-    let second = reconcile(&quotas, &receipts, 1_700_000_123);
+    let first = report_of(&quotas, &receipts, 1_700_000_123);
+    let second = report_of(&quotas, &receipts, 1_700_000_123);
     assert_eq!(first, second);
-    assert_eq!(first, reconcile(&quotas, &receipts, 1_700_000_123));
+    assert_eq!(first, report_of(&quotas, &receipts, 1_700_000_123));
     assert_eq!(
         first.capabilities.len(),
         3,
@@ -724,5 +766,178 @@ fn rich_report_digest_is_deterministic() {
         for conflict in &capability.conflicts {
             assert!(is_sha256_prefixed_hex(&conflict.conflict_id));
         }
+    }
+}
+
+/// Two executors can choose the same number for their receipts. Everything is counted by digest.
+#[test]
+fn receipts_of_two_executors_with_one_id_are_two_receipts() {
+    let capability_digest = digest(0x70);
+    let mut quota = quota("cap", &capability_digest);
+    quota.maximum_quantity = 1;
+    let mut other = receipt("same", &digest(2), &capability_digest, "op-shared", 1);
+    other.executor_identity_id = "executor-other".to_owned();
+    let receipts = [
+        receipt("same", &digest(1), &capability_digest, "op-shared", 1),
+        other,
+    ];
+    let report = report_of(&[quota], &receipts, 0);
+    for kind in [ConflictKind::DuplicateOperation, ConflictKind::OverQuantity] {
+        let conflict = single_conflict(&report, kind);
+        assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
+        assert_eq!(conflict.observed, 2);
+    }
+    assert_eq!(report.conflicts_total, 2);
+
+    // Another pair with the same ids is another conflict.
+    let mut changed = receipts.clone();
+    changed[1].receipt_digest = digest(3);
+    let mut quota = super::tests::quota("cap", &capability_digest);
+    quota.maximum_quantity = 1;
+    let changed = report_of(&[quota], &changed, 0);
+    let id = |report| {
+        single_conflict(report, ConflictKind::OverQuantity)
+            .conflict_id
+            .clone()
+    };
+    assert_ne!(id(&report), id(&changed));
+}
+
+fn reused(accepted: (u16, &str), refused: (u16, &str)) -> ReusedReceiptId {
+    ReusedReceiptId {
+        executor_identity_id: "executor-test".to_owned(),
+        receipt_id: "same".to_owned(),
+        accepted_digest: digest(accepted.0),
+        accepted_capability_digest: accepted.1.to_owned(),
+        refused_digest: digest(refused.0),
+        refused_capability_digest: refused.1.to_owned(),
+        refused_quantity: 50,
+    }
+}
+
+#[test]
+fn a_reused_receipt_id_is_a_conflict_on_every_capability_concerned() {
+    let (first, second, unknown) = (digest(0x71), digest(0x72), digest(0x73));
+    let quotas = [quota("cap-1", &first), quota("cap-2", &second)];
+    let receipts = [receipt("same", &digest(1), &first, "op", 1)];
+    let refused = |reused: Vec<ReusedReceiptId>| RefusedReceipts {
+        reused,
+        unaccepted: vec![],
+    };
+    let one = reused((1, &first), (2, &first));
+    let report = reconcile(&quotas, &receipts, &refused(vec![one.clone()]), 0);
+    let conflict = single_conflict(&report, ConflictKind::ReceiptIdReuse);
+    assert_eq!(conflict.severity, Severity::Critical);
+    assert_eq!(conflict.receipt_digests, [digest(1), digest(2)]);
+    assert_eq!((conflict.observed, conflict.limit), (2, 1));
+    for named in [digest(1), digest(2), "quantity 50".to_owned()] {
+        assert!(conflict.detail.contains(&named), "{}", conflict.detail);
+    }
+    // The refused receipt is not counted.
+    let entry = capability(&report, &first);
+    assert_eq!((entry.receipts_observed, entry.total_quantity), (1, 1));
+    assert!(capability(&report, &second).conflicts.is_empty());
+
+    let two = reused((1, &first), (3, &second));
+    let three = reused((1, &first), (4, &unknown));
+    let all = refused(vec![one, two, three]);
+    let report = reconcile(&quotas, &receipts, &all, 0);
+    assert!(report.is_consistent());
+    let mut reversed = all.clone();
+    reversed.reused.reverse();
+    assert_eq!(report, reconcile(&quotas, &receipts, &reversed, 0));
+    assert_eq!(capability(&report, &first).conflicts.len(), 3);
+    assert_eq!(capability(&report, &second).conflicts.len(), 1);
+    assert_eq!(capability(&report, &second).receipts_observed, 0);
+    let entry = capability(&report, &unknown);
+    assert_eq!(entry.capability_id, format!("unknown:{unknown}"));
+    assert_eq!(entry.receipts_observed, 0);
+    let kinds: Vec<_> = entry.conflicts.iter().map(|c| c.kind).collect();
+    assert_eq!(kinds, [ConflictKind::ReceiptIdReuse]);
+}
+
+#[test]
+fn unaccepted_receipts_are_named_by_a_digest_and_change_nothing_else() {
+    let capability_digest = digest(0x74);
+    let quotas = [quota("cap", &capability_digest)];
+    let unaccepted = |n: u16| UnacceptedReceipt {
+        receipt_digest: digest(n),
+        capability_digest: capability_digest.clone(),
+        executor_identity_id: "executor-test".to_owned(),
+        receipt_id: format!("receipt-{n}"),
+        quantity: 1_000_000,
+        codes: vec!["KW-8009".to_owned(), "KW-1210".to_owned()],
+    };
+    let listed = |unaccepted: Vec<UnacceptedReceipt>| RefusedReceipts {
+        reused: vec![],
+        unaccepted,
+    };
+    let refused = listed(vec![unaccepted(2), unaccepted(1)]);
+    let without = report_of(&quotas, &[], 5);
+    let report = reconcile(&quotas, &[], &refused, 5);
+    assert_eq!(report.capabilities, without.capabilities);
+    assert_eq!((report.receipts_observed, report.conflicts_total), (0, 0));
+    assert_eq!(report.unaccepted_count, 2);
+    let list = &refused.unaccepted;
+    assert_eq!(report.unaccepted_digest, unaccepted_digest(list));
+    assert_ne!(report.unaccepted_digest, without.unaccepted_digest);
+    assert_ne!(report.digest, without.digest);
+    assert!(report.is_consistent());
+
+    // The same receipts in another order, and their codes too.
+    let mut other = vec![unaccepted(1), unaccepted(2)];
+    other[0].codes.reverse();
+    assert_eq!(report, reconcile(&quotas, &[], &listed(other), 5));
+    // Every member counts.
+    let edits: [fn(&mut Vec<UnacceptedReceipt>); 7] = [
+        |list| list[0].receipt_digest = digest(3),
+        |list| list[0].capability_digest = digest(3),
+        |list| list[0].executor_identity_id.push('x'),
+        |list| list[0].receipt_id.push('x'),
+        |list| list[0].quantity += 1,
+        |list| list[0].codes.truncate(1),
+        |list| list.truncate(1),
+    ];
+    for (number, edit) in edits.into_iter().enumerate() {
+        let mut edited = list.clone();
+        edit(&mut edited);
+        assert_ne!(
+            unaccepted_digest(&edited),
+            report.unaccepted_digest,
+            "{number}"
+        );
+    }
+}
+
+/// The ids and digests cover what they name, so an edited report shows it.
+#[test]
+fn an_edited_report_is_not_consistent() {
+    let (quotas, receipts) = rich_input();
+    let refused = RefusedReceipts {
+        reused: vec![reused((0x31, &digest(0x20)), (9, &digest(0x20)))],
+        unaccepted: vec![UnacceptedReceipt {
+            receipt_digest: digest(8),
+            capability_digest: digest(0x20),
+            executor_identity_id: "executor-test".to_owned(),
+            receipt_id: "receipt-8".to_owned(),
+            quantity: 1,
+            codes: vec!["KW-8009".to_owned()],
+        }],
+    };
+    let good = reconcile(&quotas, &receipts, &refused, 0);
+    assert!(good.is_consistent());
+    let edits: [fn(&mut ReconciliationReport); 7] = [
+        |r| r.conflicts_total += 1,
+        |r| r.digest.push('0'),
+        |r| r.capabilities[0].total_quantity += 1,
+        |r| r.capabilities[0].conflicts[0].observed += 1,
+        |r| r.capabilities[0].conflicts[0].receipt_digests.clear(),
+        |r| r.unaccepted_count = 0,
+        |r| r.unaccepted_digest.push('0'),
+    ];
+    for (number, edit) in edits.into_iter().enumerate() {
+        let mut edited = good.clone();
+        edit(&mut edited);
+        assert!(!edited.is_consistent(), "edit {number}");
     }
 }

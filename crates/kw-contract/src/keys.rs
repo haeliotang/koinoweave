@@ -1,139 +1,241 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: Apache-2.0
 
-//! Public key lookup boundaries and Ed25519 verification.
+//! Signature blocks, the local key registry boundary and artifact signature checks.
 //!
-//! Trust is deliberately *not* decided here. A [`KeyLookup`] answers "what
-//! public key does this key id have in my local material"; the kernel decides
-//! whether that key is authorized for an issuer, resource class or time window.
+//! Trust is deliberately *not* decided here. A [`KeyRegistry`] answers "which keys did this
+//! identity introduce at this epoch"; the kernel decides whether the identity, its key state and
+//! its role authorize anything.
 
 use crate::error::{ContractError, ErrorCode};
-use crate::util::decode_ed25519_signature;
-use ed25519_dalek::{Signature, VerifyingKey};
-use std::collections::{BTreeMap, HashMap};
+use crate::util::{chars_between, decode_base64, encode_base64, is_prefixed_hex, require};
+use kw_crypto::{KeyId, Policy, PublicKey, Purpose, SecretKey, Suite, Usage};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::fmt;
 
-/// Local key material lookup by protocol `key_id`.
-pub trait KeyLookup {
-    fn ed25519_public_key(&self, key_id: &str) -> Option<[u8; 32]>;
-}
+const IDENTITY_PREFIX: &str = "kwi2-";
+/// Greatest length of a base64 signature value, that of the largest suite.
+pub const MAX_SIGNATURE_VALUE_CHARS: usize = 21_632;
 
-/// A simple in-memory key ring, used by tests, fixtures and the CLI trust store
-/// hydration path.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct KeyRing {
-    keys: BTreeMap<String, [u8; 32]>,
-}
+/// `kwi2-` followed by 64 lowercase hex digits: who, independent of any key.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct IdentityId(String);
 
-impl KeyRing {
-    pub fn new() -> Self {
-        Self::default()
+impl IdentityId {
+    /// Check the form; `KW-1001` otherwise.
+    pub fn parse(text: &str) -> Result<Self, ContractError> {
+        require(is_prefixed_hex(text, IDENTITY_PREFIX, 64), "identity id")?;
+        Ok(Self(text.to_owned()))
     }
 
-    pub fn insert(
-        &mut self,
-        key_id: impl Into<String>,
-        public_key: [u8; 32],
-    ) -> Result<(), ContractError> {
-        let key_id = key_id.into();
-        if key_id.is_empty() {
-            return Err(ContractError::schema("key_id must not be empty"));
-        }
-        self.keys.insert(key_id, public_key);
-        Ok(())
+    pub(crate) fn from_digest(digest: crate::Digest) -> Self {
+        Self(format!("{IDENTITY_PREFIX}{}", digest.to_hex()))
     }
 
-    pub fn insert_public_hex(
-        &mut self,
-        key_id: &str,
-        public_key_hex: &str,
-    ) -> Result<(), ContractError> {
-        let bytes = hex::decode(public_key_hex)
-            .map_err(|_| ContractError::schema("public key is not valid hex"))?;
-        if bytes.len() != 32 {
-            return Err(ContractError::schema("Ed25519 public key must be 32 bytes"));
-        }
-        let mut key = [0u8; 32];
-        key.copy_from_slice(&bytes);
-        self.insert(key_id, key)
-    }
-
-    pub fn get(&self, key_id: &str) -> Option<&[u8; 32]> {
-        self.keys.get(key_id)
-    }
-
-    pub fn len(&self) -> usize {
-        self.keys.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.keys.is_empty()
-    }
-
-    pub fn iter(&self) -> impl Iterator<Item = (&String, &[u8; 32])> {
-        self.keys.iter()
+    pub fn as_str(&self) -> &str {
+        &self.0
     }
 }
 
-impl KeyLookup for KeyRing {
-    fn ed25519_public_key(&self, key_id: &str) -> Option<[u8; 32]> {
-        self.keys.get(key_id).copied()
+impl fmt::Display for IdentityId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
     }
 }
 
-impl KeyLookup for BTreeMap<String, [u8; 32]> {
-    fn ed25519_public_key(&self, key_id: &str) -> Option<[u8; 32]> {
-        self.get(key_id).copied()
+impl fmt::Debug for IdentityId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "IdentityId({})", self.0)
     }
 }
 
-impl KeyLookup for HashMap<String, [u8; 32]> {
-    fn ed25519_public_key(&self, key_id: &str) -> Option<[u8; 32]> {
-        self.get(key_id).copied()
+impl Serialize for IdentityId {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
     }
 }
 
-/// Verify an Ed25519 signature over `payload` with the given public key.
+impl<'de> Deserialize<'de> for IdentityId {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+    }
+}
+
+/// The signed part of a signature block: which key of which identity signs.
 ///
-/// `signature_b64` must be in the strict 88-character wire form; callers that
-/// have already run structural validation can rely on that. Any cryptographic
-/// failure is reported as `KW-1005`.
-pub fn verify_ed25519(
-    public_key: &[u8; 32],
-    payload: &[u8],
-    signature_b64: &str,
-) -> Result<(), ContractError> {
-    let signature_bytes = decode_ed25519_signature(signature_b64)?;
-    let verifying_key = VerifyingKey::from_bytes(public_key).map_err(|e| {
-        ContractError::new(ErrorCode::SignatureInvalid, format!("bad public key: {e}"))
-    })?;
-    let signature = Signature::from_bytes(&signature_bytes);
-    verifying_key
-        .verify_strict(payload, &signature)
-        .map_err(|_| ContractError::new(ErrorCode::SignatureInvalid, "Ed25519 verification failed"))
+/// `suite` stays text because an unknown suite is its own finding (`KW-8001`), made after the
+/// structure checks.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeyRef {
+    pub identity_id: IdentityId,
+    pub key_epoch: u32,
+    pub key_id: KeyId,
+    pub suite: String,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ed25519_dalek::{Signer as _, SigningKey};
-
-    #[test]
-    fn keyring_hex_insert_and_verify() {
-        let signing = SigningKey::from_bytes(&[3u8; 32]);
-        let pk = signing.verifying_key().to_bytes();
-        let mut ring = KeyRing::new();
-        ring.insert_public_hex("issuer-1", &hex::encode(pk))
-            .unwrap();
-        assert_eq!(ring.get("issuer-1"), Some(&pk));
-        assert!(ring.insert_public_hex("bad", "zz").is_err());
-        assert!(ring.insert_public_hex("short", "00").is_err());
-
-        let payload = b"hello";
-        let sig = signing.sign(payload).to_bytes();
-        let b64 = crate::util::encode_ed25519_signature(&sig);
-        assert!(verify_ed25519(&pk, payload, &b64).is_ok());
-        assert!(verify_ed25519(&pk, b"other", &b64).is_err());
-        let wrong = [0u8; 32];
-        assert!(verify_ed25519(&wrong, payload, &b64).is_err());
+impl KeyRef {
+    pub fn new(identity_id: IdentityId, key_epoch: u32, key: &PublicKey) -> Self {
+        Self {
+            identity_id,
+            key_epoch,
+            key_id: key.key_id(),
+            suite: key.suite().id().to_owned(),
+        }
     }
+
+    /// `KW-8001` for a suite outside the closed set.
+    pub fn suite(&self) -> Result<Suite, ContractError> {
+        Ok(Suite::from_id(&self.suite)?)
+    }
+
+    pub(crate) fn check_structure(&self) -> Result<(), ContractError> {
+        check_suite_text(&self.suite)
+    }
+}
+
+/// `{identity_id, key_epoch, key_id, suite, value}`. An empty `value` means "not signed yet" and
+/// never passes validation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignatureBlock {
+    #[serde(flatten)]
+    pub signer: KeyRef,
+    pub value: String,
+}
+
+impl SignatureBlock {
+    pub fn unsigned(signer: KeyRef) -> Self {
+        Self {
+            signer,
+            value: String::new(),
+        }
+    }
+
+    pub(crate) fn check_structure(&self) -> Result<(), ContractError> {
+        self.signer.check_structure()?;
+        check_signature_value(&self.value)
+    }
+}
+
+pub(crate) fn check_suite_text(suite: &str) -> Result<(), ContractError> {
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
+    require(
+        chars_between(suite, 1, 64) && suite.bytes().all(allowed),
+        "suite",
+    )
+}
+
+pub(crate) fn check_signature_value(value: &str) -> Result<(), ContractError> {
+    require(
+        (4..=MAX_SIGNATURE_VALUE_CHARS).contains(&value.len()),
+        "signature value length",
+    )?;
+    decode_base64(value).map(drop)
+}
+
+/// One key as introduced by a valid identity record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegisteredKey {
+    pub key: PublicKey,
+    /// Operational purposes, ascending.
+    pub purposes: Vec<Purpose>,
+}
+
+/// The local registry: every key introduced by a valid KW-004 record that is held, whatever its
+/// key state. Superseded and compromised keys stay in it.
+pub trait KeyRegistry {
+    /// All keys of `identity_id` at `epoch`; empty if there are none. A fork gives several.
+    /// An error means that the registry could not be read, and is passed on unchanged.
+    fn keys_at(
+        &self,
+        identity_id: &IdentityId,
+        epoch: u32,
+    ) -> Result<Vec<RegisteredKey>, ContractError>;
+}
+
+/// What a signature is judged with.
+#[derive(Clone, Copy)]
+pub struct VerifyContext<'a> {
+    pub registry: &'a dyn KeyRegistry,
+    pub policy: &'a Policy,
+    pub usage: Usage,
+}
+
+impl<'a> VerifyContext<'a> {
+    pub fn new(registry: &'a dyn KeyRegistry, policy: &'a Policy, usage: Usage) -> Self {
+        Self {
+            registry,
+            policy,
+            usage,
+        }
+    }
+
+    /// Pipeline step P9, a to e, for one signature. Returns the registered key that verified it.
+    pub fn verify(
+        &self,
+        signer: &KeyRef,
+        value: &str,
+        purpose: Purpose,
+        message: &[u8],
+    ) -> Result<RegisteredKey, ContractError> {
+        let candidates = self
+            .registry
+            .keys_at(&signer.identity_id, signer.key_epoch)?;
+        if candidates.is_empty() {
+            return Err(ContractError::new(
+                ErrorCode::SignatureKeyUnknown,
+                format!(
+                    "no key of {} at epoch {}",
+                    signer.identity_id, signer.key_epoch
+                ),
+            ));
+        }
+        let suite = signer.suite()?;
+        let matching: Vec<_> = candidates
+            .into_iter()
+            .filter(|k| k.key.check_claim(suite, signer.key_id.as_str()).is_ok())
+            .collect();
+        if matching.is_empty() {
+            return Err(ContractError::new(
+                ErrorCode::KeyMismatch,
+                format!("{} is not the registered key and suite", signer.key_id),
+            ));
+        }
+        // Two branches of a fork may introduce the same key with different purpose lists. The key
+        // signed both lists itself.
+        let registered = matching
+            .into_iter()
+            .find(|k| k.purposes.contains(&purpose))
+            .ok_or_else(|| {
+                ContractError::new(
+                    ErrorCode::KeyPurposeNotAllowed,
+                    format!("{} may not be used for {purpose}", signer.key_id),
+                )
+            })?;
+        self.policy.check_verify(suite, purpose, self.usage)?;
+        let signature = decode_base64(value)?;
+        kw_crypto::verify(
+            &registered.key,
+            purpose,
+            message,
+            &signature,
+            self.policy,
+            self.usage,
+        )?;
+        Ok(registered)
+    }
+}
+
+/// Sign `message` as `signer`. `KW-8004` if `key` is not the key that `signer` names.
+pub(crate) fn sign_as(
+    signer: &KeyRef,
+    key: &SecretKey,
+    purpose: Purpose,
+    message: &[u8],
+    policy: &Policy,
+) -> Result<String, ContractError> {
+    key.public_key()
+        .check_claim(signer.suite()?, signer.key_id.as_str())?;
+    Ok(encode_base64(&kw_crypto::sign(
+        key, purpose, message, policy,
+    )?))
 }

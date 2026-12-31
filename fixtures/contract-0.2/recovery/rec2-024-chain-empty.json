@@ -1,0 +1,16 @@
+{
+  "format": "kw-recovery-key/1",
+  "identity_id": "kwi2-84b7bbb1afb3bf64c593f031a5ee9996ed133bf1ca9acd221cf4c56c9a571483",
+  "suite": "SLH-DSA-SHA2-192s",
+  "kdf": {
+    "alg": "argon2id",
+    "m_kib": 65536,
+    "t": 3,
+    "p": 4,
+    "salt": "RdZyFVJoKO6mQtKX9HFSTg=="
+  },
+  "aead": "xchacha20-poly1305",
+  "nonce": "wnzFvVCQjTW1jIOVKCgfde+7G0kY5BoR",
+  "chain": [],
+  "ciphertext": "ir2sPHZG4pLy7/gQPrvR2WuITNAGVY8P2k5IUDzcisX22u+TeFVBMZWbbcXPnh6R0GhxwN9vWetPxjAwZZpX/PnyunqSNgly9ippyE9aqhIJrPd8FxkZaKrIp0WydEcnlO7uWULSThCnPiT+5MgeXg=="
+}

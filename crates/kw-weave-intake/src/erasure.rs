@@ -20,7 +20,7 @@
 //! (every digest here is SHA-256): it is neither an erasure of a grant nor unreadable.
 
 use crate::error::Result;
-use crate::fsio;
+use crate::fsio::{Members, Original};
 use crate::store::{self, Layout};
 use rusqlite::Connection;
 use serde_json::Value;
@@ -42,21 +42,16 @@ pub enum Placeholder {
     Unreadable,
 }
 
-/// Read the placeholder with index digest `digest` from the stored original `import_id`.
-pub fn read_placeholder(
-    conn: &Connection,
-    layout: &Layout,
-    import_id: &str,
-    digest: Option<&str>,
-) -> Result<Placeholder> {
-    let (Some(row), Some(digest)) = (store::get_import(conn, import_id)?, digest) else {
-        return Ok(Placeholder::Unreadable);
+/// Read the placeholder with index digest `digest` from a stored original (`None`: unreadable).
+pub fn read_placeholder(original: Option<&Members>, digest: Option<&str>) -> Placeholder {
+    let (Some(original), Some(digest)) = (original, digest) else {
+        return Placeholder::Unreadable;
     };
-    let Some(bytes) = fsio::read_record(&layout.store(import_id), row.form, digest) else {
-        return Ok(Placeholder::Unreadable);
+    let Some(bytes) = original.record(digest) else {
+        return Placeholder::Unreadable;
     };
     if crate::derive::record_digest_of(&bytes).as_deref() != Some(digest) {
-        return Ok(Placeholder::Unreadable);
+        return Placeholder::Unreadable;
     }
     let member = serde_json::from_slice::<Value>(&bytes)
         .ok()
@@ -68,11 +63,11 @@ pub fn read_placeholder(
                 .map(str::to_owned)
         })
         .filter(|member| hyphaweave_verify::digest::parse_digest_string(member).is_some());
-    Ok(match member {
+    match member {
         Some(member) if crate::digest_hex(&member).is_some() => Placeholder::Erases(member),
         Some(member) => Placeholder::OtherDigest(member),
         None => Placeholder::Unreadable,
-    })
+    }
 }
 
 /// Every erasure attested by a placeholder in an accepted import.
@@ -99,21 +94,25 @@ impl Erasures {
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
         let mut erasures = Self::default();
-        for (import_id, digest) in rows {
-            match read_placeholder(conn, layout, &import_id, digest.as_deref())? {
-                Placeholder::Erases(target) => {
-                    erasures
-                        .by_target
-                        .entry(target)
-                        .or_default()
-                        .insert(import_id);
+        for of_import in rows.chunk_by(|a, b| a.0 == b.0) {
+            let original = store::open_original(conn, layout, &of_import[0].0)?;
+            let members = original.as_ref().and_then(Original::members);
+            for (import_id, digest) in of_import {
+                match read_placeholder(members.as_ref(), digest.as_deref()) {
+                    Placeholder::Erases(target) => {
+                        erasures
+                            .by_target
+                            .entry(target)
+                            .or_default()
+                            .insert(import_id.clone());
+                    }
+                    // Names no SHA-256 record: nothing here can depend on it.
+                    Placeholder::OtherDigest(_) => {}
+                    Placeholder::Unreadable => erasures.unreadable.push(format!(
+                        "{} in {import_id}",
+                        digest.as_deref().unwrap_or("(no digest)")
+                    )),
                 }
-                // Names no SHA-256 record: nothing here can depend on it.
-                Placeholder::OtherDigest(_) => {}
-                Placeholder::Unreadable => erasures.unreadable.push(format!(
-                    "{} in {import_id}",
-                    digest.as_deref().unwrap_or("(no digest)")
-                )),
             }
         }
         Ok(erasures)

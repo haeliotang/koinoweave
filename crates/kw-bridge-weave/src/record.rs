@@ -5,7 +5,7 @@
 
 use crate::error::WeaveError;
 use crate::wr;
-use ed25519_dalek::{Signer as _, SigningKey, VerifyingKey};
+use kw_crypto::weave::{ALGORITHM, WrPublicKey, WrSecretKey, parse_digest};
 use serde_json::{Value, json};
 
 /// Parts needed to build a normal record envelope.
@@ -93,7 +93,7 @@ pub fn append_signature(
     signature: &[u8; 64],
 ) -> Result<(), WeaveError> {
     let entry = json!({
-        "alg": "ed25519",
+        "alg": ALGORITHM,
         "key": key_id,
         "value": wr::b64_encode(signature),
     });
@@ -114,39 +114,53 @@ pub fn append_signature(
     Ok(())
 }
 
-/// Sign a record with an Ed25519 key and append the `sigs` entry.
-pub fn sign(record: &mut Value, key_id: &str, key: &SigningKey) -> Result<(), WeaveError> {
-    let digest = wr::record_digest(record)?;
-    let signature = key.sign(&wr::record_sig_message(&digest));
-    append_signature(record, key_id, &signature.to_bytes())
+/// Sign a record with a WR key and append the `sigs` entry.
+pub fn sign(record: &mut Value, key: &WrSecretKey) -> Result<(), WeaveError> {
+    let signature = key.sign_record(&raw_digest(record)?)?;
+    append_signature(record, key.public_key().key_id().as_str(), &signature)
 }
 
-/// Verify one signature entry against a public key.
-pub fn verify_signature(
-    record: &Value,
-    key_id: &str,
-    verifying_key: &VerifyingKey,
-) -> Result<bool, WeaveError> {
-    let digest = wr::record_digest(record)?;
-    let message = wr::record_sig_message(&digest);
-    let Some(entries) = record.get("sigs").and_then(Value::as_array) else {
+fn raw_digest(record: &Value) -> Result<[u8; 32], WeaveError> {
+    parse_digest(&wr::record_digest(record)?)
+        .ok_or_else(|| WeaveError::Canonical("record digest".to_owned()))
+}
+
+/// Does the record carry a valid signature of this key? The entry must name the algorithm
+/// `ed25519`; whatever is malformed is not a signature.
+pub fn verify_signature(record: &Value, key: &WrPublicKey) -> Result<bool, WeaveError> {
+    let digest = raw_digest(record)?;
+    let key_id = key.key_id();
+    let text = |entry: &Value, member: &str| -> Option<String> {
+        entry.get(member).and_then(Value::as_str).map(str::to_owned)
+    };
+    let entry = record
+        .get("sigs")
+        .and_then(Value::as_array)
+        .and_then(|entries| {
+            entries
+                .iter()
+                .find(|entry| text(entry, "key").as_deref() == Some(key_id.as_str()))
+        });
+    let Some(entry) = entry else {
         return Ok(false);
     };
-    for entry in entries {
-        if entry.get("key").and_then(Value::as_str) != Some(key_id) {
-            continue;
-        }
-        let Some(value) = entry.get("value").and_then(Value::as_str) else {
-            continue;
-        };
-        let bytes =
-            base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, value)
-                .map_err(|error| WeaveError::Canonical(format!("signature base64: {error}")))?;
-        let signature = ed25519_dalek::Signature::from_slice(&bytes)
-            .map_err(|error| WeaveError::Canonical(format!("signature: {error}")))?;
-        return Ok(verifying_key.verify_strict(&message, &signature).is_ok());
+    let (Some(alg), Some(signature)) = (
+        text(entry, "alg"),
+        text(entry, "value").and_then(|value| wr::b64_decode(&value)),
+    ) else {
+        return Ok(false);
+    };
+    Ok(key.verify_record(&alg, &digest, &signature).is_ok())
+}
+
+/// The key that a `weave.key.declared` record declares, if its key id belongs to it.
+pub fn declared_key(declaration: &Value) -> Option<WrPublicKey> {
+    let text = |pointer: &str| declaration.pointer(pointer).and_then(Value::as_str);
+    if text("/body/algorithm") != Some(ALGORITHM) {
+        return None;
     }
-    Ok(false)
+    let key = WrPublicKey::from_bytes(&wr::b64_decode(text("/body/public_key")?)?).ok()?;
+    (text("/body/key") == Some(key.key_id().as_str())).then_some(key)
 }
 
 /// Canonical record file bytes (canonical JSON plus one LF).

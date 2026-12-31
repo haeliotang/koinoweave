@@ -1,0 +1,31 @@
+{
+  "protocol": "kw-execution-receipt",
+  "version": "0.2.0",
+  "receipt_id": "f48c3e60-7c4f-4adb-9a78-32002a32eecb",
+  "source_capability_digest": "sha256:7aa21126caed5dcb8115fce84f956eed92ff06b0a15cc737c4b0440f17e8a116",
+  "operation_id": "c8ea33fb-ea02-434f-8f81-6640cbf17abe",
+  "resource": {
+    "class": "FOOD",
+    "quantity": 2,
+    "unit": "RATION"
+  },
+  "execution": {
+    "status": "LOCALLY_COMPLETED",
+    "evidence_digest": "sha256:faebd47734783e78c98dbf23c29262d974a2c1fd2cca41df237958a1d35a5cd3",
+    "evidence_kind": "DELIVERY_ATTESTATION",
+    "time_confidence": "DEGRADED",
+    "executed_at": "2026-11-08T12:00:00Z"
+  },
+  "causality": {
+    "parent_event_digests": []
+  },
+  "witnesses": [],
+  "signature": {
+    "identity_id": "kwi2-96b2b81491e7d50d6ce1e09c7c8a98bc5be2417a495525a34b6d6d41f8da8a01",
+    "key_epoch": 0,
+    "key_id": "kwk2-554e36805d4c48c21dbabd53e9229a795c0de0b0d5feeb8c94efee12eab41a99",
+    "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+    "signed_at": "2026-11-08T12:03:10Z",
+    "value": "MGYCMQDQsrQNI3ntQhXCdzeoMDzAqAAOTnH9Ond+M5QVlzv+s5UuyhiFka/4sCkQC4yHqjECMQDdZtnUI9zedjhjzpdSq2hbqlpVsNS/8hnr9VJGR/fjFgOP3+tpkS9sEUb6096xBDU="
+  }
+}

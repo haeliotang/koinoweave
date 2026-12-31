@@ -49,8 +49,36 @@ path = ["docs/strategy/independent-social-life.md"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Draft kind schemas are documentation (CC-BY-4.0), not executable specs.
+# Draft kind schemas are open for reuse, like the schemas in specs/.
 [[annotations]]
 path = ["docs/interop/weave-record/kinds/schemas/**"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "Apache-2.0"
+
+# kw-crypto test vectors. Every file names its source, commit and modification in `_source`.
+[[annotations]]
+path = ["crates/kw-crypto/tests/vectors/rfc10073-*.json"]
+SPDX-FileCopyrightText = "2026 IETF Trust and the persons identified as the document authors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["crates/kw-crypto/tests/vectors/acvp-*.json"]
+SPDX-FileCopyrightText = "National Institute of Standards and Technology"
+SPDX-License-Identifier = "NIST-Software"
+
+[[annotations]]
+path = ["crates/kw-crypto/tests/vectors/wycheproof-*.json"]
+SPDX-FileCopyrightText = "The Wycheproof project authors (C2SP)"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Generated from kw-crypto by `cargo run -p kw-crypto --example write_policy`.
+[[annotations]]
+path = ["security/crypto-policy.json"]
+SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Cryptographic inventory (CycloneDX JSON, no comments possible).
+[[annotations]]
+path = ["security/CRYPTO-INVENTORY.json"]
 SPDX-FileCopyrightText = "2026 Inceptless <support@inceptless.com>"
 SPDX-License-Identifier = "Apache-2.0"

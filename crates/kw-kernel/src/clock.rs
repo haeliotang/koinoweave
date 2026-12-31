@@ -15,13 +15,13 @@
 //! | interval fully after `expires_at` | reject `KW-1102` |
 //! | interval overlaps a boundary | quarantine `KW-1104` under `STRICT`; may admit under `ALLOW_DEGRADED` with recorded `DEGRADED` confidence |
 //! | no anchor at all | quarantine `KW-1103` |
+//! | the window is empty (`not_before` after `expires_at`) | reject `KW-1102`, whatever the time |
 //!
 //! The model is deliberately conservative and **not** a cryptographic time
 //! source. It bounds the damage from a wrong clock; it cannot prove the correct
 //! time. Anchors come from an operator or, in a future gate, a verifiable
 //! external source.
 
-use crate::error::KernelError;
 use kw_contract::{ErrorCode, TimeConfidence, TimePolicy};
 use kw_storage::TimeAnchorRow;
 use serde::{Deserialize, Serialize};
@@ -195,6 +195,10 @@ pub fn check_window(
     not_before_unix: i64,
     expires_at_unix: i64,
 ) -> WindowCheck {
+    // No time is inside, so no uncertainty about the time can help.
+    if not_before_unix > expires_at_unix {
+        return WindowCheck::Expired;
+    }
     if assessment.is_unverified() {
         return WindowCheck::BoundaryUncertain;
     }
@@ -231,13 +235,13 @@ pub fn decide_time(
     expires_at_unix: i64,
     policy: TimePolicy,
 ) -> TimeDecision {
-    if assessment.is_unverified() {
-        return TimeDecision::Quarantine(ErrorCode::TimeUnverified.as_str());
-    }
     match check_window(assessment, not_before_unix, expires_at_unix) {
         WindowCheck::Within => TimeDecision::Proceed,
         WindowCheck::NotYetValid => TimeDecision::Reject(ErrorCode::NotYetValid),
         WindowCheck::Expired => TimeDecision::Reject(ErrorCode::Expired),
+        WindowCheck::BoundaryUncertain if assessment.is_unverified() => {
+            TimeDecision::Quarantine(ErrorCode::TimeUnverified.as_str())
+        }
         WindowCheck::BoundaryUncertain => match policy {
             TimePolicy::AllowDegraded => TimeDecision::ProceedDegraded,
             TimePolicy::Strict => {
@@ -245,12 +249,6 @@ pub fn decide_time(
             }
         },
     }
-}
-
-/// Convert a rejection decision into a kernel error.
-pub fn time_error(code: &'static str, detail: impl Into<String>) -> KernelError {
-    let code = ErrorCode::from_code(code).unwrap_or(ErrorCode::TimeUnverified);
-    KernelError::new(code, detail.into())
 }
 
 #[cfg(test)]
@@ -356,6 +354,29 @@ mod tests {
             decide_time(&assessment, 50, 200, TimePolicy::Strict),
             TimeDecision::Proceed
         );
+    }
+
+    #[test]
+    fn an_empty_window_is_refused_at_any_time() {
+        let mut assessment = TimeAssessment::unverified();
+        for (earliest, latest) in [
+            (i64::MIN, i64::MAX),
+            (0, 1000),
+            (0, 10),
+            (600, 900),
+            (450, 460),
+        ] {
+            for policy in [TimePolicy::Strict, TimePolicy::AllowDegraded] {
+                let decision = decide_time(&assessment, 500, 400, policy);
+                assert_eq!(decision, TimeDecision::Reject(ErrorCode::Expired));
+            }
+            assessment.confidence = TimeConfidence::Degraded;
+            (assessment.earliest_unix, assessment.latest_unix) = (earliest, latest);
+        }
+        // One second is not empty.
+        (assessment.earliest_unix, assessment.latest_unix) = (400, 400);
+        let decision = decide_time(&assessment, 400, 400, TimePolicy::Strict);
+        assert_eq!(decision, TimeDecision::Proceed);
     }
 
     #[test]

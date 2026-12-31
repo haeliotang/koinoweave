@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# Only these two generated files may hold secret keys: published test keys of the 0.2 corpus,
+# written by tools/pyvalidator_v2/generate_corpus.py and never used by a device.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published TEST ONLY keys of the 0.2 fixture corpus"
+paths = ['''^fixtures/contract-0\.2/(test-keys|vectors)\.json$''']

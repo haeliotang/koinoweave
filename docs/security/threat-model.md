@@ -5,6 +5,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Koinoweave — Threat Model and Corrected Limitations
 
+> This is the baseline of generation 0.1. Cryptography, identity and keys of generation 0.2 are covered by [`security/THREAT-MODEL.md`](../../security/THREAT-MODEL.md)
+> and [`security/RESIDUAL-RISKS.md`](../../security/RESIDUAL-RISKS.md). Where this text names Ed25519 as the trust basis, 0.2 uses composite signatures (ML-DSA with P-384 or Ed25519); Ed25519 alone remains only at the
+> boundary to `weave-record/1`. Rows that changed say "0.2:".
+
 **Document status:** corrected v0.1 baseline · **Version:** v0.1 — 2026-11-07 · **Companion docs:** `docs/architecture/overview.md`, `docs/acceptance/gates.md`, `docs/positioning.md`, `docs/adr/0005-claims-vs-deployment-authorization.md`.
 
 Status tags follow the status-tag legend at the top of `docs/architecture/overview.md`: `[IMPLEMENTED v0.1]`, `[PLANNED Gx]`, `[NOT IMPLEMENTED]`. The Security Claims Register in §11 uses the four review statuses `TESTED`, `DESIGNED`, `NOT A GUARANTEE`, `NOT IMPLEMENTED`.
@@ -66,7 +70,7 @@ Assumed outside the protocol's capability: an adversary who controls the device 
    bindings, encoding,                (time, quota, risk class)          dedupe, evidence basis
    time confidence                    choices recorded in ledger
         |                                    |                                     |
-        +----------- trust placed in: Ed25519 verification, SHA-256, canonical JSON,
+        +----------- trust placed in: Ed25519 verification (0.1), SHA-256, canonical JSON,
                      SQLite ACID, operator's physical counts, OS integrity ---+
                      trust NOT placed in: carriers, peers, issuers' goodwill, clocks,
                      radio range, or that a signature means a fact is true
@@ -136,7 +140,7 @@ These five corrections are the reason this document set exists. Each was an over
 | Offline double-spend of bearer tokens | No local check can prove a bearer secret is unique | Never present token acceptance as final; require issuer-side state check or explicit at-risk labeling | `[NOT IMPLEMENTED]` (no token layer); limitation recorded in §5a |
 | Bundle replay / duplicate import applies state twice | Carriers can duplicate bytes indefinitely | Content-addressed IDs, dedupe before apply, idempotent ledger apply, restart tests | `[IMPLEMENTED v0.1]`; verified by tests `[PLANNED G1]` |
 | Device seizure reveals records or keys | A seized unlocked device exposes memory and keys; no secure element assumed | Field-level sealed secrets, minimal plaintext metadata, documented non-promise (no duress/wipe claim) | Sealed secrets `[IMPLEMENTED v0.1]`; post-seizure secrecy `NOT A GUARANTEE` |
-| Local ledger rollback / backup restore | An attacker with full device control can restore an older snapshot consistently | Hash chain detects edits, not truncation; external checkpoint/anti-rollback anchor required | Chain `[IMPLEMENTED v0.1]`; external checkpoint `[NOT IMPLEMENTED]` |
+| Local ledger rollback / backup restore | An attacker with full device control can restore an older snapshot consistently | Hash chain detects edits, not truncation; external checkpoint/anti-rollback anchor required | Chain `[IMPLEMENTED v0.1]`; external checkpoint `[NOT IMPLEMENTED]` in 0.1. 0.2: signed checkpoints exist; they help only if a copy is kept elsewhere |
 | Sybil / infiltration / mole | Credentials can be copied or given to adversaries; proofs are not personhood proofs | Quotas and rate limits as policy; preserve reuse evidence; human review; no automatic punishment | Interfaces `[IMPLEMENTED v0.1]`; ZK `[NOT IMPLEMENTED]`; resistance `NOT A GUARANTEE` |
 | Partitioned double allocation | Two disconnected partitions can reserve the same physical stock | Preserve conflicts; provisional labels; reconciliation report states missing evidence; no silent overwrite | Conflict preservation `[IMPLEMENTED v0.1]`; split detection `[PLANNED G4]` |
 | Malicious or compromised issuer | The protocol verifies keys, not intentions; a valid key can sign bad content | Issuer binding/allowlist policy; quotas; stock limits bound damage; exported evidence for review; revocation import when available | Binding policy `[PLANNED G1]`; live revocation `[PLANNED G5]` |
@@ -144,7 +148,7 @@ These five corrections are the reason this document set exists. Each was an over
 | Insider fraud / false delivery claims | A trusted operator can lie about physical counts and delivery | Receipts bind reservations; ledger append; preserved conflicts; dual-control policy for high-value actions | Accounting `[IMPLEMENTED v0.1]`; dual control `[PLANNED G5 security sub-record]` |
 | Witness collusion / coerced witnesses | A witness signature proves a key signed, not that the witness was independent, truthful, or present | Witness policy per capability; record per-witness verification; never treat witness count as proof of delivery | Witness signatures `[IMPLEMENTED v0.1]`; policy `[PLANNED G4]` |
 | Metadata / radio triangulation | Any radio transmission is localizable; carriers see bundle bytes and handoff times | Minimize fields and duty cycle; avoid stable identifiers; measure leakage; no untraceability claim | Channels `[NOT IMPLEMENTED]` (BLE planned KW-G2); leakage measurement `[PLANNED G5 security sub-record]` |
-| Time manipulation / clock rollback | Offline device cannot observe real time | Anchor + bounded drift policy; explicit time confidence; refuse or record high-risk actions on `UNVERIFIED` time | Enum `[IMPLEMENTED v0.1]`; anchors `[NOT IMPLEMENTED]`; policy `[PLANNED G1]` |
+| Time manipulation / clock rollback | Offline device cannot observe real time | Anchor + bounded drift policy; explicit time confidence; refuse or record high-risk actions on `UNVERIFIED` time | Enum `[IMPLEMENTED v0.1]`; 0.2: anchors set by the operator and quarantine of uncertain cases exist; no trusted time source |
 | Bundle confidentiality | v0.1 bundle payload is readable by its carrier | Treat bundles as public data; encrypt only when a reviewed envelope exists; never include more than necessary | `NOT IMPLEMENTED` (no encryption); documented |
 | Covert location inference via coarse zone hints | `geo_zone_hash` has low entropy in small regions and can be brute-forced | Use keyed, coarse hints only; never as proof of presence or as sybil resistance; review before use in authorization | Field semantics and enforcement `[NOT IMPLEMENTED]`; leakage review `[PLANNED G5 security sub-record]` |
 
@@ -223,7 +227,7 @@ Status meanings: **TESTED** — evidence exists in an acceptance record and is r
 |---|---|---|---|---|
 | SR-01 | Canonical encoding is deterministic across implementations | DESIGNED | KW-G0; `fixtures/contract/cases.json` (positive cases) | Only for defined object types; unknown fields/extensions handling tested separately |
 | SR-02 | A modified or malformed envelope is rejected before any state change | DESIGNED | KW-G0; `fixtures/contract/cases.json` (negative cases) | Rejection proves rule-following, not enumerative security; canonicalization edge cases are the risk |
-| SR-03 | Two independent validators (Rust and Python) agree on the same fixture corpus | DESIGNED | KW-G0; `tools/pyvalidator/validator.py`; `crates/kw-contract/tests/fixtures.rs`; combined record pending | Agreement on fixtures is not a proof; divergence is a finding |
+| SR-03 | Two independent validators (Rust and Python) agree on the same fixture corpus | DESIGNED | KW-G0; `tools/pyvalidator/validator.py`; the Rust test of 0.1 (removed); combined record pending. 0.2: `crates/kw-contract/tests/contract/corpus.rs`, `tools/pyvalidator_v2` over `fixtures/contract-0.2` | Agreement on fixtures is not a proof; divergence is a finding |
 | SR-04 | Bundle replay/duplicate ingestion does not apply state twice | DESIGNED | KW-G1; `tests/fault-injection` | Within one device's observed history; cross-device dedupe depends on carried IDs |
 | SR-05 | Reservation cannot be re-allocated on a single device | DESIGNED | KW-G1 | Single-device invariant; partitions can still conflict |
 | SR-06 | Re-ingesting an event never changes state twice | DESIGNED | KW-G1 | Idempotency for identified events; identity collisions handled as errors |
@@ -243,11 +247,13 @@ Status meanings: **TESTED** — evidence exists in an acceptance record and is r
 | SR-20 | BLE 100 m range / sub-3 s end-to-end verification | NOT A GUARANTEE | Threat model §5c | BLE `[NOT IMPLEMENTED]`; planned KW-G2 measurement; any future number must cite a record |
 | SR-21 | Duress PIN / silent wipe | NOT IMPLEMENTED | Threat model §7 | Not claimed; must not appear in participant material |
 | SR-22 | Bundle payload confidentiality | NOT IMPLEMENTED | Threat model §5d, §6 | Payload readable by carrier |
-| SR-23 | Trusted offline time / anchored time confidence | NOT IMPLEMENTED | Threat model §6; overview §6 | Enum exists; anchors and policies do not |
+| SR-23 | Trusted offline time / anchored time confidence | NOT IMPLEMENTED in 0.1; superseded by SR-28 | Threat model §6; overview §6 | Enum exists; anchors and policies do not |
 | SR-24 | Full Axioweave/Traceweave contract compatibility | NOT A GUARANTEE | Threat model §5e; ADR-0001; KW-G5 cross-repo tests | Adapters only; integration gate required |
 | SR-25 | Covert location inference prevented by `geo_zone_hash` | NOT A GUARANTEE | Threat model §8 | Low-entropy hash can be brute-forced in small regions |
-| SR-26 | External ledger checkpoint / anti-rollback | NOT IMPLEMENTED | Threat model §6; KW-G5 security sub-record | Local chain cannot prove completeness against consistent rollback |
+| SR-26 | External ledger checkpoint / anti-rollback | NOT IMPLEMENTED in 0.1; superseded by SR-29 | Threat model §6; KW-G5 security sub-record | Local chain cannot prove completeness against consistent rollback |
 | SR-27 | Witness signatures are recorded and verified per witness | DESIGNED | KW-G0/KW-G4; `fixtures/contract/positive/receipt-002-two-witnesses.json` | Verification does not prove witness independence, truthfulness, or presence; policy is per capability |
+| SR-28 | 0.2: time is estimated from an anchor the operator sets, with an uncertainty; uncertain cases are quarantined | DESIGNED | `kw time anchor`; `security/DESIGN.md` §5; no gate record | Not a trusted time source; whoever controls clock and anchor can shift it |
+| SR-29 | 0.2: a rollback is detected against an exported, signed checkpoint | DESIGNED | `docs/protocols/kw-005-ledger-checkpoint-0.2.md`; no gate record | Only if a copy was kept elsewhere; says nothing about later events; `security/RESIDUAL-RISKS.md` R-40 to R-42 |
 
 **Maintenance rule.** No row may move to `TESTED` without a gate record naming the artifact set, environment, and commands. No row may be removed; it is superseded with a new row and a pointer, so that earlier promises remain visible. This register is referenced by `docs/adr/0005-claims-vs-deployment-authorization.md`: it is technical evidence, not deployment authorization.
 

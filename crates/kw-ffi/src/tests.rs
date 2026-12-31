@@ -6,10 +6,13 @@
 use crate::abi::KwFfiDevice;
 use crate::abi::{kw_ffi_close, kw_ffi_command, kw_ffi_free, kw_ffi_last_error, kw_ffi_open};
 use crate::commands::{MAX_REQUEST_BYTES, REJECTED_STATE_COMMANDS};
-use kw_kernel::Device;
+use kw_contract::IdentityChain;
+use kw_crypto::{SecretKey, Suite};
+use kw_kernel::{Device, DeviceOptions, KernelError, RecoverySink, SystemClock};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock};
 
 fn snapshot_dir(path: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
@@ -25,16 +28,50 @@ fn snapshot_dir(path: &Path) -> BTreeMap<String, Vec<u8>> {
     files
 }
 
+struct NoRecovery;
+
+impl RecoverySink for NoRecovery {
+    fn check(&self, _: &Path) -> Result<(), KernelError> {
+        Ok(())
+    }
+    fn store(&self, _: &IdentityChain, _: &SecretKey) -> Result<(), KernelError> {
+        Ok(())
+    }
+}
+
+/// Making an identity takes about a second, so the tests work on copies of one device.
 fn initialize_device(path: &Path) -> Device {
-    let mut device = Device::open(path).unwrap();
-    device
-        .record_time_anchor("ffi-test", 1_800_000_000, 0)
-        .unwrap();
-    device
-        .register_stock("food-1", "FOOD", "RATION", 10)
-        .unwrap();
-    drop(device);
+    static TEMPLATE: LazyLock<tempfile::TempDir> = LazyLock::new(|| {
+        let dir = tempfile::tempdir().unwrap();
+        let options = DeviceOptions {
+            name: "ffi".to_owned(),
+            suite: Suite::MlDsa65Ed25519,
+        };
+        let clock = Arc::new(SystemClock::new());
+        let mut device =
+            Device::create(dir.path().join("dev"), &NoRecovery, clock, &options).unwrap();
+        device
+            .record_time_anchor("ffi-test", 1_800_000_000, 0)
+            .unwrap();
+        device
+            .register_stock("food-1", "FOOD", "RATION", 10)
+            .unwrap();
+        dir
+    });
+    for entry in std::fs::read_dir(TEMPLATE.path().join("dev")).unwrap() {
+        let entry = entry.unwrap();
+        std::fs::copy(entry.path(), path.join(entry.file_name())).unwrap();
+    }
     Device::open(path).unwrap()
+}
+
+/// The key-encryption key file of a device.
+fn key_file(dir: &Path) -> PathBuf {
+    std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.extension().is_some_and(|ext| ext == "key"))
+        .unwrap()
 }
 
 fn device_dir(device: &Device) -> String {
@@ -79,6 +116,15 @@ fn read_only_surface_returns_kernel_views() {
     let status = unsafe { call(handle, r#"{"cmd":"status"}"#) };
     assert_eq!(status["ok"], true);
     assert_eq!(status["result"]["event_count"], 3);
+    assert_eq!(status["api"]["version"], "0.2.0");
+    assert_eq!(status["result"]["identity_state"], "ACTIVE");
+    assert_eq!(
+        status["result"]["unaccepted_receipts"],
+        serde_json::json!([])
+    );
+    for old in ["device_id", "device_key_id", "device_public_key_hex"] {
+        assert!(status["result"].get(old).is_none(), "{old}");
+    }
 
     let stock = unsafe { call(handle, r#"{"cmd":"stock"}"#) };
     assert_eq!(stock["ok"], true);
@@ -124,6 +170,7 @@ fn malformed_and_oversized_requests_are_rejected_without_touching_state() {
         ("not json", "KW-1001"),
         (r#"{"cmd":123}"#, "KW-1001"),
         (r#"{"cmd":"status","extra":true}"#, "KW-1001"),
+        (r#"{"cmd":"init","cmd":"status"}"#, "KW-1001"),
         (r#"{"nope":"status"}"#, "KW-1001"),
         (r#"{"cmd":"does-not-exist"}"#, "KW-6001"),
     ] {
@@ -178,11 +225,8 @@ fn open_zero_byte_database_is_rejected_without_writes() {
     let device = initialize_device(dir.path());
     drop(device);
     let bad = tempfile::tempdir().unwrap();
-    std::fs::copy(
-        dir.path().join("keystore.key"),
-        bad.path().join("keystore.key"),
-    )
-    .unwrap();
+    let key = key_file(dir.path());
+    std::fs::copy(&key, bad.path().join(key.file_name().unwrap())).unwrap();
     std::fs::write(bad.path().join("kw.db"), b"").unwrap();
     let before = snapshot_dir(bad.path());
     let path = bad.path().to_str().unwrap();
@@ -215,7 +259,7 @@ fn read_only_open_does_not_mutate_an_initialized_device() {
     let dir_string = device_dir(&device);
     drop(device);
     let db = dir.path().join("kw.db");
-    let keystore = dir.path().join("keystore.key");
+    let keystore = key_file(dir.path());
     let before_db = std::fs::read(&db).unwrap();
     let before_keystore = std::fs::read(&keystore).unwrap();
     let before_events = snapshot_dir(dir.path()).keys().cloned().collect::<Vec<_>>();
@@ -257,6 +301,46 @@ fn open_requires_an_initialized_device() {
     assert_eq!(error["code"], "KW-6004");
 }
 
+/// What a writable open would repair or refuse is only refused here, and nothing is touched.
+#[test]
+fn an_incomplete_old_or_open_device_is_refused_unchanged() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let refused = |dir: &Path, code: &str| {
+        // SQLite may add its sidecars to a database in WAL mode.
+        let files = || {
+            let mut files = snapshot_dir(dir);
+            files.retain(|name, _| !name.starts_with("kw.db-"));
+            files
+        };
+        let before = files();
+        assert!(unsafe { open_handle(dir.to_str().unwrap()) }.is_null());
+        let error = unsafe { last_error() };
+        assert_eq!(error["code"], code, "{error}");
+        assert!(files() == before, "{code}: files changed");
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    drop(initialize_device(dir));
+
+    let key = key_file(dir);
+    let aside = tempfile::tempdir().unwrap();
+    std::fs::rename(&key, aside.path().join("key")).unwrap();
+    refused(dir, "KW-6004");
+    std::fs::rename(aside.path().join("key"), &key).unwrap();
+
+    let db = dir.join("kw.db");
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o644)).unwrap();
+    refused(dir, "KW-4003");
+    assert_eq!(db.metadata().unwrap().permissions().mode() & 0o777, 0o644);
+    std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+    // The schema version of a 0.1 database, in the header of the file.
+    let mut bytes = std::fs::read(&db).unwrap();
+    bytes[60..64].copy_from_slice(&5u32.to_be_bytes());
+    std::fs::write(&db, bytes).unwrap();
+    refused(dir, "KW-4002");
+}
+
 #[test]
 fn read_only_commands_do_not_change_protocol_state() {
     let dir = tempfile::tempdir().unwrap();
@@ -283,6 +367,10 @@ fn read_only_commands_do_not_change_protocol_state() {
         let response = unsafe { call(handle, &format!(r#"{{"cmd":"{cmd}"}}"#)) };
         assert_eq!(response["ok"], true, "{cmd}: {response}");
     }
+    // Not what `kw audit` prints; the header says so.
+    let audit = unsafe { call(handle, r#"{"cmd":"audit"}"#) };
+    assert_eq!(audit["result"]["format"], "kw-audit-export/2");
+    assert!(include_str!("../include/koinoweave_ffi.h").contains("kw-audit-export/2"));
     let after = unsafe { call(handle, r#"{"cmd":"replay"}"#) };
     assert_eq!(
         before["result"]["digest_live"],

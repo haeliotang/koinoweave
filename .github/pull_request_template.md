@@ -17,4 +17,4 @@ SPDX-License-Identifier: CC-BY-4.0
 
 - [ ] I have signed, or will sign, the Inceptless Contributor License Agreement (CLA.md) before this contribution is merged.
 
-> Pull requests are merged only after the `license/cla` check passes.
+> The maintainer confirms the signature before merging; there is no automated `license/cla` check at present.

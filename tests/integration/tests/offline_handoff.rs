@@ -5,39 +5,67 @@
 //! is carried over KW-003 frames (as a BLE/QR link would), reassembled on the
 //! receiving device, verified, imported and reconciled. No network is used.
 
-use ed25519_dalek::SigningKey;
-use kw_contract::{
-    Action, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope, CapabilityGrant,
-    CapabilitySignature, CapabilitySource, Digest, EvidenceKind, ResourceClass, SourceSystem,
-    TimePolicy, Timestamp, Unit, public_key_hex, sign_capability, sign_receipt_witness,
+use ::time::OffsetDateTime;
+use kw_contract::*;
+use kw_crypto::{Policy, SecretKey, Suite};
+use kw_kernel::{
+    DeliveryRequest, Device, DeviceOptions, FixedClock, IssuerTerms, KernelError, KeyChange,
+    ObservedSetStatus, PeerRole, RecoverySink, new_identity,
 };
-use kw_kernel::{DeliveryRequest, Device, FixedClock, ObservedSetStatus};
 use kw_transport::{DEFAULT_MAX_MESSAGE_BYTES, Reassembler, decode_frame, encode_frame, fragment};
 use serde_json::json;
+use std::path::Path;
 use std::sync::Arc;
 use tempfile::TempDir;
-use time::OffsetDateTime;
-use uuid::Uuid;
 
 const NOW: i64 = 1_800_000_000;
+/// The smaller suite, because it is faster.
+const SUITE: Suite = Suite::MlDsa65Ed25519;
 
 fn ts(unix: i64) -> Timestamp {
     Timestamp::from_datetime_utc(OffsetDateTime::from_unix_timestamp(unix).unwrap())
 }
 
-fn capability(issuer: &SigningKey, policy: Digest) -> CapabilityEnvelope {
+/// The recovery keys of these devices are never used.
+struct NoRecovery;
+
+impl RecoverySink for NoRecovery {
+    fn check(&self, _: &Path) -> Result<(), KernelError> {
+        Ok(())
+    }
+    fn store(&self, _: &IdentityChain, _: &SecretKey) -> Result<(), KernelError> {
+        Ok(())
+    }
+}
+
+/// An issuer or witness outside any device.
+fn identity() -> KeyChange {
+    new_identity(BindingRole::Device, SUITE, None, NOW, &Policy::builtin()).unwrap()
+}
+
+fn records(identity: &KeyChange) -> Vec<u8> {
+    let records: Vec<_> = identity
+        .chain
+        .records()
+        .iter()
+        .map(|checked| checked.record().clone())
+        .collect();
+    IdentityRecordsFile::encode(identity.chain.identity_id(), &records).unwrap()
+}
+
+fn capability(issuer: &KeyChange, policy: Digest) -> CapabilityEnvelope {
     let mut envelope = CapabilityEnvelope {
-        protocol: "kw-capability".to_owned(),
-        version: "0.1.0".to_owned(),
-        envelope_id: Uuid::new_v4().to_string(),
+        protocol: CAPABILITY_PROTOCOL.to_owned(),
+        version: PROTOCOL_VERSION.to_owned(),
+        envelope_id: new_uuid_v4().unwrap(),
         source: CapabilitySource {
             system: SourceSystem::Test,
             contract_version: "aw001-test".to_owned(),
             record_digest: Digest::of_bytes(b"upstream"),
+            assurance: SourceAssurance::NotEstablished,
         },
         authority: CapabilityAuthority {
-            issuer_id: "test-issuer".to_owned(),
-            key_id: "test-issuer-key".to_owned(),
+            issuer_id: issuer.chain.identity_id().clone(),
             policy_digest: policy,
             authorization_digest: Digest::of_bytes(b"auth"),
         },
@@ -56,30 +84,43 @@ fn capability(issuer: &SigningKey, policy: Digest) -> CapabilityEnvelope {
             allow_pending_review: Some(true),
             time_policy: Some(TimePolicy::Strict),
         },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
+        signature: SignatureBlock::unsigned(issuer.signer().clone()),
     };
-    sign_capability(&mut envelope, issuer).unwrap();
+    sign_capability(&mut envelope, &issuer.signing, &Policy::builtin()).unwrap();
     envelope
 }
 
-fn configure(device: &mut Device, issuer: &SigningKey, policy: Digest, witness: &SigningKey) {
+fn device(dir: &Path, issuer: &KeyChange, policy: Digest, witness: &KeyChange) -> Device {
+    let options = DeviceOptions {
+        name: "koinod".to_owned(),
+        suite: SUITE,
+    };
+    let clock = Arc::new(FixedClock::new(NOW));
+    let mut device = Device::create(dir, &NoRecovery, clock, &options).unwrap();
     device
         .add_trusted_issuer(
-            "test-issuer",
-            "test-issuer-key",
-            &public_key_hex(issuer),
-            vec![policy.to_prefixed_hex()],
-            None,
-            None,
+            issuer.chain.identity_id().as_str(),
+            &records(issuer),
+            IssuerTerms {
+                label: "issuer".to_owned(),
+                accepted_policy_digests: vec![policy.to_prefixed_hex()],
+                accept_classical_provenance: false,
+                accept_unestablished_provenance: true,
+                valid_from_unix: None,
+                valid_until_unix: None,
+            },
         )
         .unwrap();
     device
-        .add_peer_key("witness-1", &public_key_hex(witness), "witness")
+        .add_peer(
+            witness.chain.identity_id().as_str(),
+            &records(witness),
+            "witness",
+            &[PeerRole::Witness],
+        )
         .unwrap();
     device.record_time_anchor("integration", NOW, 0).unwrap();
+    device
 }
 
 fn transport_bytes(bundle: &[u8]) -> Vec<u8> {
@@ -107,42 +148,16 @@ fn reassemble_bytes(wire: &[u8]) -> Vec<u8> {
     body.expect("message reassembled")
 }
 
-fn setup() -> (
-    TempDir,
-    Device,
-    TempDir,
-    Device,
-    SigningKey,
-    SigningKey,
-    Digest,
-) {
-    let issuer = SigningKey::from_bytes(&[21u8; 32]);
-    let witness = SigningKey::from_bytes(&[22u8; 32]);
+#[test]
+fn bundle_travels_over_kw003_frames_and_reconciles() {
+    let dir = TempDir::new().unwrap();
+    let (issuer, witness) = (identity(), identity());
     let policy = Digest::of_bytes(b"policy");
-    let clock = FixedClock::new(NOW);
-    let dir_station = tempfile::tempdir().unwrap();
-    let mut station = Device::open_with_clock(dir_station.path(), Arc::new(clock.clone())).unwrap();
-    configure(&mut station, &issuer, policy, &witness);
+    let mut station = device(&dir.path().join("station"), &issuer, policy, &witness);
     station
         .register_stock("food-1", "FOOD", "RATION", 10)
         .unwrap();
-    let dir_coordinator = tempfile::tempdir().unwrap();
-    let mut coordinator = Device::open_with_clock(dir_coordinator.path(), Arc::new(clock)).unwrap();
-    configure(&mut coordinator, &issuer, policy, &witness);
-    (
-        dir_station,
-        station,
-        dir_coordinator,
-        coordinator,
-        issuer,
-        witness,
-        policy,
-    )
-}
-
-#[test]
-fn bundle_travels_over_kw003_frames_and_reconciles() {
-    let (_dir_station, mut station, _dir_coord, mut coordinator, issuer, witness, policy) = setup();
+    let mut coordinator = device(&dir.path().join("coordinator"), &issuer, policy, &witness);
     let envelope = capability(&issuer, policy);
     let cap = station
         .import_capability(&serde_json::to_vec(&envelope).unwrap())
@@ -151,24 +166,37 @@ fn bundle_travels_over_kw003_frames_and_reconciles() {
 
     let proposal = station
         .prepare_delivery(DeliveryRequest {
-            capability_digest: cap.capability.canonical_digest.clone(),
+            capability_digest: cap.capability.content_digest.clone(),
             item_id: "food-1".to_owned(),
             quantity: 2,
             evidence_digest: Digest::of_bytes(b"photo"),
             evidence_kind: EvidenceKind::DeliveryAttestation,
-            witness_key_ids: vec!["witness-1".to_owned()],
+            witness_identity_ids: vec![witness.chain.identity_id().to_string()],
         })
         .unwrap();
-    let mut draft: kw_contract::ReceiptEnvelope =
-        serde_json::from_value(proposal.receipt_draft.clone()).unwrap();
-    sign_receipt_witness(&mut draft, 0, &witness).unwrap();
-    let receipt = station
-        .commit_delivery(&proposal.proposal_id, vec![draft.witnesses[0].clone()])
+    let draft = serde_json::to_vec(&proposal.receipt_draft).unwrap();
+    let value = ReceiptDraft::parse(&draft)
+        .unwrap()
+        .sign_witness(
+            witness.chain.identity_id(),
+            &witness.signing,
+            &Policy::builtin(),
+        )
         .unwrap();
+    let signature = SignatureBlock {
+        signer: witness.signer().clone(),
+        value,
+    };
+    let receipt = station
+        .commit_delivery(&proposal.proposal_id, vec![signature])
+        .unwrap();
+    assert_eq!(receipt.verified_witness_count, 1);
     assert_eq!(receipt.quantity, 2);
 
     // Offline carrier: sender -> frames -> bytes -> receiver.
-    let bundle = station.export_receipt_bundle_json().unwrap();
+    let exported = station.export_receipt_bundle(None).unwrap();
+    assert!(exported.identity_files.is_empty(), "all of it fits");
+    let bundle = exported.bundle_json;
     let wire = transport_bytes(bundle.as_bytes());
     let received = reassemble_bytes(&wire);
     assert_eq!(received, bundle.as_bytes());
@@ -179,10 +207,11 @@ fn bundle_travels_over_kw003_frames_and_reconciles() {
     assert!(frame_count.len() > 1);
 
     coordinator
-        .add_peer_key(
-            station.device_key_id(),
-            &station.device_public_key_hex(),
+        .add_peer(
+            station.identity_id(),
+            &station.export_own_identity().unwrap()[0],
             "station",
+            &[PeerRole::Executor],
         )
         .unwrap();
     let import = coordinator.import_receipt_bundle(&received).unwrap();

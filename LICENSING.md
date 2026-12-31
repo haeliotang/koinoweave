@@ -10,17 +10,21 @@ Koinoweave uses layered licensing. The licence depends on what a path is for:
 | Path | SPDX licence | Reason |
 | --- | --- | --- |
 | `crates/kw-contract/**` | `Apache-2.0` | Protocol contract types, canonicalisation, error registry and conformance tests that third parties must be able to implement independently. |
-| `specs/**` | `Apache-2.0` | JSON Schemas for KW-001/KW-002/KW-003; interoperability material. |
+| `crates/kw-crypto/**` except the vectors below | `Apache-2.0` | Signature suites, policy and sealing that `kw-contract` is built on. |
+| `crates/kw-crypto/tests/vectors/**` | `BSD-3-Clause` (RFC 10073), `NIST-Software` (ACVP), `Apache-2.0` (Wycheproof) | Published test vectors. Each file names its source; `REUSE.toml` has the licence per file. |
+| `specs/**` | `Apache-2.0` | JSON Schemas of the KW formats; interoperability material. |
 | `fixtures/**` | `Apache-2.0` | Contract fixtures, negative/positive vectors and reconciliation examples. |
-| `tools/pyvalidator/**` | `Apache-2.0` | Independent Python validator and fixture generator. |
-| `apps/**`, `crates/**` except `crates/kw-contract/**` | `AGPL-3.0-or-later` | Applications, daemon, CLI, kernel, engine, transport, storage and bridges. This is the default for software that is not contract/interoperability material. |
+| `tools/pyvalidator/**`, `tools/pyvalidator_v2/**` | `Apache-2.0` | Independent Python validators and fixture generators for 0.1 and 0.2. |
+| `security/crypto-policy.json`, `security/CRYPTO-INVENTORY.json`, `security/frozen-corpora.sha256`, `security/frozen-documents.sha256`, `.cargo/config.toml` | `Apache-2.0` | Machine-readable policy, inventory and manifests; build setting that `kw-crypto` needs. |
+| `apps/**`, `crates/**` except `crates/kw-contract/**` and `crates/kw-crypto/**` | `AGPL-3.0-or-later` | Applications, daemon, CLI, kernel, engine, transport, storage and bridges. This is the default for software that is not contract/interoperability material. |
+| `docs/interop/weave-record/kinds/schemas/**`, `security/measurements/**`, `.gitleaks.toml` | `Apache-2.0` | Schemas of the record kinds, for reuse like `specs/**`; measured values; configuration of the secret scan. |
 | `scripts/**` | `AGPL-3.0-or-later` | Build, demo and operational scripts. |
-| `Cargo.toml`, `Cargo.lock`, `rustfmt.toml`, `.gitignore` | `AGPL-3.0-or-later` | Build and tooling configuration for the application/runtime. |
-| `docs/**`, `README.md`, `CONTRIBUTING.md`, `CLA.md`, `LICENSING.md`, `NOTICE` | `CC-BY-4.0` | Documentation, specifications prose and project notices. |
+| `Cargo.toml`, `Cargo.lock`, `rustfmt.toml`, `deny.toml`, `.github/workflows/**`, `.gitignore` | `AGPL-3.0-or-later` | Build and tooling configuration for the application/runtime. |
+| `docs/**` except the schemas above, `security/*.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`, `CLA.md`, `LICENSING.md`, `NOTICE` | `CC-BY-4.0` | Documentation, specifications prose and project notices. |
 | `assets/brand/**` | `LicenseRef-Inceptless-Brand` | Project name, word mark and logo/icon assets; excluded from the open-source licence grant. |
 | Third-party vendored code/assets | original licence | Any future vendored material keeps its own licence and notices. |
 
-The SPDX headers in files and [`REUSE.toml`](REUSE.toml) are the machine-readable expression of this table. Frozen evidence packs, fixtures and protocol schemas are declared through `REUSE.toml` rather than edited.
+The SPDX headers in files and [`REUSE.toml`](REUSE.toml) are the machine-readable expression of this table and decide for a file that it does not list. Frozen evidence packs, fixtures and protocol schemas are declared through `REUSE.toml` rather than edited.
 
 ## Dual licensing
 
@@ -40,7 +44,7 @@ Questions: support@inceptless.com.
 ## Contributions
 
 Contributions require the Inceptless Contributor License Agreement in [`CLA.md`](CLA.md).
-Pull requests are merged only after the `license/cla` check passes. See
+The maintainer confirms the signature before merging; there is no automated `license/cla` check at present. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Evidence records and licence headers
@@ -88,6 +92,7 @@ python3 scripts/check_apache_component_licenses.py
 ```
 
 `deny.toml` is the application-level allowlist. The second command checks the dependency closure
-of the Apache-2.0 `kw-contract` component against a stricter permissive-only allowlist, so a
-closed-source product can still implement the contract. No dependency is vendored or relicensed
+of the Apache-2.0 components `kw-contract` and `kw-crypto` against a stricter permissive-only allowlist, so a
+closed-source product can still implement the contract. It also checks that source files carry the header of
+their layer in the table above. No dependency is vendored or relicensed
 by this repository.

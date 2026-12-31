@@ -28,15 +28,78 @@ exceptions = []
 
 [advisories]
 ignore = []
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
 
 [bans]
 multiple-versions = "warn"
+# `deny` would refuse the path dependencies between the workspace crates, which name no version.
+# scripts/check_crypto_inventory.py refuses an external dependency without a version requirement.
+wildcards = "allow"
+# The first line against an unwanted crypto library. `wrappers` are the only crates that may depend
+# on it directly. scripts/check_crypto_inventory.py goes further: it covers every locked package.
+deny = [
+    # Broken or obsolete.
+    { crate = "md5" },
+    { crate = "md-5" },
+    { crate = "md4" },
+    { crate = "sha1" },
+    { crate = "sha-1" },
+    { crate = "sha1_smol" },
+    { crate = "rc4" },
+    { crate = "des" },
+    { crate = "dsa" },
+    # A second production library for what AWS-LC does, and TLS stacks: there is no network code.
+    { crate = "openssl" },
+    { crate = "openssl-sys" },
+    { crate = "boring" },
+    { crate = "boring-sys" },
+    { crate = "ring" },
+    { crate = "native-tls" },
+    { crate = "rustls" },
+    { crate = "libsodium-sys" },
+    { crate = "sodiumoxide" },
+    { crate = "rust-crypto" },
+    { crate = "aws-lc-fips-sys" },
+    # Pre-standard, unmaintained or not chosen (security/DESIGN.md, D4).
+    { crate = "pqcrypto" },
+    { crate = "pqcrypto-dilithium" },
+    { crate = "pqcrypto-mldsa" },
+    { crate = "pqcrypto-sphincsplus" },
+    { crate = "oqs" },
+    { crate = "oqs-sys" },
+    { crate = "libcrux-ml-dsa" },
+    { crate = "fips204" },
+    # No key establishment exists (D6). The first one needs a decision, not a dependency.
+    { crate = "ml-kem" },
+    { crate = "fips203" },
+    { crate = "x25519-dalek" },
+    { crate = "hpke" },
+    # Random bytes come from kw_crypto::rng.
+    { crate = "rand" },
+    { crate = "getrandom", wrappers = ["kw-crypto", "rand_core", "tempfile", "jobserver"] },
+    # Primitives, only below kw-crypto.
+    { crate = "aws-lc-rs", wrappers = ["kw-crypto"] },
+    { crate = "aws-lc-sys", wrappers = ["aws-lc-rs"] },
+    { crate = "slh-dsa", wrappers = ["kw-crypto"] },
+    { crate = "chacha20poly1305", wrappers = ["kw-crypto"] },
+    { crate = "argon2", wrappers = ["kw-crypto"] },
+    { crate = "ml-dsa", wrappers = ["kw-crypto"] },
+    { crate = "fips205", wrappers = ["kw-crypto"] },
+    # Checks signatures in tests of the two weave crates.
+    { crate = "ed25519-dalek", wrappers = ["kw-crypto", "kw-bridge-weave", "kw-weave-intake"] },
+    # The external weave-record verifier (ADR 0007).
+    { crate = "curve25519-dalek", wrappers = ["ed25519-dalek", "hyphaweave-verify", "kw-crypto"] },
+    { crate = "rsa", wrappers = ["hyphaweave-verify"] },
+    { crate = "p256", wrappers = ["hyphaweave-verify"] },
+    { crate = "p384", wrappers = ["hyphaweave-verify", "kw-crypto"] },
+]
 
 [sources]
-unknown-registry = "warn"
-unknown-git = "warn"
+unknown-registry = "deny"
+unknown-git = "deny"
+required-git-spec = "rev"
 # The embedded Hyphaweave H1 verifier library (ADR 0007), pinned to a full commit in
-# crates/kw-weave-intake/Cargo.toml. It is the only git source listed here. Any other git
-# source is reported as a warning (`unknown-git = "warn"` above), not refused: a new one is
-# caught by reading the cargo-deny output, not by this file.
+# crates/kw-weave-intake/Cargo.toml. It is the only git source.
 allow-git = ["https://github.com/haeliotang/hyphaweave"]

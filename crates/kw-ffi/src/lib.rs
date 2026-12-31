@@ -17,7 +17,8 @@
 //! ## Ownership and safety model
 //!
 //! - `kw_ffi_open` returns an opaque handle and never creates a device; it
-//!   refuses data directories without `kw.db` + `keystore.key` (`KW-6004`).
+//!   refuses data directories without `kw.db` + `keystore-*.key` (`KW-6004`). It
+//!   reads no key file and holds no secret key.
 //! - A handle is **not thread-safe**. The caller must serialize access on one
 //!   thread (or external mutex). Kotlin will dispatch on a single executor.
 //! - `kw_ffi_command` allocates the response and writes its length; the caller

@@ -1,0 +1,35 @@
+{
+  "protocol": "kw-capability",
+  "version": "0.2.0",
+  "envelope_id": "5c687044-6f39-42b9-8d60-2876d02178ad",
+  "source": {
+    "system": "authorized-local-issuer",
+    "contract_version": "local/1",
+    "record_digest": "sha256:6be745c4ee04a3af0c7b9c4bdd8dd185888d6015b1846fbd6ce62c9f5809710e",
+    "assurance": "POST_QUANTUM"
+  },
+  "authority": {
+    "issuer_id": "kwi2-96b2b81491e7d50d6ce1e09c7c8a98bc5be2417a495525a34b6d6d41f8da8a01",
+    "policy_digest": "sha256:b4db96b05d5742e296d621123b1a6bac5629daf460199788d116ee2a012d0f4b",
+    "authorization_digest": "sha256:4e78e4d4015755566af69fa440d6b9a0cef919e746f9bab1bed316c3aa4175e6"
+  },
+  "capability": {
+    "ticket_ref": "AW/2B/ticket-42",
+    "action": "RELEASE_RESOURCE",
+    "resource_class": "FOOD",
+    "unit": "RATION",
+    "maximum_quantity": 10
+  },
+  "constraints": {
+    "not_before": "2026-11-07T00:00:00Z",
+    "expires_at": "2026-11-14T00:00:00Z",
+    "maximum_offline_uses": 2
+  },
+  "signature": {
+    "identity_id": "kwi2-96b2b81491e7d50d6ce1e09c7c8a98bc5be2417a495525a34b6d6d41f8da8a01",
+    "key_epoch": 0,
+    "key_id": "kwk2-554e36805d4c48c21dbabd53e9229a795c0de0b0d5feeb8c94efee12eab41a99",
+    "suite": "id-MLDSA87-ECDSA-P384-SHA512",
+    "value": "MGYCMQDdjsNdUbeD1k0R3V2LXWTCvqvZioW/DSZjJTSWjHY+ARuLbJ8ZNOlAyvmTxAIlXeECMQCdYsbdohjXe/F3mTt6rVvlxntxMCiWxfDmYIm7Vqngpfi/g9tq7GhW5UJSNnhh0Jo="
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.org/specs/kw-identity-records/1/schema.json",
+  "title": "KW Identity Records File",
+  "description": "Unsigned carrier of public identity records of one identity. Array items are validated one by one by the KW-004 pipeline. Normative text: docs/protocols/receipt-bundle-0.2.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "identity_id",
+    "records"
+  ],
+  "properties": {
+    "format": {
+      "const": "kw-identity-records/1"
+    },
+    "identity_id": {
+      "$ref": "#/$defs/identity_id"
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "identity_id": {
+      "type": "string",
+      "pattern": "^kwi2-[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Direct dependencies. requirements.txt is the hash-locked result; see README.md.
+cryptography==51.0.1
+jsonschema==4.23.0
+pycryptodome==4.8.0

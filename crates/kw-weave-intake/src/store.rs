@@ -93,11 +93,20 @@ impl Drop for IntakeLock {
 }
 
 /// A fresh random operation id (also the staging directory name).
-pub fn op_id() -> String {
-    use rand_core::Rng as _;
+pub fn op_id() -> Result<String> {
     let mut raw = [0u8; 16];
-    rand_core::UnwrapErr(getrandom::SysRng).fill_bytes(&mut raw);
-    hex::encode(raw)
+    kw_crypto::rng::fill(&mut raw).map_err(IntakeError::storage)?;
+    Ok(hex::encode(raw))
+}
+
+/// The stored original of an import; `None` if there is no such import.
+pub fn open_original(
+    conn: &Connection,
+    layout: &Layout,
+    import_id: &str,
+) -> Result<Option<fsio::Original>> {
+    Ok(get_import(conn, import_id)?
+        .map(|row| fsio::Original::open(&layout.store(import_id), row.form)))
 }
 
 pub fn staging_path(layout: &Layout, op: &str) -> PathBuf {

@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.org/specs/kw001-capability/0.2.0/schema.json",
+  "title": "KW-001 Capability Envelope",
+  "description": "Koinoweave 0.2.0 capability envelope. Normative text: docs/protocols/kw-001-capability-0.2.md. Patterns match the whole string. The suite and value members are bounded only by character set and overall maximum; suite knowledge is a later pipeline step.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "version",
+    "envelope_id",
+    "source",
+    "authority",
+    "capability",
+    "constraints",
+    "signature"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "kw-capability"
+    },
+    "version": {
+      "const": "0.2.0"
+    },
+    "envelope_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "contract_version",
+        "record_digest",
+        "assurance"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "enum": [
+            "axioweave",
+            "authorized-local-issuer",
+            "test"
+          ]
+        },
+        "contract_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "record_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "assurance": {
+          "type": "string",
+          "enum": [
+            "POST_QUANTUM",
+            "CLASSICAL_ONLY",
+            "NOT_ESTABLISHED"
+          ]
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer_id",
+        "policy_digest",
+        "authorization_digest"
+      ],
+      "properties": {
+        "issuer_id": {
+          "$ref": "#/$defs/identity_id"
+        },
+        "policy_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "authorization_digest": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticket_ref",
+        "action",
+        "resource_class",
+        "unit",
+        "maximum_quantity"
+      ],
+      "properties": {
+        "ticket_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:/-]+$",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "RELEASE_RESOURCE",
+            "PROVISION_SAFEHOUSE",
+            "DEPLOY_MEDICAL_SUPPORT"
+          ]
+        },
+        "resource_class": {
+          "type": "string",
+          "enum": [
+            "FOOD",
+            "WATER",
+            "MEDICAL",
+            "SHELTER",
+            "COMMUNICATIONS",
+            "OTHER"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "RATION",
+            "LITER",
+            "DOSE",
+            "BED_NIGHT",
+            "UNIT"
+          ]
+        },
+        "maximum_quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "not_before",
+        "expires_at",
+        "maximum_offline_uses"
+      ],
+      "properties": {
+        "not_before": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "maximum_offline_uses": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "minimum_witnesses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "allow_pending_review": {
+          "type": "boolean"
+        },
+        "time_policy": {
+          "type": "string",
+          "enum": [
+            "STRICT",
+            "ALLOW_DEGRADED"
+          ]
+        }
+      }
+    },
+    "signature": {
+      "$ref": "#/$defs/signature_block"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "contract_version": {
+                "const": "weave-record/1"
+              }
+            },
+            "required": [
+              "contract_version"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "assurance": {
+                "const": "CLASSICAL_ONLY"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "system": {
+                "const": "authorized-local-issuer"
+              }
+            },
+            "required": [
+              "system"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "assurance": {
+                "const": "POST_QUANTUM"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "system": {
+                "const": "test"
+              }
+            },
+            "required": [
+              "system"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "assurance": {
+                "const": "NOT_ESTABLISHED"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "identity_id": {
+      "type": "string",
+      "pattern": "^kwi2-[0-9a-f]{64}$"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^kwk2-[0-9a-f]{64}$"
+    },
+    "key_epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "signature_value": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+      "minLength": 4,
+      "maxLength": 21632
+    },
+    "signature_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "key_epoch",
+        "key_id",
+        "suite",
+        "value"
+      ],
+      "properties": {
+        "identity_id": {
+          "$ref": "#/$defs/identity_id"
+        },
+        "key_epoch": {
+          "$ref": "#/$defs/key_epoch"
+        },
+        "key_id": {
+          "$ref": "#/$defs/key_id"
+        },
+        "suite": {
+          "$ref": "#/$defs/suite"
+        },
+        "value": {
+          "$ref": "#/$defs/signature_value"
+        }
+      }
+    }
+  }
+}

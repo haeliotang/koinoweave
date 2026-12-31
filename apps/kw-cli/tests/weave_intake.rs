@@ -7,56 +7,40 @@
 
 #[path = "../../../crates/kw-weave-intake/tests/common/mod.rs"]
 mod common;
+mod support;
 
 use common::*;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
+use support::s;
 
 pub struct Kw {
     _tmp: tempfile::TempDir,
     pub root: PathBuf,
     pub data: PathBuf,
-    home: PathBuf,
-}
-
-fn s(path: &Path) -> &str {
-    path.to_str().unwrap()
-}
-
-impl Default for Kw {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 impl Kw {
-    pub fn new() -> Self {
+    /// A copy of a prepared directory.
+    fn copy(from: &tempfile::TempDir) -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().to_path_buf();
-        let home = root.join("home");
-        std::fs::create_dir_all(&home).unwrap();
+        support::copy_dir(from.path(), tmp.path());
         Kw {
-            data: root.join("dev"),
-            root,
-            home,
+            data: tmp.path().join("dev"),
+            root: tmp.path().to_path_buf(),
             _tmp: tmp,
         }
     }
 
+    /// Only `kw init`.
+    pub fn device() -> Self {
+        Self::copy(&support::DEVICE)
+    }
+
     pub fn cmd(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_kw"));
-        command
-            .arg("--data-dir")
-            .arg(&self.data)
-            .args(args)
-            .env("HOME", &self.home)
-            .env_remove("KW_DATA_DIR")
-            .env_remove("KW_TEST_NOW")
-            .env_remove("KW_INTAKE_FAULT")
-            .stdin(Stdio::null());
-        command
+        support::command(&self.root, args)
     }
 
     pub fn run(&self, args: &[&str]) -> Output {
@@ -80,56 +64,15 @@ impl Kw {
 
     /// `kw init`, the AW organization declaration in the keyset, and the three J2a containers.
     pub fn received() -> Self {
-        let kw = Kw::new();
-        kw.ok(&["init"]);
-        kw.ok(&[
-            "weave",
-            "keyset",
-            "add",
-            s(&received().join("keyset/owner-declaration.json")),
-        ]);
-        for c in ["container-1", "container-2", "container-3"] {
-            let out = kw.ok(&["weave", "import", s(&received().join(c))]);
-            assert!(out.contains("decision: accepted"), "{c}: {out}");
-        }
-        kw
+        Self::copy(&support::RECEIVED)
     }
 
     /// [`Kw::received`] plus a KW owner, a co-signed device and a registered issuer (test seed).
     pub fn ready() -> Self {
-        let kw = Kw::received();
-        let own = kw.path("own");
-        kw.ok(&["weave", "owner", "init", "--out", s(&own)]);
-        kw.ok(&["weave", "owner", "cosign", "--owner-dir", s(&own)]);
-        let key = kw.path("issuer.key");
-        write_issuer_key(&key);
-        kw.ok(&[
-            "weave",
-            "issuer",
-            "init",
-            "--issuer-id",
-            "kw-weave-issuer",
-            "--out",
-            s(&key),
-            "--adopt",
-        ]);
-        let cosigned = kw.path("issuer.cosigned.json");
-        kw.ok(&[
-            "weave",
-            "owner",
-            "cosign-program",
-            "--owner-dir",
-            s(&own),
-            "--declaration",
-            s(&kw.path("issuer.key.declaration.json")),
-            "--out",
-            s(&cosigned),
-        ]);
-        kw.ok(&["weave", "issuer", "ingest", s(&cosigned)]);
-        kw
+        Self::copy(&support::READY)
     }
 
-    pub fn derive(&self, digest: &str, key: &Path) -> Output {
+    pub fn derive(&self, digest: &str, issuer: &Path) -> Output {
         let out = self.path(&format!("kw001-{}-{}.json", &digest[7..19], unique()));
         self.run(&[
             "weave",
@@ -137,8 +80,8 @@ impl Kw {
             "derive",
             "--grant",
             digest,
-            "--issuer-key",
-            s(key),
+            "--issuer-dir",
+            s(issuer),
             "--out",
             s(&out),
         ])
@@ -202,11 +145,17 @@ fn refused(out: &Output, code: &str, what: &str) {
     eprintln!("{what}: exit {:?}, stderr code {code}", out.status.code());
 }
 
+/// The WR key file of an issuer that no grant names.
+fn write_seed(path: &Path) {
+    let seed = seed("koinoweave j2 test unregistered key - public, test only");
+    kw_storage::files::write_new(path, &seed).unwrap();
+}
+
 fn mutate(
     id: &str,
     ticket: &str,
     f: impl FnOnce(&mut Value),
-    keys: &[&ed25519_dalek::SigningKey],
+    keys: &[&kw_crypto::weave::WrSecretKey],
 ) -> Value {
     let mut value = grant(id, ticket, "7");
     f(&mut value);
@@ -218,7 +167,7 @@ fn mutate(
 #[test]
 fn derive_refusals_print_their_kww_code() {
     let kw = Kw::ready();
-    let issuer = kw.path("issuer.key");
+    let issuer = kw.path("issuer");
     let admin = key(AW_ADMIN1_LABEL);
     let org = key(AW_ORG_LABEL);
     // 1: no such grant.
@@ -351,20 +300,13 @@ fn derive_refusals_print_their_kww_code() {
     );
     // 4: container-3 revokes grant-1.
     refused(&kw.derive(GRANT1, &issuer), "KWW-3005", "revoked grant-1");
-    // 6 (issuer side): a key that was never registered.
-    let stranger = kw.path("stranger.key");
-    {
-        use std::io::Write as _;
-        use std::os::unix::fs::OpenOptionsExt as _;
-        let seed = seed("koinoweave j2 test unregistered key - public, test only");
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&stranger)
-            .unwrap();
-        file.write_all(&seed).unwrap();
-    }
+    // 6 (issuer side): an issuer of another operator, never registered here.
+    let other = Kw::received();
+    support::owner_ready(&other.root);
+    write_seed(&other.path("issuer.key"));
+    let args = support::issuer_init_args(&other.root);
+    other.ok(&args.iter().map(String::as_str).collect::<Vec<_>>());
+    let stranger = other.path("issuer");
     let long = kw.long_grant();
     refused(
         &kw.derive(&long, &stranger),
@@ -418,7 +360,7 @@ fn derive_refuses_a_stored_original_changed_after_import() {
     }
     assert!(changed >= 1);
     refused(
-        &kw.derive(GRANT2, &kw.path("issuer.key")),
+        &kw.derive(GRANT2, &kw.path("issuer")),
         "KWW-3002",
         "tampered stored original",
     );
@@ -431,7 +373,7 @@ fn derive_refuses_a_stored_original_changed_after_import() {
 fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
     let kw = Kw::ready();
     let long = kw.long_grant();
-    let derived = kw.derive(&long, &kw.path("issuer.key"));
+    let derived = kw.derive(&long, &kw.path("issuer"));
     assert!(
         derived.status.success(),
         "{}",
@@ -512,8 +454,7 @@ fn store_entries(kw: &Kw) -> Vec<String> {
 #[test]
 fn concurrent_import_derive_and_export() {
     // The same container imported twice at once: one copy stored, both runs succeed.
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     kw.ok(&[
         "weave",
         "keyset",
@@ -585,7 +526,7 @@ fn concurrent_import_derive_and_export() {
     // The same grant derived twice at once: exactly one KW-001.
     let ready = Kw::ready();
     let long = ready.long_grant();
-    let key = ready.path("issuer.key");
+    let issuer = ready.path("issuer");
     let outs = [ready.path("a.json"), ready.path("b.json")];
     let children: Vec<_> = outs
         .iter()
@@ -598,8 +539,8 @@ fn concurrent_import_derive_and_export() {
                     "derive",
                     "--grant",
                     &long,
-                    "--issuer-key",
-                    s(&key),
+                    "--issuer-dir",
+                    s(&issuer),
                     "--out",
                     s(out),
                 ],
@@ -698,8 +639,7 @@ fn decision(out: &Output) -> String {
 fn swapped_inputs_never_hang_or_store_foreign_bytes() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     kw.ok(&[
         "weave",
         "keyset",
@@ -854,8 +794,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// K3: a symbolic link as the input, a hard-linked input changed after import.
 #[test]
 fn symbolic_and_hard_links() {
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     kw.ok(&[
         "weave",
         "keyset",
@@ -1005,8 +944,7 @@ mod faults {
     }
 
     fn base() -> Kw {
-        let kw = Kw::new();
-        kw.ok(&["init"]);
+        let kw = Kw::device();
         kw.ok(&[
             "weave",
             "keyset",
@@ -1071,8 +1009,7 @@ mod faults {
 
     #[test]
     fn promote_fault_then_rerun() {
-        let kw = Kw::new();
-        kw.ok(&["init"]);
+        let kw = Kw::device();
         let out = kw.run(&["weave", "import", s(&received().join("container-1"))]);
         assert_eq!(
             out.status.code(),
@@ -1110,7 +1047,7 @@ mod faults {
         for point in DERIVE_POINTS {
             let kw = Kw::ready();
             let long = kw.long_grant();
-            let key = kw.path("issuer.key");
+            let issuer = kw.path("issuer");
             let out = kw.path("kw001.json");
             let args = [
                 "weave",
@@ -1118,8 +1055,8 @@ mod faults {
                 "derive",
                 "--grant",
                 &long,
-                "--issuer-key",
-                s(&key),
+                "--issuer-dir",
+                s(&issuer),
                 "--out",
                 s(&out),
             ];
@@ -1163,7 +1100,7 @@ impl Kw {
 
     /// Derive and return the kernel admission `kw` printed (`ADMITTED` or `QUARANTINED`).
     fn derived(&self, digest: &str) -> String {
-        let out = self.derive(digest, &self.path("issuer.key"));
+        let out = self.derive(digest, &self.path("issuer"));
         assert!(
             out.status.success(),
             "derive {digest}: {}",
@@ -1301,7 +1238,7 @@ fn carry_refuses_two_declarations_of_one_human_key_under_two_ids() {
 /// Narrow review low 1: a derive whose `--out` cannot be written (its directory does not exist)
 /// has already been admitted by the kernel; KWW-2015 says so and says to rerun with another
 /// `--out`. The rerun finishes the derivation: one KW-001 file, one capability, and the file is
-/// byte for byte the one a normal run writes.
+/// the one a normal run writes, but for the randomized signature.
 #[test]
 fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() {
     fn capabilities(kw: &Kw) -> i64 {
@@ -1320,8 +1257,8 @@ fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() 
             "derive",
             "--grant",
             &long,
-            "--issuer-key",
-            s(&kw.path("issuer.key")),
+            "--issuer-dir",
+            s(&kw.path("issuer")),
             "--out",
             s(out),
         ])
@@ -1363,11 +1300,23 @@ fn derive_with_an_unwritable_out_says_it_is_admitted_and_a_rerun_completes_it() 
     let path = normal.path("kw001-normal.json");
     let out = derive_to(&normal, &path);
     assert!(out.status.success(), "{}", stderr_of(&out));
+    // Signatures are randomized, so two runs agree in everything but the signature.
+    let unsigned = |path: &Path| {
+        let text = std::fs::read_to_string(path).unwrap();
+        let signature = serde_json::from_str::<Value>(&text).unwrap()["signature"]["value"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        text.replace(&signature, "")
+    };
     assert_eq!(
-        std::fs::read(&good).unwrap(),
-        std::fs::read(&path).unwrap(),
+        unsigned(&good),
+        unsigned(&path),
         "the file written by the rerun equals the one of a normal run"
     );
+    // The rerun wrote the capability that is stored, signature included.
+    let report = kw.ok(&["--json", "capability", "import", "--file", s(&good)]);
+    assert!(report.contains("ALREADY_INGESTED"), "{report}");
 }
 
 /// jia medium 1, the other side: the same declaration bytes in two containers are carried once;
@@ -1463,11 +1412,7 @@ fn same_grant_id_with_other_signatures_is_refused_in_either_order() {
             block.contains("derivable: no [KWW-3013]"),
             "{order}: {block}"
         );
-        refused(
-            &kw.derive(&digest, &kw.path("issuer.key")),
-            "KWW-3013",
-            order,
-        );
+        refused(&kw.derive(&digest, &kw.path("issuer")), "KWW-3013", order);
         blocks.push(block);
     }
     assert_eq!(
@@ -1580,8 +1525,7 @@ fn verify_reports_a_changed_keyset_snapshot_file() {
 /// can see it (KWW-2014, "report differs").
 #[test]
 fn verify_reports_an_import_pointed_at_another_keyset_snapshot() {
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     let out = kw.run(&["weave", "import", s(&received().join("container-1"))]);
     assert_eq!(out.status.code(), Some(3), "{}", stderr_of(&out));
     let pending = import_rows(&kw)[0].clone();
@@ -1678,8 +1622,7 @@ fn carry_refuses_personal_grants_and_declarations_from_elsewhere() {
 /// chain prints none.
 #[test]
 fn a_new_chain_head_prints_a_notice() {
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     kw.ok(&[
         "weave",
         "keyset",
@@ -1715,8 +1658,7 @@ fn a_new_chain_head_prints_a_notice() {
 /// yi low 4: `keyset add` / `remove` print the fingerprint (sha256 of the declaration file).
 #[test]
 fn keyset_changes_print_the_fingerprint() {
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     let file = received().join("keyset/owner-declaration.json");
     let print = format!(
         "fingerprint: sha256:{}",
@@ -1754,8 +1696,7 @@ fn keyset_changes_print_the_fingerprint() {
 fn swapped_directories_are_refused_as_input() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
-    let kw = Kw::new();
-    kw.ok(&["init"]);
+    let kw = Kw::device();
     kw.ok(&[
         "weave",
         "keyset",
@@ -1842,8 +1783,7 @@ mod fix1_faults {
     /// injection only blanks what the guard reads; the guard itself is the product code.
     #[test]
     fn a_valid_container_without_readable_manifest_facts_is_refused() {
-        let kw = Kw::new();
-        kw.ok(&["init"]);
+        let kw = Kw::device();
         kw.ok(&[
             "weave",
             "keyset",
@@ -1885,8 +1825,7 @@ mod fix1_faults {
     /// written: still pending, and a rerun accepts it.
     #[test]
     fn promote_interrupted_after_judging_then_rerun() {
-        let kw = Kw::new();
-        kw.ok(&["init"]);
+        let kw = Kw::device();
         let out = kw.run(&["weave", "import", s(&received().join("container-1"))]);
         assert_eq!(out.status.code(), Some(3), "{}", stderr_of(&out));
         let id = import_rows(&kw)[0].import_id.clone();
@@ -1929,15 +1868,15 @@ mod fix1_faults {
             let kw = Kw::ready();
             let long = kw.long_grant();
             let out = kw.path("kw001.json");
-            let key = kw.path("issuer.key");
+            let issuer = kw.path("issuer");
             let args = [
                 "weave",
                 "grant",
                 "derive",
                 "--grant",
                 &long,
-                "--issuer-key",
-                s(&key),
+                "--issuer-dir",
+                s(&issuer),
                 "--out",
                 s(&out),
             ];
@@ -1962,7 +1901,7 @@ mod fix1_faults {
         resign(&mut g, &[&key(AW_ADMIN1_LABEL)]);
         kw.import_crafted_at("ms", &[g.clone()], "2026-11-25T12:00:00.000Z");
         let digest = digest_of(&g);
-        let key = kw.path("issuer.key");
+        let issuer = kw.path("issuer");
         let output = kw.path("ms.json");
         let late = [("KW_TEST_NOW", "2099-06-01T00:00:00.900Z")];
         let listing = hooked(&kw, &["weave", "grants"], &late);
@@ -1975,8 +1914,8 @@ mod fix1_faults {
             "derive",
             "--grant",
             &digest,
-            "--issuer-key",
-            s(&key),
+            "--issuer-dir",
+            s(&issuer),
             "--out",
             s(&output),
         ];
@@ -1990,27 +1929,16 @@ mod fix1_faults {
     }
 
     /// jia low 4 / yi low 9: `issuer init` interrupted after its weave row or after the trust
-    /// registration is finished by rerunning it; the declaration keeps the first run's time.
+    /// registration is finished with `--adopt`; the declaration keeps the first run's time.
     #[test]
-    fn issuer_init_interrupted_is_finished_by_a_rerun() {
-        for point in ["N-after-row", "N-after-register"] {
+    fn issuer_init_interrupted_is_finished_by_adopt() {
+        for point in ["N-dir-renamed", "N-after-register", "N-after-row"] {
             let kw = Kw::received();
-            let own = kw.path("own");
-            kw.ok(&["weave", "owner", "init", "--out", s(&own)]);
-            kw.ok(&["weave", "owner", "cosign", "--owner-dir", s(&own)]);
-            let key = kw.path("issuer.key");
-            write_issuer_key(&key);
-            let args = [
-                "weave",
-                "issuer",
-                "init",
-                "--issuer-id",
-                "kw-weave-issuer",
-                "--out",
-                s(&key),
-                "--adopt",
-            ];
-            let first = "2026-11-25T00:00:00Z";
+            support::owner_ready(&kw.root);
+            write_issuer_key(&kw.path("issuer.key"));
+            let args = support::issuer_init_args(&kw.root);
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            let first = "2027-11-25T00:00:00Z";
             let crashed = hooked(
                 &kw,
                 &args,
@@ -2018,40 +1946,50 @@ mod fix1_faults {
             );
             assert!(
                 stderr_of(&crashed).contains(&format!("FAULT {point}")),
-                "{point}"
+                "{point}: {}",
+                stderr_of(&crashed)
             );
-            let declaration = kw.path("issuer.key.declaration.json");
+            let declaration = kw.path("issuer.declaration.json");
             assert!(!declaration.exists(), "{point}");
-            let rerun = hooked(&kw, &args, &[("KW_TEST_NOW", "2026-11-26T00:00:00Z")]);
+            let later = [("KW_TEST_NOW", "2027-11-26T00:00:00Z")];
+            // The directory holds keys already, so the same command makes no others.
+            refused(&hooked(&kw, &args, &later), "KWW-3015", "init again");
+            let rerun = hooked(
+                &kw,
+                &[
+                    "weave",
+                    "issuer",
+                    "init",
+                    "--adopt",
+                    s(&kw.path("issuer")),
+                    "--label",
+                    support::ISSUER_LABEL,
+                    "--accept-classical-provenance",
+                ],
+                &later,
+            );
             assert!(rerun.status.success(), "{point}: {}", stderr_of(&rerun));
             let value: Value =
                 serde_json::from_slice(&std::fs::read(&declaration).unwrap()).unwrap();
-            assert_eq!(value["recorded_at"], "2026-11-25T00:00:00.000Z", "{point}");
+            let recorded = if point == "N-after-row" {
+                "2027-11-25T00:00:00.000Z"
+            } else {
+                "2027-11-26T00:00:00.000Z"
+            };
+            assert_eq!(value["recorded_at"], recorded, "{point}");
             let trusted = kw.ok(&["trust", "list"]);
             assert_eq!(
                 trusted
                     .lines()
-                    .filter(|l| l.contains(ISSUER_KEY_ID))
+                    .filter(|l| l.contains(support::ISSUER_LABEL))
                     .count(),
                 1,
                 "{point}: {trusted}"
             );
-            let cosigned = kw.path("issuer.cosigned.json");
-            kw.ok(&[
-                "weave",
-                "owner",
-                "cosign-program",
-                "--owner-dir",
-                s(&own),
-                "--declaration",
-                s(&declaration),
-                "--out",
-                s(&cosigned),
-            ]);
-            kw.ok(&["weave", "issuer", "ingest", s(&cosigned)]);
+            support::ingest_issuer(&kw.root);
             let long = kw.long_grant();
             kw.derived(&long);
-            eprintln!("{point}: interrupted, rerun finished, derived");
+            eprintln!("{point}: interrupted, finished with --adopt, derived");
         }
     }
 }

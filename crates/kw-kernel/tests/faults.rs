@@ -16,123 +16,44 @@
 //! the `Device` (all SQLite writes are already committed transactionally) and
 //! reopening the same data directory.
 
-use ed25519_dalek::SigningKey;
-use kw_contract::{
-    Action, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope, CapabilityGrant,
-    CapabilitySignature, CapabilitySource, Digest, EvidenceKind, ResourceClass, SourceSystem,
-    TimePolicy, Timestamp, Unit, public_key_hex, sign_capability,
-};
-use kw_kernel::{DeliveryRequest, Device, FixedClock};
+mod common;
+
+use common::*;
+use kw_contract::CapabilityEnvelope;
+use kw_kernel::{Device, FixedClock};
 use std::collections::BTreeSet;
-use std::sync::Arc;
 use tempfile::TempDir;
-use time::OffsetDateTime;
-use uuid::Uuid;
 
-const NOW: i64 = 1_800_000_000;
-
-fn ts(unix: i64) -> Timestamp {
-    Timestamp::from_datetime_utc(OffsetDateTime::from_unix_timestamp(unix).unwrap())
+fn limited(max_quantity: u64, max_uses: u32) -> CapabilityEnvelope {
+    capability(|envelope| {
+        envelope.capability.maximum_quantity = max_quantity;
+        envelope.constraints.maximum_offline_uses = max_uses;
+    })
 }
 
-fn issuer() -> SigningKey {
-    SigningKey::from_bytes(&[31u8; 32])
-}
-
-fn policy() -> Digest {
-    Digest::of_bytes(b"fault-test-policy")
-}
-
-fn capability(max_quantity: u64, max_uses: u32) -> CapabilityEnvelope {
-    let mut envelope = CapabilityEnvelope {
-        protocol: "kw-capability".to_owned(),
-        version: "0.1.0".to_owned(),
-        envelope_id: Uuid::new_v4().to_string(),
-        source: CapabilitySource {
-            system: SourceSystem::Test,
-            contract_version: "aw001-test".to_owned(),
-            record_digest: Digest::of_bytes(b"fault-upstream"),
-        },
-        authority: CapabilityAuthority {
-            issuer_id: "fault-issuer".to_owned(),
-            key_id: "fault-issuer-key".to_owned(),
-            policy_digest: policy(),
-            authorization_digest: Digest::of_bytes(b"fault-auth"),
-        },
-        capability: CapabilityGrant {
-            ticket_ref: "AW/TEST/fault-ticket".to_owned(),
-            action: Action::ReleaseResource,
-            resource_class: ResourceClass::Food,
-            unit: Unit::Ration,
-            maximum_quantity: max_quantity,
-        },
-        constraints: CapabilityConstraints {
-            not_before: ts(NOW - 3600),
-            expires_at: ts(NOW + 604_800),
-            maximum_offline_uses: max_uses,
-            minimum_witnesses: None,
-            allow_pending_review: Some(true),
-            time_policy: Some(TimePolicy::Strict),
-        },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
-    };
-    sign_capability(&mut envelope, &issuer()).unwrap();
-    envelope
-}
-
-fn configure(device: &mut Device) {
-    device
-        .add_trusted_issuer(
-            "fault-issuer",
-            "fault-issuer-key",
-            &public_key_hex(&issuer()),
-            vec![policy().to_prefixed_hex()],
-            None,
-            None,
-        )
-        .unwrap();
-    device.record_time_anchor("fault-test", NOW, 0).unwrap();
-}
-
-fn new_device(clock: &FixedClock) -> (TempDir, Device) {
-    let dir = tempfile::tempdir().unwrap();
-    let mut device = Device::open_with_clock(dir.path(), Arc::new(clock.clone())).unwrap();
-    configure(&mut device);
-    (dir, device)
-}
-
-fn request(capability_digest: &str, item_id: &str, quantity: u64) -> DeliveryRequest {
-    DeliveryRequest {
-        capability_digest: capability_digest.to_owned(),
+fn request(capability_digest: &str, item_id: &str, quantity: u64) -> kw_kernel::DeliveryRequest {
+    kw_kernel::DeliveryRequest {
         item_id: item_id.to_owned(),
-        quantity,
-        evidence_digest: Digest::of_bytes(b"fault-evidence"),
-        evidence_kind: EvidenceKind::DeliveryAttestation,
-        witness_key_ids: vec![],
+        ..common::request(capability_digest, quantity, &[])
     }
 }
 
 #[test]
 fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
     let clock = FixedClock::new(NOW);
-    let (dir, mut device) = new_device(&clock);
+    let (dir, mut device) = ready_device(0, &clock);
     device
         .register_stock("food-1", "FOOD", "RATION", 10)
         .unwrap();
-    let envelope = capability(10, 1);
-    let admitted = device
-        .import_capability(&serde_json::to_vec(&envelope).unwrap())
-        .unwrap();
+    let envelope = limited(10, 1);
+    let admitted = device.import_capability(&json(&envelope)).unwrap();
     let proposal = device
-        .prepare_delivery(request(&admitted.capability.canonical_digest, "food-1", 2))
+        .prepare_delivery(request(&admitted.capability.content_digest, "food-1", 2))
         .unwrap();
     assert_eq!(device.list_stock().unwrap()[0].reserved, 2);
     // Simulated crash before commit: drop in-memory state, reopen the directory.
     drop(device);
-    let mut device = Device::open_with_clock(dir.path(), Arc::new(clock.clone())).unwrap();
+    let mut device = open(&dir, &clock);
     let stock = device.list_stock().unwrap();
     assert_eq!(
         stock[0].reserved, 2,
@@ -140,7 +61,7 @@ fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
     );
     assert!(device.list_receipts().unwrap().is_empty());
     assert_eq!(device.list_proposals().unwrap()[0].status, "PREPARED");
-    assert!(device.verify_replay().unwrap().projections_match);
+    assert_replays(&device);
 
     device.cancel_delivery(&proposal.proposal_id).unwrap();
     let stock = device.list_stock().unwrap();
@@ -149,22 +70,20 @@ fn crash_before_commit_keeps_reservation_and_cancel_recovers_stock() {
         stock[0].available, 10,
         "cancelled reservation returns stock"
     );
-    assert!(device.verify_replay().unwrap().projections_match);
+    assert_replays(&device);
 }
 
 #[test]
 fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     let clock = FixedClock::new(NOW);
-    let (dir, mut device) = new_device(&clock);
+    let (dir, mut device) = ready_device(0, &clock);
     device
         .register_stock("food-1", "FOOD", "RATION", 10)
         .unwrap();
-    let envelope = capability(10, 2);
-    let admitted = device
-        .import_capability(&serde_json::to_vec(&envelope).unwrap())
-        .unwrap();
+    let envelope = limited(10, 2);
+    let admitted = device.import_capability(&json(&envelope)).unwrap();
     let proposal = device
-        .prepare_delivery(request(&admitted.capability.canonical_digest, "food-1", 2))
+        .prepare_delivery(request(&admitted.capability.content_digest, "food-1", 2))
         .unwrap();
     let receipt = device
         .commit_delivery(&proposal.proposal_id, vec![])
@@ -172,7 +91,7 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     let receipt_digest = receipt.receipt_digest.clone();
     assert_eq!(device.pending_outbox().unwrap().len(), 1);
     drop(device);
-    let mut device = Device::open_with_clock(dir.path(), Arc::new(clock.clone())).unwrap();
+    let mut device = open(&dir, &clock);
     assert_eq!(device.list_receipts().unwrap().len(), 1);
     assert_eq!(
         device.list_receipts().unwrap()[0].receipt_digest,
@@ -182,7 +101,7 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     assert_eq!(outbox.len(), 1);
     assert_eq!(outbox[0].kind, "receipt_sync");
     assert!(outbox[0].delivered_at_unix.is_none());
-    assert!(device.verify_replay().unwrap().projections_match);
+    assert_replays(&device);
 
     // Repeating commit after restart returns the stored receipt, not a second
     // delivery and not a second outbox entry.
@@ -195,19 +114,13 @@ fn crash_after_commit_keeps_receipt_and_outbox_and_recommit_is_idempotent() {
     let stock = device.list_stock().unwrap();
     assert_eq!(stock[0].delivered, 2);
     assert_eq!(stock[0].available, 8);
-    assert!(device.verify_replay().unwrap().projections_match);
+    assert_replays(&device);
 }
 
 fn conflict_coordinator(clock: &FixedClock, stations: &[&Device]) -> (TempDir, Device) {
-    let (dir, mut coordinator) = new_device(clock);
+    let (dir, mut coordinator) = ready_device(2, clock);
     for station in stations {
-        coordinator
-            .add_peer_key(
-                station.device_key_id(),
-                &station.device_public_key_hex(),
-                "station",
-            )
-            .unwrap();
+        add_station(&mut coordinator, station);
     }
     (dir, coordinator)
 }
@@ -230,19 +143,19 @@ fn conflict_ids(device: &mut Device) -> BTreeSet<String> {
 #[test]
 fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
     let clock = FixedClock::new(NOW);
-    let envelope = capability(4, 1);
-    let capability_json = serde_json::to_vec(&envelope).unwrap();
+    let envelope = limited(4, 1);
+    let capability_json = json(&envelope);
 
     let mut stations = Vec::new();
     for index in 0..2 {
-        let (dir, mut station) = new_device(&clock);
+        let (dir, mut station) = ready_device(index, &clock);
         station
             .register_stock(&format!("food-{index}"), "FOOD", "RATION", 10)
             .unwrap();
         let admitted = station.import_capability(&capability_json).unwrap();
         let proposal = station
             .prepare_delivery(request(
-                &admitted.capability.canonical_digest,
+                &admitted.capability.content_digest,
                 &format!("food-{index}"),
                 3,
             ))
@@ -250,12 +163,13 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
         station
             .commit_delivery(&proposal.proposal_id, vec![])
             .unwrap();
-        let bundle = station.export_receipt_bundle_json().unwrap();
+        let bundle = exported(&station);
         stations.push((dir, station, bundle));
     }
 
     // Coordinator one imports A then B, then re-imports both (idempotency).
-    let (_, mut coordinator_one) = conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
+    let (_dir, mut coordinator_one) =
+        conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
     coordinator_one
         .import_receipt_bundle(stations[0].2.as_bytes())
         .unwrap();
@@ -280,10 +194,11 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
         .collect();
     assert_eq!(first_ids, second_ids);
     assert!(second_run.new_conflict_ids.is_empty());
-    assert!(coordinator_one.verify_replay().unwrap().projections_match);
+    assert_replays(&coordinator_one);
 
     // Coordinator two receives the same bundles in the opposite order.
-    let (_, mut coordinator_two) = conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
+    let (_dir, mut coordinator_two) =
+        conflict_coordinator(&clock, &[&stations[0].1, &stations[1].1]);
     coordinator_two
         .import_receipt_bundle(stations[1].2.as_bytes())
         .unwrap();
@@ -295,27 +210,25 @@ fn duplicate_import_and_import_order_do_not_change_preserved_conflicts() {
         first_ids, reversed_ids,
         "conflict ids must not depend on bundle arrival order"
     );
-    assert!(coordinator_two.verify_replay().unwrap().projections_match);
+    assert_replays(&coordinator_two);
 }
 
 #[test]
 fn replay_detects_corrupted_projection_and_refuses_to_claim_consistency() {
     let clock = FixedClock::new(NOW);
-    let (_dir, mut device) = new_device(&clock);
+    let (_dir, mut device) = ready_device(0, &clock);
     device
         .register_stock("food-1", "FOOD", "RATION", 10)
         .unwrap();
-    let envelope = capability(10, 1);
-    let admitted = device
-        .import_capability(&serde_json::to_vec(&envelope).unwrap())
-        .unwrap();
+    let envelope = limited(10, 1);
+    let admitted = device.import_capability(&json(&envelope)).unwrap();
     let proposal = device
-        .prepare_delivery(request(&admitted.capability.canonical_digest, "food-1", 1))
+        .prepare_delivery(request(&admitted.capability.content_digest, "food-1", 1))
         .unwrap();
     device
         .commit_delivery(&proposal.proposal_id, vec![])
         .unwrap();
-    assert!(device.verify_replay().unwrap().projections_match);
+    assert_replays(&device);
 
     // Corrupt the inventory projection, simulating a damaged snapshot. Replay
     // must identify the divergence and must NOT silently repair or bless it.

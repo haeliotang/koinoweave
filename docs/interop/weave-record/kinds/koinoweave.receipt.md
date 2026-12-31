@@ -17,6 +17,8 @@ It is not a final settlement and does not prove physical delivery.
 ## Envelope
 
 - `kind`: exactly `koinoweave.receipt`
+- `id`: `receipt_id` of the body. An id names one record of this origin, but executors number their own artifacts, so an id can be
+  used twice. The first artifact in the ledger has it; a later one gets a stable opaque id (32 hex), and the body still holds its own.
 - `stage`: `proposed` in this adapter. `recorded_at` = stored `created_at_unix`. Here it means the exporter does not claim the
   receipt was accepted; KW-002 has no settled state.
 - `recorded_at` = stored `received_at_unix`; `occurred_at` = stored

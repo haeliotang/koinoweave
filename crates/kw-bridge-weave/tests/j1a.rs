@@ -3,143 +3,16 @@
 
 //! J1a round-trip and byte-fidelity tests for the weave-record/1 exporter.
 
+mod common;
+
 use base64::Engine as _;
+use common::*;
 use ed25519_dalek::{Verifier as _, VerifyingKey};
 use kw_bridge_weave::{ExportOptions, KIND_CAPABILITY, KIND_LEDGER_EVENT, KIND_RECEIPT};
-use kw_contract::{
-    Action, CapabilityAuthority, CapabilityConstraints, CapabilityEnvelope, CapabilityGrant,
-    CapabilitySignature, CapabilitySource, Digest, EvidenceKind, ResourceClass, SourceSystem,
-    TimePolicy, Timestamp, Unit, public_key_hex, sign_capability,
-};
-use kw_kernel::{DeliveryRequest, Device, FixedClock};
+use kw_crypto::weave::WrPublicKey;
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
-use time::OffsetDateTime;
-use uuid::Uuid;
-
-const NOW: i64 = 1_800_000_000;
-
-fn ts(unix: i64) -> Timestamp {
-    Timestamp::from_datetime_utc(OffsetDateTime::from_unix_timestamp(unix).unwrap())
-}
-
-fn setup_device(path: &Path) -> Device {
-    let mut device = Device::open_with_clock(path, Arc::new(FixedClock::new(NOW))).unwrap();
-    let issuer = ed25519_dalek::SigningKey::from_bytes(&[41u8; 32]);
-    let policy = Digest::of_bytes(b"j1-policy");
-    device
-        .add_trusted_issuer(
-            "j1-issuer",
-            "j1-issuer-key",
-            &public_key_hex(&issuer),
-            vec![policy.to_prefixed_hex()],
-            None,
-            None,
-        )
-        .unwrap();
-    device.record_time_anchor("j1", NOW, 0).unwrap();
-    device
-        .register_stock("food-1", "FOOD", "RATION", 10)
-        .unwrap();
-    let mut capability = make_capability(&issuer, "AW/TEST/j1", 10);
-    sign_capability(&mut capability, &issuer).unwrap();
-    let bytes = serde_json::to_vec(&capability).unwrap();
-    device.import_capability(&bytes).unwrap();
-    let digest = capability.digest().unwrap().to_prefixed_hex();
-    let proposal = device
-        .prepare_delivery(DeliveryRequest {
-            capability_digest: digest,
-            item_id: "food-1".into(),
-            quantity: 2,
-            evidence_digest: Digest::of_bytes(b"evidence"),
-            evidence_kind: EvidenceKind::DeliveryAttestation,
-            witness_key_ids: vec![],
-        })
-        .unwrap();
-    device
-        .commit_delivery(&proposal.proposal_id, vec![])
-        .unwrap();
-    // J4/L9 fixture: a capability that no receipt references.
-    let extra = make_capability(&issuer, "AW/TEST/j1-unreferenced", 5);
-    device
-        .import_capability(&serde_json::to_vec(&extra).unwrap())
-        .unwrap();
-    device
-}
-
-fn make_capability(
-    issuer: &ed25519_dalek::SigningKey,
-    ticket: &str,
-    maximum: u64,
-) -> CapabilityEnvelope {
-    let policy = Digest::of_bytes(b"j1-policy");
-    let mut capability = CapabilityEnvelope {
-        protocol: "kw-capability".into(),
-        version: "0.1.0".into(),
-        envelope_id: Uuid::new_v4().to_string(),
-        source: CapabilitySource {
-            system: SourceSystem::Test,
-            contract_version: "test".into(),
-            record_digest: Digest::of_bytes(b"r"),
-        },
-        authority: CapabilityAuthority {
-            issuer_id: "j1-issuer".into(),
-            key_id: "j1-issuer-key".into(),
-            policy_digest: policy,
-            authorization_digest: Digest::of_bytes(b"a"),
-        },
-        capability: CapabilityGrant {
-            ticket_ref: ticket.into(),
-            action: Action::ReleaseResource,
-            resource_class: ResourceClass::Food,
-            unit: Unit::Ration,
-            maximum_quantity: maximum,
-        },
-        constraints: CapabilityConstraints {
-            not_before: ts(NOW - 3600),
-            expires_at: ts(NOW + 86_400),
-            maximum_offline_uses: 2,
-            minimum_witnesses: None,
-            allow_pending_review: Some(true),
-            time_policy: Some(TimePolicy::Strict),
-        },
-        signature: CapabilitySignature {
-            algorithm: String::new(),
-            value: String::new(),
-        },
-    };
-    sign_capability(&mut capability, issuer).unwrap();
-    capability
-}
-
-fn setup_owner(device: &Device, root: &Path) -> std::path::PathBuf {
-    let owner = root.join("owner");
-    let keyset = root.join("owner.keyset");
-    let init = kw_bridge_weave::owner::init_owner(
-        &owner,
-        &keyset,
-        &kw_bridge_weave::wr::now_ts().unwrap(),
-    )
-    .unwrap();
-    assert_eq!(init.owner_key_id, {
-        let bytes = fs::read(&init.owner_key_path).unwrap();
-        let mut seed = [0u8; 32];
-        seed.copy_from_slice(&bytes);
-        let key = ed25519_dalek::SigningKey::from_bytes(&seed);
-        kw_bridge_weave::wr::key_id(&key.verifying_key().to_bytes())
-    });
-    kw_bridge_weave::owner::cosign_device(
-        &owner,
-        device.data_dir(),
-        device,
-        &kw_bridge_weave::wr::now_ts().unwrap(),
-        false,
-    )
-    .unwrap();
-    owner
-}
 
 fn record_values(container: &Path) -> Vec<(String, Value)> {
     let manifest: Value =
@@ -268,9 +141,12 @@ fn export_preserves_signed_bytes_and_event_chain() {
         .decode(att["signatures"][0]["value"].as_str().unwrap())
         .unwrap();
     let sig = ed25519_dalek::Signature::from_slice(&sig).unwrap();
-    let device_key = VerifyingKey::from_bytes(&device.local_public_key_bytes()).unwrap();
+    let device_key = VerifyingKey::from_bytes(&device.wr_public_key_bytes()).unwrap();
     device_key
-        .verify(&kw_bridge_weave::wr::manifest_sig_message(&digest), &sig)
+        .verify(
+            format!("weave-record/1/manifest\n{digest}").as_bytes(),
+            &sig,
+        )
         .unwrap();
 }
 
@@ -378,6 +254,169 @@ fn salts_and_record_digests_are_stable_across_exports() {
         kw_bridge_weave::wr::record_digest(&first_receipt.1).unwrap(),
         kw_bridge_weave::wr::record_digest(&second_receipt.1).unwrap()
     );
+}
+
+/// Rulings R1 and R5: another issuer and another executor may use an id that is taken here. Each
+/// record still has an id of its own, and the ones exported before keep theirs.
+#[test]
+fn artifacts_with_a_used_id_get_a_record_id_of_their_own() {
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let export = |device: &mut kw_kernel::Device, name: &str| {
+        let out = root.path().join(name);
+        kw_bridge_weave::export_container(device, &out, &ExportOptions::default()).unwrap();
+        record_values(&out)
+    };
+    let before = export(&mut device, "before");
+    let own = device.list_receipts().unwrap().remove(0);
+    let first = device
+        .get_capability(&own.capability_digest)
+        .unwrap()
+        .unwrap();
+
+    let other = Issuer::create();
+    let id = other.chain.identity_id().as_str();
+    trust(&mut device, &other);
+    let mut capability = make_capability(&other, "AW/TEST/other", 5);
+    capability.envelope_id.clone_from(&first.envelope_id);
+    let policy = kw_crypto::Policy::builtin();
+    kw_contract::sign_capability(&mut capability, &other.key, &policy).unwrap();
+    device
+        .import_capability(&serde_json::to_vec(&capability).unwrap())
+        .unwrap();
+    // The issuer executes its own capability with the number of the device's receipt.
+    let roles = [kw_kernel::PeerRole::Executor];
+    device
+        .add_peer(id, &other.file(), "j1-issuer", &roles)
+        .unwrap();
+    let mut draft = kw_contract::ReceiptEnvelope::parse(own.canonical_json.as_bytes())
+        .unwrap()
+        .draft();
+    draft.source_capability_digest = capability.content_digest().unwrap();
+    draft.operation_id = kw_contract::new_uuid_v4().unwrap();
+    draft.signature = other.chain.current_signer().unwrap();
+    let receipt = draft.complete(&[], ts(NOW), &other.key, &policy).unwrap();
+    let bundle = serde_json::json!({
+        "format": kw_kernel::BUNDLE_FORMAT,
+        "bundle_id": kw_contract::new_uuid_v4().unwrap(),
+        "created_at_unix": NOW,
+        "origin_identity_id": id,
+        "identity_records": [],
+        "capabilities": [],
+        "receipts": [receipt],
+    });
+    let report = device
+        .import_receipt_bundle(bundle.to_string().as_bytes())
+        .unwrap();
+    assert_eq!(report.receipts_imported, 1, "{:?}", report.issues);
+
+    let after = export(&mut device, "after");
+    let again = export(&mut device, "again");
+    let ids: Vec<&str> = after
+        .iter()
+        .map(|(_, v)| v["id"].as_str().unwrap())
+        .collect();
+    let unique: std::collections::BTreeSet<_> = ids.iter().collect();
+    assert_eq!(unique.len(), ids.len());
+    for (kind, value) in &before {
+        if [KIND_CAPABILITY, KIND_RECEIPT, KIND_LEDGER_EVENT].contains(&&**kind) {
+            assert!(after.iter().any(|(_, v)| v == value), "{kind} changed");
+        }
+    }
+    let of = |records: &[(String, Value)], kind: &str, member: &str, own_id: &str| {
+        let found = records.iter().filter(|(k, _)| k == kind);
+        let found = found.map(|(_, v)| v.clone());
+        let mut found: Vec<Value> = found.filter(|v| v["body"][member] == own_id).collect();
+        found.sort_by_key(|v| v["id"] != own_id);
+        found
+    };
+    for (kind, member, own_id) in [
+        (KIND_CAPABILITY, "envelope_id", &first.envelope_id),
+        (KIND_RECEIPT, "receipt_id", &own.receipt_id),
+    ] {
+        let found = of(&after, kind, member, own_id);
+        assert_eq!(found.len(), 2, "{kind}");
+        assert_eq!(found[0]["id"], **own_id);
+        assert_ne!(found[1]["id"], **own_id);
+        // Stable in the next export.
+        assert_eq!(found, of(&again, kind, member, own_id));
+    }
+    // The second receipt points at the second capability.
+    let capability = &of(&after, KIND_CAPABILITY, "envelope_id", &first.envelope_id)[1];
+    let receipt = &of(&after, KIND_RECEIPT, "receipt_id", &own.receipt_id)[1];
+    let mut refs = receipt["refs"].as_array().unwrap().iter();
+    let target = &refs.find(|r| r["rel"] == "receipt_of").unwrap()["ref"];
+    assert_eq!(target["id"], capability["id"]);
+    let digest = kw_bridge_weave::wr::record_digest(capability).unwrap();
+    assert_eq!(target["digest"], digest);
+}
+
+/// Whoever has a stolen key can sign any number of receipts that are refused. The report of a
+/// reconciliation is one record, and a record has a limit of 1 MiB.
+#[test]
+fn a_ledger_with_many_refused_receipts_is_still_exported() {
+    const COUNT: u64 = 3000;
+    let root = tempfile::tempdir().unwrap();
+    let mut device = setup_device(&root.path().join("device"));
+    setup_owner(&device, root.path());
+    let own = device.list_receipts().unwrap().remove(0);
+    // Known here, but no executor.
+    let signer = Issuer::create();
+    let id = signer.chain.identity_id().as_str();
+    let roles = [kw_kernel::PeerRole::Witness];
+    device
+        .add_peer(id, &signer.file(), "witness", &roles)
+        .unwrap();
+    let mut draft = kw_contract::ReceiptEnvelope::parse(own.canonical_json.as_bytes())
+        .unwrap()
+        .draft();
+    draft.signature = signer.chain.current_signer().unwrap();
+    let policy = kw_crypto::Policy::builtin();
+    // One import for each hundred of them takes long, so events and rows are written here as an
+    // import leaves them. Reconciliation compares both, and the export replays them.
+    let conn = device.storage().connection();
+    conn.execute_batch("BEGIN").unwrap();
+    for quantity in 1..=COUNT {
+        draft.resource.quantity = quantity;
+        let receipt = draft.clone();
+        let receipt = receipt.complete(&[], ts(NOW), &signer.key, &policy);
+        let receipt = receipt.unwrap();
+        let row = kw_storage::RefusedReceiptRow {
+            event_seq: kw_storage::last_event(conn).unwrap().unwrap().seq + 1,
+            receipt_digest: receipt.content_digest().unwrap().to_prefixed_hex(),
+            error_code: "KW-1207".to_owned(),
+            capability_digest: own.capability_digest.clone(),
+            executor_identity_id: id.to_owned(),
+            receipt_id: receipt.receipt_id.clone(),
+            quantity,
+        };
+        let signed = serde_json::to_value(&receipt).unwrap();
+        let payload = serde_json::json!({
+            "receipt_digest": row.receipt_digest,
+            "capability_digest": row.capability_digest,
+            "executor_identity_id": row.executor_identity_id,
+            "receipt_id": row.receipt_id,
+            "quantity": row.quantity,
+            "error_code": row.error_code,
+            "detail": "",
+            "stored_receipt_digest": null,
+            "origin_identity_hint": null,
+            "own_capability_digest": null,
+            "canonical_json": kw_contract::canonicalize(&signed).unwrap(),
+        });
+        kw_storage::append_event(conn, "receipt_rejected", &payload.to_string(), NOW).unwrap();
+        kw_storage::insert_refused_receipt(conn, &row).unwrap();
+    }
+    conn.execute_batch("COMMIT").unwrap();
+
+    let summary = device.reconcile().unwrap();
+    assert_eq!(summary.unaccepted_receipts.len() as u64, COUNT);
+    let listed = serde_json::to_vec(&summary.unaccepted_receipts).unwrap();
+    assert!(listed.len() > 1024 * 1024, "too few to show anything");
+    // A zip is one file to sync, not one for each record.
+    let out = root.path().join("container.zip");
+    kw_bridge_weave::export_container(&mut device, &out, &ExportOptions::default()).unwrap();
 }
 
 #[test]
@@ -1036,9 +1075,10 @@ fn owner_and_device_declarations_verify() {
     let owner_public = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(owner_decl["body"]["public_key"].as_str().unwrap())
         .unwrap();
-    let owner_key = VerifyingKey::from_bytes(&owner_public.try_into().unwrap()).unwrap();
+    let owner_key = WrPublicKey::from_bytes(&owner_public).unwrap();
     let owner_id = owner_decl["body"]["key"].as_str().unwrap();
-    assert!(kw_bridge_weave::record::verify_signature(&owner_decl, owner_id, &owner_key).unwrap());
+    assert_eq!(owner_id, key_id(owner_key.as_bytes()));
+    assert!(kw_bridge_weave::record::verify_signature(&owner_decl, &owner_key).unwrap());
 
     let device_decl: Value = serde_json::from_slice(
         &fs::read(
@@ -1050,12 +1090,11 @@ fn owner_and_device_declarations_verify() {
     )
     .unwrap();
     let device_id = device_decl["body"]["key"].as_str().unwrap();
-    let device_key = VerifyingKey::from_bytes(&device.local_public_key_bytes()).unwrap();
+    let device_key = WrPublicKey::from_bytes(&device.wr_public_key_bytes()).unwrap();
+    assert_eq!(device_id, device.wr_key_id());
+    assert!(kw_bridge_weave::record::verify_signature(&device_decl, &device_key).unwrap());
     assert!(
-        kw_bridge_weave::record::verify_signature(&device_decl, device_id, &device_key).unwrap()
-    );
-    assert!(
-        kw_bridge_weave::record::verify_signature(&device_decl, owner_id, &owner_key).unwrap(),
+        kw_bridge_weave::record::verify_signature(&device_decl, &owner_key).unwrap(),
         "device declaration must carry the owner co-signature"
     );
 

@@ -47,6 +47,22 @@ impl KernelError {
         }
     }
 
+    /// Storage or its content failed (`KW-4xxx`), so nothing was found out about the input.
+    pub(crate) fn is_local_failure(&self) -> bool {
+        self.code().starts_with("KW-4")
+    }
+
+    /// For callbacks of kw-contract, which know only its error type.
+    pub(crate) fn into_contract(self) -> ContractError {
+        match self {
+            Self::Contract(error) => error,
+            other => ContractError::new(
+                ErrorCode::from_code(other.code()).unwrap_or(ErrorCode::StorageCorrupt),
+                other.detail(),
+            ),
+        }
+    }
+
     pub fn new(code: ErrorCode, detail: impl Into<String>) -> Self {
         Self::Kernel {
             code,
@@ -64,6 +80,12 @@ impl KernelError {
 
     pub fn internal(detail: impl Into<String>) -> Self {
         Self::new(ErrorCode::StateInvariantViolation, detail)
+    }
+}
+
+impl From<kw_crypto::CryptoError> for KernelError {
+    fn from(error: kw_crypto::CryptoError) -> Self {
+        Self::Contract(error.into())
     }
 }
 

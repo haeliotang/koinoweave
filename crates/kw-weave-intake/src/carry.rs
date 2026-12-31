@@ -21,8 +21,8 @@ fn mismatch(message: impl Into<String>) -> IntakeError {
     IntakeError::new(codes::EXPORT_CARRY_DIGEST_MISMATCH, message)
 }
 
-/// Records to carry for every recorded derivation, keyed by digest; each lists the envelope
-/// ids it supports. Refused (KWW-1006): two declarations of one key id, two byte strings for
+/// Records to carry for every recorded derivation, keyed by digest; each lists the content
+/// digests of the capabilities it supports. Refused (KWW-1006): two declarations of one key id, two byte strings for
 /// one (origin, id) or one digest, a carried grant whose id is stored with other bytes, or an
 /// erasure attested in an accepted import for any target of check 13: the grant, its evidence,
 /// a revocation of it or the granter's human key declaration (the carried one included; ADR
@@ -31,7 +31,7 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let mut statement = conn.prepare(
-        "SELECT grant_digest, envelope_id FROM weave_grant_derivations ORDER BY grant_digest",
+        "SELECT grant_digest, capability_digest FROM weave_grant_derivations ORDER BY grant_digest",
     )?;
     let derivations = statement
         .query_map([], |row| {
@@ -40,7 +40,7 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let erasures = Erasures::load(conn, &layout)?;
     let mut out: BTreeMap<String, CarriedRecord> = BTreeMap::new();
-    for (grant_digest, envelope_id) in derivations {
+    for (grant_digest, capability_digest) in derivations {
         let Some(import) = derive::accepted_imports_with(conn, &grant_digest)?
             .into_iter()
             .next()
@@ -125,7 +125,7 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
             let entry = out.entry(digest.clone()).or_insert_with(|| CarriedRecord {
                 digest: digest.clone(),
                 bytes: bytes.clone(),
-                envelope_ids: Vec::new(),
+                capability_digests: Vec::new(),
             });
             if entry.bytes != bytes {
                 return Err(IntakeError::new(
@@ -133,7 +133,7 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
                     format!("{digest}: two stored originals hold this record with different bytes"),
                 ));
             }
-            entry.envelope_ids.push(envelope_id.clone());
+            entry.capability_digests.push(capability_digest.clone());
         }
     }
     let carried: Vec<CarriedRecord> = out.into_values().collect();

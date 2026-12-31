@@ -326,7 +326,7 @@ v0.1 reality: operator-supplied time anchors, bounded drift degradation, and STR
 | KW-Bridge-AW: action-name mapping adapter | `[IMPLEMENTED v0.1]` mapping only; NOT connected to Axioweave | KW-G5 |
 | KW-Bridge-Trace: opt-in minimal export | `[IMPLEMENTED v0.1]` export adapter only; no Traceweave ingestion | KW-G5 |
 | `kw` CLI, minimal `koinod` loop | `[IMPLEMENTED v0.1]` | demo: `scripts/demo_offline_handoff.sh` |
-| Dual-validator conformance evidence (Rust + Python over shared fixtures) | `[IMPLEMENTED v0.1]` local evidence; no dated gate record yet | `crates/kw-contract/tests/fixtures.rs`, `tools/pyvalidator/validator.py`, `fixtures/contract/` |
+| Dual-validator conformance evidence (Rust + Python over shared fixtures) | `[IMPLEMENTED v0.1]` local evidence; no dated gate record yet | Rust fixture test of 0.1 (removed with generation 0.2), `tools/pyvalidator/validator.py`, `fixtures/contract/` |
 | Fault / restart / idempotency evidence | `[IMPLEMENTED v0.1]` local tests; no accepted simulation record yet | `crates/kw-kernel/tests/flow.rs`, `tests/integration/tests/offline_handoff.rs` |
 | Android native shell, QR bundle exchange, BLE transport | `[PLANNED G2]` | KW-G2 |
 | BLE, Wi-Fi Direct transports; optional Nostr/matrix relay integration | `[NOT IMPLEMENTED]` | KW-G2 (BLE); optional experimental Nostr under KW-G5 |

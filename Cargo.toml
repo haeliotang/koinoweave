@@ -4,6 +4,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/kw-crypto",
     "crates/kw-contract",
     "crates/kw-ledger",
     "crates/kw-storage",
@@ -22,6 +23,7 @@ members = [
     "tests/integration",
 ]
 default-members = [
+    "crates/kw-crypto",
     "crates/kw-contract",
     "crates/kw-ledger",
     "crates/kw-storage",
@@ -49,8 +51,10 @@ repository = "https://github.com/haeliotang/koinoweave"
 
 [workspace.dependencies]
 anyhow = "1.0"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys", "alloc", "unstable"] }
 base64 = "0.22"
-chacha20poly1305 = { version = "0.10", features = ["std"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 crc32fast = "1.5"
 ed25519-dalek = { version = "3.0", features = ["rand_core"] }
@@ -59,17 +63,20 @@ hex = "0.4"
 libc = "0.2"
 rand_core = "0.10"
 rusqlite = { version = "0.41", features = ["bundled"] }
+rustix = { version = "1.1", features = ["termios"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10"
+slh-dsa = { version = "=0.2.0", default-features = false, features = ["zeroize"] }
 subtle = "2.6"
 tempfile = "3"
 thiserror = "2.0"
 time = { version = "0.3", features = ["formatting", "parsing", "serde", "macros"] }
-uuid = { version = "1.10", features = ["v4", "serde"] }
+uuid = { version = "1.10", features = ["serde"] }
 zeroize = { version = "1.8", features = ["derive"] }
 
 # Koinoweave internal crates
+kw-crypto = { path = "crates/kw-crypto" }
 kw-contract = { path = "crates/kw-contract" }
 kw-ledger = { path = "crates/kw-ledger" }
 kw-storage = { path = "crates/kw-storage" }
@@ -90,3 +97,60 @@ strip = "debuginfo"
 
 [profile.dev]
 debug = 1
+
+# Cryptography, SLH-DSA signing above all, is far too slow for tests without optimisation.
+# kw-crypto is listed because the generic RustCrypto code is
+# instantiated there.
+[profile.dev.package.kw-crypto]
+opt-level = 3
+
+[profile.dev.package.aws-lc-sys]
+opt-level = 3
+
+[profile.dev.package.slh-dsa]
+opt-level = 3
+
+[profile.dev.package.fips205]
+opt-level = 3
+
+[profile.dev.package.ml-dsa]
+opt-level = 3
+
+[profile.dev.package.module-lattice]
+opt-level = 3
+
+[profile.dev.package.p384]
+opt-level = 3
+
+[profile.dev.package.primeorder]
+opt-level = 3
+
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.sha3]
+opt-level = 3
+
+[profile.dev.package.keccak]
+opt-level = 3
+
+[profile.dev.package.hybrid-array]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3

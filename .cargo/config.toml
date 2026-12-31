@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# Without this, aws-lc-sys links any AWS-LC it finds on the build machine (OPENSSL_DIR, pkg-config)
+# instead of the source that Cargo.lock pins. Cargo reads this file only when it is started inside
+# the repository, so CI and release jobs set the variable too.
+# `kw-crypto`'s test `tests/dependencies.rs` checks what was really linked.
+[env]
+AWS_LC_SYS_USE_SYSTEM = { value = "0", force = true }

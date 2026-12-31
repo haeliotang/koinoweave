@@ -4,6 +4,7 @@
 //! The import decision (J1b F5, K1) and the pending-trust test (ADR 0007).
 //!
 //! - H1 `valid` → accept. Nothing else is ever accepted: import ⊆ H1 valid.
+//!   Import then asks for covered signers as well ([`crate::rooted`], ADR 0013).
 //! - H1 `invalid` → reject.
 //! - H1 `unverifiable` → pending only when all four conditions hold, otherwise reject:
 //!   1. `container.errors` is empty and no record is `invalid`;

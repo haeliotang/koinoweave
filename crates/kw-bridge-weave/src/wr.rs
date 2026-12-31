@@ -6,8 +6,8 @@
 //! KW-CJ v1 and WR-CJ v1 are both restricted RFC 8785 profiles: UTF-16
 //! member ordering, ECMAScript escaping and integer-only numbers. The
 //! canonicaliser is the one already used by the frozen Koinoweave contract
-//! crate; this module only adds the `weave-record/1` domain separators and
-//! encodings.
+//! crate; this module only adds the `weave-record/1` digests and encodings.
+//! Signatures and their domain separators are in `kw_crypto::weave`.
 
 use crate::error::WeaveError;
 use base64::Engine as _;
@@ -18,9 +18,7 @@ use time::OffsetDateTime;
 use time::macros::format_description;
 
 pub const RECORD_DIGEST_PREFIX: &[u8] = b"weave-record/1/digest\n";
-pub const RECORD_SIG_PREFIX: &[u8] = b"weave-record/1/sig\n";
 pub const MANIFEST_DIGEST_PREFIX: &[u8] = b"weave-record/1/manifest-digest\n";
-pub const MANIFEST_SIG_PREFIX: &[u8] = b"weave-record/1/manifest\n";
 
 /// Canonicalise a JSON value as WR-CJ v1.
 pub fn canonical(value: &Value) -> Result<String, WeaveError> {
@@ -32,10 +30,9 @@ pub fn b64_encode(bytes: &[u8]) -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-/// Key id per `weave-record/1` §2.5.
-pub fn key_id(public_key: &[u8; 32]) -> String {
-    let digest = Sha256::digest(public_key);
-    format!("ed25519:{}", hex::encode(&digest[..16]))
+/// Strict unpadded base64url decoding; `None` for anything else.
+pub fn b64_decode(text: &str) -> Option<Vec<u8>> {
+    URL_SAFE_NO_PAD.decode(text).ok()
 }
 
 /// `sha256:<lowercase hex>`.
@@ -67,20 +64,6 @@ pub fn manifest_digest(canonical_manifest: &[u8]) -> String {
     hasher.update(MANIFEST_DIGEST_PREFIX);
     hasher.update(canonical_manifest);
     format!("sha256:{}", hex::encode(hasher.finalize()))
-}
-
-/// Message signed by a record signature.
-pub fn record_sig_message(record_digest: &str) -> Vec<u8> {
-    let mut message = RECORD_SIG_PREFIX.to_vec();
-    message.extend_from_slice(record_digest.as_bytes());
-    message
-}
-
-/// Message signed by the container manifest signature.
-pub fn manifest_sig_message(manifest_digest: &str) -> Vec<u8> {
-    let mut message = MANIFEST_SIG_PREFIX.to_vec();
-    message.extend_from_slice(manifest_digest.as_bytes());
-    message
 }
 
 const TS_FORMAT: &[time::format_description::FormatItem<'_>] =

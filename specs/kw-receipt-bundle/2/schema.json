@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://koinoweave.org/specs/kw-receipt-bundle/2/schema.json",
+  "title": "KW Receipt Bundle",
+  "description": "Unsigned carrier of identity records, capabilities and receipts. Array items are validated one by one by their own pipelines, not by this schema. Normative text: docs/protocols/receipt-bundle-0.2.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "bundle_id",
+    "created_at_unix",
+    "origin_identity_id",
+    "identity_records",
+    "capabilities",
+    "receipts"
+  ],
+  "properties": {
+    "format": {
+      "const": "kw-receipt-bundle/2"
+    },
+    "bundle_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_at_unix": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799
+    },
+    "origin_identity_id": {
+      "$ref": "#/$defs/identity_id"
+    },
+    "identity_records": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object"
+      }
+    },
+    "receipts": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "identity_id": {
+      "type": "string",
+      "pattern": "^kwi2-[0-9a-f]{64}$"
+    }
+  }
+}

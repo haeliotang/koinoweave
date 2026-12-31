@@ -3,25 +3,30 @@
 
 //! Frozen read-only JSON command protocol for the T02 FFI surface.
 //!
-//! Request: exactly one field, `{"cmd": "<name>"}`. Unknown fields, missing or
+//! Request: exactly one field, `{"cmd": "<name>"}`. Unknown or repeated fields, missing or
 //! non-string `cmd`, invalid UTF-8, empty requests and requests above
 //! [`MAX_REQUEST_BYTES`] are rejected before touching the kernel.
 //!
-//! Response: `{"api":"kw-ffi-json/0.1.0","ok":true,"result":...}` or
-//! `{"api":"kw-ffi-json/0.1.0","ok":false,"code":"KW-…","detail":"…"}`.
+//! Response: `{"api":{"name":"kw-ffi-json","version":"0.2.0"},"ok":true,"result":...}` or
+//! `{"api":...,"ok":false,"code":"KW-…","detail":"…"}`. Every `result` is the same JSON as the
+//! output of the matching `kw --json` command, but for `audit`: it is the snapshot of the kernel
+//! (`kw-audit-export/2`), from which `kw audit` and `koinod` make their Traceweave export
+//! (`kw-traceweave-export/2`).
+//!
+//! 0.2.0 reports identities (`identity_id`, `key_epoch`, `key_id`, `suite`) where 0.1.0 had
+//! Ed25519 key ids and `public_key_hex`.
 //!
 //! This surface is deliberately read-only. State-changing commands return
 //! `KW-6005` until the T04 interface is separately reviewed and frozen.
 
 use kw_kernel::Device;
-use kw_storage::rows::{PeerKeyRow, TrustIssuerRow};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 /// Response protocol identifier.
 pub const API_NAME: &str = "kw-ffi-json";
 /// Response protocol version.
-pub const API_VERSION: &str = "0.1.0";
+pub const API_VERSION: &str = "0.2.0";
 /// Maximum accepted request size (bytes).
 pub const MAX_REQUEST_BYTES: usize = 1_048_576;
 /// Maximum response size before returning a structured error (bytes).
@@ -46,8 +51,21 @@ pub const READ_ONLY_COMMANDS: &[&str] = &[
 
 /// State-changing commands recognized only to reject them explicitly.
 pub const REJECTED_STATE_COMMANDS: &[&str] = &[
+    "init",
+    "identity import",
+    "identity rotate",
+    "identity recover",
+    "identity revoke",
     "trust add",
+    "trust add-self",
+    "trust revoke",
     "peer add",
+    "peer revoke",
+    "keystore rotate-kek",
+    "keystore rotate",
+    "crypto-policy forbid",
+    "crypto-policy tighten",
+    "ledger checkpoint create",
     "time anchor",
     "stock add",
     "capability import",
@@ -58,6 +76,16 @@ pub const REJECTED_STATE_COMMANDS: &[&str] = &[
     "receipt import",
     "bundle import",
     "reconcile",
+    "weave export",
+    "weave owner cosign",
+    "weave keyset add",
+    "weave keyset remove",
+    "weave import",
+    "weave pending promote",
+    "weave pending drop",
+    "weave issuer init",
+    "weave issuer ingest",
+    "weave grant derive",
 ];
 
 fn api() -> Value {
@@ -93,40 +121,6 @@ fn serialized<T: Serialize>(result: Result<T, kw_kernel::KernelError>) -> String
     }
 }
 
-fn trust_rows(rows: Vec<TrustIssuerRow>) -> Value {
-    Value::Array(
-        rows.into_iter()
-            .map(|row| {
-                json!({
-                    "issuer_id": row.issuer_id,
-                    "key_id": row.key_id,
-                    "public_key_hex": row.public_key_hex,
-                    "accepted_policy_digests": row.accepted_policy_digests,
-                    "valid_from_unix": row.valid_from_unix,
-                    "valid_until_unix": row.valid_until_unix,
-                    "revoked_at_unix": row.revoked_at_unix,
-                    "added_at_unix": row.added_at_unix,
-                })
-            })
-            .collect(),
-    )
-}
-
-fn peer_rows(rows: Vec<PeerKeyRow>) -> Value {
-    Value::Array(
-        rows.into_iter()
-            .map(|row| {
-                json!({
-                    "key_id": row.key_id,
-                    "public_key_hex": row.public_key_hex,
-                    "label": row.label,
-                    "added_at_unix": row.added_at_unix,
-                })
-            })
-            .collect(),
-    )
-}
-
 /// Dispatch one read-only command against an already-open device.
 ///
 /// Panic-free for all inputs handled by the caller; the C ABI additionally
@@ -138,7 +132,8 @@ pub fn dispatch_read_only(device: &Device, request: &str) -> String {
             format!("request exceeds {MAX_REQUEST_BYTES} bytes"),
         );
     }
-    let parsed: Value = match serde_json::from_str(request) {
+    // A general parser takes the last of two `cmd` members; another reader may take the first.
+    let parsed = match kw_contract::strict::parse_value(request.as_bytes()) {
         Ok(value) => value,
         Err(error) => return error_json("KW-1001", format!("invalid JSON: {error}")),
     };
@@ -163,14 +158,8 @@ pub fn dispatch_read_only(device: &Device, request: &str) -> String {
         "replay" => serialized(device.verify_replay()),
         "audit" => serialized(device.audit_snapshot()),
         "time" => serialized(device.time_assessment()),
-        "trust" => match device.list_trusted_issuers() {
-            Ok(rows) => success_json(trust_rows(rows)),
-            Err(error) => error_json(error.code(), error.detail()),
-        },
-        "peers" => match device.list_peer_keys() {
-            Ok(rows) => success_json(peer_rows(rows)),
-            Err(error) => error_json(error.code(), error.detail()),
-        },
+        "trust" => serialized(device.list_trusted_issuers()),
+        "peers" => serialized(device.list_peers()),
         "version" => success_json(json!({
             "ffi_version": env!("CARGO_PKG_VERSION"),
             "kernel_version": kw_kernel::VERSION,

@@ -24,23 +24,20 @@
 
 #[path = "../../../crates/kw-weave-intake/tests/common/mod.rs"]
 mod common;
+mod support;
 
 use common::*;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::Output;
+use support::s;
 
 struct Kw {
     _tmp: tempfile::TempDir,
     root: PathBuf,
     data: PathBuf,
-    home: PathBuf,
     keep: Option<PathBuf>,
     case: String,
-}
-
-fn s(path: &Path) -> &str {
-    path.to_str().unwrap()
 }
 
 impl Kw {
@@ -48,72 +45,18 @@ impl Kw {
     /// owner, a co-signed device and a registered issuer (test seed).
     fn ready(case: &str) -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().to_path_buf();
-        let home = root.join("home");
-        std::fs::create_dir_all(&home).unwrap();
-        let keep = std::env::var_os("KW_Q34_PROBE_KEEP").map(PathBuf::from);
-        let kw = Kw {
-            data: root.join("dev"),
-            root,
-            home,
+        support::copy_dir(support::READY.path(), tmp.path());
+        Kw {
+            data: tmp.path().join("dev"),
+            root: tmp.path().to_path_buf(),
             _tmp: tmp,
-            keep,
+            keep: std::env::var_os("KW_Q34_PROBE_KEEP").map(PathBuf::from),
             case: case.to_owned(),
-        };
-        kw.ok(&["init"]);
-        kw.ok(&[
-            "weave",
-            "keyset",
-            "add",
-            s(&received().join("keyset/owner-declaration.json")),
-        ]);
-        for c in ["container-1", "container-2", "container-3"] {
-            let out = kw.ok(&["weave", "import", s(&received().join(c))]);
-            assert!(out.contains("decision: accepted"), "{c}: {out}");
         }
-        let own = kw.root.join("own");
-        kw.ok(&["weave", "owner", "init", "--out", s(&own)]);
-        kw.ok(&["weave", "owner", "cosign", "--owner-dir", s(&own)]);
-        let key = kw.root.join("issuer.key");
-        write_issuer_key(&key);
-        kw.ok(&[
-            "weave",
-            "issuer",
-            "init",
-            "--issuer-id",
-            "kw-weave-issuer",
-            "--out",
-            s(&key),
-            "--adopt",
-        ]);
-        let cosigned = kw.root.join("issuer.cosigned.json");
-        kw.ok(&[
-            "weave",
-            "owner",
-            "cosign-program",
-            "--owner-dir",
-            s(&own),
-            "--declaration",
-            s(&kw.root.join("issuer.key.declaration.json")),
-            "--out",
-            s(&cosigned),
-        ]);
-        kw.ok(&["weave", "issuer", "ingest", s(&cosigned)]);
-        kw
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_kw"))
-            .arg("--data-dir")
-            .arg(&self.data)
-            .args(args)
-            .env("HOME", &self.home)
-            .env_remove("KW_DATA_DIR")
-            .env_remove("KW_TEST_NOW")
-            .env_remove("KW_INTAKE_FAULT")
-            .stdin(Stdio::null())
-            .output()
-            .unwrap()
+        support::command(&self.root, args).output().unwrap()
     }
 
     fn ok(&self, args: &[&str]) -> String {
@@ -162,8 +105,8 @@ impl Kw {
             "derive",
             "--grant",
             digest,
-            "--issuer-key",
-            s(&self.root.join("issuer.key")),
+            "--issuer-dir",
+            s(&self.root.join("issuer")),
             "--out",
             s(&out),
         ]);

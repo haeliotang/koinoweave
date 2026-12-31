@@ -9,8 +9,29 @@
 //! machines; it stores rows and enforces uniqueness constraints.
 
 use crate::StorageError;
+use kw_crypto::Purpose;
+use rusqlite::types::Type;
 use rusqlite::{Connection, OptionalExtension, params};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A column with a JSON list of strings.
+pub(crate) fn json_list(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<Vec<String>> {
+    let text: String = row.get(column)?;
+    serde_json::from_str(&text)
+        .map_err(|e| rusqlite::Error::FromSqlConversionFailure(column, Type::Text, Box::new(e)))
+}
+
+pub(crate) fn json_text(list: &[String]) -> Result<String, StorageError> {
+    serde_json::to_string(list).map_err(|e| StorageError::corrupt(format!("string list: {e}")))
+}
+
+/// A set of purposes as text: names in order, separated by commas. Names contain no comma.
+pub fn purposes_text(purposes: &[Purpose]) -> String {
+    let mut names: Vec<&str> = purposes.iter().map(|purpose| purpose.name()).collect();
+    names.sort_unstable();
+    names.dedup();
+    names.join(",")
+}
 
 // ---------------------------------------------------------------------------
 // meta
@@ -43,9 +64,10 @@ pub fn meta_require(conn: &Connection, key: &str) -> Result<String, StorageError
 // events
 // ---------------------------------------------------------------------------
 
-/// Append an event to the hash chain. Idempotent by `event_id`: if the exact
-/// event content was already appended, the existing record is returned and no
-/// new row is written.
+/// Append an event to the hash chain. Every call adds one event, also for content that was
+/// recorded before: whether an operation may run twice is decided by its own key, before this.
+/// If another connection took the position meanwhile, the insert fails and the transaction must
+/// roll back.
 pub fn append_event(
     conn: &Connection,
     kind: &str,
@@ -54,8 +76,8 @@ pub fn append_event(
 ) -> Result<kw_ledger::EventRecord, StorageError> {
     let head = last_event(conn)?;
     let record = kw_ledger::next_event(head.as_ref(), kind, payload_json, created_at_unix);
-    let inserted = conn.execute(
-        "INSERT OR IGNORE INTO events(seq, event_id, prev_hash, kind, payload_json, created_at_unix, hash)
+    conn.execute(
+        "INSERT INTO events(seq, event_id, prev_hash, kind, payload_json, created_at_unix, hash)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             record.seq as i64,
@@ -67,10 +89,6 @@ pub fn append_event(
             record.hash
         ],
     )?;
-    if inserted == 0 {
-        return event_by_id(conn, &record.event_id)?
-            .ok_or_else(|| StorageError::corrupt("event insert ignored but row not found"));
-    }
     Ok(record)
 }
 
@@ -86,17 +104,15 @@ pub fn last_event(conn: &Connection) -> Result<Option<kw_ledger::EventRecord>, S
     Ok(row)
 }
 
-pub fn event_by_id(
-    conn: &Connection,
-    event_id: &str,
-) -> Result<Option<kw_ledger::EventRecord>, StorageError> {
+/// The hash of event `seq`, for comparing a ledger checkpoint.
+pub fn event_hash_at(conn: &Connection, seq: u64) -> Result<Option<String>, StorageError> {
+    let Ok(seq) = i64::try_from(seq) else {
+        return Ok(None);
+    };
     Ok(conn
-        .query_row(
-            "SELECT seq, event_id, prev_hash, kind, payload_json, created_at_unix, hash
-             FROM events WHERE event_id = ?1",
-            params![event_id],
-            map_event,
-        )
+        .query_row("SELECT hash FROM events WHERE seq = ?1", [seq], |row| {
+            row.get(0)
+        })
         .optional()?)
 }
 
@@ -132,185 +148,44 @@ fn map_event(row: &rusqlite::Row<'_>) -> rusqlite::Result<kw_ledger::EventRecord
 }
 
 // ---------------------------------------------------------------------------
-// sealed secrets
-// ---------------------------------------------------------------------------
-
-pub fn put_secret(
-    conn: &Connection,
-    name: &str,
-    sealed: &[u8],
-    updated_at_unix: i64,
-) -> Result<(), StorageError> {
-    conn.execute(
-        "INSERT INTO secrets(name, sealed, updated_at_unix) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET sealed = excluded.sealed,
-             updated_at_unix = excluded.updated_at_unix",
-        params![name, sealed, updated_at_unix],
-    )?;
-    Ok(())
-}
-
-pub fn get_secret(conn: &Connection, name: &str) -> Result<Option<Vec<u8>>, StorageError> {
-    Ok(conn
-        .query_row(
-            "SELECT sealed FROM secrets WHERE name = ?1",
-            params![name],
-            |row| row.get(0),
-        )
-        .optional()?)
-}
-
-pub fn list_secret_names(conn: &Connection) -> Result<Vec<String>, StorageError> {
-    let mut stmt = conn.prepare("SELECT name FROM secrets ORDER BY name")?;
-    let rows = stmt.query_map([], |row| row.get(0))?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-// ---------------------------------------------------------------------------
-// trust issuers
-// ---------------------------------------------------------------------------
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TrustIssuerRow {
-    pub issuer_id: String,
-    pub key_id: String,
-    pub public_key_hex: String,
-    pub accepted_policy_digests: Vec<String>,
-    pub valid_from_unix: Option<i64>,
-    pub valid_until_unix: Option<i64>,
-    pub revoked_at_unix: Option<i64>,
-    pub added_at_unix: i64,
-}
-
-pub fn upsert_trust_issuer(conn: &Connection, row: &TrustIssuerRow) -> Result<(), StorageError> {
-    let policies = serde_json::to_string(&row.accepted_policy_digests)
-        .map_err(|e| StorageError::corrupt(format!("policy list: {e}")))?;
-    conn.execute(
-        "INSERT INTO trust_issuers(issuer_id, key_id, public_key_hex, accepted_policy_digests,
-             valid_from_unix, valid_until_unix, revoked_at_unix, added_at_unix)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-         ON CONFLICT(key_id) DO UPDATE SET issuer_id = excluded.issuer_id,
-             public_key_hex = excluded.public_key_hex,
-             accepted_policy_digests = excluded.accepted_policy_digests,
-             valid_from_unix = excluded.valid_from_unix,
-             valid_until_unix = excluded.valid_until_unix,
-             revoked_at_unix = excluded.revoked_at_unix,
-             added_at_unix = excluded.added_at_unix",
-        params![
-            row.issuer_id,
-            row.key_id,
-            row.public_key_hex,
-            policies,
-            row.valid_from_unix,
-            row.valid_until_unix,
-            row.revoked_at_unix,
-            row.added_at_unix
-        ],
-    )?;
-    Ok(())
-}
-
-pub fn get_trust_issuer(
-    conn: &Connection,
-    key_id: &str,
-) -> Result<Option<TrustIssuerRow>, StorageError> {
-    Ok(conn
-        .query_row(
-            "SELECT issuer_id, key_id, public_key_hex, accepted_policy_digests,
-                    valid_from_unix, valid_until_unix, revoked_at_unix, added_at_unix
-             FROM trust_issuers WHERE key_id = ?1",
-            params![key_id],
-            map_trust_issuer,
-        )
-        .optional()?)
-}
-
-pub fn list_trust_issuers(conn: &Connection) -> Result<Vec<TrustIssuerRow>, StorageError> {
-    let mut stmt = conn.prepare(
-        "SELECT issuer_id, key_id, public_key_hex, accepted_policy_digests,
-                valid_from_unix, valid_until_unix, revoked_at_unix, added_at_unix
-         FROM trust_issuers ORDER BY key_id",
-    )?;
-    let rows = stmt.query_map([], map_trust_issuer)?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-fn map_trust_issuer(row: &rusqlite::Row<'_>) -> rusqlite::Result<TrustIssuerRow> {
-    let policies_json: String = row.get(3)?;
-    let accepted_policy_digests: Vec<String> =
-        serde_json::from_str(&policies_json).unwrap_or_default();
-    Ok(TrustIssuerRow {
-        issuer_id: row.get(0)?,
-        key_id: row.get(1)?,
-        public_key_hex: row.get(2)?,
-        accepted_policy_digests,
-        valid_from_unix: row.get(4)?,
-        valid_until_unix: row.get(5)?,
-        revoked_at_unix: row.get(6)?,
-        added_at_unix: row.get(7)?,
-    })
-}
-
-// ---------------------------------------------------------------------------
-// peer keys
-// ---------------------------------------------------------------------------
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PeerKeyRow {
-    pub key_id: String,
-    pub public_key_hex: String,
-    pub label: String,
-    pub added_at_unix: i64,
-}
-
-pub fn upsert_peer_key(conn: &Connection, row: &PeerKeyRow) -> Result<(), StorageError> {
-    conn.execute(
-        "INSERT INTO peer_keys(key_id, public_key_hex, label, added_at_unix)
-         VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(key_id) DO UPDATE SET public_key_hex = excluded.public_key_hex,
-             label = excluded.label, added_at_unix = excluded.added_at_unix",
-        params![row.key_id, row.public_key_hex, row.label, row.added_at_unix],
-    )?;
-    Ok(())
-}
-
-pub fn get_peer_key(conn: &Connection, key_id: &str) -> Result<Option<PeerKeyRow>, StorageError> {
-    Ok(conn
-        .query_row(
-            "SELECT key_id, public_key_hex, label, added_at_unix FROM peer_keys WHERE key_id = ?1",
-            params![key_id],
-            map_peer_key,
-        )
-        .optional()?)
-}
-
-pub fn list_peer_keys(conn: &Connection) -> Result<Vec<PeerKeyRow>, StorageError> {
-    let mut stmt = conn.prepare(
-        "SELECT key_id, public_key_hex, label, added_at_unix FROM peer_keys ORDER BY key_id",
-    )?;
-    let rows = stmt.query_map([], map_peer_key)?;
-    Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-fn map_peer_key(row: &rusqlite::Row<'_>) -> rusqlite::Result<PeerKeyRow> {
-    Ok(PeerKeyRow {
-        key_id: row.get(0)?,
-        public_key_hex: row.get(1)?,
-        label: row.get(2)?,
-        added_at_unix: row.get(3)?,
-    })
-}
-
-// ---------------------------------------------------------------------------
 // capabilities
 // ---------------------------------------------------------------------------
+
+/// Whether the authorization behind a capability stands. Separate from its `status`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AuthorityState {
+    Active,
+    /// Not usable now; may become ACTIVE again.
+    Suspended,
+    /// Final.
+    Revoked,
+}
+
+impl AuthorityState {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "ACTIVE",
+            Self::Suspended => "SUSPENDED",
+            Self::Revoked => "REVOKED",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Active, Self::Suspended, Self::Revoked]
+            .into_iter()
+            .find(|state| state.as_str() == text)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CapabilityRow {
     pub envelope_id: String,
-    pub canonical_digest: String,
+    pub content_digest: String,
     pub issuer_id: String,
+    pub key_epoch: u32,
     pub key_id: String,
+    pub suite: String,
+    pub assurance: String,
     pub policy_digest: String,
     pub protocol_version: String,
     pub action: String,
@@ -324,63 +199,75 @@ pub struct CapabilityRow {
     pub not_before_unix: i64,
     pub expires_at_unix: i64,
     pub status: String,
+    pub authority_state: AuthorityState,
     pub canonical_json: String,
     pub imported_at_unix: i64,
+    /// When a signing key was first accepted for it; `None` while that is undecided.
+    pub accepted_at_unix: Option<i64>,
     pub local_uses: u32,
     pub local_executed_quantity: u64,
     pub conflict_flag: bool,
 }
 
+const CAPABILITY_COLUMNS: &str = "envelope_id, content_digest, issuer_id, key_epoch, key_id, suite, assurance, policy_digest, \
+     protocol_version, action, resource_class, unit, maximum_quantity, maximum_offline_uses, \
+     minimum_witnesses, allow_pending_review, time_policy, not_before_unix, expires_at_unix, \
+     status, authority_state, canonical_json, imported_at_unix, accepted_at_unix, local_uses, \
+     local_executed_quantity, conflict_flag";
+
 pub fn insert_capability(conn: &Connection, row: &CapabilityRow) -> Result<(), StorageError> {
     conn.execute(
-        "INSERT INTO capabilities(envelope_id, canonical_digest, issuer_id, key_id, policy_digest,
-             protocol_version, action, resource_class, unit, maximum_quantity,
-             maximum_offline_uses, minimum_witnesses, allow_pending_review, time_policy,
-             not_before_unix, expires_at_unix, status, canonical_json, imported_at_unix,
-             local_uses, local_executed_quantity, conflict_flag)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20, ?21, ?22)",
+        &format!(
+            "INSERT INTO capabilities({CAPABILITY_COLUMNS})
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
+                     ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)"
+        ),
         params![
             row.envelope_id,
-            row.canonical_digest,
+            row.content_digest,
             row.issuer_id,
+            row.key_epoch,
             row.key_id,
+            row.suite,
+            row.assurance,
             row.policy_digest,
             row.protocol_version,
             row.action,
             row.resource_class,
             row.unit,
             row.maximum_quantity as i64,
-            row.maximum_offline_uses as i64,
-            row.minimum_witnesses as i64,
-            row.allow_pending_review as i64,
+            row.maximum_offline_uses,
+            row.minimum_witnesses,
+            row.allow_pending_review,
             row.time_policy,
             row.not_before_unix,
             row.expires_at_unix,
             row.status,
+            row.authority_state.as_str(),
             row.canonical_json,
             row.imported_at_unix,
-            row.local_uses as i64,
+            row.accepted_at_unix,
+            row.local_uses,
             row.local_executed_quantity as i64,
-            row.conflict_flag as i64
+            row.conflict_flag
         ],
     )?;
     Ok(())
 }
 
+/// Another issuer may have used the same `envelope_id`.
 pub fn get_capability_by_envelope_id(
     conn: &Connection,
+    issuer_id: &str,
     envelope_id: &str,
 ) -> Result<Option<CapabilityRow>, StorageError> {
     Ok(conn
         .query_row(
-            "SELECT envelope_id, canonical_digest, issuer_id, key_id, policy_digest,
-                    protocol_version, action, resource_class, unit, maximum_quantity,
-                    maximum_offline_uses, minimum_witnesses, allow_pending_review, time_policy,
-                    not_before_unix, expires_at_unix, status, canonical_json, imported_at_unix,
-                    local_uses, local_executed_quantity, conflict_flag
-             FROM capabilities WHERE envelope_id = ?1",
-            params![envelope_id],
+            &format!(
+                "SELECT {CAPABILITY_COLUMNS} FROM capabilities
+                 WHERE issuer_id = ?1 AND envelope_id = ?2"
+            ),
+            params![issuer_id, envelope_id],
             map_capability,
         )
         .optional()?)
@@ -388,47 +275,71 @@ pub fn get_capability_by_envelope_id(
 
 pub fn get_capability_by_digest(
     conn: &Connection,
-    canonical_digest: &str,
+    content_digest: &str,
 ) -> Result<Option<CapabilityRow>, StorageError> {
     Ok(conn
         .query_row(
-            "SELECT envelope_id, canonical_digest, issuer_id, key_id, policy_digest,
-                    protocol_version, action, resource_class, unit, maximum_quantity,
-                    maximum_offline_uses, minimum_witnesses, allow_pending_review, time_policy,
-                    not_before_unix, expires_at_unix, status, canonical_json, imported_at_unix,
-                    local_uses, local_executed_quantity, conflict_flag
-             FROM capabilities WHERE canonical_digest = ?1",
-            params![canonical_digest],
+            &format!("SELECT {CAPABILITY_COLUMNS} FROM capabilities WHERE content_digest = ?1"),
+            params![content_digest],
             map_capability,
         )
         .optional()?)
 }
 
 pub fn list_capabilities(conn: &Connection) -> Result<Vec<CapabilityRow>, StorageError> {
-    let mut stmt = conn.prepare(
-        "SELECT envelope_id, canonical_digest, issuer_id, key_id, policy_digest,
-                protocol_version, action, resource_class, unit, maximum_quantity,
-                maximum_offline_uses, minimum_witnesses, allow_pending_review, time_policy,
-                not_before_unix, expires_at_unix, status, canonical_json, imported_at_unix,
-                local_uses, local_executed_quantity, conflict_flag
-         FROM capabilities ORDER BY canonical_digest",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {CAPABILITY_COLUMNS} FROM capabilities ORDER BY content_digest"
+    ))?;
     let rows = stmt.query_map([], map_capability)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Set the authority state. `false` if the row has this state already, or is REVOKED: that is
+/// final, whatever is computed later.
+pub fn update_capability_authority(
+    conn: &Connection,
+    content_digest: &str,
+    state: AuthorityState,
+) -> Result<bool, StorageError> {
+    let changed = conn.execute(
+        "UPDATE capabilities SET authority_state = ?2
+         WHERE content_digest = ?1 AND authority_state NOT IN (?2, 'REVOKED')",
+        params![content_digest, state.as_str()],
+    )?;
+    if changed == 0 && get_capability_by_digest(conn, content_digest)?.is_none() {
+        return Err(StorageError::corrupt(format!(
+            "capability {content_digest} not found for authority update"
+        )));
+    }
+    Ok(changed > 0)
+}
+
+/// Record the first acceptance. `false` if there was one before; its time stays.
+pub fn mark_capability_accepted(
+    conn: &Connection,
+    content_digest: &str,
+    accepted_at_unix: i64,
+) -> Result<bool, StorageError> {
+    let changed = conn.execute(
+        "UPDATE capabilities SET accepted_at_unix = ?2
+         WHERE content_digest = ?1 AND accepted_at_unix IS NULL",
+        params![content_digest, accepted_at_unix],
+    )?;
+    Ok(changed > 0)
+}
+
 pub fn update_capability_status(
     conn: &Connection,
-    canonical_digest: &str,
+    content_digest: &str,
     status: &str,
 ) -> Result<(), StorageError> {
     let changed = conn.execute(
-        "UPDATE capabilities SET status = ?2 WHERE canonical_digest = ?1",
-        params![canonical_digest, status],
+        "UPDATE capabilities SET status = ?2 WHERE content_digest = ?1",
+        params![content_digest, status],
     )?;
     if changed == 0 {
         return Err(StorageError::corrupt(format!(
-            "capability {canonical_digest} not found for status update"
+            "capability {content_digest} not found for status update"
         )));
     }
     Ok(())
@@ -436,15 +347,15 @@ pub fn update_capability_status(
 
 pub fn update_capability_usage(
     conn: &Connection,
-    canonical_digest: &str,
+    content_digest: &str,
     local_uses: u32,
     local_executed_quantity: u64,
 ) -> Result<(), StorageError> {
     conn.execute(
         "UPDATE capabilities SET local_uses = ?2, local_executed_quantity = ?3
-         WHERE canonical_digest = ?1",
+         WHERE content_digest = ?1",
         params![
-            canonical_digest,
+            content_digest,
             local_uses as i64,
             local_executed_quantity as i64
         ],
@@ -454,40 +365,53 @@ pub fn update_capability_usage(
 
 pub fn set_capability_conflict(
     conn: &Connection,
-    canonical_digest: &str,
+    content_digest: &str,
     conflict: bool,
 ) -> Result<(), StorageError> {
     conn.execute(
-        "UPDATE capabilities SET conflict_flag = ?2 WHERE canonical_digest = ?1",
-        params![canonical_digest, conflict as i64],
+        "UPDATE capabilities SET conflict_flag = ?2 WHERE content_digest = ?1",
+        params![content_digest, conflict as i64],
     )?;
     Ok(())
 }
 
 fn map_capability(row: &rusqlite::Row<'_>) -> rusqlite::Result<CapabilityRow> {
+    let authority: String = row.get(20)?;
+    let authority_state = AuthorityState::parse(&authority).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(
+            20,
+            Type::Text,
+            format!("authority_state `{authority}`").into(),
+        )
+    })?;
     Ok(CapabilityRow {
         envelope_id: row.get(0)?,
-        canonical_digest: row.get(1)?,
+        content_digest: row.get(1)?,
         issuer_id: row.get(2)?,
-        key_id: row.get(3)?,
-        policy_digest: row.get(4)?,
-        protocol_version: row.get(5)?,
-        action: row.get(6)?,
-        resource_class: row.get(7)?,
-        unit: row.get(8)?,
-        maximum_quantity: row.get::<_, i64>(9)? as u64,
-        maximum_offline_uses: row.get::<_, i64>(10)? as u32,
-        minimum_witnesses: row.get::<_, i64>(11)? as u32,
-        allow_pending_review: row.get::<_, i64>(12)? != 0,
-        time_policy: row.get(13)?,
-        not_before_unix: row.get(14)?,
-        expires_at_unix: row.get(15)?,
-        status: row.get(16)?,
-        canonical_json: row.get(17)?,
-        imported_at_unix: row.get(18)?,
-        local_uses: row.get::<_, i64>(19)? as u32,
-        local_executed_quantity: row.get::<_, i64>(20)? as u64,
-        conflict_flag: row.get::<_, i64>(21)? != 0,
+        key_epoch: row.get(3)?,
+        key_id: row.get(4)?,
+        suite: row.get(5)?,
+        assurance: row.get(6)?,
+        policy_digest: row.get(7)?,
+        protocol_version: row.get(8)?,
+        action: row.get(9)?,
+        resource_class: row.get(10)?,
+        unit: row.get(11)?,
+        maximum_quantity: row.get::<_, i64>(12)? as u64,
+        maximum_offline_uses: row.get(13)?,
+        minimum_witnesses: row.get(14)?,
+        allow_pending_review: row.get(15)?,
+        time_policy: row.get(16)?,
+        not_before_unix: row.get(17)?,
+        expires_at_unix: row.get(18)?,
+        status: row.get(19)?,
+        authority_state,
+        canonical_json: row.get(21)?,
+        imported_at_unix: row.get(22)?,
+        accepted_at_unix: row.get(23)?,
+        local_uses: row.get(24)?,
+        local_executed_quantity: row.get::<_, i64>(25)? as u64,
+        conflict_flag: row.get(26)?,
     })
 }
 
@@ -555,19 +479,26 @@ pub fn load_reservations(conn: &Connection) -> Result<Vec<ReservationRow>, Stora
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-/// Replace the complete allocation projection in one transaction. The ledger
-/// data volumes are small; wholesale replacement keeps persistence obviously
-/// consistent with the in-memory `kw-allocation` model.
+/// Make the complete allocation projection equal to these rows. Only
+/// rows that differ are written: a device keeps every reservation, and one delivery changes one.
 pub fn replace_allocation(
     conn: &Connection,
     stock: &[StockRow],
     reservations: &[ReservationRow],
 ) -> Result<(), StorageError> {
-    conn.execute("DELETE FROM stock", [])?;
-    conn.execute("DELETE FROM reservations", [])?;
+    let before: BTreeMap<String, StockRow> = load_stock(conn)?
+        .into_iter()
+        .map(|row| (row.item_id.clone(), row))
+        .collect();
+    let mut gone: BTreeSet<&String> = before.keys().collect();
     for row in stock {
+        gone.remove(&row.item_id);
+        if before.get(&row.item_id) == Some(row) {
+            continue;
+        }
         conn.execute(
-            "INSERT INTO stock(item_id, resource_class, unit, total, reserved, delivered, registered_at_unix)
+            "INSERT OR REPLACE INTO stock(item_id, resource_class, unit, total, reserved, delivered,
+                 registered_at_unix)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 row.item_id,
@@ -580,10 +511,23 @@ pub fn replace_allocation(
             ],
         )?;
     }
+    for item_id in gone {
+        conn.execute("DELETE FROM stock WHERE item_id = ?1", [item_id])?;
+    }
+
+    let before: BTreeMap<String, ReservationRow> = load_reservations(conn)?
+        .into_iter()
+        .map(|row| (row.reservation_id.clone(), row))
+        .collect();
+    let mut gone: BTreeSet<&String> = before.keys().collect();
     for row in reservations {
+        gone.remove(&row.reservation_id);
+        if before.get(&row.reservation_id) == Some(row) {
+            continue;
+        }
         conn.execute(
-            "INSERT INTO reservations(reservation_id, item_id, capability_digest, quantity, purpose,
-                 status, created_at_unix)
+            "INSERT OR REPLACE INTO reservations(reservation_id, item_id, capability_digest,
+                 quantity, purpose, status, created_at_unix)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 row.reservation_id,
@@ -594,6 +538,12 @@ pub fn replace_allocation(
                 row.status,
                 row.created_at_unix
             ],
+        )?;
+    }
+    for reservation_id in gone {
+        conn.execute(
+            "DELETE FROM reservations WHERE reservation_id = ?1",
+            [reservation_id],
         )?;
     }
     Ok(())
@@ -703,26 +653,40 @@ pub struct ReceiptRow {
     pub quantity: u64,
     pub resource_class: String,
     pub unit: String,
+    pub executor_identity_id: String,
+    pub executor_key_epoch: u32,
     pub executor_key_id: String,
+    /// The executor's claim of when it signed.
+    pub signed_at_unix: i64,
     pub executed_at_unix: i64,
     pub time_confidence: String,
     pub execution_status: String,
     pub witness_count: u32,
+    /// Fixed at ingestion. Reconciliation computes its own number.
     pub verified_witness_count: u32,
     pub canonical_json: String,
     pub origin: String,
     pub received_at_unix: i64,
 }
 
+const RECEIPT_COLUMNS: &str = "receipt_id, receipt_digest, capability_digest, operation_id, quantity, resource_class, unit, \
+     executor_identity_id, executor_key_epoch, executor_key_id, signed_at_unix, \
+     executed_at_unix, time_confidence, execution_status, witness_count, \
+     verified_witness_count, canonical_json, origin, received_at_unix";
+
 /// Insert a receipt if its digest is not present. Returns `true` when a new row
-/// was inserted and `false` for an idempotent duplicate.
+/// was inserted and `false` for an idempotent duplicate. Another receipt of the same executor
+/// with the same `receipt_id` is an error, never a duplicate.
 pub fn insert_receipt(conn: &Connection, row: &ReceiptRow) -> Result<bool, StorageError> {
-    let inserted = conn.execute(
-        "INSERT OR IGNORE INTO receipts(receipt_id, receipt_digest, capability_digest, operation_id,
-             quantity, resource_class, unit, executor_key_id, executed_at_unix, time_confidence,
-             execution_status, witness_count, verified_witness_count, canonical_json, origin,
-             received_at_unix)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+    if get_receipt_by_digest(conn, &row.receipt_digest)?.is_some() {
+        return Ok(false);
+    }
+    conn.execute(
+        &format!(
+            "INSERT INTO receipts({RECEIPT_COLUMNS})
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
+                     ?18, ?19)"
+        ),
         params![
             row.receipt_id,
             row.receipt_digest,
@@ -731,18 +695,21 @@ pub fn insert_receipt(conn: &Connection, row: &ReceiptRow) -> Result<bool, Stora
             row.quantity as i64,
             row.resource_class,
             row.unit,
+            row.executor_identity_id,
+            row.executor_key_epoch,
             row.executor_key_id,
+            row.signed_at_unix,
             row.executed_at_unix,
             row.time_confidence,
             row.execution_status,
-            row.witness_count as i64,
-            row.verified_witness_count as i64,
+            row.witness_count,
+            row.verified_witness_count,
             row.canonical_json,
             row.origin,
             row.received_at_unix
         ],
     )?;
-    Ok(inserted > 0)
+    Ok(true)
 }
 
 pub fn get_receipt_by_digest(
@@ -751,42 +718,35 @@ pub fn get_receipt_by_digest(
 ) -> Result<Option<ReceiptRow>, StorageError> {
     Ok(conn
         .query_row(
-            "SELECT receipt_id, receipt_digest, capability_digest, operation_id, quantity,
-                    resource_class, unit, executor_key_id, executed_at_unix, time_confidence,
-                    execution_status, witness_count, verified_witness_count, canonical_json,
-                    origin, received_at_unix
-             FROM receipts WHERE receipt_digest = ?1",
+            &format!("SELECT {RECEIPT_COLUMNS} FROM receipts WHERE receipt_digest = ?1"),
             params![receipt_digest],
             map_receipt,
         )
         .optional()?)
 }
 
+/// Another executor may have used the same `receipt_id`.
 pub fn get_receipt_by_id(
     conn: &Connection,
+    executor_identity_id: &str,
     receipt_id: &str,
 ) -> Result<Option<ReceiptRow>, StorageError> {
     Ok(conn
         .query_row(
-            "SELECT receipt_id, receipt_digest, capability_digest, operation_id, quantity,
-                    resource_class, unit, executor_key_id, executed_at_unix, time_confidence,
-                    execution_status, witness_count, verified_witness_count, canonical_json,
-                    origin, received_at_unix
-             FROM receipts WHERE receipt_id = ?1",
-            params![receipt_id],
+            &format!(
+                "SELECT {RECEIPT_COLUMNS} FROM receipts
+                 WHERE executor_identity_id = ?1 AND receipt_id = ?2"
+            ),
+            params![executor_identity_id, receipt_id],
             map_receipt,
         )
         .optional()?)
 }
 
 pub fn list_receipts(conn: &Connection) -> Result<Vec<ReceiptRow>, StorageError> {
-    let mut stmt = conn.prepare(
-        "SELECT receipt_id, receipt_digest, capability_digest, operation_id, quantity,
-                resource_class, unit, executor_key_id, executed_at_unix, time_confidence,
-                execution_status, witness_count, verified_witness_count, canonical_json,
-                origin, received_at_unix
-         FROM receipts ORDER BY receipt_digest",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {RECEIPT_COLUMNS} FROM receipts ORDER BY receipt_digest"
+    ))?;
     let rows = stmt.query_map([], map_receipt)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
@@ -796,13 +756,10 @@ pub fn find_receipts_by_operation(
     capability_digest: &str,
     operation_id: &str,
 ) -> Result<Vec<ReceiptRow>, StorageError> {
-    let mut stmt = conn.prepare(
-        "SELECT receipt_id, receipt_digest, capability_digest, operation_id, quantity,
-                resource_class, unit, executor_key_id, executed_at_unix, time_confidence,
-                execution_status, witness_count, verified_witness_count, canonical_json,
-                origin, received_at_unix
-         FROM receipts WHERE capability_digest = ?1 AND operation_id = ?2",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {RECEIPT_COLUMNS} FROM receipts
+         WHERE capability_digest = ?1 AND operation_id = ?2"
+    ))?;
     let rows = stmt.query_map(params![capability_digest, operation_id], map_receipt)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
@@ -816,16 +773,88 @@ fn map_receipt(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReceiptRow> {
         quantity: row.get::<_, i64>(4)? as u64,
         resource_class: row.get(5)?,
         unit: row.get(6)?,
-        executor_key_id: row.get(7)?,
-        executed_at_unix: row.get(8)?,
-        time_confidence: row.get(9)?,
-        execution_status: row.get(10)?,
-        witness_count: row.get::<_, i64>(11)? as u32,
-        verified_witness_count: row.get::<_, i64>(12)? as u32,
-        canonical_json: row.get(13)?,
-        origin: row.get(14)?,
-        received_at_unix: row.get(15)?,
+        executor_identity_id: row.get(7)?,
+        executor_key_epoch: row.get(8)?,
+        executor_key_id: row.get(9)?,
+        signed_at_unix: row.get(10)?,
+        executed_at_unix: row.get(11)?,
+        time_confidence: row.get(12)?,
+        execution_status: row.get(13)?,
+        witness_count: row.get(14)?,
+        verified_witness_count: row.get(15)?,
+        canonical_json: row.get(16)?,
+        origin: row.get(17)?,
+        received_at_unix: row.get(18)?,
     })
+}
+
+/// A receipt that a pinned identity signed and that was refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RefusedReceiptRow {
+    pub receipt_digest: String,
+    pub error_code: String,
+    /// The capability that the receipt names, known here or not.
+    pub capability_digest: String,
+    pub executor_identity_id: String,
+    pub receipt_id: String,
+    pub quantity: u64,
+    /// The event with the signed receipt.
+    pub event_seq: u64,
+}
+
+pub fn insert_refused_receipt(
+    conn: &Connection,
+    row: &RefusedReceiptRow,
+) -> Result<(), StorageError> {
+    conn.execute(
+        "INSERT INTO refused_receipts(receipt_digest, error_code, capability_digest,
+             executor_identity_id, receipt_id, quantity, event_seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            row.receipt_digest,
+            row.error_code,
+            row.capability_digest,
+            row.executor_identity_id,
+            row.receipt_id,
+            row.quantity as i64,
+            row.event_seq as i64
+        ],
+    )?;
+    Ok(())
+}
+
+/// Was this receipt refused for this reason before?
+pub fn is_receipt_refused(
+    conn: &Connection,
+    receipt_digest: &str,
+    error_code: &str,
+) -> Result<bool, StorageError> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM refused_receipts
+             WHERE receipt_digest = ?1 AND error_code = ?2)",
+        params![receipt_digest, error_code],
+        |row| row.get(0),
+    )?)
+}
+
+/// By digest and code.
+pub fn list_refused_receipts(conn: &Connection) -> Result<Vec<RefusedReceiptRow>, StorageError> {
+    let mut stmt = conn.prepare(
+        "SELECT receipt_digest, error_code, capability_digest, executor_identity_id, receipt_id,
+                quantity, event_seq FROM refused_receipts ORDER BY receipt_digest, error_code",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(RefusedReceiptRow {
+            receipt_digest: row.get(0)?,
+            error_code: row.get(1)?,
+            capability_digest: row.get(2)?,
+            executor_identity_id: row.get(3)?,
+            receipt_id: row.get(4)?,
+            quantity: row.get::<_, i64>(5)? as u64,
+            event_seq: row.get::<_, i64>(6)? as u64,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1041,23 +1070,35 @@ pub fn insert_time_anchor(conn: &Connection, row: &TimeAnchorRow) -> Result<(), 
     Ok(())
 }
 
+fn map_time_anchor(row: &rusqlite::Row<'_>) -> rusqlite::Result<TimeAnchorRow> {
+    Ok(TimeAnchorRow {
+        anchor_id: row.get(0)?,
+        source: row.get(1)?,
+        anchored_at_unix: row.get(2)?,
+        uncertainty_seconds: row.get(3)?,
+        recorded_at_unix: row.get(4)?,
+    })
+}
+
 pub fn latest_time_anchor(conn: &Connection) -> Result<Option<TimeAnchorRow>, StorageError> {
     Ok(conn
         .query_row(
             "SELECT anchor_id, source, anchored_at_unix, uncertainty_seconds, recorded_at_unix
              FROM time_anchors ORDER BY anchor_id DESC LIMIT 1",
             [],
-            |row| {
-                Ok(TimeAnchorRow {
-                    anchor_id: row.get(0)?,
-                    source: row.get(1)?,
-                    anchored_at_unix: row.get(2)?,
-                    uncertainty_seconds: row.get(3)?,
-                    recorded_at_unix: row.get(4)?,
-                })
-            },
+            map_time_anchor,
         )
         .optional()?)
+}
+
+/// All anchors, oldest first.
+pub fn list_time_anchors(conn: &Connection) -> Result<Vec<TimeAnchorRow>, StorageError> {
+    let mut statement = conn.prepare(
+        "SELECT anchor_id, source, anchored_at_unix, uncertainty_seconds, recorded_at_unix
+         FROM time_anchors ORDER BY anchor_id",
+    )?;
+    let rows = statement.query_map([], map_time_anchor)?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1073,12 +1114,18 @@ pub fn table_counts(conn: &Connection) -> Result<BTreeMap<String, u64>, StorageE
         "reservations",
         "proposals",
         "receipts",
+        "refused_receipts",
         "conflicts",
         "reconciliation_runs",
         "outbox",
         "time_anchors",
+        "identities",
+        "identity_records",
         "trust_issuers",
-        "peer_keys",
+        "peers",
+        "crypto_policy_tightening",
+        "ledger_checkpoints",
+        "interop_bindings",
     ];
     let mut counts = BTreeMap::new();
     for table in tables {
@@ -1345,4 +1392,55 @@ pub fn weave_export_state_list(
         out.push(row?);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A device keeps every reservation, so an operation that wrote all of them again would take
+    /// longer with every delivery.
+    #[test]
+    fn replace_allocation_writes_only_what_differs() {
+        let storage = crate::Storage::open_in_memory().unwrap();
+        let conn = storage.connection();
+        let stock = |item_id: &str, reserved| StockRow {
+            item_id: item_id.to_owned(),
+            resource_class: "FOOD".to_owned(),
+            unit: "RATION".to_owned(),
+            total: 1000,
+            reserved,
+            delivered: 0,
+            registered_at_unix: 1,
+        };
+        let reservation = |index: usize, status: &str| ReservationRow {
+            reservation_id: format!("r-{index:03}"),
+            item_id: "food".to_owned(),
+            capability_digest: "sha256:00".to_owned(),
+            quantity: 1,
+            purpose: "delivery".to_owned(),
+            status: status.to_owned(),
+            created_at_unix: 1,
+        };
+        let written = |stock: &[StockRow], reservations: &[ReservationRow]| {
+            let before = conn.total_changes();
+            replace_allocation(conn, stock, reservations).unwrap();
+            assert_eq!(load_stock(conn).unwrap(), stock);
+            assert_eq!(load_reservations(conn).unwrap(), reservations);
+            conn.total_changes() - before
+        };
+        let mut items = vec![stock("food", 100), stock("water", 0)];
+        let mut all: Vec<_> = (0..100).map(|index| reservation(index, "ACTIVE")).collect();
+        assert_eq!(written(&items, &all), 102);
+        assert_eq!(written(&items, &all), 0);
+        items[0] = stock("food", 101);
+        all[7] = reservation(7, "RELEASED");
+        all.push(reservation(100, "ACTIVE"));
+        assert_eq!(written(&items, &all), 3);
+        // Also rows that should not be there go away.
+        items.pop();
+        all.remove(3);
+        assert_eq!(written(&items, &all), 2);
+        assert_eq!(written(&[], &[]), 101);
+    }
 }

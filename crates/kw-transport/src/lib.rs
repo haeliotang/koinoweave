@@ -16,6 +16,14 @@
 //! - a text encoding for physical channels such as QR, NFC or USB paste
 //!   ([`encode_text_bundle`], [`decode_text_bundle`]).
 //!
+//! # Sizes with protocol 0.2
+//!
+//! Post-quantum signatures make receipts several times longer than in 0.1. With the preferred
+//! suite a typical receipt (executor and one witness) has about 14 kB: 24 QR lines at the
+//! recommended 600 bytes per line, or 64 default frames. Without a witness it is 13 lines, with
+//! two witnesses 32. There is no fountain coding, so every line must arrive. All limits still fit:
+//! the largest artifact is 256 KiB and the largest bundle 1 MiB.
+//!
 //! # Non-claims
 //!
 //! - **Frame headers are unauthenticated.** Nobody should make a security decision from a frame
@@ -551,9 +559,10 @@ pub fn decode_frame(bytes: &[u8], max_message_bytes: usize) -> Result<Frame, Tra
 ///
 /// The reassembler is keyed by advertised message id. It accepts frames in any order; duplicate
 /// chunks with identical bytes are idempotent no-ops. A frame whose `chunk_count` or `total_len`
-/// disagrees with previously seen frames for the same id, or that repeats a chunk index with
-/// different bytes, fails with [`TransportError::FrameMetadataMismatch`] and leaves existing
-/// state unchanged. On completion the body is concatenated, its `total_len` and
+/// disagrees with previously seen frames for the same id, that repeats a chunk index with
+/// different bytes, or that brings the chunks beyond `total_len`, fails with
+/// [`TransportError::FrameMetadataMismatch`] and leaves existing state unchanged. So the buffers
+/// hold at most `max_pending_messages` times `max_message_bytes`. On completion the body is concatenated, its `total_len` and
 /// [`message_id`] are verified, and the pending state is removed.
 ///
 /// The number of concurrently pending incomplete messages is bounded; adding a new message when
@@ -575,6 +584,8 @@ struct PendingMessage {
     chunk_count: u16,
     total_len: u32,
     chunks: BTreeMap<u16, Vec<u8>>,
+    /// Bytes in `chunks`, never more than `total_len`.
+    received: usize,
     last_touched: u64,
 }
 
@@ -634,6 +645,16 @@ impl Reassembler {
                 state.last_touched = now;
                 return Ok(None);
             }
+            // Without this a peer could have each of 65,535 chunks be as long as the message and
+            // fill the memory long before the length is checked at the end.
+            let received = state.received + frame.payload.len();
+            if received > state.total_len as usize {
+                return Err(metadata_mismatch(format!(
+                    "message {id:02x?} chunks exceed its total_len {}",
+                    state.total_len
+                )));
+            }
+            state.received = received;
             state.chunks.insert(frame.chunk_index, frame.payload);
             state.last_touched = now;
             if state.chunks.len() != usize::from(state.chunk_count) {
@@ -648,6 +669,7 @@ impl Reassembler {
             let state = PendingMessage {
                 chunk_count: 1,
                 total_len: frame.total_len,
+                received: frame.payload.len(),
                 chunks: BTreeMap::from([(0, frame.payload)]),
                 last_touched: now,
             };
@@ -663,6 +685,7 @@ impl Reassembler {
             PendingMessage {
                 chunk_count: frame.chunk_count,
                 total_len: frame.total_len,
+                received: chunks.values().map(Vec::len).sum(),
                 chunks,
                 last_touched: now,
             },
@@ -1737,6 +1760,31 @@ mod tests {
         // Oversized body.
         let mut queue = RelayQueue::new(4, 4, 8);
         assert_code(queue.admit(vec![0u8; 9], 7, 0), "KW-5003");
+    }
+
+    /// FI-08: what a 0.2 receipt costs on a QR channel. The module documentation gives these
+    /// numbers. Signature lengths vary by a few bytes, which does not move them.
+    #[test]
+    fn a_typical_0_2_receipt_needs_24_qr_lines() {
+        for (name, qr_lines, frames) in [
+            ("rcp2-positive-001-p384", 13, 34),
+            ("rcp2-positive-016-one-witness", 24, 64),
+            ("rcp2-positive-012-two-witnesses", 32, 86),
+        ] {
+            let path = format!(
+                "{}/../../fixtures/contract-0.2/receipt/positive/{name}.json",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let receipt = std::fs::read(path).expect("fixture");
+            let lines = encode_text_bundle(&receipt, 600).expect("encode");
+            assert_eq!(lines.len(), qr_lines, "{name}: {} bytes", receipt.len());
+            let body = decode_text_bundle(&lines, DEFAULT_MAX_MESSAGE_BYTES).expect("decode");
+            assert_eq!(body, receipt);
+            let count = fragment(&receipt, DEFAULT_FRAME_PAYLOAD, DEFAULT_MAX_MESSAGE_BYTES)
+                .expect("fragment")
+                .len();
+            assert_eq!(count, frames, "{name}: {} bytes", receipt.len());
+        }
     }
 
     #[test]

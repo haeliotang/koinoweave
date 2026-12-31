@@ -14,7 +14,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::process::Output;
-use support::{PASSPHRASE, SUITE, command, ok, s, text};
+use support::{PASSPHRASE, SUITE, command, ok, plain_command, s, text};
 use tempfile::TempDir;
 
 fn copy(from: &TempDir) -> TempDir {
@@ -531,4 +531,56 @@ fn an_import_states_whether_the_key_is_bound_to_an_identity() {
     let container = received().join("container-1");
     let said = ok(other.path(), &["weave", "import", s(&container)]);
     assert!(field(&said, "binding").starts_with("NOT_ESTABLISHED"));
+}
+
+/// ADR 0014: without the option, import, promotion and derivation refuse with KWW-2018 before
+/// the device is opened, also for a container and a grant that are accepted with it.
+#[test]
+fn the_retired_weave_format_is_off_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let container = received().join("container-1");
+    let out = root.join("kw001.json");
+    let digest = format!("sha256:{}", "0".repeat(64));
+    let derive = [
+        "weave",
+        "grant",
+        "derive",
+        "--grant",
+        &digest,
+        "--issuer-dir",
+        s(root),
+        "--out",
+        s(&out),
+    ];
+    let cases: [&[&str]; 3] = [
+        &["weave", "import", s(&container)],
+        &["weave", "pending", "promote", "any"],
+        &derive,
+    ];
+    let code = "[KWW-2018]";
+    for args in cases {
+        let refused = plain_command(root, args).output().unwrap();
+        assert_eq!(refused.status.code(), Some(1), "kw {args:?}");
+        let said = text(&refused);
+        assert!(said.contains(code), "kw {args:?}: {said}");
+        assert!(said.contains(kw_weave_intake::retired::OPTION), "{said}");
+        // Nothing was made, not even the data directory.
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), 0, "kw {args:?}");
+
+        let allowed = command(root, args).output().unwrap();
+        assert!(!text(&allowed).contains(code), "kw {args:?}");
+        assert!(!allowed.status.success(), "there is no device: {args:?}");
+        for entry in std::fs::read_dir(root).unwrap() {
+            std::fs::remove_dir_all(entry.unwrap().path()).unwrap();
+        }
+    }
+
+    // On a real device the option is asked for at every call: there is no stored setting.
+    let device = support::RECEIVED.path();
+    let again = plain_command(device, &["weave", "import", s(&container)])
+        .output()
+        .unwrap();
+    assert!(text(&again).contains(code));
+    ok(device, &["weave", "grants"]);
 }

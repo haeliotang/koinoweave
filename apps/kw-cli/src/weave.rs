@@ -9,7 +9,7 @@ use anyhow::{Result, anyhow};
 use kw_bridge_weave::sidecar::{self, BindingStatus};
 use kw_contract::BindingRole;
 use kw_kernel::Device;
-use kw_weave_intake::{derive, grants, import, issuer, keyset, store};
+use kw_weave_intake::{derive, grants, import, issuer, keyset, retired, store};
 use std::path::Path;
 
 /// Errors of the weave bridge. The codes J2b added (ADR 0007, "Error codes") are printed as
@@ -256,6 +256,11 @@ fn print_outcome(outcome: &kw_weave_intake::import::Outcome) {
     }
 }
 
+/// Off unless accepted, before the device is opened (ADR 0014).
+fn accept_retired(accepted: bool) -> Result<retired::RetiredV1Accepted> {
+    intake(retired::check(accepted))
+}
+
 fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
     match cmd {
         WeaveCmd::Keyset { cmd } => {
@@ -298,6 +303,27 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                 }
             }
         }
+        WeaveCmd::Pending {
+            cmd:
+                PendingCmd::Promote {
+                    import_id,
+                    accept_retired: accepted,
+                },
+        } => {
+            let accepted = accept_retired(*accepted)?;
+            let (device, now) = open_now(&cli.data_dir)?;
+            let outcome = intake(import::promote(
+                device.storage().connection(),
+                device.data_dir(),
+                import_id,
+                now,
+                accepted,
+            ))?;
+            print_outcome(&outcome);
+            if outcome.exit != 0 {
+                finish(outcome.exit);
+            }
+        }
         WeaveCmd::Pending { cmd } => {
             let (device, now) = open_now(&cli.data_dir)?;
             let conn = device.storage().connection();
@@ -316,13 +342,7 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                         }
                     }
                 }
-                PendingCmd::Promote { import_id } => {
-                    let outcome = intake(import::promote(conn, device.data_dir(), import_id, now))?;
-                    print_outcome(&outcome);
-                    if outcome.exit != 0 {
-                        finish(outcome.exit);
-                    }
-                }
+                PendingCmd::Promote { .. } => unreachable!("handled above"),
                 PendingCmd::Drop { import_id } => {
                     intake(import::pending_drop(
                         conn,
@@ -334,13 +354,18 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                 }
             }
         }
-        WeaveCmd::Import { input } => {
+        WeaveCmd::Import {
+            input,
+            accept_retired: accepted,
+        } => {
+            let accepted = accept_retired(*accepted)?;
             let (device, now) = open_now(&cli.data_dir)?;
             let outcome = intake(import::import(
                 device.storage().connection(),
                 device.data_dir(),
                 input,
                 now,
+                accepted,
             ))?;
             print_outcome(&outcome);
             print_binding(&device, input, &outcome)?;
@@ -460,7 +485,9 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                 grant,
                 issuer_dir,
                 out,
+                accept_retired: accepted,
             } => {
+                let accepted = accept_retired(*accepted)?;
                 let (mut device, now_millis) = open_millis(&cli.data_dir)?;
                 let issuer = intake(issuer::IssuerDir::open(issuer_dir))?;
                 let derived = intake(derive::derive_at_millis(
@@ -469,6 +496,7 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                     &issuer,
                     out,
                     now_millis,
+                    accepted,
                 ))?;
                 say!("grant: {}", derived.grant_digest);
                 say!(

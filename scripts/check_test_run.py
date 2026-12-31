@@ -50,6 +50,7 @@ REQUIRED = {
         "only_a_self_signed_program_declaration_of_this_owner_is_cosigned",
         "a_stored_original_is_not_exchanged_for_another_valid_container",
         "no_output_replaces_a_key_or_another_file_of_the_command", "an_error_message_cannot_control_the_terminal",
+        "the_retired_weave_format_is_off_by_default",
     },
     "test-hooks": {
         "a_crash_leaves_no_container_without_its_sidecar", "a_repetition_never_signs_twice",

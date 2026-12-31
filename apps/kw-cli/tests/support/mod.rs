@@ -23,8 +23,28 @@ pub fn s(path: &Path) -> &str {
     path.to_str().unwrap()
 }
 
-/// `kw` for the device `root/dev`, with nothing taken from the environment of the tester.
+/// [`plain_command`], with the retired weave format accepted where a command asks for it. The
+/// tests of import and derivation need it; `the_retired_weave_format_is_off_by_default` does not
+/// use it.
 pub fn command(root: &Path, args: &[&str]) -> Command {
+    let mut command = plain_command(root, args);
+    let words: Vec<&str> = args
+        .iter()
+        .copied()
+        .filter(|arg| !arg.starts_with("--"))
+        .take(3)
+        .collect();
+    if matches!(
+        words[..],
+        ["weave", "import", ..] | ["weave", "pending", "promote"] | ["weave", "grant", "derive"]
+    ) {
+        command.arg(kw_weave_intake::retired::OPTION);
+    }
+    command
+}
+
+/// `kw` for the device `root/dev`, with nothing taken from the environment of the tester.
+pub fn plain_command(root: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_kw"));
     command
         .arg("--data-dir")

@@ -31,6 +31,7 @@ incomplete. Normative texts are in `docs/protocols`; the threats are in [`THREAT
 | R-12 | WR key ids are 128-bit truncated hashes, fixed by the external format. | None here |
 | R-13 | **The cost of the external verifier grows with the square of the number of revocations** in a container, and `kw weave grants` runs it once for each grant. The sender chooses both numbers. | Import containers only from senders you know |
 | R-14 | **A sender with a declared key can stop grants of others.** A signed erasure, a second record under the same id or a second grant with the same ticket refuses the derivation for good, whoever signed it, because accepted imports are never removed. Senders without a declared key are refused at import (KWW-2017, ADR 0013). Containers accepted by an earlier build are not checked again. | Trust and import only senders you know; have a new grant issued. After an import by an earlier build start with a new data directory |
+| R-15 | **The weave format is retired and still in use here.** `weave-record/1` gets no more fixes. `--accept-retired-weave-1` brings back import and derivation with every limit in this table; the export still writes the format. Capabilities derived earlier stay usable (ADR 0014). | Do not use the option for real grants. To stop capabilities derived earlier, revoke the trust in their issuer |
 
 ## Identity and recovery
 

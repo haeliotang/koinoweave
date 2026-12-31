@@ -25,6 +25,7 @@ pub mod grants;
 pub mod import;
 pub mod issuer;
 pub mod keyset;
+pub mod retired;
 pub mod rooted;
 pub mod store;
 
@@ -144,7 +145,7 @@ mod tests {
             assert!(views.iter().any(|view| view.derivable));
             let view = take();
             let out = root.join("kw001.json");
-            derive::derive(&mut device, GRANT2, &issuer, &out, NOW).unwrap();
+            derive::derive(&mut device, GRANT2, &issuer, &out, NOW, support::accepted()).unwrap();
             (import, view, take())
         });
         assert!(counts[0].0.0 > 0 && counts[0].1.1 > 0, "{counts:?}");

@@ -122,7 +122,7 @@ impl Bench {
             size,
             &MEMORY,
             |e: &IntakeError| e.code,
-            |_| import::import(conn, device.data_dir(), input, NOW),
+            |_| import::import(conn, device.data_dir(), input, NOW, support::accepted()),
         );
         let outcome = outcome.expect("a foreign container is refused, not an error");
         assert!(outcome.code.is_none_or(mutate::is_code), "{outcome:?}");
@@ -354,7 +354,7 @@ fn odd_grants_with_good_signatures() {
             b"",
             &MEMORY,
             |e: &IntakeError| e.code,
-            |_| import::import(conn, device.data_dir(), &input, NOW),
+            |_| import::import(conn, device.data_dir(), &input, NOW, support::accepted()),
         );
         let outcome = outcome.unwrap();
         if outcome.decision != "accepted" {
@@ -370,7 +370,16 @@ fn odd_grants_with_good_signatures() {
             b"",
             &MEMORY,
             |e: &IntakeError| e.code,
-            |_| derive::derive(&mut device, &digest, &issuer, &out, NOW),
+            |_| {
+                derive::derive(
+                    &mut device,
+                    &digest,
+                    &issuer,
+                    &out,
+                    NOW,
+                    support::accepted(),
+                )
+            },
         );
         if result.is_err() {
             assert_eq!(tables(&device)["events"], before["events"]);

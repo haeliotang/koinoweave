@@ -184,6 +184,9 @@ pub enum WeaveCmd {
     Import {
         /// Container directory or .zip file.
         input: PathBuf,
+        /// `weave-record/1` is retired, so this command is off by default. Allows it once.
+        #[arg(long = "accept-retired-weave-1")]
+        accept_retired: bool,
     },
     /// Re-verify a stored import with the keyset of its time and compare the report bytes.
     Verify {
@@ -219,7 +222,12 @@ pub enum PendingCmd {
     /// List pending containers and the root declarations they would need trusted.
     List,
     /// Re-judge a pending container with the current keyset; accepted only if valid.
-    Promote { import_id: String },
+    Promote {
+        import_id: String,
+        /// `weave-record/1` is retired, so this command is off by default. Allows it once.
+        #[arg(long = "accept-retired-weave-1")]
+        accept_retired: bool,
+    },
     /// Drop a pending container and its stored bytes.
     Drop { import_id: String },
 }
@@ -282,6 +290,9 @@ pub enum GrantCmd {
         /// KW-001 file to write.
         #[arg(long)]
         out: PathBuf,
+        /// `weave-record/1` is retired, so this command is off by default. Allows it once.
+        #[arg(long = "accept-retired-weave-1")]
+        accept_retired: bool,
     },
 }
 

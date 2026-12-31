@@ -7,6 +7,7 @@ use crate::decide::{self, Decision, SimulatedKey};
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio::{self, Form, Members, Original, Staged};
 use crate::keyset::{self, KeyFile};
+use crate::retired::RetiredV1Accepted;
 use crate::rooted;
 use crate::store::{self, ImportRow, Layout};
 use hyphaweave_verify::{ContainerInput, Report, json, limits, report_json};
@@ -414,7 +415,13 @@ fn outcome_for(
 }
 
 /// `kw weave import <dir|zip>`.
-pub fn import(conn: &Connection, data_dir: &Path, input: &Path, now: i64) -> Result<Outcome> {
+pub fn import(
+    conn: &Connection,
+    data_dir: &Path,
+    input: &Path,
+    now: i64,
+    _: RetiredV1Accepted,
+) -> Result<Outcome> {
     let layout = Layout::new(data_dir);
     let _lock = store::lock(&layout)?;
     store::recover(conn, &layout)?;
@@ -720,7 +727,13 @@ fn stored_staged(layout: &Layout, row: &ImportRow) -> Result<Staged> {
 
 /// `kw weave pending promote <id>`: the same judgment as import, on the stored bytes, with the
 /// current keyset and the current chain; only `valid` is accepted, through the same function.
-pub fn promote(conn: &Connection, data_dir: &Path, import_id: &str, now: i64) -> Result<Outcome> {
+pub fn promote(
+    conn: &Connection,
+    data_dir: &Path,
+    import_id: &str,
+    now: i64,
+    _: RetiredV1Accepted,
+) -> Result<Outcome> {
     let layout = Layout::new(data_dir);
     let _lock = store::lock(&layout)?;
     store::recover(conn, &layout)?;

@@ -85,7 +85,15 @@ fn container(dir: &Path, records: &[Value], samples: &[&str], signer: Option<&Wr
 
 fn derives(device: &mut Device, root: &Path) {
     let out = root.join("kw001.json");
-    derive::derive(device, GRANT2, &issuer_dir(root), &out, NOW).unwrap();
+    derive::derive(
+        device,
+        GRANT2,
+        &issuer_dir(root),
+        &out,
+        NOW,
+        support::accepted(),
+    )
+    .unwrap();
 }
 
 /// H1 alone says `valid`: the refusal is ours.

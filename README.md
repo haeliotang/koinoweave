@@ -31,7 +31,7 @@ Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 ## Status at a glance
 
 "Implemented" here means: code and tests of the producers. Generation 0.2 has **no gate record and no
-independent review**; ADRs 0009 to 0013 are proposed, not accepted.
+independent review**; ADRs 0009 to 0014 are proposed, not accepted.
 
 | Area | Status in generation 0.2 |
 | ---- | ------------------------ |
@@ -41,7 +41,7 @@ independent review**; ADRs 0009 to 0013 are proposed, not accepted.
 | Offline kernel: encrypted secret sealing, SQLite projections, hash-chained event log, durable outbox, stock/reservation accounting | **implemented** |
 | Two-phase delivery: preparation, verification of witness signatures, commit; offline receipt bundles, provisional reconciliation, deterministic replay | **implemented + tested** |
 | Signing as a witness | **test tooling only** (`kw dev witness-sign` with an unencrypted test key); no command for a real device |
-| Weave records: export, import of grants, issuer directory | **implemented + tested**; stays classical (Ed25519), see [ADR 0011](docs/adr/0011-weave-boundary-for-generation-0.2.md) |
+| Weave records: export, import of grants, issuer directory | **implemented + tested**, for the retired format `weave-record/1` only. Import and derivation are **off by default**, see [ADR 0014](docs/adr/0014-retired-weave-format-off-by-default.md) and [ADR 0011](docs/adr/0011-weave-boundary-for-generation-0.2.md) |
 | KW-003 transport framing, fragmentation/reassembly, dedupe, TTL relay queue, QR/text bundles | **implemented** (software layer; no radio driver) |
 | Android BLE / Wi-Fi Direct / Nostr transports | **not implemented** (Gate G2) |
 | Semaphore/Groth16 anonymous qualification, nullifiers | **not implemented** (Gate G3) |
@@ -209,6 +209,8 @@ The 0.1 documents and `fixtures/contract` stay as the record of the first genera
   quarantine or defer high-risk actions.
 - An attacker has to break both halves of a composite signature. Both signature suites use ML-DSA from
   one library, so a failure of ML-DSA itself needs a new suite and protocol version.
+- `weave-record/1` is retired and no successor is supported yet. Importing it and deriving capabilities
+  from it need `--accept-retired-weave-1` at every call; the export still writes it.
 - The boundary to `weave-record/1` stays classical. Capabilities derived from it are marked
   `CLASSICAL_ONLY` and need explicit trust.
 - Losing the recovery file or its passphrase means a new identity. A stolen recovery file can end the

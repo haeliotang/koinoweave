@@ -22,7 +22,14 @@ fn out(root: &Path) -> PathBuf {
 }
 
 fn derive_to(device: &mut Device, root: &Path, out: &Path) -> Result<derive::Derived> {
-    derive::derive(device, GRANT2, &issuer_dir(root), out, NOW)
+    derive::derive(
+        device,
+        GRANT2,
+        &issuer_dir(root),
+        out,
+        NOW,
+        support::accepted(),
+    )
 }
 
 /// The capability in the device's store, if there is one.

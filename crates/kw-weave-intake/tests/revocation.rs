@@ -57,6 +57,7 @@ fn derive_it(
         &issuer_dir(root),
         &root.join("kw001.json"),
         NOW,
+        support::accepted(),
     )
 }
 

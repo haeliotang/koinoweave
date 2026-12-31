@@ -60,7 +60,14 @@ fn recover(device: &mut Device, root: &Path, reason: RecoverReason) -> Result<Is
 
 fn derive_it(device: &mut Device, root: &Path, digest: &str) -> Result<derive::Derived> {
     let out = root.join(format!("{}.json", &digest[7..19]));
-    derive::derive(device, digest, &issuer_dir(root), &out, NOW)
+    derive::derive(
+        device,
+        digest,
+        &issuer_dir(root),
+        &out,
+        NOW,
+        support::accepted(),
+    )
 }
 
 /// A grant to the WR key `grantee`, imported.
@@ -259,7 +266,8 @@ fn a_rotation_keeps_the_wr_key_and_its_declaration() {
     // would split the identity.
     let old = IssuerDir::open(&root.join("old")).unwrap();
     let out = root.join("old.json");
-    let error = derive::derive(&mut device, GRANT2, &old, &out, NOW).unwrap_err();
+    let error =
+        derive::derive(&mut device, GRANT2, &old, &out, NOW, support::accepted()).unwrap_err();
     assert_eq!(error.code, codes::DERIVE_GRANTEE, "{error}");
     assert!(!out.exists());
     let error = issuer::rotate(&mut device, &root.join("old"), &rotate_options(), NOW).unwrap_err();

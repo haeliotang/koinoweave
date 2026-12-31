@@ -105,7 +105,7 @@ static READY: LazyLock<Ready> = LazyLock::new(|| {
     for name in ["container-1", "container-2", "container-3"] {
         let input = received().join(name);
         let conn = device.storage().connection();
-        let outcome = import::import(conn, device.data_dir(), &input, NOW).unwrap();
+        let outcome = import::import(conn, device.data_dir(), &input, NOW, accepted()).unwrap();
         assert_eq!(outcome.decision, "accepted", "{name}: {}", outcome.message);
     }
     owner_ready(&mut device, root);
@@ -183,6 +183,11 @@ pub fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// The operator's acceptance of the retired format, which these tests are about.
+pub fn accepted() -> kw_weave_intake::retired::RetiredV1Accepted {
+    kw_weave_intake::retired::check(true).unwrap()
+}
+
 pub fn code_of<T>(result: kw_weave_intake::Result<T>) -> &'static str {
     match result {
         Ok(_) => panic!("expected a refusal"),
@@ -191,7 +196,14 @@ pub fn code_of<T>(result: kw_weave_intake::Result<T>) -> &'static str {
 }
 
 pub fn import_at(device: &Device, input: &Path) -> import::Outcome {
-    import::import(device.storage().connection(), device.data_dir(), input, NOW).unwrap()
+    import::import(
+        device.storage().connection(),
+        device.data_dir(),
+        input,
+        NOW,
+        accepted(),
+    )
+    .unwrap()
 }
 
 /// Import an AW container with these records beside the sample declarations and evidence.

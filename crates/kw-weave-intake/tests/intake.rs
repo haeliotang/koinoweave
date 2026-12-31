@@ -156,6 +156,7 @@ fn empty_keyset_container_1_is_pending_then_promoted() {
         device.data_dir(),
         &pending_id,
         NOW,
+        support::accepted(),
     );
     assert_eq!(code_of(still), codes::PENDING_NOT_VALID);
     add_key(&device, &aw_org());
@@ -164,6 +165,7 @@ fn empty_keyset_container_1_is_pending_then_promoted() {
         device.data_dir(),
         &pending_id,
         NOW,
+        support::accepted(),
     )
     .unwrap();
     assert_eq!(promoted.decision, "accepted", "{}", promoted.message);
@@ -216,6 +218,7 @@ fn human_declaration_without_owner_cosign_is_pending_until_trusted() {
         device.data_dir(),
         outcome.import_id.as_deref().unwrap(),
         NOW,
+        support::accepted(),
     )
     .unwrap();
     assert_eq!(promoted.decision, "accepted", "{}", promoted.message);
@@ -439,7 +442,14 @@ fn try_derive(
     digest: &str,
 ) -> kw_weave_intake::Result<derive::Derived> {
     let out = root.join(format!("kw001-{}.json", &digest[7..19]));
-    derive::derive(device, digest, &issuer_dir(root), &out, NOW)
+    derive::derive(
+        device,
+        digest,
+        &issuer_dir(root),
+        &out,
+        NOW,
+        support::accepted(),
+    )
 }
 
 #[test]
@@ -1794,7 +1804,7 @@ fn promote_takes_only_the_pending_original_itself() {
     let root = tmp.path();
     let device = device(&root.join("dev"));
     let conn = device.storage().connection();
-    let promote = |id: &str| import::promote(conn, device.data_dir(), id, NOW);
+    let promote = |id: &str| import::promote(conn, device.data_dir(), id, NOW, support::accepted());
     let container = |name: &str, at: &str| {
         aw_container(&root.join(name), &[], None, at);
         root.join(name)

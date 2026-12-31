@@ -140,6 +140,9 @@ pub mod codes {
     /// Import refused: a signer is not covered by any declaration, or acts outside the class of
     /// the key it was rotated from (ADR 0013).
     pub const IMPORT_SIGNER_UNROOTED: &str = "KWW-2017";
+    /// Import, promotion or derivation refused: `weave-record/1` is retired and the operator did
+    /// not accept it for this call (ADR 0014).
+    pub const WEAVE_V1_RETIRED: &str = "KWW-2018";
 
     /// Derive: no accepted `weave.grant` with that digest.
     pub const DERIVE_GRANT_UNKNOWN: &str = "KWW-3001";
@@ -206,6 +209,7 @@ pub mod codes {
         INTAKE_STORAGE,
         IMPORT_FACTS_UNREADABLE,
         IMPORT_SIGNER_UNROOTED,
+        WEAVE_V1_RETIRED,
         DERIVE_GRANT_UNKNOWN,
         DERIVE_NOT_VALID_NOW,
         DERIVE_NOT_HUMAN_ROOT,

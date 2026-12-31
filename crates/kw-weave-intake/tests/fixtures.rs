@@ -49,6 +49,7 @@ fn generate(work: &Path, out: &Path) {
         &dir,
         &work.join("capability.json"),
         NOW,
+        support::accepted(),
     )
     .unwrap();
     assert_eq!(derived.outcome.as_str(), "ADMITTED");

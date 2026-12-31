@@ -22,6 +22,10 @@ signer of a record or of the manifest must be declared or linked by rotations to
 in the class of that key (`src/rooted.rs`, `KWW-2017`). Statements below that the accepted set
 equals the H1-valid set are about the vectors, where it still holds.
 
+`docs/adr/0014-retired-weave-format-off-by-default.md`: the format is retired. Import, promotion
+and derivation refuse (`KWW-2018`) unless the operator gives `--accept-retired-weave-1` for that
+call (`src/retired.rs`).
+
 ## Erasure across imports
 
 The former known gap (erasure across accepted imports, ADR 0007 F9) is closed by

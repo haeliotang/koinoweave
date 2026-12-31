@@ -19,6 +19,7 @@ use crate::error::{IntakeError, Result, codes};
 use crate::fsio::{self, Original};
 use crate::issuer::{self, IssuerDir, IssuerRow};
 use crate::keyset;
+use crate::retired::RetiredV1Accepted;
 use crate::store::{self, ImportRow, Layout};
 use hyphaweave_verify::{Report, Verdict};
 use kw_contract::{
@@ -1344,8 +1345,10 @@ pub fn derive(
     issuer: &IssuerDir,
     out: &Path,
     now: i64,
+    accepted: RetiredV1Accepted,
 ) -> Result<Derived> {
-    derive_at_millis(device, grant_digest, issuer, out, now.saturating_mul(1000))
+    let millis = now.saturating_mul(1000);
+    derive_at_millis(device, grant_digest, issuer, out, millis, accepted)
 }
 
 /// [`derive()`] at a millisecond-precise `now` (unix milliseconds; the grant window is compared
@@ -1356,6 +1359,7 @@ pub fn derive_at_millis(
     issuer: &IssuerDir,
     out: &Path,
     now_millis: i64,
+    _: RetiredV1Accepted,
 ) -> Result<Derived> {
     let now = now_millis.div_euclid(1000);
     let layout = Layout::new(device.data_dir());

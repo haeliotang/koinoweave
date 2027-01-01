@@ -87,3 +87,14 @@ fn the_samples_are_accepted() {
         "{text}"
     );
 }
+
+/// The value in `docs/protocols/kw-001-capability-0.2.md`, which Axioweave computes, too.
+#[test]
+fn the_source_digest_is_the_agreed_one() {
+    let grant = "sha384:eeb6baa6a7ac748e2c825230cb4299aa2ba02408bbaadd93\
+                 82218e628f2660bdc616f036d63814c9bbe73aa2c1b1c97b";
+    assert_eq!(
+        derive::source_digest(grant),
+        "sha256:556c3092832fcfa93a7839db52d4acbf3a9268c0c397f30a99dac9d72d628abe"
+    );
+}

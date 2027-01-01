@@ -67,7 +67,26 @@ The limits are R-10 to R-19 in `security/RESIDUAL-RISKS.md`.
 | A stored policy | It would be written once and forgotten; verdicts would depend on a hidden state |
 | Keep the export of version 1 behind an option | A retired format that is still produced keeps its receivers from moving |
 
+## Agreed afterwards
+
+2027-01-02, by the maintainer for both projects: the rule for `source.record_digest` in decision 9, and the start of a capability at `recorded_at` of its grant, without grants that begin later. Test value in `docs/protocols/kw-001-capability-0.2.md`.
+A producer should set `recorded_at` right before the signature. It is the signer's claim: an earlier one makes the capability begin earlier.
+
 ## Evidence
 
 `crates/kw-weave-intake/tests/v2*.rs`, `crates/kw-weave-intake/tests/vectors_2.rs` (all 662 public cases of the pinned commit), `apps/kw-cli/tests/weave2.rs`, samples in `fixtures/weave-record-2`. This is producer evidence (ADR 0005). No independent review
-has looked at it, and Axioweave has sent no real container of version 2 yet.
+has looked at it.
+
+Trial, 2027-01-02: two containers from an Axioweave trial program (`hyphaweave-write` at `874f0d5`), with throwaway keys and fictional data, run through `kw weave2` by hand.
+
+| Case | Result |
+|---|---|
+| grant imported, then derived | capability with the agreed `record_digest` and `not_before`; a second derivation is KWW-3011 |
+| device without a time anchor | `QUARANTINED`, `SUSPENDED`; `ADMITTED`, `ACTIVE` after `kw time anchor` and `kw capability recheck` |
+| revocation imported, then derived | KWW-3005 |
+| revocation first (refused, KWW-2004), then the grant, then derived | KWW-3005 |
+| revocation after the derivation | `kw weave2 grants` shows it; the capability stays `ACTIVE` until `kw trust revoke` for its issuer (R-18) |
+| changed record | KWW-2001 |
+| granter not anchored in the policy | KWW-2002 |
+
+The Axioweave product does not write version 2 yet; the trial says nothing about it.

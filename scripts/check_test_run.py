@@ -19,8 +19,8 @@ import re
 import sys
 from pathlib import Path
 
-# 2027-01-01: 792 and 268 tests passed.
-MINIMUM = {"workspace": 786, "test-hooks": 265, "weave-vectors": 2}
+# 2027-01-02: 796 and 272 tests passed.
+MINIMUM = {"workspace": 790, "test-hooks": 269, "weave-vectors": 2}
 # Runs in the gate weave-vectors, because it needs the vectors of another repository.
 IGNORED_TESTS = {"g5a_import_decision_on_the_container_vectors", "reports_and_imports_of_the_public_vectors"}
 REQUIRED = {
@@ -57,6 +57,10 @@ REQUIRED = {
         "a_refused_container_gives_nothing", "an_interrupted_derivation_uses_up_the_grant_for_every_issuer",
         "a_revocation_that_counts_only_for_a_while_is_enough",
         "a_compromise_cuts_off_every_key_that_was_here_since",
+        "the_keyset_takes_no_revocation_that_a_thief_could_undo",
+        "a_revocation_undone_in_its_own_container_is_refused_with_it",
+        "a_key_revocation_is_not_undone_from_another_container",
+        "a_grant_revocation_is_not_undone_by_an_end_of_the_granter_key",
     },
     "test-hooks": {
         "a_crash_leaves_no_container_without_its_sidecar", "a_repetition_never_signs_twice",

@@ -1,17 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Build and write L0 `weave-record/1` containers from a live Koinoweave device.
+//! Export of a live Koinoweave device as weave containers: what to export, the manifest chain
+//! and crash safety. What depends on the version of the format is behind `Format`. `kw` writes
+//! `weave-record/2` ([`crate::v2`]); the writer of the retired version exists in test builds only.
 
-use crate::container::{
-    ContainerInfo, ContainerRecord, prepare_container_with_raw, write_prepared,
-};
+use crate::container::{ContainerInfo, ContainerRecord, PreparedContainer, write_prepared};
 use crate::error::WeaveError;
-use crate::record::{self, RecordSpec};
-use crate::sidecar::{self, BoundKey};
 use crate::wr;
-use kw_contract::BindingRole;
-use kw_crypto::weave::WrPublicKey;
 use kw_kernel::Device;
 use kw_storage::files;
 use kw_storage::rows::{
@@ -80,9 +76,9 @@ impl Default for ExportOptions {
 }
 
 /// One received record to carry verbatim (`--carry-received`, ADR 0007). The bytes come from
-/// the intake store, which has checked them against its content-addressed original; the
-/// exporter checks again that they carry `digest` and refuses anything that is not a public
-/// `weave.grant` or `weave.key.declared`.
+/// the intake store, which has checked them against its content-addressed original and lets only
+/// public records of the kinds that a grant rests on through. The exporter checks again that they
+/// carry `digest`.
 #[derive(Clone, Debug)]
 pub struct CarriedRecord {
     /// `sha256:<hex>` record digest from the intake index.
@@ -92,6 +88,68 @@ pub struct CarriedRecord {
     /// Content digests of the derived capabilities this record supports. The record is carried
     /// only when one of them is in the exported set.
     pub capability_digests: Vec<String>,
+}
+
+/// A project record, before a version of the format gives it an envelope.
+pub(crate) struct ProjectRecord<'a> {
+    pub kind: &'a str,
+    pub id: &'a str,
+    pub recorded_at: String,
+    pub occurred_at: Option<String>,
+    pub body: Value,
+    pub refs: Vec<Value>,
+    /// Base64url.
+    pub salt: String,
+}
+
+/// A record that goes into every container of an export, with its exact file bytes.
+pub(crate) struct Companion {
+    pub digest: String,
+    pub value: Value,
+    pub bytes: Vec<u8>,
+}
+
+/// What [`Format::prepare`] puts into one container.
+pub(crate) struct Contents<'a> {
+    pub created_at: &'a str,
+    pub records: Vec<ContainerRecord>,
+    /// Exact file bytes of the companions, by digest.
+    pub raw: &'a BTreeMap<String, Vec<u8>>,
+    /// Canonical bytes of the previous manifest, without a final LF.
+    pub previous: Option<Vec<u8>>,
+}
+
+/// What differs between the versions of the format.
+pub(crate) trait Format {
+    const MAX_RECORDS: usize;
+    const SALT_BYTES: usize;
+
+    /// `origin.instance`: the name of the publisher.
+    fn instance(&self) -> &str;
+    fn record_digest(&self, record: &Value) -> Result<String, WeaveError>;
+    fn manifest_digest(&self, canonical: &[u8]) -> String;
+    fn project_record(&self, record: ProjectRecord<'_>) -> Result<Value, WeaveError>;
+    /// `exported` has the content digests of the capabilities in this export.
+    fn companions(&self, exported: &BTreeSet<String>) -> Result<Vec<Companion>, WeaveError>;
+    /// The manifest that the first container of this publisher continues.
+    fn inherited(&self, _: &mut Device, _: ExportScope) -> Result<Option<Vec<u8>>, WeaveError> {
+        Ok(None)
+    }
+    /// Build and sign one container in memory.
+    fn prepare(
+        &self,
+        device: &Device,
+        path: &Path,
+        contents: Contents<'_>,
+    ) -> Result<PreparedContainer, WeaveError>;
+    /// Refuse a container path before anything is written.
+    fn check_target(&self, _: &Path) -> Result<(), WeaveError> {
+        Ok(())
+    }
+    /// Runs when the container is complete and just before it gets its name.
+    fn before_publish(&self, _: &Path) -> Result<(), WeaveError> {
+        Ok(())
+    }
 }
 
 /// The `derived_from` reference of a capability derived from a received grant (ADR 0007), or
@@ -128,197 +186,6 @@ fn derived_from_ref(device: &Device, capability_digest: &str) -> Result<Option<V
     })))
 }
 
-struct IssuerDeclaration {
-    key: BoundKey,
-    value: Value,
-    bytes: Vec<u8>,
-}
-
-/// Ingested capability issuer declarations (ADR 0007), as stored by `weave issuer ingest`.
-/// Each must be a `program` declaration owned by this device's owner key, signed by its own key
-/// and co-signed by the owner; anything else refuses the export.
-fn issuer_declarations(
-    device: &Device,
-    owner_declaration: &Value,
-) -> Result<Vec<IssuerDeclaration>, WeaveError> {
-    let conn = device.storage().connection();
-    let mut statement = conn
-        .prepare(
-            "SELECT wr_key_id, issuer_identity_id, declaration FROM weave_issuer_keys \
-             WHERE declaration IS NOT NULL ORDER BY wr_key_id",
-        )
-        .map_err(|e| WeaveError::Storage(e.to_string()))?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Vec<u8>>(2)?,
-            ))
-        })
-        .map_err(|e| WeaveError::Storage(e.to_string()))?;
-    let owner = declared_key(owner_declaration)?;
-    let owner_key_id = owner.key_id().to_string();
-    let mut out = Vec::new();
-    for row in rows {
-        let (key_id, identity_id, bytes) = row.map_err(|e| WeaveError::Storage(e.to_string()))?;
-        let value: Value = serde_json::from_slice(&bytes)?;
-        if record::file_bytes(&value)? != bytes {
-            return Err(WeaveError::IssuerDeclaration(format!(
-                "{key_id}: stored declaration is not canonical"
-            )));
-        }
-        let body = value.get("body").cloned().unwrap_or(Value::Null);
-        if value.get("kind").and_then(Value::as_str) != Some(crate::KIND_KEY_DECLARED)
-            || body.get("key_type").and_then(Value::as_str) != Some("program")
-            || body.get("key").and_then(Value::as_str) != Some(key_id.as_str())
-            || body.get("owner").and_then(Value::as_str) != Some(owner_key_id.as_str())
-        {
-            return Err(WeaveError::IssuerDeclaration(format!(
-                "{key_id}: not a program declaration owned by {owner_key_id}"
-            )));
-        }
-        let own = declared_key(&value)?;
-        if !record::verify_signature(&value, &own)? || !record::verify_signature(&value, &owner)? {
-            return Err(WeaveError::IssuerDeclaration(format!(
-                "{key_id}: signature or owner co-signature does not verify"
-            )));
-        }
-        out.push(IssuerDeclaration {
-            key: BoundKey {
-                role: BindingRole::Issuer,
-                wr_key_id: key_id,
-                identity_id,
-            },
-            value,
-            bytes,
-        });
-    }
-    Ok(out)
-}
-
-fn declared_key(declaration: &Value) -> Result<WrPublicKey, WeaveError> {
-    record::declared_key(declaration).ok_or_else(|| {
-        WeaveError::IssuerDeclaration(
-            "a declaration without an Ed25519 public key that fits its key id".into(),
-        )
-    })
-}
-
-/// Check one carried record: its bytes must carry the digest the intake index records, and it
-/// must be a public `weave.grant` or `weave.key.declared`. Personal records (for example the
-/// Axioweave evidence) are refused even when asked for (ADR 0007).
-fn check_carried(carried: &CarriedRecord) -> Result<Value, WeaveError> {
-    let value: Value =
-        serde_json::from_slice(&carried.bytes).map_err(|_| WeaveError::CarryDigestMismatch {
-            digest: carried.digest.clone(),
-            actual: "not JSON".to_owned(),
-        })?;
-    let actual = wr::record_digest(&value)?;
-    if actual != carried.digest {
-        return Err(WeaveError::CarryDigestMismatch {
-            digest: carried.digest.clone(),
-            actual,
-        });
-    }
-    let kind = value.get("kind").and_then(Value::as_str).unwrap_or("");
-    if kind != "weave.grant" && kind != crate::KIND_KEY_DECLARED {
-        return Err(WeaveError::CarryRefused(format!(
-            "{}: kind `{kind}` is never carried",
-            carried.digest
-        )));
-    }
-    match value
-        .get("labels")
-        .and_then(|labels| labels.get("sensitivity"))
-    {
-        None => {}
-        Some(Value::String(level)) if level == "public" => {}
-        Some(other) => {
-            return Err(WeaveError::CarryRefused(format!(
-                "{}: sensitivity {other} is not public",
-                carried.digest
-            )));
-        }
-    }
-    Ok(value)
-}
-
-/// One key id, one declaration; one (origin, id), one byte string (pitfall 19, ADR 0007). Seeded
-/// with the declarations the export writes itself, then fed every carried record in order.
-struct CarriedUnique {
-    by_digest: BTreeMap<String, Option<Vec<u8>>>,
-    by_id: BTreeMap<(String, String, String), String>,
-    by_key: BTreeMap<String, String>,
-}
-
-impl CarriedUnique {
-    fn new(own: &[Value]) -> Result<Self, WeaveError> {
-        let mut unique = Self {
-            by_digest: Default::default(),
-            by_id: Default::default(),
-            by_key: Default::default(),
-        };
-        for value in own {
-            let digest = wr::record_digest(value)?;
-            unique.note(value, &digest, None)?;
-        }
-        Ok(unique)
-    }
-
-    fn note(
-        &mut self,
-        value: &Value,
-        digest: &str,
-        bytes: Option<&[u8]>,
-    ) -> Result<(), WeaveError> {
-        let text = |pointer: &str| {
-            value
-                .pointer(pointer)
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned()
-        };
-        let id = (
-            text("/origin/project"),
-            text("/origin/instance"),
-            text("/id"),
-        );
-        if let Some(other) = self.by_id.insert(id.clone(), digest.to_owned()) {
-            return Err(WeaveError::CarryRefused(format!(
-                "{}/{} {}: two different records would be exported ({other} and {digest})",
-                id.0, id.1, id.2
-            )));
-        }
-        if text("/kind") == crate::KIND_KEY_DECLARED
-            && let Some(other) = self.by_key.insert(text("/body/key"), digest.to_owned())
-        {
-            return Err(WeaveError::CarryRefused(format!(
-                "{}: two different declarations would be exported ({other} and {digest}); one key id, one declaration",
-                text("/body/key")
-            )));
-        }
-        self.by_digest
-            .insert(digest.to_owned(), bytes.map(<[u8]>::to_vec));
-        Ok(())
-    }
-
-    /// `Ok(true)`: carry it; `Ok(false)`: the same bytes are already in the export.
-    fn admit(&mut self, carried: &CarriedRecord, value: &Value) -> Result<bool, WeaveError> {
-        if let Some(seen) = self.by_digest.get(&carried.digest) {
-            return match seen {
-                Some(bytes) if *bytes == carried.bytes => Ok(false),
-                _ => Err(WeaveError::CarryRefused(format!(
-                    "{}: carried with bytes other than the copy already in this export",
-                    carried.digest
-                ))),
-            };
-        }
-        self.note(value, &carried.digest, Some(&carried.bytes))?;
-        Ok(true)
-    }
-}
-
 /// Summary of a successful export.
 #[derive(Clone, Debug)]
 pub struct ExportSummary {
@@ -353,30 +220,12 @@ impl Target {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn build_project(
-    kind: &str,
-    id: &str,
-    instance: &str,
-    recorded_at: &str,
-    occurred_at: Option<&str>,
-    body: Value,
-    refs: Vec<Value>,
-    salt: &str,
-) -> Result<Value, WeaveError> {
-    let mut spec = RecordSpec::project(kind, id, instance, instance, "proposed", recorded_at, body);
-    spec.occurred_at = occurred_at.map(str::to_owned);
-    spec.refs = refs;
-    spec.labels = Some(json!({"sensitivity": "personal"}));
-    spec.salt = Some(salt.to_owned());
-    record::build(&spec)
-}
-
 fn salt_for(
     device: &mut Device,
     origin_instance: &str,
     kind: &str,
     id: &str,
+    octets: usize,
 ) -> Result<String, WeaveError> {
     {
         let conn = device.storage().connection();
@@ -386,7 +235,7 @@ fn salt_for(
             return Ok(salt);
         }
     }
-    let mut raw = [0u8; 16];
+    let mut raw = vec![0u8; octets];
     kw_crypto::rng::fill(&mut raw)?;
     let salt = wr::b64_encode(&raw);
     device
@@ -479,61 +328,10 @@ fn event_body(event: &kw_ledger::EventRecord) -> Value {
     })
 }
 
-fn read_device_declaration(device: &Device) -> Result<(Value, String), WeaveError> {
-    let path = device.data_dir().join(crate::DEVICE_DECLARATION_PATH);
-    if !path.exists() {
-        return Err(WeaveError::MissingDeviceDeclaration(path));
-    }
-    let bytes = fs::read(&path)?;
-    let value: Value = serde_json::from_slice(&bytes)?;
-    let expected = device.wr_key_id();
-    let declared = value
-        .get("body")
-        .and_then(|body| body.get("key"))
-        .and_then(Value::as_str);
-    if declared != Some(expected.as_str())
-        || value
-            .get("actor")
-            .and_then(|actor| actor.get("key"))
-            .and_then(Value::as_str)
-            != Some(expected.as_str())
-    {
-        return Err(WeaveError::DeviceDeclarationMismatch);
-    }
-    Ok((value, expected))
-}
-
-fn verify_declaration_pair(
-    declaration: &Value,
-    owner_declaration: &Value,
-    device: &Device,
-) -> Result<(), WeaveError> {
-    let owner = record::declared_key(owner_declaration);
-    let own = record::declared_key(declaration)
-        .filter(|key| *key.as_bytes() == device.wr_public_key_bytes());
-    let (Some(owner), Some(own)) = (owner, own) else {
-        return Err(WeaveError::DeviceDeclarationMismatch);
-    };
-    let owner_ok = record::verify_signature(owner_declaration, &owner)?;
-    let device_ok = record::verify_signature(declaration, &own)?;
-    let cosigned = record::verify_signature(declaration, &owner)?;
-    if !owner_ok || !device_ok || !cosigned {
-        return Err(WeaveError::DeviceDeclarationMismatch);
-    }
-    Ok(())
-}
-
-fn read_owner_declaration(data_dir: &Path) -> Result<Value, WeaveError> {
-    let path = data_dir.join(crate::OWNER_DECLARATION_COPY_PATH);
-    if !path.exists() {
-        return Err(WeaveError::Container(
-            "owner declaration copy is missing; rerun `kw weave owner cosign`".to_owned(),
-        ));
-    }
-    Ok(serde_json::from_slice(&fs::read(path)?)?)
-}
-
-fn manifest_digest_at_path(path: &Path) -> Result<Option<String>, WeaveError> {
+fn manifest_digest_at_path(
+    digest_of: &dyn Fn(&[u8]) -> String,
+    path: &Path,
+) -> Result<Option<String>, WeaveError> {
     if !path.exists() {
         return Ok(None);
     }
@@ -548,7 +346,7 @@ fn manifest_digest_at_path(path: &Path) -> Result<Option<String>, WeaveError> {
         fs::read(path)?
     };
     let body = bytes.strip_suffix(b"\n").unwrap_or(&bytes);
-    Ok(Some(wr::manifest_digest(body)))
+    Ok(Some(digest_of(body)))
 }
 
 fn read_zip_entry(path: &Path, wanted: &str) -> Result<Option<Vec<u8>>, WeaveError> {
@@ -591,7 +389,7 @@ fn read_zip_entry(path: &Path, wanted: &str) -> Result<Option<Vec<u8>>, WeaveErr
 }
 
 #[cfg(feature = "test-hooks")]
-fn hook(point: &str) {
+pub(crate) fn hook(point: &str) {
     if std::env::var("KWHOOK").ok().as_deref() == Some(point) {
         use std::io::Write as _;
         eprintln!("HOOK {point}");
@@ -601,7 +399,7 @@ fn hook(point: &str) {
 }
 
 #[cfg(not(feature = "test-hooks"))]
-fn hook(_point: &str) {}
+pub(crate) fn hook(_point: &str) {}
 
 fn lock_export(data_dir: &Path) -> Result<ExportLock, WeaveError> {
     let dir = data_dir.join("weave");
@@ -630,7 +428,13 @@ impl Drop for ExportLock {
     }
 }
 
-fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<(), WeaveError> {
+/// Settle what an interrupted export left: its container was published or not. `digest_of` is the
+/// manifest digest of the version that wrote `state`.
+pub(crate) fn recover_pending(
+    device: &mut Device,
+    digest_of: &dyn Fn(&[u8]) -> String,
+    state: &mut WeaveExportState,
+) -> Result<(), WeaveError> {
     let Some(pending_path) = state.pending_path.clone() else {
         return Ok(());
     };
@@ -648,7 +452,7 @@ fn recover_pending(device: &mut Device, state: &mut WeaveExportState) -> Result<
         }
     }
     let pending_digest = state.pending_manifest_digest.clone().unwrap_or_default();
-    match manifest_digest_at_path(Path::new(&pending_path))? {
+    match manifest_digest_at_path(digest_of, Path::new(&pending_path))? {
         Some(digest) if digest == pending_digest => {
             state.last_manifest_digest = pending_digest;
             state.last_manifest_canonical =
@@ -764,20 +568,20 @@ fn clean_stale_temps(out: &Path) {
 #[allow(clippy::too_many_arguments)]
 fn write_one(
     device: &mut Device,
+    format: &impl Format,
     state: &mut WeaveExportState,
     out: &Path,
     index: usize,
     total: usize,
     values: Vec<Value>,
-    origin: &str,
     scope: &str,
     recorded_at: &str,
     raw: &BTreeMap<String, Vec<u8>>,
-    bindings: &[u8],
+    inherited: Option<Vec<u8>>,
 ) -> Result<ContainerInfo, WeaveError> {
     let mut records = Vec::new();
     for value in values {
-        let digest = wr::record_digest(&value)?;
+        let digest = format.record_digest(&value)?;
         records.push(ContainerRecord { digest, value });
     }
     records.sort_by(|a, b| a.digest.cmp(&b.digest));
@@ -789,25 +593,20 @@ fn write_one(
         let _ = fs::remove_file(&temp);
     }
     let previous = if state.last_manifest_canonical.is_empty() {
-        None
+        inherited
     } else {
         Some(state.last_manifest_canonical.as_bytes().to_vec())
     };
     let zip = final_path.extension().and_then(|v| v.to_str()) == Some("zip");
-    let prepared = prepare_container_with_raw(
+    let prepared = format.prepare(
+        device,
         &temp,
-        origin,
-        recorded_at,
-        records,
-        raw,
-        previous,
-        origin,
-        &|digest| {
-            device
-                .sign_weave_manifest_digest(digest)
-                .map_err(|e| WeaveError::Kernel(e.to_string()))
+        Contents {
+            created_at: recorded_at,
+            records,
+            raw,
+            previous,
         },
-        zip,
     )?;
     let info = prepared.info.clone();
     // L1: record pending (including the temp path) before writing the container.
@@ -826,8 +625,7 @@ fn write_one(
     if final_path.exists() {
         return Err(WeaveError::OutputExists(final_path));
     }
-    // The container must not appear without its bindings.
-    sidecar::write(&sidecar::path_of(&final_path), bindings, || hook("HP"))?;
+    format.before_publish(&final_path)?;
     hook("HS");
     fs::rename(&temp, &final_path)?;
     files::sync_dir(final_path.parent().unwrap_or(Path::new("")))?;
@@ -843,7 +641,7 @@ fn write_one(
     state.pending_path = None;
     state.pending_temp_path = None;
     state.history_count += 1;
-    let origin = origin.to_owned();
+    let origin = format.instance().to_owned();
     let digest = info.manifest_digest.clone();
     let canonical = state.last_manifest_canonical.clone();
     let seq = state.history_count;
@@ -870,12 +668,16 @@ fn info_created_unix() -> i64 {
     time::OffsetDateTime::now_utc().unix_timestamp()
 }
 
-fn validate_state(device: &Device, state: &WeaveExportState) -> Result<(), WeaveError> {
+fn validate_state(
+    device: &Device,
+    format: &impl Format,
+    state: &WeaveExportState,
+) -> Result<(), WeaveError> {
     if state.last_manifest_digest.is_empty() {
         return Ok(());
     }
     let canonical = state.last_manifest_canonical.as_bytes();
-    let digest = wr::manifest_digest(canonical);
+    let digest = format.manifest_digest(canonical);
     if digest != state.last_manifest_digest {
         return Err(WeaveError::StateMismatch);
     }
@@ -938,11 +740,8 @@ struct Room {
 
 /// Cut the records, whose files have these sizes, into containers. There is at least one.
 fn split(values: Vec<Value>, sizes: &[usize], room: &Room) -> Result<Vec<Vec<Value>>, WeaveError> {
-    let too_large = || {
-        WeaveError::Limit(
-            "the declarations and carried records leave no room in a container".to_owned(),
-        )
-    };
+    let too_large =
+        || WeaveError::Limit("the key and carried records leave no room in a container".to_owned());
     let bytes = room.bytes.ok_or_else(too_large)?;
     let mut chunks = vec![Vec::new()];
     let mut used = 0;
@@ -1001,11 +800,12 @@ fn local_record_id(value: &Value) -> &str {
     value["id"].as_str().unwrap_or("<unknown>")
 }
 
-/// Export the current Koinoweave state.
-pub fn export_container(
+/// Export the current Koinoweave state. `open` runs under the export lock.
+pub(crate) fn export_as<F: Format>(
     device: &mut Device,
     out: &Path,
     options: &ExportOptions,
+    open: impl FnOnce(&Device) -> Result<F, WeaveError>,
 ) -> Result<ExportSummary, WeaveError> {
     if out.exists() {
         return Err(WeaveError::OutputExists(out.to_path_buf()));
@@ -1020,12 +820,10 @@ pub fn export_container(
     }
     let _lock = lock_export(device.data_dir())?;
     hook("HL");
-    let (declaration, device_key_id) = read_device_declaration(device)?;
-    recover_all_pending(device, &device_key_id)?;
+    let format = open(device)?;
+    let instance = format.instance().to_owned();
+    recover_all_pending(device, &instance)?;
     clean_stale_temps(out);
-    let owner_declaration = read_owner_declaration(device.data_dir())?;
-    verify_declaration_pair(&declaration, &owner_declaration, device)?;
-    let instance = device_key_id.clone();
     let conn = device.storage().connection();
     let receipts = list_receipts(conn).map_err(|e| WeaveError::Storage(e.to_string()))?;
     let capabilities = list_capabilities(conn).map_err(|e| WeaveError::Storage(e.to_string()))?;
@@ -1052,21 +850,20 @@ pub fn export_container(
     let mut capability_targets: BTreeMap<String, Target> = BTreeMap::new();
     for row in &capabilities {
         let id = record_id(&ids, &row.content_digest)?;
-        let salt = salt_for(device, &instance, crate::KIND_CAPABILITY, id)?;
+        let salt = salt_for(device, &instance, crate::KIND_CAPABILITY, id, F::SALT_BYTES)?;
         let body = body_from_canonical(&row.canonical_json)?;
-        let value = build_project(
-            crate::KIND_CAPABILITY,
+        let value = format.project_record(ProjectRecord {
+            kind: crate::KIND_CAPABILITY,
             id,
-            &instance,
-            &wr::ts_from_unix(row.imported_at_unix)?,
-            None,
+            recorded_at: wr::ts_from_unix(row.imported_at_unix)?,
+            occurred_at: None,
             body,
-            derived_from_ref(device, &row.content_digest)?
+            refs: derived_from_ref(device, &row.content_digest)?
                 .into_iter()
                 .collect(),
-            &salt,
-        )?;
-        let digest = wr::record_digest(&value)?;
+            salt,
+        })?;
+        let digest = format.record_digest(&value)?;
         capability_targets.insert(
             row.content_digest.clone(),
             Target {
@@ -1083,20 +880,25 @@ pub fn export_container(
     let mut event_targets: BTreeMap<String, Target> = BTreeMap::new();
     {
         for event in &events {
-            let salt = salt_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
+            let salt = salt_for(
+                device,
+                &instance,
+                crate::KIND_LEDGER_EVENT,
+                &event.event_id,
+                F::SALT_BYTES,
+            )?;
             let opaque =
                 opaque_id_for(device, &instance, crate::KIND_LEDGER_EVENT, &event.event_id)?;
-            let value = build_project(
-                crate::KIND_LEDGER_EVENT,
-                &opaque,
-                &instance,
-                &wr::ts_from_unix(event.created_at_unix)?,
-                None,
-                event_body(event),
-                Vec::new(),
-                &salt,
-            )?;
-            let digest = wr::record_digest(&value)?;
+            let value = format.project_record(ProjectRecord {
+                kind: crate::KIND_LEDGER_EVENT,
+                id: &opaque,
+                recorded_at: wr::ts_from_unix(event.created_at_unix)?,
+                occurred_at: None,
+                body: event_body(event),
+                refs: Vec::new(),
+                salt,
+            })?;
+            let digest = format.record_digest(&value)?;
             event_targets.insert(
                 event.hash.clone(),
                 Target {
@@ -1124,7 +926,7 @@ pub fn export_container(
     let mut receipt_records = Vec::new();
     for row in &receipts {
         let id = record_id(&ids, &row.receipt_digest)?;
-        let salt = salt_for(device, &instance, crate::KIND_RECEIPT, id)?;
+        let salt = salt_for(device, &instance, crate::KIND_RECEIPT, id, F::SALT_BYTES)?;
         let body = body_from_canonical(&row.canonical_json)?;
         let source = body
             .get("source_capability_digest")
@@ -1155,16 +957,15 @@ pub fn export_container(
             ka.cmp(&kb)
         });
         refs.dedup_by(|a, b| a["rel"] == b["rel"] && a["ref"] == b["ref"]);
-        let value = build_project(
-            crate::KIND_RECEIPT,
+        let value = format.project_record(ProjectRecord {
+            kind: crate::KIND_RECEIPT,
             id,
-            &instance,
-            &wr::ts_from_unix(row.received_at_unix)?,
-            Some(&wr::ts_from_unix(row.executed_at_unix)?),
+            recorded_at: wr::ts_from_unix(row.received_at_unix)?,
+            occurred_at: Some(wr::ts_from_unix(row.executed_at_unix)?),
             body,
             refs,
-            &salt,
-        )?;
+            salt,
+        })?;
         receipt_records.push(value);
     }
 
@@ -1179,47 +980,11 @@ pub fn export_container(
     if options.scope == ExportScope::Ledger {
         values.extend(event_records);
     }
-    let mut declarations = vec![owner_declaration.clone(), declaration];
-    // J2b (ADR 0007): verbatim bytes for the ingested issuer declaration and carried records.
-    let mut raw: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-    let mut bound = vec![BoundKey {
-        role: BindingRole::Device,
-        wr_key_id: instance.clone(),
-        identity_id: device.identity_id().to_owned(),
-    }];
-    for issuer in issuer_declarations(device, &owner_declaration)? {
-        raw.insert(wr::record_digest(&issuer.value)?, issuer.bytes);
-        declarations.push(issuer.value);
-        bound.push(issuer.key);
-    }
-    let bindings = sidecar::encode(device, &bound)?;
-    if !options.carry_received.is_empty() {
-        let mut carried_any = false;
-        let mut unique = CarriedUnique::new(&declarations)?;
-        for carried in &options.carry_received {
-            let value = check_carried(carried)?;
-            if !carried
-                .capability_digests
-                .iter()
-                .any(|digest| exported.contains(digest))
-            {
-                continue;
-            }
-            carried_any = true;
-            if !unique.admit(carried, &value)? {
-                // The same bytes once more: carried once.
-                continue;
-            }
-            raw.insert(carried.digest.clone(), carried.bytes.clone());
-            declarations.push(value);
-        }
-        if !carried_any {
-            return Err(WeaveError::CarryRefused(
-                "--carry-received: no capability derived from a received grant is in this export"
-                    .to_owned(),
-            ));
-        }
-    }
+    let companions = format.companions(&exported)?;
+    let raw: BTreeMap<String, Vec<u8>> = companions
+        .iter()
+        .map(|companion| (companion.digest.clone(), companion.bytes.clone()))
+        .collect();
 
     #[cfg(feature = "test-hooks")]
     if options.test_local_only
@@ -1228,7 +993,7 @@ pub fn export_container(
             .find(|value| value.get("kind").and_then(Value::as_str) == Some(crate::KIND_RECEIPT))
     {
         first["labels"] = json!({"sensitivity": "local-only"});
-        first["salt"] = json!(wr::b64_encode(&[7u8; 16]));
+        first["salt"] = json!(wr::b64_encode(&vec![7u8; F::SALT_BYTES]));
     }
     for value in &values {
         if value
@@ -1261,26 +1026,18 @@ pub fn export_container(
         }
     }
 
-    let max = options
-        .max_records_per_container
-        .clamp(1, crate::container::MAX_RECORDS_PER_MANIFEST);
+    let max = options.max_records_per_container.clamp(1, F::MAX_RECORDS);
     let max_bytes = options
         .max_record_bytes_per_container
         .min(MAX_RECORD_BYTES_PER_CONTAINER);
-    let declaration_bytes: usize = declarations
-        .iter()
-        .map(|value| match raw.get(&wr::record_digest(value)?) {
-            Some(bytes) => Ok(bytes.len()),
-            None => Ok(crate::container::canonical_record_file(value)?.len()),
-        })
-        .sum::<Result<_, WeaveError>>()?;
+    let companion_bytes: usize = companions.iter().map(|c| c.bytes.len()).sum();
     let room = Room {
-        records: max.saturating_sub(declarations.len()).max(1),
-        bytes: max_bytes.checked_sub(declaration_bytes),
+        records: max.saturating_sub(companions.len()).max(1),
+        bytes: max_bytes.checked_sub(companion_bytes),
     };
     let mut chunks = split(values, &sizes, &room)?;
     for chunk in &mut chunks {
-        chunk.extend(declarations.clone());
+        chunk.extend(companions.iter().map(|companion| companion.value.clone()));
     }
     let total = chunks.len();
     // Preflight every final and temp path before writing anything (K6).
@@ -1289,7 +1046,7 @@ pub fn export_container(
         if final_path.exists() {
             return Err(WeaveError::OutputExists(final_path));
         }
-        sidecar::check_existing(&sidecar::path_of(&final_path), &bindings)?;
+        format.check_target(&final_path)?;
         let temp = temp_path(&final_path);
         let _ = fs::remove_file(&temp);
         let _ = fs::remove_dir_all(&temp);
@@ -1339,8 +1096,14 @@ pub fn export_container(
         pending_temp_path: None,
         history_count: 0,
     });
-    recover_pending(device, &mut state)?;
-    validate_state(device, &state)?;
+    let digest_of = |canonical: &[u8]| format.manifest_digest(canonical);
+    recover_pending(device, &digest_of, &mut state)?;
+    validate_state(device, &format, &state)?;
+    let inherited = if options.new_chain || had_history > 0 {
+        None
+    } else {
+        format.inherited(device, options.scope)?
+    };
 
     let recorded_at = wr::ts_from_unix(device.clock().now_unix())?;
     let previous_digest = if state.last_manifest_digest.is_empty() {
@@ -1348,22 +1111,24 @@ pub fn export_container(
     } else {
         Some(state.last_manifest_digest.clone())
     };
+    // An inherited manifest is one of the retired version.
+    let previous_digest = previous_digest.or(inherited.as_deref().map(wr::manifest_digest));
     let mut paths = Vec::new();
     let mut first_info = None;
-    let record_count = sizes.len() + declarations.len();
+    let record_count = sizes.len() + companions.len();
     for (index, chunk) in chunks.into_iter().enumerate() {
         let info = write_one(
             device,
+            &format,
             &mut state,
             out,
             index + 1,
             total,
             chunk,
-            &instance,
             scope,
             &recorded_at,
             &raw,
-            &bindings,
+            inherited.clone(),
         )?;
         paths.push(final_path(out, index + 1, total));
         if first_info.is_none() {
@@ -1371,7 +1136,6 @@ pub fn export_container(
         }
     }
     let info = first_info.ok_or_else(|| WeaveError::Container("no records exported".to_owned()))?;
-    let _ = &instance;
     Ok(ExportSummary {
         path: paths.first().cloned().unwrap_or_else(|| out.to_path_buf()),
         containers: paths,

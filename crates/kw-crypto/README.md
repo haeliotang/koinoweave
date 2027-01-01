@@ -24,7 +24,7 @@ Commands are shown without all their required options (`--accept-until`, `--conf
 
 ## Replace an implementation
 
-1. `src/backend.rs` for ML-DSA, ECDSA and Ed25519 (`Backend`, `AwsLc`), `src/slh.rs` for SLH-DSA, `src/weave.rs` for plain Ed25519, `src/rng.rs`, `src/aead.rs`, `src/kdf.rs`. Encodings, sizes and codes must not change.
+1. `src/backend.rs` for ML-DSA, ECDSA and Ed25519 (`Backend`, `AwsLc`), `src/slh.rs` for SLH-DSA, `src/weave.rs` for plain Ed25519, `src/weave2.rs` for the statement of `weave-record/2`, `src/rng.rs`, `src/aead.rs`, `src/kdf.rs`. Encodings, sizes and codes must not change.
 2. Keep our own checks in `src/encoding.rs` and `src/composite.rs`; library parsers are more lenient.
 3. The second code base (`src/tests/rustcrypto.rs`) must stay independent: not the same origin as the new library.
 4. `Cargo.toml` (exact version, features for zeroizing), `tests/dependencies.rs`, `.cargo/config.toml` if the library has a system variant, `security/CRYPTO-INVENTORY.json`, `deny.toml`.
@@ -90,6 +90,7 @@ If the suite is broken, skip the waiting: operators use `recover`, not `rotate`,
 | Recovery suite `SLH-DSA-SHA2-192s` | `kw-contract/src/identity.rs`, `kw-contract/src/recovery.rs` (also the ciphertext length), `kw-kernel/src/rekey.rs`, `apps/kw-cli/src/identity.rs`, schema `kw-recovery-key/1` |
 | Default suite | the four places above |
 | SHA-256 | `kw-contract/src/canonical.rs`, `kw-ledger`, `kw-settlement`, `kw-identity`, `kw-transport`, `kw-bridge-weave`, `kw-weave-intake` |
-| XChaCha20-Poly1305, Argon2id | formats `KWS2` (`kw-storage/src/keystore.rs`) and `kw-recovery-key/1` (`kw-contract/src/recovery.rs`) |
+| XChaCha20-Poly1305, Argon2id | formats `KWS2` (`kw-storage/src/keystore.rs`), `kw-recovery-key/1` (`kw-contract/src/recovery.rs`) and `kw-weave-recovery-key/1` (`kw-weave-intake/src/v2/recovery.rs`) |
 | Ed25519 of `weave-record/1` | external format: `kw-bridge-weave`, `kw-weave-intake`, `kw-contract/src/interop.rs`, through `kw_crypto::weave` |
+| Suites, SHA-384 and empty composite context of `weave-record/2` | external format: `kw-bridge-weave/src/v2`, `kw-weave-intake/src/v2`, through `kw_crypto::weave2` |
 | The smaller operational suite | `scripts/demo_offline_handoff.sh`, `scripts/check_ffi_readonly_equivalence.py`, a `SUITE` constant in the test support of most crates |

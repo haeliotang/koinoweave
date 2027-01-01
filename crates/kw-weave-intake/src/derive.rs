@@ -161,7 +161,7 @@ fn text<'a>(value: &'a Value, pointer: &str) -> Option<&'a str> {
     value.pointer(pointer).and_then(Value::as_str)
 }
 
-fn strings(value: &Value, pointer: &str) -> Vec<String> {
+pub(crate) fn strings(value: &Value, pointer: &str) -> Vec<String> {
     value
         .pointer(pointer)
         .and_then(Value::as_array)
@@ -813,7 +813,7 @@ fn check_granter_key(
     Ok(())
 }
 
-fn unix_ts(unix: i64) -> Result<Timestamp> {
+pub(crate) fn unix_ts(unix: i64) -> Result<Timestamp> {
     let at = time::OffsetDateTime::from_unix_timestamp(unix)
         .map_err(|e| refuse(codes::DERIVE_WINDOW, format!("timestamp: {e}")))?;
     Ok(Timestamp::from_datetime_utc(at))
@@ -856,7 +856,7 @@ fn grant_window(grant: &Grant, now_millis: i64) -> Result<(Timestamp, Timestamp)
 /// is the grant window cut at the end of the issuer registration (the issuer policy itself sets
 /// no window). A start that the operator set does not move `not_before`: it is no limit on what
 /// a human authorized earlier. Without bounds in the trust record there are none.
-fn issuer_window(
+pub(crate) fn issuer_window(
     from: Timestamp,
     until: Timestamp,
     issuer: &TrustIssuerView,
@@ -919,15 +919,34 @@ fn check_grantee(
         ));
     }
     let id = &row.issuer_identity_id;
-    let kernel = |e: kw_kernel::KernelError| {
-        refuse(
+    let trust = issuer_trust(device, id)?;
+    let bound = device
+        .interop_bindings(id)
+        .map_err(grantee_error)?
+        .iter()
+        .filter_map(|text| InteropKeyBinding::parse(text.as_bytes()).ok())
+        .any(|b| b.role == BindingRole::Issuer && b.wr_key_id == issuer_key_id);
+    if !bound {
+        return Err(refuse(
             codes::DERIVE_GRANTEE,
-            format!("[{}] {}", e.code(), e.detail()),
-        )
-    };
+            format!("{issuer_key_id}: no current binding to {id}"),
+        ));
+    }
+    Ok((row, trust))
+}
+
+fn grantee_error(e: kw_kernel::KernelError) -> IntakeError {
+    refuse(
+        codes::DERIVE_GRANTEE,
+        format!("[{}] {}", e.code(), e.detail()),
+    )
+}
+
+/// The trust record of an issuer whose identity is ACTIVE and not revoked.
+pub(crate) fn issuer_trust(device: &Device, id: &str) -> Result<TrustIssuerView> {
     let trust = device
         .list_trusted_issuers()
-        .map_err(kernel)?
+        .map_err(grantee_error)?
         .into_iter()
         .find(|t| t.identity_id == *id && t.revoked_at_unix.is_none())
         .ok_or_else(|| {
@@ -942,19 +961,7 @@ fn check_grantee(
             format!("{id}: the issuer identity is {}", trust.state),
         ));
     }
-    let bound = device
-        .interop_bindings(id)
-        .map_err(kernel)?
-        .iter()
-        .filter_map(|text| InteropKeyBinding::parse(text.as_bytes()).ok())
-        .any(|b| b.role == BindingRole::Issuer && b.wr_key_id == issuer_key_id);
-    if !bound {
-        return Err(refuse(
-            codes::DERIVE_GRANTEE,
-            format!("{issuer_key_id}: no current binding to {id}"),
-        ));
-    }
-    Ok((row, trust))
+    Ok(trust)
 }
 
 /// Check 7.
@@ -1051,12 +1058,12 @@ pub fn parse_scope(scope: &[String]) -> std::result::Result<Scope, String> {
     })
 }
 
-/// Checks 10 and 11 (database facts; check 12 is in `load_grant`).
-fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Result<()> {
+/// Check 10.
+pub(crate) fn check_not_derived(conn: &Connection, grant_digest: &str) -> Result<()> {
     let derived: Option<String> = conn
         .query_row(
             "SELECT envelope_id FROM weave_grant_derivations WHERE grant_digest = ?1",
-            [&grant.digest],
+            [grant_digest],
             |row| row.get(0),
         )
         .optional()?;
@@ -1064,11 +1071,17 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
         return Err(refuse(
             codes::DERIVE_ALREADY_DERIVED,
             format!(
-                "{} was already derived as capability {envelope_id}; a grant is derived once",
-                grant.digest
+                "{grant_digest} was already derived as capability {envelope_id}; a grant is \
+                 derived once"
             ),
         ));
     }
+    Ok(())
+}
+
+/// Checks 10 and 11 (database facts; check 12 is in `load_grant`).
+fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Result<()> {
+    check_not_derived(conn, &grant.digest)?;
     let other_index: i64 = conn.query_row(
         "SELECT COUNT(*) FROM weave_import_records r JOIN weave_imports i ON i.import_id = r.import_id \
          WHERE i.state = 'accepted' AND r.grant_action = 'grant' AND r.origin_project = ?1 \
@@ -1077,8 +1090,10 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
         |row| row.get(0),
     )?;
     let other_derived: i64 = conn.query_row(
+        // Or of any `weave-record/2` identity of this project: it has another name there.
         "SELECT COUNT(*) FROM weave_grant_derivations WHERE grant_origin_project = ?1 \
-         AND grant_origin_instance = ?2 AND ticket_ref = ?3",
+         AND (grant_origin_instance = ?2 OR grant_origin_instance LIKE 'weave-id:%') \
+         AND ticket_ref = ?3",
         rusqlite::params![grant.origin_project, grant.origin_instance, ticket_ref],
         |row| row.get(0),
     )?;
@@ -1097,17 +1112,89 @@ fn check_uniqueness(conn: &Connection, grant: &Grant, ticket_ref: &str) -> Resul
 /// A derivation that was interrupted after admission left its capability in the store. If the
 /// authority has been revoked since (a recovery of the issuer), there is nothing to finish: the
 /// capability allows nothing any more, and one grant never gives a second one.
-fn check_not_ended(conn: &Connection, grant: &Grant, issuer_identity_id: &str) -> Result<()> {
-    let envelope_id = envelope_id(&grant.digest, issuer_identity_id);
+pub(crate) fn check_not_ended(
+    conn: &Connection,
+    grant_digest: &str,
+    issuer_identity_id: &str,
+) -> Result<()> {
+    let envelope_id = envelope_id(grant_digest, issuer_identity_id);
     let state = kw_storage::get_capability_by_envelope_id(conn, issuer_identity_id, &envelope_id)?
         .map(|row| row.authority_state);
     if state == Some(AuthorityState::Revoked) {
         return Err(admission(format!(
-            "an interrupted derivation of {} admitted capability {envelope_id}, and its \
-             authority is REVOKED since; it cannot be used and is not derived again. A new grant \
-             is needed",
-            grant.digest
+            "an interrupted derivation of {grant_digest} admitted capability {envelope_id}, and \
+             its authority is REVOKED since; it cannot be used and is not derived again. A new \
+             grant is needed"
         )));
+    }
+    Ok(())
+}
+
+const ACTION_START: &str = "derive-start";
+
+/// Write down what is about to be admitted. The row in `weave_grant_derivations` comes last, so
+/// until then only this one says which grant and ticket an admitted capability has used up.
+fn note_started(conn: &Connection, now: i64, basis: &Basis, issuer_id: &str) -> Result<()> {
+    let detail = serde_json::json!({
+        "instance": basis.origin_instance,
+        "issuer": issuer_id,
+        "project": basis.origin_project,
+        "ticket_ref": basis.capability.ticket_ref,
+    });
+    store::audit(
+        conn,
+        now,
+        ACTION_START,
+        &basis.grant_digest,
+        "started",
+        None,
+        &detail.to_string(),
+        None,
+    )
+}
+
+/// An interrupted derivation that got as far as an admitted capability has used up its grant, also
+/// for another issuer, and its ticket, also for the other version of the format. Two grants of one
+/// version with one ticket are refused before.
+fn check_not_started(conn: &Connection, basis: &Basis, issuer_id: &str) -> Result<()> {
+    let mut statement =
+        conn.prepare("SELECT subject, detail FROM weave_intake_audit WHERE action = ?1")?;
+    let rows = statement
+        .query_map([ACTION_START], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<std::result::Result<Vec<(String, String)>, _>>()?;
+    let is_v2 = |instance: &str| instance.starts_with("weave-id:");
+    for (grant_digest, detail) in rows {
+        let damaged =
+            || IntakeError::storage(format!("the audit row of {grant_digest} is damaged"));
+        let detail: Value = serde_json::from_str(&detail).map_err(|_| damaged())?;
+        let member = |name: &str| detail[name].as_str().ok_or_else(damaged);
+        let (issuer, instance) = (member("issuer")?, member("instance")?);
+        let same_grant = grant_digest == basis.grant_digest && issuer != issuer_id;
+        let same_ticket = grant_digest != basis.grant_digest
+            && member("project")? == basis.origin_project
+            && (instance == basis.origin_instance
+                || is_v2(instance) != is_v2(&basis.origin_instance))
+            && member("ticket_ref")? == basis.capability.ticket_ref;
+        if !same_grant && !same_ticket {
+            continue;
+        }
+        let envelope_id = envelope_id(&grant_digest, issuer);
+        if kw_storage::get_capability_by_envelope_id(conn, issuer, &envelope_id)?.is_none() {
+            // It stopped before the admission: nothing is used up.
+            continue;
+        }
+        let code = if same_grant {
+            codes::DERIVE_ALREADY_DERIVED
+        } else {
+            codes::DERIVE_TICKET_REUSED
+        };
+        return Err(refuse(
+            code,
+            format!(
+                "an interrupted derivation of {grant_digest} by {issuer} already admitted \
+                 capability {envelope_id}; repeat that command to finish it"
+            ),
+        ));
     }
     Ok(())
 }
@@ -1192,7 +1279,7 @@ fn check_inner(
             kw_kernel::parse_action(a).map_err(|e| refuse(codes::DERIVE_MAPPING, e.detail()))
         })?;
     check_uniqueness(conn, &grant, &scope.ticket_ref)?;
-    check_not_ended(conn, &grant, &issuer.issuer_identity_id)?;
+    check_not_ended(conn, &grant.digest, &issuer.issuer_identity_id)?;
     Ok(Checked {
         resource_class: kw_kernel::parse_resource_class(&scope.resource_class)
             .map_err(|e| refuse(codes::DERIVE_SCOPE, e.detail()))?,
@@ -1233,41 +1320,75 @@ pub fn envelope_id(grant_digest: &str, issuer_identity_id: &str) -> String {
     parts.join("-")
 }
 
-fn admission(error: impl std::fmt::Display) -> IntakeError {
+pub(crate) fn admission(error: impl std::fmt::Display) -> IntakeError {
     refuse(codes::DERIVE_ADMISSION, error.to_string())
 }
 
+/// What the checks of either version of the format give for the KW-001 capability and the record
+/// of its derivation.
+pub(crate) struct Basis {
+    pub grant_digest: String,
+    pub origin_project: String,
+    pub origin_instance: String,
+    pub grant_id: String,
+    /// The name of the grantee in the format.
+    pub grantee: String,
+    pub source: CapabilitySource,
+    pub policy_digest: String,
+    pub capability: CapabilityGrant,
+    pub not_before: Timestamp,
+    pub expires_at: Timestamp,
+}
+
+fn digest(text: &str) -> Result<Digest> {
+    Digest::parse_prefixed(text).map_err(|_| admission(format!("{text}: not a digest")))
+}
+
+impl Checked {
+    fn basis(self) -> Result<Basis> {
+        Ok(Basis {
+            source: CapabilitySource {
+                system: SourceSystem::Axioweave,
+                contract_version: SOURCE_CONTRACT_VERSION.to_owned(),
+                record_digest: digest(&self.grant.digest)?,
+                // All that a grant carries is Ed25519.
+                assurance: SourceAssurance::ClassicalOnly,
+            },
+            grant_digest: self.grant.digest,
+            origin_project: self.grant.origin_project,
+            origin_instance: self.grant.origin_instance,
+            grant_id: self.grant.id,
+            grantee: self.issuer.wr_key_id,
+            policy_digest: self.issuer.policy_digest,
+            capability: CapabilityGrant {
+                ticket_ref: self.ticket_ref,
+                action: self.action,
+                resource_class: self.resource_class,
+                unit: self.unit,
+                maximum_quantity: self.maximum_quantity,
+            },
+            not_before: self.not_before,
+            expires_at: self.expires_at,
+        })
+    }
+}
+
 /// The KW-001 envelope for a checked grant, not signed yet.
-fn unsigned_envelope(checked: &Checked, signer: &KeyRef) -> Result<CapabilityEnvelope> {
-    let digest = |text: &str| {
-        Digest::parse_prefixed(text).map_err(|_| admission(format!("{text}: not a digest")))
-    };
+fn unsigned_envelope(basis: &Basis, signer: &KeyRef) -> Result<CapabilityEnvelope> {
     Ok(CapabilityEnvelope {
         protocol: CAPABILITY_PROTOCOL.to_owned(),
         version: PROTOCOL_VERSION.to_owned(),
-        envelope_id: envelope_id(&checked.grant.digest, &checked.issuer.issuer_identity_id),
-        source: CapabilitySource {
-            system: SourceSystem::Axioweave,
-            contract_version: SOURCE_CONTRACT_VERSION.to_owned(),
-            record_digest: digest(&checked.grant.digest)?,
-            // All that a grant carries is Ed25519.
-            assurance: SourceAssurance::ClassicalOnly,
-        },
+        envelope_id: envelope_id(&basis.grant_digest, signer.identity_id.as_str()),
+        source: basis.source.clone(),
         authority: CapabilityAuthority {
             issuer_id: signer.identity_id.clone(),
-            policy_digest: digest(&checked.issuer.policy_digest)?,
-            authorization_digest: digest(&checked.grant.digest)?,
+            policy_digest: digest(&basis.policy_digest)?,
+            authorization_digest: basis.source.record_digest,
         },
-        capability: CapabilityGrant {
-            ticket_ref: checked.ticket_ref.clone(),
-            action: checked.action,
-            resource_class: checked.resource_class,
-            unit: checked.unit,
-            maximum_quantity: checked.maximum_quantity,
-        },
+        capability: basis.capability.clone(),
         constraints: CapabilityConstraints {
-            not_before: checked.not_before.clone(),
-            expires_at: checked.expires_at.clone(),
+            not_before: basis.not_before.clone(),
+            expires_at: basis.expires_at.clone(),
             maximum_offline_uses: issuer::POLICY_MAXIMUM_OFFLINE_USES,
             minimum_witnesses: None,
             allow_pending_review: Some(issuer::POLICY_ALLOW_PENDING_REVIEW),
@@ -1328,6 +1449,7 @@ pub struct Derived {
     /// Authority of the stored capability; only `ACTIVE` can be used in a delivery.
     pub authority_state: AuthorityState,
     pub issuer_identity_id: String,
+    /// The name of the grantee in the format: a WR key id or a weave identity.
     pub issuer_wr_key_id: String,
     pub out: std::path::PathBuf,
 }
@@ -1361,20 +1483,32 @@ pub fn derive_at_millis(
     now_millis: i64,
     _: RetiredV1Accepted,
 ) -> Result<Derived> {
-    let now = now_millis.div_euclid(1000);
     let layout = Layout::new(device.data_dir());
     layout.ensure()?;
     let _lock = store::lock(&layout)?;
     let checked = check_at_millis(device, grant_digest, &issuer.wr_key_id(), now_millis)?;
+    sign_and_admit(device, &checked.basis()?, issuer, out, now_millis)
+}
+
+/// The part of a derivation that changes something, after all checks and under the intake lock.
+pub(crate) fn sign_and_admit(
+    device: &mut Device,
+    basis: &Basis,
+    issuer: &IssuerDir,
+    out: &Path,
+    now_millis: i64,
+) -> Result<Derived> {
+    let now = now_millis.div_euclid(1000);
     issuer::check_in_force(device, issuer)
         .map_err(|error| refuse(codes::DERIVE_GRANTEE, error.message))?;
-    let mut expected = unsigned_envelope(&checked, issuer.signer())?;
+    let mut expected = unsigned_envelope(basis, issuer.signer())?;
     let envelope_id = expected.envelope_id.clone();
     let issuer_id = expected.authority.issuer_id.to_string();
 
     let mut outcome = AdmissionOutcome::AlreadyIngested;
     let mut found = stored(device.storage().connection(), &issuer_id, &envelope_id)?;
     if found.is_none() {
+        check_not_started(device.storage().connection(), basis, &issuer_id)?;
         if out.symlink_metadata().is_ok() {
             return Err(admission(format!(
                 "{} exists already; choose another --out",
@@ -1387,6 +1521,7 @@ pub fn derive_at_millis(
         kw_contract::sign_capability(&mut expected, issuer.signing_key(), &policy)
             .map_err(|e| admission(format!("[{}] {}", e.code_str(), e.detail())))?;
         crate::fault("D-after-sign");
+        note_started(device.storage().connection(), now, basis, &issuer_id)?;
         // The same function `kw capability import` calls: signature, trust, policy and time are
         // judged by the kernel, not here.
         let bytes = serde_json::to_vec(&expected).map_err(admission)?;
@@ -1431,15 +1566,15 @@ pub fn derive_at_millis(
          grant_id, ticket_ref, envelope_id, capability_digest, issuer_identity_id, issuer_wr_key_id, \
          derived_at_unix) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         rusqlite::params![
-            checked.grant.digest,
-            checked.grant.origin_project,
-            checked.grant.origin_instance,
-            checked.grant.id,
-            checked.ticket_ref,
+            basis.grant_digest,
+            basis.origin_project,
+            basis.origin_instance,
+            basis.grant_id,
+            basis.capability.ticket_ref,
             envelope_id,
             capability_digest,
-            checked.issuer.issuer_identity_id,
-            checked.issuer.wr_key_id,
+            issuer_id,
+            basis.grantee,
             now
         ],
     )?;
@@ -1447,7 +1582,7 @@ pub fn derive_at_millis(
         &tx,
         now,
         "derive",
-        &checked.grant.digest,
+        &basis.grant_digest,
         outcome.as_str(),
         None,
         &envelope_id,
@@ -1456,13 +1591,13 @@ pub fn derive_at_millis(
     crate::fault("D-before-record");
     tx.commit()?;
     Ok(Derived {
-        grant_digest: checked.grant.digest,
+        grant_digest: basis.grant_digest.clone(),
         envelope_id,
         capability_digest,
         outcome,
         authority_state,
-        issuer_identity_id: checked.issuer.issuer_identity_id,
-        issuer_wr_key_id: checked.issuer.wr_key_id,
+        issuer_identity_id: issuer_id,
+        issuer_wr_key_id: basis.grantee.clone(),
         out: out.to_path_buf(),
     })
 }

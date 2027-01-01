@@ -25,6 +25,7 @@ SPDX-License-Identifier: CC-BY-4.0
 - [x] 干净克隆复现（`05ff97b`，27 个门禁中 26 个通过，`msrv` 未运行）、最终报告（`security/VERIFICATION-REPORT.md`）
 - [x] 导入限制（ADR 0013）：每个签名者须由声明覆盖，否则拒绝（KWW-2017）；封住外部验证器 S-20 造成的五种拒绝服务
 - [x] `weave-record/1` 已停用：导入和派生默认关闭，每次须显式开启（ADR 0014，KWW-2018）
+- [x] 支持 `weave-record/2`（`kw weave2`），停止导出版本 1（ADR 0015，KWW-1008）
 
 ## 对 0.1 的自查发现（均已解决，仅作记录）
 

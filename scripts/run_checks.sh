@@ -11,7 +11,8 @@
 # green: exit 0 all passed, 1 a gate failed, 3 no failure but a gate was not run and not allowed to.
 #
 # KW_PYTHON         Python with the packages of tools/pyvalidator_v2/requirements.txt (default python3)
-# KW_WEAVE_VECTORS  Hyphaweave vectors (default: the checkout that cargo made of the pinned commit)
+# KW_WEAVE_VECTORS, KW_WEAVE_2_VECTORS  Hyphaweave vectors of both versions (default: the checkouts
+#                   that cargo made of the pinned commits)
 # ANDROID_NDK_HOME  Android NDK (default: the pinned version below ANDROID_HOME)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -78,6 +79,16 @@ library() {
     esac
 }
 
+# The directory $2 in the checkout that cargo made of hyphaweave-verify, major version $1.
+hyphaweave() {
+    local revision checkout
+    cargo fetch --locked >&2
+    revision=$(scripts/hyphaweave_revision.sh "$1")
+    checkout=$(echo "${CARGO_HOME:-$HOME/.cargo}"/git/checkouts/hyphaweave-*/"${revision:0:7}")
+    [ "$(git -C "$checkout" rev-parse HEAD)" = "$revision" ]
+    echo "$checkout/$2"
+}
+
 # Run the tests with these arguments and check that they ran: see scripts/check_test_run.py.
 tests() {
     local run="$1"
@@ -105,16 +116,11 @@ gate() {
     no-test-hooks) rust $RUST; sh scripts/check_no_test_hooks.sh ;;
     weave-vectors)
         rust $RUST
-        if [ -z "${KW_WEAVE_VECTORS:-}" ]; then
-            local revision
-            cargo fetch --locked
-            revision=$(sed -n 's/^source = "git+https:\/\/github.com\/haeliotang\/hyphaweave?rev=.*#\([0-9a-f]*\)"$/\1/p' Cargo.lock)
-            KW_WEAVE_VECTORS=$(echo "${CARGO_HOME:-$HOME/.cargo}"/git/checkouts/hyphaweave-*/"${revision:0:7}"/vectors)
-            [ "$(git -C "$KW_WEAVE_VECTORS" rev-parse HEAD)" = "$revision" ]
-        fi
-        export KW_WEAVE_VECTORS
-        tests weave-vectors cargo test -p kw-weave-intake --locked --test vectors -- --ignored
-        grep -q '^test result: ok\. 1 passed; 0 failed; 0 ignored' "$LOGS/weave-vectors.log"
+        [ -n "${KW_WEAVE_VECTORS:-}" ] || KW_WEAVE_VECTORS=$(hyphaweave 1 vectors)
+        [ -n "${KW_WEAVE_2_VECTORS:-}" ] || KW_WEAVE_2_VECTORS=$(hyphaweave 2 vectors-v2)
+        export KW_WEAVE_VECTORS KW_WEAVE_2_VECTORS
+        tests weave-vectors cargo test -p kw-weave-intake --locked --no-fail-fast --test vectors --test vectors_2 -- --ignored
+        [ "$(grep -c '^test result: ok\. 1 passed; 0 failed; 0 ignored' "$LOGS/weave-vectors.log")" -eq 2 ]
         python3 scripts/check_test_run.py weave-vectors "$LOGS/weave-vectors.log" ;;
     ffi-equivalence)
         rust $RUST

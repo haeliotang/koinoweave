@@ -29,7 +29,7 @@ Confidentiality of bundles and of the database is **not** a goal of this generat
 | T2 | Finder of a flaw in one algorithm or library | forge one half | the other half; policy per suite and purpose; `recover --reason algorithm-failure`; two code bases in tests | R-01, R-02, R-04 |
 | T3 | Sender of files | choose every byte of a bundle, frame, record, container | strict JSON, size limits, closed suites, fixed order of checks, keys only from the local registry; one event for everything unverified in an import; the list of unaccepted receipts is not copied into the ledger | R-13, R-45 |
 | T4 | Attacker who mixes contexts | move a signature to another purpose, suite, epoch or identity | one purpose per signature, inside the signed bytes; block members signed; separate WR key | - |
-| T5 | Attacker who asks for something weaker (downgrade) | offer old versions, unknown or forbidden suites, one half of a signature | no negotiation, no fallback; default deny; a device can only tighten; exact versions | weave records are classical by format, R-10 |
+| T5 | Attacker who asks for something weaker (downgrade) | offer old versions, unknown or forbidden suites, one half of a signature | no negotiation, no fallback; default deny; a device can only tighten; exact versions | `weave-record/1` is classical by format and off by default, R-10; no command takes both versions |
 | T6 | Thief of an operational key | sign until the news arrives; stop the identity or make a second branch | `recover` from an offline key; `compromised` is final | R-23, R-24, R-27 |
 | T7 | Thief of a recovery file | attack the passphrase offline; then take over or end the identity | Argon2id, at least 12 characters, kept off the device | R-20, R-21 |
 | T8 | Dishonest peer (executor) with a valid key | sign false receipts, deliver too much, reuse a receipt id, hold receipts back | roles, limits, reconciliation by content digest; a reused id is a conflict, a refused signed receipt is kept and listed | R-24, R-30, R-32, R-33 |
@@ -68,7 +68,7 @@ May be said, with this document as reference: "Koinoweave 0.2 signs its own arti
 
 Must not be said, because it is not true or not shown:
 
-- *quantum-safe*, *fully post-quantum* or *secure* without a scope: weave records are classical, and there is no confidentiality between devices;
+- *quantum-safe*, *fully post-quantum* or *secure* without a scope: records of `weave-record/1` are classical, and there is no confidentiality between devices;
 - *encrypted*, *confidential* or *forward secret* for exchange or storage: only secret keys and the recovery file are encrypted;
 - *certified*, *FIPS-validated* or *independently audited*: none of this has happened;
 - *resistant to side channels* or *to theft of the device*: the first was not measured, the second is not given;

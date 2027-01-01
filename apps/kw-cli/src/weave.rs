@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `kw weave`: exchange with other operators through `weave-record/1` containers.
+//! `kw weave`: the retired `weave-record/1`. Nothing is exported; import and derivation are off
+//! unless accepted (ADR 0014, ADR 0015).
 
 use crate::args::*;
 use crate::io::*;
 use anyhow::{Result, anyhow};
-use kw_bridge_weave::sidecar::{self, BindingStatus};
+use kw_bridge_weave::sidecar::BindingStatus;
 use kw_contract::BindingRole;
 use kw_kernel::Device;
 use kw_weave_intake::{derive, grants, import, issuer, keyset, retired, store};
@@ -14,7 +15,7 @@ use std::path::Path;
 
 /// Errors of the weave bridge. The codes J2b added (ADR 0007, "Error codes") are printed as
 /// `kw error: [KWW-xxxx] ...`; the J1a export errors keep their J1a wording (ADR 0006).
-fn weave_error(context: &str, error: kw_bridge_weave::WeaveError) -> anyhow::Error {
+pub fn weave_error(context: &str, error: kw_bridge_weave::WeaveError) -> anyhow::Error {
     let code = error.code();
     if kw_bridge_weave::error::codes::ALL.contains(&code) {
         anyhow!("[{code}] {context}: {error}")
@@ -23,7 +24,7 @@ fn weave_error(context: &str, error: kw_bridge_weave::WeaveError) -> anyhow::Err
     }
 }
 
-fn intake<T>(result: kw_weave_intake::Result<T>) -> Result<T> {
+pub fn intake<T>(result: kw_weave_intake::Result<T>) -> Result<T> {
     result.map_err(|e| anyhow!("{e}"))
 }
 
@@ -39,7 +40,10 @@ pub fn print_issuer(report: &issuer::IssuerReport) {
     say!("wr_key_id: {}", report.wr_key_id);
     say!("policy digest: {}", report.policy_digest);
     if !report.registered {
-        say!("next: `kw weave issuer init --adopt`, this device does not know the issuer");
+        say!(
+            "next: `kw weave2 issuer init --adopt` or, for the retired version, `kw weave issuer \
+             init --adopt`; this device does not know the issuer"
+        );
     }
     if let Some(path) = &report.declaration_path {
         say!("self-signed declaration: {}", path.display());
@@ -92,71 +96,11 @@ fn print_binding(device: &Device, input: &Path, outcome: &import::Outcome) -> Re
 
 pub fn run(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
     match cmd {
-        WeaveCmd::Export {
-            out,
-            scope,
-            new_chain,
-            max_records,
-            carry_received,
-        } => {
-            let mut device = open(&cli.data_dir)?;
-            let carry_received = if *carry_received {
-                kw_weave_intake::carry::carried(&device).map_err(|e| anyhow!("{e}"))?
-            } else {
-                Vec::new()
-            };
-            let scope = match scope.as_str() {
-                "ledger" => kw_bridge_weave::export::ExportScope::Ledger,
-                "receipts" => kw_bridge_weave::export::ExportScope::Receipts,
-                other => {
-                    anyhow::bail!("unknown --scope `{other}` (expected ledger or receipts)")
-                }
-            };
-            let summary = kw_bridge_weave::export_container(
-                &mut device,
-                out,
-                &kw_bridge_weave::ExportOptions {
-                    scope,
-                    new_chain: *new_chain,
-                    max_records_per_container: max_records.unwrap_or(5000),
-                    carry_received,
-                    ..Default::default()
-                },
-            )
-            .map_err(|e| weave_error("weave export", e))?;
-            say!(
-                "exported {} records to {} ({} container(s))",
-                summary.records,
-                summary.path.display(),
-                summary.containers.len()
-            );
-            if let Some(last) = summary.containers.last()
-                && summary.containers.len() > 1
-            {
-                say!("split chain last container: {}", last.display());
-            }
-            say!("manifest: {}", summary.manifest_digest);
-            for container in &summary.containers {
-                let binding = sidecar::path_of(container);
-                if binding.exists() {
-                    say!(
-                        "key binding, to go with the container: {}",
-                        binding.display()
-                    );
-                }
-            }
-            if let Some(previous) = summary.previous_manifest_digest {
-                say!("previous manifest: {previous}");
-            }
-            if summary.new_chain {
-                match summary.previous_chain_tip {
-                    Some(tip) => {
-                        say!("new manifest chain started; previous chain tip: {tip}")
-                    }
-                    None => say!("new manifest chain started (no previous chain)"),
-                }
-            }
-        }
+        WeaveCmd::Export { .. } => anyhow::bail!(
+            "[{}] weave-record/1 is retired and not written any more; nothing was exported. Use \
+             `kw weave2 export`",
+            kw_weave_intake::error::codes::WEAVE_V1_EXPORT
+        ),
         WeaveCmd::Owner { cmd } => match cmd {
             OwnerCmd::Init { out, keyset_out } => {
                 let keyset_out = keyset_out
@@ -498,25 +442,30 @@ fn run_intake(cli: &Cli, cmd: &WeaveCmd) -> Result<()> {
                     now_millis,
                     accepted,
                 ))?;
-                say!("grant: {}", derived.grant_digest);
-                say!(
-                    "capability: {} ({})",
-                    derived.envelope_id,
-                    derived.capability_digest
-                );
-                say!("admission: {}", derived.outcome);
-                say!("written: {}", derived.out.display());
-                if derived.authority_state.as_str() != "ACTIVE" {
-                    warn(&format!(
-                        "the authority of this capability is {}; it cannot be used now",
-                        derived.authority_state.as_str()
-                    ));
-                }
+                print_derived(&derived);
             }
         },
         WeaveCmd::Export { .. } | WeaveCmd::Owner { .. } => unreachable!("handled by the caller"),
     }
     Ok(())
+}
+
+/// After a derivation in either version.
+pub fn print_derived(derived: &derive::Derived) {
+    say!("grant: {}", derived.grant_digest);
+    say!(
+        "capability: {} ({})",
+        derived.envelope_id,
+        derived.capability_digest
+    );
+    say!("admission: {}", derived.outcome);
+    say!("written: {}", derived.out.display());
+    if derived.authority_state.as_str() != "ACTIVE" {
+        warn(&format!(
+            "the authority of this capability is {}; it cannot be used now",
+            derived.authority_state.as_str()
+        ));
+    }
 }
 
 fn issuer_init(cli: &Cli, cmd: &IssuerCmd) -> Result<()> {
@@ -542,6 +491,7 @@ fn issuer_init(cli: &Cli, cmd: &IssuerCmd) -> Result<()> {
     let registration = issuer::Registration {
         label,
         accept_classical_provenance: *accept_classical_provenance,
+        weave_2: false,
         valid_until: parse_unix(valid_until.as_deref())?,
         declaration_out: declaration_out.as_deref(),
     };

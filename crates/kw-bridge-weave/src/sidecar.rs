@@ -7,22 +7,17 @@
 //! It is not part of the container. Without it, or if it does not verify, the container is as
 //! valid as before and only the binding is not established.
 
-use crate::error::WeaveError;
 use crate::wr;
 use kw_contract::{
-    BindingRole, BindingSidecar, ContractError, IdentityChain, IdentityId, IdentityRecord,
-    InteropKeyBinding, KeyState, MAX_LARGE_FILE_BYTES, VerifyContext, no_other_identities,
+    BindingRole, BindingSidecar, IdentityChain, IdentityId, IdentityRecord, InteropKeyBinding,
+    KeyState, MAX_LARGE_FILE_BYTES, VerifyContext, no_other_identities,
 };
 use kw_crypto::weave::{WrPublicKey, parse_digest};
 use kw_crypto::{Policy, Usage};
-use kw_kernel::Device;
-use kw_storage::files;
 use rusqlite::Connection;
 use serde_json::Value;
-use std::collections::BTreeSet;
 use std::fs;
-use std::io::{Read as _, Write as _};
-use std::os::unix::fs::OpenOptionsExt as _;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 /// Appended to the complete name of the container, directory or `.zip`.
@@ -41,88 +36,6 @@ pub fn path_of(container: &Path) -> PathBuf {
     let mut name = container.file_name().unwrap_or_default().to_owned();
     name.push(SUFFIX);
     container.with_file_name(name)
-}
-
-/// The sidecar for these keys: their stored bindings that are current, byte for byte, and the
-/// identity records to verify them. The first key is the device's own and must have one.
-pub(crate) fn encode(device: &Device, keys: &[BoundKey]) -> Result<Vec<u8>, WeaveError> {
-    let refused = |error: ContractError| WeaveError::Sidecar(error.to_string());
-    let conn = device.storage().connection();
-    let mut bindings = Vec::new();
-    let mut identities = BTreeSet::new();
-    for (index, key) in keys.iter().enumerate() {
-        let before = bindings.len();
-        for text in device
-            .interop_bindings(&key.identity_id)
-            .map_err(|error| WeaveError::Kernel(error.to_string()))?
-        {
-            let binding = InteropKeyBinding::parse(text.as_bytes()).map_err(refused)?;
-            if binding.role == key.role && binding.wr_key_id == key.wr_key_id {
-                bindings.push(binding);
-            }
-        }
-        if bindings.len() > before {
-            identities.insert(&key.identity_id);
-        } else if index == 0 {
-            return Err(WeaveError::Sidecar(format!(
-                "{} has no current binding to {}",
-                key.wr_key_id, key.identity_id
-            )));
-        }
-    }
-    let mut records: Vec<IdentityRecord> = Vec::new();
-    for id in identities {
-        let chain =
-            kw_storage::load_identity_chain(conn, &IdentityId::parse(id).map_err(refused)?)?;
-        let head = chain.state().and_then(|state| state.head);
-        for checked in head.iter().flat_map(|head| chain.path_to(head)) {
-            records.push(checked.record().clone());
-        }
-    }
-    BindingSidecar::encode(&bindings, &records).map_err(refused)
-}
-
-/// Refuse a file at `path` that is not exactly this sidecar (`KWW-1003`).
-/// `true` if it is there already.
-pub(crate) fn check_existing(path: &Path, bytes: &[u8]) -> Result<bool, WeaveError> {
-    match path.symlink_metadata() {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error.into()),
-        Ok(meta) if meta.is_file() && meta.len() == bytes.len() as u64 => {
-            if fs::read(path)? == bytes {
-                Ok(true)
-            } else {
-                Err(WeaveError::OutputExists(path.to_path_buf()))
-            }
-        }
-        Ok(_) => Err(WeaveError::OutputExists(path.to_path_buf())),
-    }
-}
-
-/// Write the sidecar durably under its name. The export lock keeps other exports away.
-pub(crate) fn write(
-    path: &Path,
-    bytes: &[u8],
-    before_publish: impl FnOnce(),
-) -> Result<(), WeaveError> {
-    let parent = path.parent().unwrap_or(Path::new(""));
-    if !check_existing(path, bytes)? {
-        let temp = crate::export::temp_path(path);
-        // What an interrupted export left.
-        let _ = fs::remove_file(&temp);
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        before_publish();
-        fs::rename(&temp, path)?;
-    }
-    // Also for a file that was there: its name may not be durable yet.
-    fs::File::open(path)?.sync_all()?;
-    Ok(files::sync_dir(parent)?)
 }
 
 /// What a sidecar says about one Ed25519 key.

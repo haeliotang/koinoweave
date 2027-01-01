@@ -15,12 +15,14 @@
 //! - the device-local **weave keyset** (`kw weave keyset`), handed to H1 as its keyset;
 //! - the KW-001 **issuer trust registry** (`kw trust add`), used by capability admission.
 
+#[cfg(feature = "retired-weave-1-writer")]
 pub mod carry;
 pub mod decide;
 pub mod derive;
 pub mod erasure;
 pub mod error;
 pub mod fsio;
+mod gendir;
 pub mod grants;
 pub mod import;
 pub mod issuer;
@@ -28,12 +30,16 @@ pub mod keyset;
 pub mod retired;
 pub mod rooted;
 pub mod store;
+pub mod v2;
 
 pub use error::{IntakeError, Result};
 
 /// The Hyphaweave commit the embedded verifier is built from. Must equal the `rev` of the
 /// `hyphaweave-verify` git dependency in `Cargo.toml` and in `Cargo.lock` (checked by a test).
 pub const HYPHAWEAVE_REV: &str = "7353a1fa3a38a01b28ea92abecd0821ce3043679";
+
+/// The same for the verifier of `weave-record/2` (`hyphaweave-verify-2`, ADR 0015).
+pub const HYPHAWEAVE_2_REV: &str = "b8f313a13791b89541ceac30b378e8863ac54d73";
 
 /// The receiver's own container size limit (bytes read from the input, directory or zip).
 /// The §13 limits of the format are enforced by H1 itself.
@@ -152,26 +158,26 @@ mod tests {
         assert_eq!(counts[0], counts[1]);
     }
 
-    /// `HYPHAWEAVE_REV` is the rev Cargo actually resolved, in both manifests.
+    /// The two revs are the ones Cargo actually resolved.
     #[test]
     fn hyphaweave_rev_matches_manifest_and_lockfile() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let lock = std::fs::read_to_string(root.join("../../Cargo.lock")).unwrap();
-        let wanted = format!(
-            "source = \"git+https://github.com/haeliotang/hyphaweave?rev={HYPHAWEAVE_REV}#{HYPHAWEAVE_REV}\""
-        );
-        let sources: Vec<&str> = lock
+        let mut wanted = [HYPHAWEAVE_REV, HYPHAWEAVE_2_REV].map(|rev| {
+            format!("source = \"git+https://github.com/haeliotang/hyphaweave?rev={rev}#{rev}\"")
+        });
+        wanted.sort();
+        let mut sources: Vec<&str> = lock
             .lines()
             .filter(|line| line.contains("github.com/haeliotang/hyphaweave"))
             .collect();
-        assert_eq!(
-            sources,
-            vec![wanted.as_str()],
-            "Cargo.lock hyphaweave sources"
-        );
+        sources.sort_unstable();
+        assert_eq!(sources, wanted, "Cargo.lock hyphaweave sources");
         let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
-        assert!(manifest.contains(&format!("rev = \"{HYPHAWEAVE_REV}\"")));
-        assert_eq!(HYPHAWEAVE_REV.len(), 40);
+        for rev in [HYPHAWEAVE_REV, HYPHAWEAVE_2_REV] {
+            assert!(manifest.contains(&format!("rev = \"{rev}\"")));
+            assert_eq!(rev.len(), 40);
+        }
     }
 
     #[test]

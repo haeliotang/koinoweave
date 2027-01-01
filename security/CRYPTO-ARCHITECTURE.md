@@ -47,6 +47,7 @@ libraries       aws-lc-rs, slh-dsa, chacha20poly1305, argon2, getrandom
 | `crates/kw-crypto/src/slh.rs` | SLH-DSA through RustCrypto |
 | `crates/kw-crypto/src/encoding.rs`, `key.rs` | strict key and signature encodings, key ids, component digests |
 | `crates/kw-crypto/src/weave.rs` | plain Ed25519 with its own types, for `weave-record/1` only |
+| `crates/kw-crypto/src/weave2.rs` | signing for `weave-record/2` with its own types; no verification |
 | `crates/kw-crypto/src/aead.rs`, `kdf.rs`, `rng.rs` | XChaCha20-Poly1305, Argon2id, system randomness |
 
 Tests run the same composite code over a second set of libraries (`crates/kw-crypto/src/tests/rustcrypto.rs`). The Python validator in `tools/pyvalidator_v2` is a third implementation and shares no code.
@@ -94,6 +95,6 @@ Nothing is negotiated. An unknown suite is KW-8001, a forbidden one KW-8002, ano
 4. **Revocation is final and local.** Trust and peer rows are not overwritten.
 5. **History and authority are separate.** Replay and reconciliation judge accepted artifacts as history; that never grants, restores or uses authority.
 6. **Artifacts, not channels, are protected.** Bundles, frames and QR lines are unsigned carriers without confidentiality.
-7. **The weave boundary is weaker and says so.** Capabilities that come from a weave grant carry `CLASSICAL_ONLY` and are accepted only from an issuer trusted for that ([ADR 0011](../docs/adr/0011-weave-boundary-for-generation-0.2.md)).
+7. **The boundary to `weave-record/1` is weaker and says so.** Capabilities that come from a grant of that version carry `CLASSICAL_ONLY` and are accepted only from an issuer trusted for that ([ADR 0011](../docs/adr/0011-weave-boundary-for-generation-0.2.md)). `weave-record/2` has hybrid signatures; its trust comes from a policy file, apart from the registry here ([ADR 0015](../docs/adr/0015-weave-record-2.md)).
 
 There is no certificate authority, no online status and no key establishment.

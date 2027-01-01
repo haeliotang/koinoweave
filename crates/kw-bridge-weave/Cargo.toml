@@ -13,6 +13,8 @@ authors.workspace = true
 [features]
 default = []
 test-hooks = []
+# The exporter of the retired weave-record/1. For tests only; `kw` never turns it on.
+retired-weave-1-writer = []
 
 [dependencies]
 base64.workspace = true
@@ -33,6 +35,8 @@ time.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+# Its own tests are about the retired writer, too.
+kw-bridge-weave = { workspace = true, features = ["retired-weave-1-writer"] }
 # Checks the signatures of an export with an implementation other than kw-crypto.
 ed25519-dalek.workspace = true
 tempfile.workspace = true

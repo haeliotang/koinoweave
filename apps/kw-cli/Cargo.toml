@@ -37,6 +37,10 @@ rustix.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+# The writer of the retired weave-record/1, as material for the tests of its importer. `kw` itself
+# has no command for it.
+kw-bridge-weave = { workspace = true, features = ["retired-weave-1-writer"] }
+kw-weave-intake = { workspace = true, features = ["retired-weave-1-writer"] }
 libc.workspace = true
 # A terminal of its own for the passphrase prompt.
 rustix = { workspace = true, features = ["pty"] }

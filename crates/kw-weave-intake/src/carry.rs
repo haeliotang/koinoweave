@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `kw weave export --carry-received`: the stored original bytes of each grant a derived
+//! Carrying received grants in an export of the retired version (test builds only): the stored original bytes of each grant a derived
 //! capability came from, plus the human key declaration that grant depends on (WR §11.2,
 //! §11.11). Bytes are read from the content-addressed original and checked against the index
 //! digest; they are never re-serialized. Nothing else is carried (no evidence, no personal
@@ -31,7 +31,8 @@ pub fn carried(device: &Device) -> Result<Vec<CarriedRecord>> {
     let conn = device.storage().connection();
     let layout = Layout::new(device.data_dir());
     let mut statement = conn.prepare(
-        "SELECT grant_digest, capability_digest FROM weave_grant_derivations ORDER BY grant_digest",
+        "SELECT grant_digest, capability_digest FROM weave_grant_derivations \
+         WHERE grant_digest LIKE 'sha256:%' ORDER BY grant_digest",
     )?;
     let derivations = statement
         .query_map([], |row| {

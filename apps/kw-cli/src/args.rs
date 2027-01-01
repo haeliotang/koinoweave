@@ -123,10 +123,15 @@ pub enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
-    /// `weave-record/1` export and owner/device key declarations (J1a).
+    /// The retired `weave-record/1`: what was received, and the keys for it. Nothing is exported.
     Weave {
         #[command(subcommand)]
         cmd: WeaveCmd,
+    },
+    /// Exchange with other operators through `weave-record/2` containers.
+    Weave2 {
+        #[command(subcommand)]
+        cmd: Weave2Cmd,
     },
     /// Test/demo tooling; not part of the deployed protocol.
     Dev {
@@ -137,27 +142,11 @@ pub enum Command {
 
 #[derive(Subcommand)]
 pub enum WeaveCmd {
-    /// Export the current device state as an L0 weave-record/1 container.
+    /// Stopped: `weave-record/1` is not written any more. Use `kw weave2 export`.
     Export {
-        /// Directory or .zip path to create.
-        #[arg(long)]
-        out: PathBuf,
-        /// Record scope: `ledger` (default) or `receipts`.
-        #[arg(long, default_value = "ledger")]
-        scope: String,
-        /// Explicitly start a new manifest chain despite existing history.
-        #[arg(long)]
-        new_chain: bool,
-        /// Test/limit hook: split into chained containers at this record count.
-        #[arg(long, hide = true)]
-        max_records: Option<usize>,
-        /// Also carry the received Axioweave grants that exported capabilities were derived
-        /// from, with the human key declarations they depend on (stored original bytes).
-        /// A receiver must then also trust the Axioweave organization key, or the whole
-        /// container is unverifiable. Personal records (such as Axioweave evidence) are never
-        /// carried. Off by default.
-        #[arg(long)]
-        carry_received: bool,
+        /// Old options are taken and not looked at, so that old scripts get the reason.
+        #[arg(hide = true, trailing_var_arg = true, allow_hyphen_values = true)]
+        ignored: Vec<std::ffi::OsString>,
     },
     /// Operator owner-key operations. Owner keys stay outside the database.
     Owner {
@@ -803,6 +792,215 @@ pub enum DevCmd {
         /// Directory made by `kw dev identity`.
         #[arg(long)]
         witness: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Weave2Cmd {
+    /// Your weave identities: who signs containers, and whom grants name.
+    Identity {
+        #[command(subcommand)]
+        cmd: Weave2IdentityCmd,
+    },
+    /// Export the current device state as a `weave-record/2` container.
+    Export {
+        /// Identity directory made with `--use export`.
+        #[arg(long)]
+        identity: PathBuf,
+        /// Directory or .zip path to create.
+        #[arg(long)]
+        out: PathBuf,
+        /// Record scope: `ledger` (default) or `receipts`.
+        #[arg(long, default_value = "ledger")]
+        scope: String,
+        /// Explicitly start a new manifest chain despite existing history.
+        #[arg(long)]
+        new_chain: bool,
+        /// Test/limit hook: split into chained containers at this record count.
+        #[arg(long, hide = true)]
+        max_records: Option<usize>,
+        /// Also carry the received grants that exported capabilities were derived from, with the
+        /// identity logs and revocations that belong to them (stored original bytes). A receiver
+        /// must then also trust their granters. Personal records are never carried.
+        #[arg(long, requires = "policy")]
+        carry_received: bool,
+        /// With --carry-received: your `weave-policy/1` file. The container is judged with it
+        /// before it is written.
+        #[arg(long, requires = "carry_received")]
+        policy: Option<PathBuf>,
+    },
+    /// Verify and store a received `weave-record/2` container (directory or .zip).
+    ///
+    /// Exit codes: 0 accepted, 1 rejected, 4 accepted fork.
+    Import {
+        /// Container directory or .zip file.
+        input: PathBuf,
+        /// `weave-policy/1` file: whom you trust. Its evaluation time is replaced by the clock.
+        #[arg(long)]
+        policy: PathBuf,
+    },
+    /// Judge a stored import again, now and with this policy.
+    Verify {
+        /// Import id printed by `kw weave2 import`.
+        import_id: String,
+        #[arg(long)]
+        policy: PathBuf,
+    },
+    /// List the received grants.
+    Grants {
+        #[arg(long)]
+        policy: PathBuf,
+    },
+    /// The operator's KW-001 capability issuer.
+    Issuer {
+        #[command(subcommand)]
+        cmd: Weave2IssuerCmd,
+    },
+    /// Derive KW-001 capabilities from received grants.
+    Grant {
+        #[command(subcommand)]
+        cmd: Weave2GrantCmd,
+    },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum Weave2Use {
+    /// Signs the containers of this device.
+    Export,
+    /// The grantee that grants for the capability issuer name.
+    Issuer,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum Weave2Reason {
+    Planned,
+    KeyCompromise,
+    AlgorithmFailure,
+}
+
+#[derive(Args)]
+pub struct Weave2RecoveryKey {
+    /// Recovery file of the identity. Destroy it afterwards: its key must never sign again.
+    #[arg(long)]
+    pub recovery: PathBuf,
+    /// Passphrase of the recovery files, in a file only you can read (0600). Without it the
+    /// passphrase is asked for on the terminal.
+    #[arg(long)]
+    pub passphrase_file: Option<PathBuf>,
+    /// The last log you have (`identity show --log-out`), if the directory is lost. Rotations
+    /// that are in no log here are undone.
+    #[arg(long)]
+    pub log: Option<PathBuf>,
+    /// Confirm that the old keys are given up for ever.
+    #[arg(long, required = true)]
+    pub confirm: bool,
+}
+
+#[derive(Subcommand)]
+pub enum Weave2IdentityCmd {
+    /// Make a new identity in a new directory, with a recovery file.
+    Init {
+        /// Identity directory to create (0700).
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long = "use", value_enum)]
+        used: Weave2Use,
+        /// Recovery file to create (0600, never replaced). Keep it away from this machine.
+        #[arg(long)]
+        recovery_out: PathBuf,
+        /// Passphrase of the recovery file, in a file only you can read (0600). Without it the
+        /// passphrase is asked for on the terminal.
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+    },
+    /// Show the id, the digests that others anchor, and the state.
+    Show {
+        dir: PathBuf,
+        /// Also write the identity log to this file, for others and for a recovery.
+        #[arg(long)]
+        log_out: Option<PathBuf>,
+    },
+    /// Replace the keys. Needs `control.key` in the directory.
+    Rotate {
+        dir: PathBuf,
+        /// The record or manifest key was exposed at this time (RFC 3339). What it signed needs
+        /// evidence from before then. If the control key was exposed, use `recover`.
+        #[arg(long)]
+        compromised_since: Option<String>,
+    },
+    /// Replace all keys with the recovery key.
+    Recover {
+        /// The directory; made again if it is lost.
+        dir: PathBuf,
+        #[command(flatten)]
+        key: Weave2RecoveryKey,
+        /// New recovery file to create, under the same passphrase.
+        #[arg(long)]
+        recovery_out: PathBuf,
+        #[arg(long, value_enum)]
+        reason: Weave2Reason,
+        /// Time of the compromise or failure (RFC 3339); for any reason but `planned`.
+        #[arg(long)]
+        since: Option<String>,
+    },
+    /// End the identity for good with the recovery key.
+    End {
+        dir: PathBuf,
+        #[command(flatten)]
+        key: Weave2RecoveryKey,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Weave2IssuerCmd {
+    /// Create an issuer identity (KW-004) in a new directory and trust it on this device. Grants
+    /// name a weave identity (`kw weave2 identity init --use issuer`), not this one.
+    ///
+    /// Change its keys later with `kw identity rotate|recover --issuer-dir`.
+    Init {
+        /// Issuer directory to create (0700).
+        #[arg(long, required_unless_present = "adopt")]
+        out: Option<PathBuf>,
+        /// Register an existing issuer directory instead. Makes no keys.
+        #[arg(long, conflicts_with_all = ["out", "recovery_out", "passphrase_file", "suite"])]
+        adopt: Option<PathBuf>,
+        #[arg(long)]
+        label: String,
+        /// Recovery file of the issuer to create (0600, never replaced).
+        #[arg(long, required_unless_present = "adopt")]
+        recovery_out: Option<PathBuf>,
+        /// Passphrase of the recovery file, in a file only you can read (0600). Without it the
+        /// passphrase is asked for on the terminal.
+        #[arg(long)]
+        passphrase_file: Option<PathBuf>,
+        /// Signature suite of the issuer key (default: id-MLDSA87-ECDSA-P384-SHA512).
+        #[arg(long)]
+        suite: Option<String>,
+        /// End of the issuer registration window (RFC 3339).
+        #[arg(long)]
+        valid_until: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Weave2GrantCmd {
+    /// Derive one KW-001 capability from a received grant and admit it like
+    /// `kw capability import`.
+    Derive {
+        /// The grant's record digest (`sha384:<96 hex>`), as listed by `kw weave2 grants`.
+        #[arg(long)]
+        grant: String,
+        /// Issuer directory (`kw weave2 issuer init`): signs the capability.
+        #[arg(long)]
+        issuer_dir: PathBuf,
+        /// Identity directory made with `--use issuer`: the grantee of the grant.
+        #[arg(long)]
+        identity: PathBuf,
+        #[arg(long)]
+        policy: PathBuf,
+        /// KW-001 file to write.
         #[arg(long)]
         out: PathBuf,
     },

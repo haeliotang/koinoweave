@@ -27,23 +27,23 @@
 
 use crate::error::{IntakeError, Result, codes};
 use crate::fsio;
+use crate::gendir::{self, GenDir, check_absent};
 use crate::store::{self, Layout};
 use kw_bridge_weave::record::{self, RecordSpec};
 use kw_bridge_weave::wr;
 use kw_contract::{
     BindingRole, IdentityChain, IdentityId, IdentityRecordsFile, InteropKeyBinding, KeyRef,
-    MAX_CARRIER_BYTES, OpenedRecovery, RecordBody, RecoverReason,
+    MAX_CARRIER_BYTES, OpenedRecovery, RecordBody, RecoverReason, SourceAssurance,
 };
 use kw_crypto::weave::{WrPublicKey, WrSecretKey};
 use kw_crypto::{SecretKey, Suite};
 use kw_kernel::{
     Device, Held, IssuerTerms, KernelError, KeyChange, RecoverOptions, RecoverySink, RotateOptions,
 };
-use kw_storage::files;
+use kw_storage::{TrustIssuerRow, files};
 use rusqlite::{Connection, OptionalExtension as _};
 use serde_json::{Value, json};
 use std::fs;
-use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
 /// The issuer policy every derived KW-001 capability carries (ADR 0007). Its digest is the
@@ -91,7 +91,6 @@ pub fn load_key(path: &Path) -> Result<WrSecretKey> {
         .map_err(|_| key_file_error(format!("{}: not a 32-byte key", path.display())))
 }
 
-const CURRENT: &str = "current";
 const IDENTITY_FILE: &str = "identity.json";
 /// More records than this many files hold are no chain that anybody made.
 const MAX_IDENTITY_FILES: usize = 64;
@@ -110,19 +109,9 @@ fn identity_file_name(index: usize) -> String {
     }
 }
 
-fn generation_name(number: u32) -> String {
-    format!("gen-{number}")
-}
-
-fn generation_number(name: &str) -> Option<u32> {
-    let number = name.strip_prefix("gen-")?.parse().ok()?;
-    (generation_name(number) == name).then_some(number)
-}
-
 /// The keys of an issuer, read from its directory and checked against each other.
 pub struct IssuerDir {
-    path: PathBuf,
-    generation: u32,
+    files: GenDir,
     chain: IdentityChain,
     signer: KeyRef,
     signing: SecretKey,
@@ -135,13 +124,8 @@ impl IssuerDir {
     pub fn open(path: &Path) -> Result<Self> {
         let bad =
             |why: &dyn std::fmt::Display| key_file_error(format!("{}: {why}", path.display()));
-        check_dir(path)?;
-        let generation = fs::read_link(path.join(CURRENT))
-            .ok()
-            .and_then(|target| generation_number(target.to_str()?))
-            .ok_or_else(|| bad(&"not an issuer directory"))?;
-        let dir = path.join(generation_name(generation));
-        check_dir(&dir)?;
+        let files_in = GenDir::open(path)?;
+        let dir = files_in.files();
         let read = |name: &str, limit: usize| {
             files::read_private(&dir.join(name), limit).map_err(key_file_error)
         };
@@ -184,8 +168,7 @@ impl IssuerDir {
             )));
         }
         Ok(Self {
-            path: path.to_path_buf(),
-            generation,
+            files: files_in,
             chain,
             signer,
             signing,
@@ -195,7 +178,7 @@ impl IssuerDir {
     }
 
     pub fn path(&self) -> &Path {
-        &self.path
+        self.files.path()
     }
     pub fn identity_id(&self) -> &str {
         self.signer.identity_id.as_str()
@@ -217,68 +200,9 @@ impl IssuerDir {
         identity_files(&self.chain)
     }
 
-    /// Numbers of the other generations in the directory.
-    fn others(&self) -> Result<Vec<u32>> {
-        let mut numbers = Vec::new();
-        for entry in fs::read_dir(&self.path)? {
-            let number = entry?.file_name().to_str().and_then(generation_number);
-            numbers.extend(number.filter(|number| *number != self.generation));
-        }
-        Ok(numbers)
-    }
-
-    /// Remove generations that were never in use.
-    fn discard_unfinished(&self) -> Result<()> {
-        for number in self.others()? {
-            if number > self.generation {
-                fs::remove_dir_all(self.path.join(generation_name(number)))?;
-            }
-        }
-        remove_if_there(&self.path.join(NEXT))?;
-        Ok(files::sync_dir(&self.path)?)
-    }
-
-    /// Remove the keys that are replaced. The last step of every change.
-    fn remove_replaced(&self) -> Result<()> {
-        for number in self.others()? {
-            fs::remove_dir_all(self.path.join(generation_name(number)))?;
-        }
-        Ok(files::sync_dir(&self.path)?)
-    }
-
     fn last_change(&self) -> Option<&RecordBody> {
         let head = self.chain.state()?.head?;
         Some(&self.chain.record(&head)?.record().body)
-    }
-}
-
-/// The new `current` before it gets its name.
-const NEXT: &str = ".current.partial";
-
-fn check_dir(path: &Path) -> Result<()> {
-    let meta = path
-        .symlink_metadata()
-        .map_err(|e| key_file_error(format!("{}: {e}", path.display())))?;
-    if !meta.is_dir() {
-        return Err(key_file_error(format!(
-            "{}: not a directory",
-            path.display()
-        )));
-    }
-    let mode = meta.permissions().mode() & 0o777;
-    if mode & 0o077 != 0 {
-        return Err(key_file_error(format!(
-            "{}: permissions {mode:o} are too open; the directory must be 0700",
-            path.display()
-        )));
-    }
-    Ok(())
-}
-
-fn remove_if_there(path: &Path) -> Result<()> {
-    match fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-        _ => Ok(()),
     }
 }
 
@@ -314,44 +238,6 @@ fn write_generation(
     )?;
     files::write_new(&dir.join(WR_KEY_FILE), &weave.to_secret_bytes())?;
     files::write_new(&dir.join(BINDING_FILE), binding.as_bytes())?;
-    Ok(())
-}
-
-/// Make the issuer directory `path` with its first generation: completely, under another name,
-/// then renamed.
-fn create_dir(
-    path: &Path,
-    identity: &[Vec<u8>],
-    change: &KeyChange,
-    kept: Option<&WrSecretKey>,
-) -> Result<()> {
-    let name = path
-        .file_name()
-        .ok_or_else(|| refused(format!("{}: no directory name", path.display())))?;
-    let mut hidden = std::ffi::OsString::from(".");
-    hidden.push(name);
-    hidden.push(".partial");
-    let temp = path.with_file_name(hidden);
-    // What an interrupted init left: keys that nobody else ever saw.
-    if temp.symlink_metadata().is_ok() {
-        fs::remove_dir_all(&temp)?;
-    }
-    files::private_dir(&temp)?;
-    write_generation(&temp.join(generation_name(1)), identity, change, kept)?;
-    std::os::unix::fs::symlink(generation_name(1), temp.join(CURRENT))?;
-    files::sync_dir(&temp)?;
-    crate::fault("N-dir-written");
-    check_absent(path)?;
-    fs::rename(&temp, path)?;
-    files::sync_dir(path.parent().unwrap_or(Path::new("")))?;
-    crate::fault("N-dir-renamed");
-    Ok(())
-}
-
-fn check_absent(path: &Path) -> Result<()> {
-    if path.symlink_metadata().is_ok() {
-        return Err(refused(format!("{} already exists", path.display())));
-    }
     Ok(())
 }
 
@@ -406,6 +292,9 @@ pub struct Registration<'a> {
     /// Derived capabilities rest on a classical signature only: the grant's. The operator has to
     /// accept that (`accepted_assurance` of the trust record).
     pub accept_classical_provenance: bool,
+    /// For grants in `weave-record/2` (ADR 0015). Such an issuer has no use for the declaration
+    /// of its WR key, so none is written and no owner is needed.
+    pub weave_2: bool,
     /// End of the trust record; without one it has no bounds.
     pub valid_until: Option<i64>,
     /// Where the self-signed declaration of the WR key goes (`None`:
@@ -466,7 +355,7 @@ pub struct IssuerReport {
 }
 
 fn check_registration(registration: &Registration) -> Result<()> {
-    if registration.accept_classical_provenance {
+    if registration.accept_classical_provenance != registration.weave_2 {
         return Ok(());
     }
     Err(refused(
@@ -490,10 +379,14 @@ pub fn init(
     now: i64,
 ) -> Result<IssuerReport> {
     check_registration(registration)?;
-    owner_declaration(device.data_dir())?;
+    if !registration.weave_2 {
+        owner_declaration(device.data_dir())?;
+    }
     let _lock = store::lock(&Layout::new(device.data_dir()))?;
     check_absent(path)?;
-    check_absent(&declaration_path(registration.declaration_out, path, 0)?)?;
+    if !registration.weave_2 {
+        check_absent(&declaration_path(registration.declaration_out, path, 0)?)?;
+    }
     let adopted = adopt_wr_key.map(load_key).transpose()?;
     if let Some(key) = &adopted {
         let conn = device.storage().connection();
@@ -516,7 +409,9 @@ pub fn init(
         .store(&change.chain, recovery_key)
         .map_err(kernel)?;
     crate::fault("N-recovery-stored");
-    create_dir(path, &identity, &change, adopted.as_ref())?;
+    gendir::create(path, |dir| {
+        write_generation(dir, &identity, &change, adopted.as_ref())
+    })?;
     register(device, &IssuerDir::open(path)?, registration, now)
 }
 
@@ -530,12 +425,14 @@ pub fn adopt(
     now: i64,
 ) -> Result<IssuerReport> {
     check_registration(registration)?;
-    owner_declaration(device.data_dir())?;
+    if !registration.weave_2 {
+        owner_declaration(device.data_dir())?;
+    }
     let _lock = store::lock(&Layout::new(device.data_dir()))?;
     let dir = IssuerDir::open(path)?;
-    dir.discard_unfinished()?;
+    dir.files.discard_unfinished()?;
     let report = register(device, &dir, registration, now)?;
-    dir.remove_replaced()?;
+    dir.files.remove_replaced()?;
     Ok(report)
 }
 
@@ -576,7 +473,7 @@ fn register(
     crate::fault("N-after-register");
     let out = declaration_path(
         registration.declaration_out,
-        &dir.path,
+        dir.path(),
         dir.signer.key_epoch,
     )?;
     publish(device, dir, Some(&out), now)
@@ -631,7 +528,8 @@ fn publish(
         .ok_or_else(|| refused(format!("{wr_key_id} is registered as another issuer")))?;
 
     let mut declaration_path = None;
-    if row.declaration_digest.is_none()
+    if uses_declaration(&trust)
+        && row.declaration_digest.is_none()
         && let Some(out) = declaration_out
     {
         let (owner, _) = owner_declaration(device.data_dir())?;
@@ -655,9 +553,18 @@ fn publish(
     })
 }
 
+/// Only an issuer that may derive from `weave-record/1` grants has a use for a declaration of its
+/// WR key.
+fn uses_declaration(trust: &TrustIssuerRow) -> bool {
+    trust
+        .accepted_assurance
+        .iter()
+        .any(|name| name == SourceAssurance::ClassicalOnly.as_str())
+}
+
 fn facts(dir: &IssuerDir) -> IssuerReport {
     IssuerReport {
-        path: dir.path.clone(),
+        path: dir.path().to_path_buf(),
         identity_id: dir.identity_id().to_owned(),
         key_epoch: dir.signer.key_epoch,
         key_id: dir.signer.key_id.to_string(),
@@ -684,8 +591,9 @@ pub(crate) fn check_in_force(device: &Device, dir: &IssuerDir) -> Result<()> {
     }
     Err(refused(format!(
         "{}: its key (epoch {}) is not the one in force (epoch {}). If the directory is newer, \
-         finish with `kw weave issuer init --adopt`; if it is an old copy, it needs a recovery",
-        dir.path.display(),
+         finish with `kw weave2 issuer init --adopt` or `kw weave issuer init --adopt`, as it was \
+         registered; if it is an old copy, it needs a recovery",
+        dir.path().display(),
         dir.signer.key_epoch,
         current.key_epoch
     )))
@@ -719,7 +627,7 @@ fn is_unfinished(device: &Device, dir: &IssuerDir, kind: Option<RecoverReason>) 
     if !same_kind {
         return Ok(false);
     }
-    if dir.others()?.iter().any(|number| *number < dir.generation) {
+    if dir.files.has_replaced()? {
         return Ok(true);
     }
     let conn = device.storage().connection();
@@ -745,26 +653,15 @@ fn finish(
         facts(dir)
     };
     crate::fault("G-published");
-    dir.remove_replaced()?;
+    dir.files.remove_replaced()?;
     Ok(report)
 }
 
 /// Write the changed keys as the next generation and switch to it.
 fn switch(dir: IssuerDir, identity: &[Vec<u8>], change: &KeyChange) -> Result<IssuerDir> {
-    let number = dir
-        .generation
-        .checked_add(1)
-        .ok_or_else(|| refused("no generation number left"))?;
-    let name = generation_name(number);
-    write_generation(&dir.path.join(&name), identity, change, Some(&dir.weave))?;
-    crate::fault("G-written");
-    let next = dir.path.join(NEXT);
-    std::os::unix::fs::symlink(&name, &next)?;
-    files::sync_dir(&dir.path)?;
-    fs::rename(&next, dir.path.join(CURRENT))?;
-    files::sync_dir(&dir.path)?;
-    crate::fault("G-switched");
-    IssuerDir::open(&dir.path)
+    let IssuerDir { files, weave, .. } = dir;
+    let files = files.switch(|next| write_generation(next, identity, change, Some(&weave)))?;
+    IssuerDir::open(files.path())
 }
 
 /// `kw identity rotate --issuer-dir D`: replace the operational key of the issuer. The WR key
@@ -786,7 +683,7 @@ pub fn rotate(
             dir.identity_id()
         )));
     }
-    dir.discard_unfinished()?;
+    dir.files.discard_unfinished()?;
     let unfinished = is_unfinished(device, &dir, None)?;
     let before = finish(device, &dir, None, now)?;
     if unfinished {
@@ -846,16 +743,16 @@ pub fn recover(
         if *dir.chain.identity_id() != id {
             return Err(refused(format!("the recovery file belongs to {id}")));
         }
-        dir.discard_unfinished()?;
+        dir.files.discard_unfinished()?;
         if is_unfinished(device, dir, Some(options.reason))? {
-            let out = declaration_path(declaration_out, &dir.path, dir.signer.key_epoch)?;
+            let out = declaration_path(declaration_out, dir.path(), dir.signer.key_epoch)?;
             return Ok(IssuerReport {
                 finished_interrupted: true,
                 ..finish(device, dir, Some(&out), now)?
             });
         }
         // Not beside the keys that it is the way out for.
-        recovery.check(&dir.path).map_err(kernel)?;
+        recovery.check(dir.path()).map_err(kernel)?;
     }
     recovery.check(device.data_dir()).map_err(kernel)?;
     let mut options = options.clone();
@@ -893,7 +790,7 @@ pub fn recover(
     let dir = match held {
         Some(dir) => switch(dir, &identity, &change)?,
         None => {
-            create_dir(path, &identity, &change, None)?;
+            gendir::create(path, |dir| write_generation(dir, &identity, &change, None))?;
             IssuerDir::open(path)?
         }
     };
@@ -901,7 +798,7 @@ pub fn recover(
 }
 
 /// Will [`finish`] write a declaration after this recovery? Not on a device that does not know
-/// the issuer, and not if the WR key stays and its declaration is ingested.
+/// the issuer, not for one without classical provenance, and not if the WR key stays and its declaration is ingested.
 fn writes_declaration(
     device: &Device,
     id: &IdentityId,
@@ -909,7 +806,9 @@ fn writes_declaration(
     change: &KeyChange,
 ) -> Result<bool> {
     let conn = device.storage().connection();
-    if kw_storage::get_trust_issuer(conn, id.as_str())?.is_none() {
+    if !kw_storage::get_trust_issuer(conn, id.as_str())?
+        .is_some_and(|trust| uses_declaration(&trust))
+    {
         return Ok(false);
     }
     let kept = held.filter(|_| change.new_weave.is_none());

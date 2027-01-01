@@ -44,6 +44,9 @@ Assurance rules (P4, KW-1001), all applied:
 So `weave-record/1` combined with `authorized-local-issuer` or `test` is always invalid. `axioweave` with another
 `contract_version` may state any value.
 
+For `contract_version` = `weave-record/2` this implementation states `POST_QUANTUM`. Record digests of that format are SHA-384, so `record_digest` is then SHA-256 over `koinoweave/2/weave-record-2-digest\n` and the digest
+string of the record (`sha384:` and 96 hex digits). See ADR 0015.
+
 ## Local acceptance
 
 After P1..P9 with usage `New`, in this order; first failure wins.

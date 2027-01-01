@@ -100,8 +100,11 @@ debug = 1
 
 # Cryptography, SLH-DSA signing above all, is far too slow for tests without optimisation.
 # kw-crypto is listed because the generic RustCrypto code is
-# instantiated there.
+# instantiated there, and the verifier of weave-record/2 for the same reason.
 [profile.dev.package.kw-crypto]
+opt-level = 3
+
+[profile.dev.package."hyphaweave-verify@2.0.0"]
 opt-level = 3
 
 [profile.dev.package.aws-lc-sys]

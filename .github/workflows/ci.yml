@@ -53,17 +53,18 @@ jobs:
         run: scripts/run_checks.sh test
       - name: Tests with fault and clock hooks
         run: scripts/run_checks.sh test-hooks
-      - name: Fetch the Hyphaweave vectors at the revision pinned in Cargo.lock
+      - name: Fetch the Hyphaweave vectors at the revisions pinned in Cargo.lock
         run: |
-          rev=$(sed -n 's|^source = "git+https://github.com/haeliotang/hyphaweave?rev=[0-9a-f]*#\([0-9a-f]\{40\}\)"$|\1|p' Cargo.lock | sort -u)
-          [ "${#rev}" -eq 40 ] || { echo "expected exactly one pinned Hyphaweave revision, got: '$rev'" >&2; exit 1; }
           git init -q "$RUNNER_TEMP/hyphaweave"
-          cd "$RUNNER_TEMP/hyphaweave"
-          git fetch -q --depth 1 https://github.com/haeliotang/hyphaweave "$rev"
-          git checkout -q FETCH_HEAD
-      - name: Hyphaweave container vectors
+          for version in 1 2; do
+            rev=$(scripts/hyphaweave_revision.sh "$version")
+            git -C "$RUNNER_TEMP/hyphaweave" fetch -q --depth 1 https://github.com/haeliotang/hyphaweave "$rev"
+            git -C "$RUNNER_TEMP/hyphaweave" worktree add -q --detach "$RUNNER_TEMP/hyphaweave-$version" "$rev"
+          done
+      - name: Hyphaweave vectors
         env:
-          KW_WEAVE_VECTORS: ${{ runner.temp }}/hyphaweave/vectors
+          KW_WEAVE_VECTORS: ${{ runner.temp }}/hyphaweave-1/vectors
+          KW_WEAVE_2_VECTORS: ${{ runner.temp }}/hyphaweave-2/vectors-v2
         run: scripts/run_checks.sh weave-vectors
       - name: CLI/FFI read-only equivalence
         run: scripts/run_checks.sh ffi-equivalence

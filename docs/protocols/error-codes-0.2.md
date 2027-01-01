@@ -44,3 +44,12 @@ Use of existing codes in 0.2:
 Weave bridge code added (namespace `KWW-`, ADR 0011): KWW-3019 `DERIVE_KEY_REVOCATION`, derivation check 14.
 Added by ADR 0013: KWW-2017 `IMPORT_SIGNER_UNROOTED`, a signer of a received container is not covered by a declaration.
 Added by ADR 0014: KWW-2018 `WEAVE_V1_RETIRED`, import, promotion or derivation without the option that accepts the retired format.
+
+Added by ADR 0015:
+
+| Code | Name | Meaning |
+|---|---|---|
+| KWW-1008 | `WEAVE_V1_EXPORT` | containers of `weave-record/1` are not written any more |
+| KWW-2019 | `POLICY_REFUSED` | the policy file, or the context built for it, is not one that the verifier takes |
+| KWW-3020 | `WEAVE_IDENTITY` | an identity directory, log or recovery file of `weave-record/2` is damaged, used up or of another use |
+| KWW-3021 | `DERIVE_NOT_AUTHORISED` | the verifier does not accept a capability under this grant, for a reason without a code of its own |

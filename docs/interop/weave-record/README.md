@@ -5,6 +5,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Koinoweave `weave-record/1` interop (J1a)
 
+**History.** `kw` does not write `weave-record/1` any more. The same kinds and bodies are exported as
+`weave-record/2` (`docs/adr/0015-weave-record-2.md`), with samples in `fixtures/weave-record-2/`.
+
 This directory contains the **project-owned kind registration drafts** for
 Koinoweave's J1a exporter. They are drafts, not submissions to Hyphaweave.
 `koinoweave.*` kinds are intentionally unregistered in H0, so a conforming

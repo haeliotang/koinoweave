@@ -11,6 +11,7 @@ mod slh;
 mod symmetric;
 mod vectors;
 mod weave;
+mod weave2;
 
 use crate::backend::{EC384_HEAD, EC384_TAIL};
 use crate::composite::Composite;

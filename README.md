@@ -31,7 +31,8 @@ Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 ## Status at a glance
 
 "Implemented" here means: code and tests of the producers. Generation 0.2 has **no gate record and no
-independent review**; ADRs 0009 to 0014 are proposed, not accepted.
+independent review**; ADRs 0009 to 0014 are proposed, not
+accepted; the maintainer accepted ADR 0015.
 
 | Area | Status in generation 0.2 |
 | ---- | ------------------------ |

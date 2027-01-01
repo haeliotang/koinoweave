@@ -212,7 +212,7 @@ An AI review of the embedded verifier 1.0.2 reported S-01, S-19 and S-20 (its ow
 | Label | Finding | State and where |
 |---|---|---|
 | S-20 | A key known only from a rotation signs `valid` records. No capability can be gained (KWW-3003), but such a sender could stop grants of others for good, in five ways | fixed at import: ADR 0013, `crates/kw-weave-intake/tests/rooted.rs`. Open for declared senders: R-14 |
-| S-19 | A key revocation can be disabled inside one container | not repeated here. The review found the whole container refused. Check 14 (ADR 0011) covers revocations that arrive in another container |
+| S-19 | A key revocation can be disabled inside one container | repeated here for both ways of the attack, `crates/kw-weave-intake/tests/revocation.rs`. It works against the verifier if its keyset has the revocation; the keyset commands take declarations only (KWW-2008). In one container the whole is refused (KWW-2001). From another container it undoes neither a key revocation (check 14, KWW-3019) nor a grant revocation (check 4, KWW-3005). A revocation file put into the keyset directory by hand is not covered |
 | S-01 | A timestamp receipt rescues a revoked key | not reachable by reading: every call has an empty `tsa_trust`. Not tested with a real receipt |
 
 ## Claims

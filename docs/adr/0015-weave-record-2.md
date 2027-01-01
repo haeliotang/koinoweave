@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR 0015 — `weave-record/2`, and no more exports of version 1
 
-**Status:** Proposed; implemented, not accepted by the maintainer as an ADR. The maintainer asked for support of version 2 and for an end of version 1 exports on 2026-12-31. **Date:** 2027-01-01. Non-normative with respect to
+**Status:** Accepted by the maintainer on 2027-01-02; implemented. This accepts the design and is no independent review. The maintainer asked for support of version 2 and for an end of version 1 exports on 2026-12-31. **Date:** 2027-01-01. Non-normative with respect to
 the Hyphaweave specification. The texts of ADR 0006, 0007 and 0008 are not edited. This ADR replaces ADR 0014 where it says that the export of version 1 stays on, and decision 1 of ADR 0011 for version 2.
 
 ## Context

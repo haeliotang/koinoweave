@@ -38,10 +38,15 @@ pub mod export;
 pub mod owner;
 pub mod record;
 pub mod sidecar;
+#[cfg(feature = "retired-weave-1-writer")]
+pub mod v1;
+pub mod v2;
 pub mod wr;
 
 pub use error::WeaveError;
-pub use export::{ExportOptions, ExportSummary, export_container};
+pub use export::{ExportOptions, ExportSummary};
+#[cfg(feature = "retired-weave-1-writer")]
+pub use v1::export_container;
 
 /// Project slug used in `origin.project`.
 pub const PROJECT: &str = "koinoweave";

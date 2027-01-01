@@ -365,13 +365,7 @@ fn q34_probe_1c_grant_erased_after_derivation() {
         "{}",
         String::from_utf8_lossy(&derived.stderr)
     );
-    let before = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.root.join("carry-before")),
-        "--carry-received",
-    ]);
+    let before = support::retired_export(&kw.root, &kw.root.join("carry-before"), true);
     assert!(
         before.status.success(),
         "carrying works before the erasure arrives: {}",
@@ -379,19 +373,13 @@ fn q34_probe_1c_grant_erased_after_derivation() {
     );
     assert!(kw.import("B", &b).0.starts_with("decision: accepted"));
     let block = kw.grant_block(&digest);
-    let carry = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.root.join("carry")),
-        "--carry-received",
-    ]);
+    let carry = support::retired_export(&kw.root, &kw.root.join("carry"), true);
     eprintln!(
         "[probe1c] kw weave export --carry-received: exit {:?}, {}",
         carry.status.code(),
         String::from_utf8_lossy(&carry.stderr).trim()
     );
-    let plain = kw.run(&["weave", "export", "--out", s(&kw.root.join("plain"))]);
+    let plain = support::retired_export(&kw.root, &kw.root.join("plain"), false);
     assert!(block.contains("derived as capability"), "{block}");
     assert!(
         block.contains(&format!(
@@ -804,13 +792,7 @@ fn admin2_grant_and_declaration(tag: &str) -> (Value, Value) {
 }
 
 fn carry(kw: &Kw, name: &str) -> Output {
-    kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.root.join(name)),
-        "--carry-received",
-    ])
+    support::retired_export(&kw.root, &kw.root.join(name), true)
 }
 
 /// Check 13 covers the granter's human key declaration (KW-DECL-ERASED): G (by admin-2) and
@@ -896,7 +878,7 @@ fn granter_declaration_erased_refuses_derivation() {
     assert!(!refused.status.success());
     assert_eq!(first_kww(&refused).as_deref(), Some("[KWW-1006]"));
     assert!(!kw.root.join("carry").exists());
-    let plain = kw.run(&["weave", "export", "--out", s(&kw.root.join("plain"))]);
+    let plain = support::retired_export(&kw.root, &kw.root.join("plain"), false);
     assert!(
         plain.status.success(),
         "{}",

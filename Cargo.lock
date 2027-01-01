@@ -690,6 +690,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyphaweave-verify"
+version = "2.0.0"
+source = "git+https://github.com/haeliotang/hyphaweave?rev=b8f313a13791b89541ceac30b378e8863ac54d73#b8f313a13791b89541ceac30b378e8863ac54d73"
+dependencies = [
+ "curve25519-dalek",
+ "miniz_oxide",
+ "ml-dsa",
+ "p256",
+ "p384",
+ "rsa",
+ "sha2 0.10.9",
+ "signature",
+ "slh-dsa",
+]
+
+[[package]]
 name = "inout"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -793,6 +809,7 @@ dependencies = [
  "crc32fast",
  "ed25519-dalek",
  "hex",
+ "kw-bridge-weave",
  "kw-contract",
  "kw-crypto",
  "kw-kernel",
@@ -998,7 +1015,8 @@ dependencies = [
  "base64",
  "ed25519-dalek",
  "hex",
- "hyphaweave-verify",
+ "hyphaweave-verify 1.0.2",
+ "hyphaweave-verify 2.0.0",
  "kw-bridge-aw",
  "kw-bridge-weave",
  "kw-contract",
@@ -1013,6 +1031,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "time",
+ "zeroize",
 ]
 
 [[package]]

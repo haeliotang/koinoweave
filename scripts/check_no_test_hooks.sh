@@ -17,13 +17,20 @@ cargo_tree() {
     fi
 }
 
-has_hooks() {
-    # Does the inverted tree of package $1 show $1's own test-hooks feature enabled?
+has_feature() {
+    # Does the inverted tree of package $1 show the feature $2 of $1 enabled? $1 can have a version.
     # Remaining arguments are extra cargo arguments.
     pkg=$1
+    feature=$2
+    shift 2
+    cargo_tree -e "${edges:-features}" -i "$pkg" "$@"
+    printf '%s\n' "$output" | grep -q "${pkg%@*} feature \"$feature\""
+}
+
+has_hooks() {
+    pkg=$1
     shift
-    cargo_tree -e features -i "$pkg" "$@"
-    printf '%s\n' "$output" | grep -q "$pkg feature \"test-hooks\""
+    has_feature "$pkg" test-hooks "$@"
 }
 
 # 1. kw-bridge-weave (J1a export hooks).
@@ -46,19 +53,45 @@ if ! has_hooks kw-weave-intake -p kw-cli --features test-hooks; then
     exit 1
 fi
 
-# 3. The embedded Hyphaweave verifier library: its check-skip hook is never enabled, not even
-#    by kw-cli's own test-hooks build.
+# 3. The embedded Hyphaweave verifier of weave-record/1: its check-skip hook is never enabled, not
+#    even by kw-cli's own test-hooks build. The one of weave-record/2 has no features.
+V1=hyphaweave-verify@1.0.2
 for extra in "" "--features test-hooks"; do
     # shellcheck disable=SC2086
-    if has_hooks hyphaweave-verify -p kw-cli $extra; then
+    if has_hooks "$V1" -p kw-cli $extra; then
         echo "FAIL: kw-cli ${extra:-default} tree enables hyphaweave-verify/test-hooks" >&2
         exit 1
     fi
 done
-if ! has_hooks hyphaweave-verify -p kw-weave-intake --features hyphaweave-verify/test-hooks; then
+if ! has_hooks "$V1" -p kw-weave-intake --features hyphaweave-verify/test-hooks; then
     echo "FAIL: positive control did not observe hyphaweave-verify/test-hooks; check is inert" >&2
     exit 1
 fi
+if ! cargo metadata --locked --format-version 1 | python3 -c '
+import json, sys
+found = [p for p in json.load(sys.stdin)["packages"] if p["name"] == "hyphaweave-verify" and p["version"] == "2.0.0"]
+sys.exit(len(found) != 1 or bool(found[0]["features"]))'; then
+    echo "FAIL: hyphaweave-verify 2.0.0 is missing or has features" >&2
+    exit 1
+fi
+
+# 3a. No program can write weave-record/1 (ADR 0015). Only tests have that code. The feature is off
+#     in a production tree also with the hooks of kw-cli.
+edges=normal,build,features
+for crate in kw-bridge-weave kw-weave-intake; do
+    for extra in "" "--features test-hooks"; do
+        # shellcheck disable=SC2086
+        if has_feature "$crate" retired-weave-1-writer -p kw-cli $extra; then
+            echo "FAIL: kw-cli ${extra:-default} tree enables $crate/retired-weave-1-writer" >&2
+            exit 1
+        fi
+    done
+    if ! has_feature "$crate" retired-weave-1-writer -p kw-cli --features "$crate/retired-weave-1-writer"; then
+        echo "FAIL: positive control did not observe $crate/retired-weave-1-writer; check is inert" >&2
+        exit 1
+    fi
+done
+edges=
 
 # 4. The Hyphaweave command-line crate (which enables that hook) is never a dependency.
 cargo_tree --workspace -e normal,build,dev --prefix none
@@ -87,13 +120,16 @@ for app in koinod kw-ffi; do
 done
 
 # 6. The hook features of the workspace are exactly those checked above, and nothing but a hook
-#    feature switches one on. A new one has to be added here first.
+#    feature switches one on. A new one has to be added here first. The writer of weave-record/1 is
+#    one of them, but dev-dependencies may switch it on.
 python3 - <<'PYTHON'
 import re, sys, tomllib
 from pathlib import Path
 
-KNOWN = {("kw-cli", "test-hooks"), ("kw-bridge-weave", "test-hooks"), ("kw-weave-intake", "test-hooks")}
-HOOK = re.compile("test|(?<!de)fault|hook", re.IGNORECASE)
+WRITER = "retired-weave-1-writer"
+KNOWN = {("kw-cli", "test-hooks"), ("kw-bridge-weave", "test-hooks"), ("kw-weave-intake", "test-hooks"),
+         ("kw-bridge-weave", WRITER), ("kw-weave-intake", WRITER)}
+HOOK = re.compile("test|(?<!de)fault|hook|" + WRITER, re.IGNORECASE)
 found, problems = set(), []
 for member in tomllib.loads(Path("Cargo.toml").read_text("utf-8"))["workspace"]["members"]:
     for path in sorted(Path().glob(member + "/Cargo.toml")):
@@ -102,13 +138,18 @@ for member in tomllib.loads(Path("Cargo.toml").read_text("utf-8"))["workspace"][
         for name, enables in manifest.get("features", {}).items():
             if HOOK.search(name):
                 found.add((crate, name))
-            elif any(HOOK.search(item) for item in enables):
+            if name != WRITER and any(WRITER in item for item in enables):
+                problems.append(f"{crate}: the feature {name} enables the writer of weave-record/1")
+            elif not HOOK.search(name) and any(HOOK.search(item) for item in enables):
                 problems.append(f"{crate}: the feature {name} enables {', '.join(enables)}")
         tables = [manifest, *manifest.get("target", {}).values()]
         for table in tables:
             for section in ("dependencies", "build-dependencies", "dev-dependencies"):
                 for name, value in table.get(section, {}).items():
-                    if isinstance(value, dict) and any(HOOK.search(item) for item in value.get("features", [])):
+                    enabled = value.get("features", []) if isinstance(value, dict) else []
+                    if section == "dev-dependencies":
+                        enabled = [item for item in enabled if item != WRITER]
+                    if any(HOOK.search(item) for item in enabled):
                         problems.append(f"{crate}: the dependency {name} enables a test hook")
 problems += [f"{crate}: the feature {name} is not known here" for crate, name in sorted(found - KNOWN)]
 problems += [f"{crate}: the feature {name} does not exist" for crate, name in sorted(KNOWN - found)]
@@ -117,4 +158,4 @@ for problem in problems:
 sys.exit(bool(problems))
 PYTHON
 
-echo "ok: no test-hooks in the production trees of kw-cli (kw-bridge-weave, kw-weave-intake, hyphaweave-verify), koinod and kw-ffi; hyphaweave-verify-rs absent; positive controls present"
+echo "ok: no test-hooks in the production trees of kw-cli (kw-bridge-weave, kw-weave-intake, hyphaweave-verify), koinod and kw-ffi; hyphaweave-verify-rs absent; no writer of weave-record/1; positive controls present"

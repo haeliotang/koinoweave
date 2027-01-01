@@ -62,7 +62,8 @@ mod tests {
         let needles: Vec<String> = (1..=4).map(|n| format!("KW-{}{n:03}", 7)).collect();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut scanned = 0;
-        for entry in std::fs::read_dir(&dir).unwrap() {
+        let entries = |dir: &std::path::Path| std::fs::read_dir(dir).unwrap();
+        for entry in entries(&dir).chain(entries(&dir.join("v2"))) {
             let path = entry.unwrap().path();
             if path.extension().is_none_or(|ext| ext != "rs") {
                 continue;
@@ -81,6 +82,6 @@ mod tests {
             }
             scanned += 1;
         }
-        assert!(scanned >= 9, "scanned only {scanned}");
+        assert!(scanned >= 21, "scanned only {scanned}");
     }
 }

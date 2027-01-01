@@ -193,3 +193,86 @@ pub fn copy_dir(from: &Path, to: &Path) {
         }
     }
 }
+
+/// An export of the retired `weave-record/1`, with the code that wrote it before `kw` stopped.
+/// Containers of that time are still taken in, and the rules for carrying what was received are
+/// still those of the importer, so the tests of both need some. What `kw` printed then.
+pub fn retired_export(root: &Path, out: &Path, carry_received: bool) -> Output {
+    use std::os::unix::process::ExitStatusExt as _;
+    let export = || -> Result<String, String> {
+        let mut device = kw_kernel::Device::open(root.join("dev")).map_err(|e| e.to_string())?;
+        let carry_received = if carry_received {
+            kw_weave_intake::carry::carried(&device).map_err(|e| e.to_string())?
+        } else {
+            Vec::new()
+        };
+        let options = kw_bridge_weave::ExportOptions {
+            carry_received,
+            ..Default::default()
+        };
+        let summary = kw_bridge_weave::export_container(&mut device, out, &options)
+            .map_err(|e| format!("[{}] weave export: {e}", e.code()))?;
+        Ok(format!("manifest: {}\n", summary.manifest_digest))
+    };
+    let (code, stdout, stderr) = match export() {
+        Ok(said) => (0, said, String::new()),
+        Err(why) => (1, String::new(), format!("kw error: {why}\n")),
+    };
+    Output {
+        status: std::process::ExitStatus::from_raw(code << 8),
+        stdout: stdout.into_bytes(),
+        stderr: stderr.into_bytes(),
+    }
+}
+
+/// Passphrase file of this test run.
+pub const WEAVE2_PASSPHRASE: &str = "a passphrase for tests only";
+
+/// `kw weave2 identity init` in `root`; returns the directory. `<name>.recovery` is beside it.
+pub fn weave2_identity(root: &Path, name: &str, used: &str) -> String {
+    let passphrase = root.join("weave2.passphrase");
+    if !passphrase.exists() {
+        kw_storage::files::write_new(&passphrase, WEAVE2_PASSPHRASE.as_bytes()).unwrap();
+    }
+    let dir = root.join(name);
+    let recovery = root.join(format!("{name}.recovery"));
+    let out = command(
+        root,
+        &[
+            "weave2",
+            "identity",
+            "init",
+            "--out",
+            s(&dir),
+            "--use",
+            used,
+            "--recovery-out",
+            s(&recovery),
+            "--passphrase-file",
+            s(&passphrase),
+        ],
+    )
+    .output()
+    .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    s(&dir).to_owned()
+}
+
+/// A `weave-policy/1` file that trusts these anchors.
+pub fn policy(anchors: &[serde_json::Value]) -> Vec<u8> {
+    let approved = serde_json::json!({"cutoff": null, "state": "approved"});
+    let policy = serde_json::json!({
+        "anchors": anchors,
+        "digest_cutoff": null,
+        "evaluation_time": "2026-01-01T00:00:00.000Z",
+        "format": "weave-policy/1",
+        "suites": {"mldsa65-ed25519-sha512": approved, "slhdsa-sha2-192s": approved},
+        "tsa": [],
+        "version": 1,
+    });
+    serde_json::to_vec(&policy).unwrap()
+}

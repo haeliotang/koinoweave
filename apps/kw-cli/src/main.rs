@@ -20,6 +20,7 @@ mod dev;
 mod identity;
 mod io;
 mod weave;
+mod weave2;
 
 use anyhow::{Result, anyhow, bail};
 use args::*;
@@ -623,6 +624,7 @@ fn run() -> Result<()> {
             }
         }
         Command::Weave { cmd } => weave::run(&cli, cmd)?,
+        Command::Weave2 { cmd } => weave2::run(&cli, cmd)?,
         Command::Dev { cmd } => dev::run(cmd)?,
     }
     Ok(())

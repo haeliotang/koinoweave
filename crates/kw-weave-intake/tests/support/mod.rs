@@ -50,6 +50,7 @@ pub fn registration(declaration_out: &Path) -> Registration<'_> {
     Registration {
         label: ISSUER_LABEL,
         accept_classical_provenance: true,
+        weave_2: false,
         valid_until: None,
         declaration_out: Some(declaration_out),
     }

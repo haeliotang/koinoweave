@@ -19,10 +19,10 @@ import re
 import sys
 from pathlib import Path
 
-# 2026-12-27: 733 and 206 tests passed.
-MINIMUM = {"workspace": 727, "test-hooks": 203, "weave-vectors": 1}
+# 2027-01-01: 792 and 268 tests passed.
+MINIMUM = {"workspace": 786, "test-hooks": 265, "weave-vectors": 2}
 # Runs in the gate weave-vectors, because it needs the vectors of another repository.
-IGNORED_TESTS = {"g5a_import_decision_on_the_container_vectors"}
+IGNORED_TESTS = {"g5a_import_decision_on_the_container_vectors", "reports_and_imports_of_the_public_vectors"}
 REQUIRED = {
     "workspace": {
         # Signatures, policy and identity.
@@ -50,12 +50,20 @@ REQUIRED = {
         "only_a_self_signed_program_declaration_of_this_owner_is_cosigned",
         "a_stored_original_is_not_exchanged_for_another_valid_container",
         "no_output_replaces_a_key_or_another_file_of_the_command", "an_error_message_cannot_control_the_terminal",
-        "the_retired_weave_format_is_off_by_default",
+        "the_retired_weave_format_is_off_by_default", "the_retired_version_is_not_written",
+        "a_revoked_grant_is_refused", "a_recovery_received_elsewhere_ends_the_old_key",
+        "a_lost_original_stops_every_decision", "a_rotation_replaces_both_keys", "the_samples_are_accepted",
+        "a_refused_container_still_takes_away", "a_recovery_beside_the_old_grant_ends_it",
+        "a_refused_container_gives_nothing", "an_interrupted_derivation_uses_up_the_grant_for_every_issuer",
+        "a_revocation_that_counts_only_for_a_while_is_enough",
+        "a_compromise_cuts_off_every_key_that_was_here_since",
     },
     "test-hooks": {
         "a_crash_leaves_no_container_without_its_sidecar", "a_repetition_never_signs_twice",
         "adopt_finishes_an_interrupted_rotation", "an_interrupted_recovery_is_finished_and_not_repeated",
         "an_interrupted_rotation_is_finished_and_not_repeated", "derive_fault_points_then_rerun",
+        "a_rotation_is_finished_or_made_once", "a_recovery_is_finished_or_made_once",
+        "an_interrupted_import_is_repeated",
         "import_killed_at_random_points_then_rerun", "promote_fault_then_rerun",
     },
     "weave-vectors": IGNORED_TESTS,

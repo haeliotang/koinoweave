@@ -14,6 +14,7 @@
 //! | [`suite`], [`purpose`], [`policy`] | what may be used for what |
 //! | [`key`], [`sign`](mod@sign) | keys, signing and verification |
 //! | [`weave`] | plain Ed25519 for the external `weave-record/1` format, with its own types |
+//! | [`weave2`] | signing for the external `weave-record/2` format, with its own types |
 //! | [`rng`], [`aead`], [`kdf`] | operating-system randomness, XChaCha20-Poly1305, Argon2id |
 //! | [`error`] | stable `KW-*` codes |
 //!
@@ -40,6 +41,7 @@ pub mod rng;
 pub mod sign;
 pub mod suite;
 pub mod weave;
+pub mod weave2;
 
 pub use error::{CryptoError, Result};
 pub use key::{KeyId, PublicKey, SecretKey};

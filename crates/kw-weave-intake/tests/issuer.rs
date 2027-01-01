@@ -141,6 +141,7 @@ fn classical_provenance_must_be_accepted() {
     let declaration = root.join("declaration.json");
     let not_accepted = Registration {
         accept_classical_provenance: false,
+        weave_2: false,
         ..registration(&declaration)
     };
     let recovery = MemoryRecovery::default();

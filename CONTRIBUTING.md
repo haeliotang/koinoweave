@@ -65,7 +65,7 @@ The [`ci` workflow](.github/workflows/ci.yml) runs the same script on every pull
 
 - Only `kw-crypto` uses cryptographic libraries and the system's random source. `sha2` for digests
   of public data is one exception. The other is the external verifier `hyphaweave-verify` in
-  `kw-weave-intake`: pinned to a commit, it brings `curve25519-dalek`, `p256`, `p384` and `rsa`, and
+  `kw-weave-intake`: pinned to a commit, it brings `curve25519-dalek`, `ml-dsa`, `slh-dsa`, `p256`, `p384` and `rsa`, and
   it only verifies.
 - [`security/CRYPTO-INVENTORY.json`](security/CRYPTO-INVENTORY.json) lists every algorithm, key,
   format and cryptographic package. A change of `Cargo.lock` fails `crypto-inventory` until the

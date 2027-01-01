@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-/// Errors from the `weave-record/1` export adapter.
+/// Errors of the weave bridge.
 #[derive(Debug, thiserror::Error)]
 pub enum WeaveError {
     #[error("I/O error: {0}")]
@@ -40,7 +40,7 @@ pub enum WeaveError {
         "export history exists but its chain state is missing; use --new-chain to start a new chain"
     )]
     MissingExportState,
-    #[error("export exceeds weave-record/1 limits: {0}")]
+    #[error("export exceeds the limits of the format: {0}")]
     Limit(String),
     #[error(
         "target {path} contains a manifest with digest {actual}, but this chain recorded pending digest {expected}; this path was not written by this export. Move that path aside and retry, or use --new-chain to abandon the old chain"
@@ -187,7 +187,17 @@ pub mod codes {
     /// or a key revocation there cannot be verified or read.
     pub const DERIVE_KEY_REVOKED: &str = "KWW-3019";
 
-    /// Every J2b code and every code added since (ADR 0008, ADR 0011), for the registry checks.
+    /// The export of the retired `weave-record/1` was asked for (ADR 0015).
+    pub const WEAVE_V1_EXPORT: &str = "KWW-1008";
+    /// The operator's `weave-policy/1` file is missing or the verifier refuses it (ADR 0015).
+    pub const POLICY_REFUSED: &str = "KWW-2019";
+    /// A weave identity directory or its recovery file is missing, unsafe or does not fit, or the
+    /// verifier does not accept a change of it (ADR 0015).
+    pub const WEAVE_IDENTITY: &str = "KWW-3020";
+    /// The verifier does not accept that the grant authorises this issuer (ADR 0015).
+    pub const DERIVE_NOT_AUTHORISED: &str = "KWW-3021";
+
+    /// Every J2b code and every code added since (ADR 0008, ADR 0011, ADR 0015), for the registry checks.
     pub const ALL: &[&str] = &[
         EXPORT_CARRY_DIGEST_MISMATCH,
         EXPORT_CARRY_REFUSED,
@@ -229,6 +239,10 @@ pub mod codes {
         ISSUER_COSIGN_NOT_PROGRAM,
         DERIVE_ERASURE_ATTESTED,
         DERIVE_KEY_REVOKED,
+        WEAVE_V1_EXPORT,
+        POLICY_REFUSED,
+        WEAVE_IDENTITY,
+        DERIVE_NOT_AUTHORISED,
     ];
 }
 
@@ -292,20 +306,28 @@ mod tests {
     }
 
     /// ADR 0008 adds one code after the last J2b one and registers it: `KWW-3018` (check 13,
-    /// erasure attested in an accepted import); ADR 0011 adds `KWW-3019` (check 14, key revoked).
+    /// erasure attested in an accepted import); ADR 0011 adds `KWW-3019` (check 14, key revoked);
+    /// ADR 0015 adds `KWW-3020` and `KWW-3021` (weave-record/2).
     /// Codes are never renumbered or reused.
     #[test]
     fn codes_of_later_adrs_are_registered_after_the_j2b_codes() {
         assert_eq!(codes::DERIVE_ERASURE_ATTESTED, "KWW-3018");
         assert_eq!(codes::DERIVE_KEY_REVOKED, "KWW-3019");
+        assert_eq!(codes::WEAVE_IDENTITY, "KWW-3020");
+        assert_eq!(codes::DERIVE_NOT_AUTHORISED, "KWW-3021");
         let mut in_3xxx: Vec<_> = codes::ALL
             .iter()
             .filter(|c| c.starts_with("KWW-3"))
             .collect();
         in_3xxx.sort();
         assert_eq!(
-            in_3xxx[in_3xxx.len() - 2..],
-            [&codes::DERIVE_ERASURE_ATTESTED, &codes::DERIVE_KEY_REVOKED]
+            in_3xxx[in_3xxx.len() - 4..],
+            [
+                &codes::DERIVE_ERASURE_ATTESTED,
+                &codes::DERIVE_KEY_REVOKED,
+                &codes::WEAVE_IDENTITY,
+                &codes::DERIVE_NOT_AUTHORISED,
+            ]
         );
         for code in [codes::DERIVE_ERASURE_ATTESTED, codes::DERIVE_KEY_REVOKED] {
             assert_eq!(codes::ALL.iter().filter(|c| **c == code).count(), 1);

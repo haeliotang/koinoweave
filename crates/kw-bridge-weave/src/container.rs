@@ -1,19 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Inceptless <support@inceptless.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `weave-record/1` L0 container writer (directory or stored zip).
+//! Container files: writing a directory or a stored zip, and the manifest of the retired
+//! `weave-record/1`, which only test builds can make.
 
 use crate::error::WeaveError;
 use crate::wr;
 
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(feature = "retired-weave-1-writer")]
+use serde_json::json;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
 /// Specification limits used by the exporter.
+#[cfg(feature = "retired-weave-1-writer")]
 pub const MAX_MANIFEST_BYTES: usize = 4 * 1024 * 1024;
+#[cfg(feature = "retired-weave-1-writer")]
 pub const MAX_RECORDS_PER_MANIFEST: usize = 100_000;
 pub const MAX_RECORD_BYTES: usize = 1024 * 1024;
 pub const MAX_CONTAINER_ENTRIES: usize = 200_000;
@@ -40,6 +45,7 @@ pub struct PreparedContainer {
     pub info: ContainerInfo,
 }
 
+#[cfg(feature = "retired-weave-1-writer")]
 /// Write an L0 container. `previous_manifest` is the exact canonical manifest
 /// bytes of the previous export (without trailing LF), or `None`.
 #[allow(clippy::too_many_arguments)]
@@ -66,6 +72,7 @@ pub fn prepare_container(
     )
 }
 
+#[cfg(feature = "retired-weave-1-writer")]
 /// [`prepare_container`] with verbatim record files (J2b, ADR 0007): a record whose digest is a
 /// key of `raw` is written with exactly those bytes instead of being re-serialised. The caller
 /// has already checked that the bytes carry that digest (`--carry-received`, the ingested issuer
@@ -210,6 +217,7 @@ pub fn write_prepared(
     Ok(())
 }
 
+#[cfg(feature = "retired-weave-1-writer")]
 pub fn write_container(
     out: &Path,
     origin_instance: &str,
@@ -347,7 +355,7 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> Result<(), WeaveError>
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "retired-weave-1-writer"))]
 mod tests {
     use super::*;
     use serde_json::json;

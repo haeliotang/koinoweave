@@ -16,6 +16,8 @@ default = []
 # Test-only: an injectable clock for the derivation window and named fault points.
 # Never enabled by a default build (scripts/check_no_test_hooks.sh enforces it).
 test-hooks = []
+# Exports of the retired weave-record/1, as material for the tests of its importer.
+retired-weave-1-writer = ["kw-bridge-weave/retired-weave-1-writer"]
 
 [dependencies]
 # The Hyphaweave H1 verifier library, pinned to a full commit. Upgrading it is a separate commit
@@ -24,6 +26,9 @@ test-hooks = []
 # the command-line crate `hyphaweave-verify-rs` (which enables it) is never a dependency
 # (scripts/check_no_test_hooks.sh enforces both).
 hyphaweave-verify = { git = "https://github.com/haeliotang/hyphaweave", rev = "7353a1fa3a38a01b28ea92abecd0821ce3043679", version = "1.0.2" }
+# The verifier of weave-record/2 (ADR 0015): another release of the same crate, pinned the same way
+# by `HYPHAWEAVE_2_REV`. The two share no code path: each has its own commands.
+hyphaweave-verify-2 = { package = "hyphaweave-verify", git = "https://github.com/haeliotang/hyphaweave", rev = "b8f313a13791b89541ceac30b378e8863ac54d73", version = "2.0.0" }
 hex.workspace = true
 kw-bridge-aw.workspace = true
 kw-bridge-weave.workspace = true
@@ -38,8 +43,10 @@ serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 time.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
+kw-bridge-weave = { workspace = true, features = ["retired-weave-1-writer"] }
 # A second Ed25519 implementation: the j3 samples and exported signatures are checked with it.
 base64.workspace = true
 ed25519-dalek.workspace = true

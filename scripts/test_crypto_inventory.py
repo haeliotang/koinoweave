@@ -258,9 +258,9 @@ class PlantedViolations(unittest.TestCase):
         usage = gate.cargo_usage(COPY)
         self.assertEqual(list(gate.check_usage(gate.load(COPY), usage)), [])
         document = json.loads((COPY / gate.INVENTORY).read_text("utf-8"))
-        self.set_property("ml-dsa", "usage", "production")(document)
+        self.set_property("fips205", "usage", "production")(document)
         found = list(gate.check_usage(gate.Inventory(document), usage))
-        self.assertEqual([text for _, text in found], ["ml-dsa 0.1.3 is dev-only, the inventory says production"])
+        self.assertEqual([text for _, text in found], ["fips205 0.5.0 is dev-only, the inventory says production"])
 
     def test_location(self) -> None:
         def move(key: str, value: str) -> Callable[[dict[str, Any]], None]:

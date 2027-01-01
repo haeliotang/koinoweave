@@ -75,6 +75,9 @@ fn recover<'a>(old: &'a str, new: &'a str, passphrase: &'a str, more: &[&'a str]
 #[test]
 fn only_init_makes_a_device() {
     let dir = tempfile::tempdir().unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let policy = elsewhere.path().join("policy.json");
+    fs::write(&policy, support::policy(&[])).unwrap();
     let root = dir.path();
     for args in [
         "status",
@@ -98,9 +101,15 @@ fn only_init_makes_a_device() {
         "weave grants",
         "weave keyset list",
         "weave pending list",
-        "weave export --out x",
+        "weave2 grants",
+        "weave2 verify x",
+        "weave2 import x",
     ] {
-        let args: Vec<&str> = args.split(' ').collect();
+        let mut args: Vec<&str> = args.split(' ').collect();
+        // These read the policy first.
+        if args[0] == "weave2" {
+            args.extend(["--policy", s(&policy)]);
+        }
         refused(root, &args, "[KW-6004]");
         assert_eq!(fs::read_dir(root).unwrap().count(), 0, "kw {args:?}");
     }
@@ -499,9 +508,11 @@ fn an_import_states_whether_the_key_is_bound_to_an_identity() {
     support::init(sender.path());
     support::owner_ready(sender.path());
     let export = sender.path().join("export");
-    let said = ok(sender.path(), &["weave", "export", "--out", s(&export)]);
-    let sidecar = field(&said, "key binding, to go with the container");
-    assert_eq!(mode(Path::new(&sidecar)), 0o600);
+    let made = support::retired_export(sender.path(), &export, false);
+    assert!(made.status.success(), "{}", text(&made));
+    let sidecar = kw_bridge_weave::sidecar::path_of(&export);
+    let sidecar = s(&sidecar);
+    assert_eq!(mode(Path::new(sidecar)), 0o600);
     let id = field(&ok(sender.path(), &["identity", "show"]), "identity_id");
 
     for with_sidecar in [true, false] {
@@ -511,7 +522,7 @@ fn an_import_states_whether_the_key_is_bound_to_an_identity() {
             ok(receiver.path(), &["weave", "keyset", "add", s(&file)]);
         }
         if !with_sidecar {
-            fs::remove_file(&sidecar).unwrap();
+            fs::remove_file(sidecar).unwrap();
         }
         let said = ok(receiver.path(), &["weave", "import", s(&export)]);
         assert!(said.contains("decision: accepted"), "{said}");

@@ -82,14 +82,14 @@ deny = [
     # Primitives, only below kw-crypto.
     { crate = "aws-lc-rs", wrappers = ["kw-crypto"] },
     { crate = "aws-lc-sys", wrappers = ["aws-lc-rs"] },
-    { crate = "slh-dsa", wrappers = ["kw-crypto"] },
+    { crate = "slh-dsa", wrappers = ["hyphaweave-verify", "kw-crypto"] },
     { crate = "chacha20poly1305", wrappers = ["kw-crypto"] },
     { crate = "argon2", wrappers = ["kw-crypto"] },
-    { crate = "ml-dsa", wrappers = ["kw-crypto"] },
+    { crate = "ml-dsa", wrappers = ["hyphaweave-verify", "kw-crypto"] },
     { crate = "fips205", wrappers = ["kw-crypto"] },
     # Checks signatures in tests of the two weave crates.
     { crate = "ed25519-dalek", wrappers = ["kw-crypto", "kw-bridge-weave", "kw-weave-intake"] },
-    # The external weave-record verifier (ADR 0007).
+    # The external weave-record verifiers (ADR 0007, 0015).
     { crate = "curve25519-dalek", wrappers = ["ed25519-dalek", "hyphaweave-verify", "kw-crypto"] },
     { crate = "rsa", wrappers = ["hyphaweave-verify"] },
     { crate = "p256", wrappers = ["hyphaweave-verify"] },
@@ -100,6 +100,6 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 required-git-spec = "rev"
-# The embedded Hyphaweave H1 verifier library (ADR 0007), pinned to a full commit in
-# crates/kw-weave-intake/Cargo.toml. It is the only git source.
+# The embedded Hyphaweave verifier libraries, one for each version of the format (ADR 0007, 0015),
+# pinned to full commits in crates/kw-weave-intake/Cargo.toml. They are the only git sources.
 allow-git = ["https://github.com/haeliotang/hyphaweave"]

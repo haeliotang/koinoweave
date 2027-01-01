@@ -20,6 +20,7 @@ Labels such as S-05, IDS-07, M-01, FI-08 refer to findings in `security/CRYPTO-A
 | D6 | No KEM. No key establishment, network code or recipient encryption exists. The policy reserves the rule: a future one MUST start with a standardized hybrid KEM | Scope honesty |
 | D7 | Protocol 0.1 has no runtime path. Its specs, fixtures, evidence stay untouched; `fixtures/contract` is checked only by the unchanged Python 0.1 validator plus a committed SHA-256 manifest covering `fixtures/contract` and `fixtures/weave-record/{j1,j2,keys}`. The Rust 0.1 fixture test, the j2 byte-regeneration test and `KW_J2_WRITE_FIXTURES` are removed; `j2/received` stays as import input; new samples go to `fixtures/weave-record/j3` | No users; no dual debt |
 | D8 | `weave-record/1` stays Ed25519 (external format; other signature values are capped at 2048 bytes and ignored). Its key is separate from every KW key and is bound to the KW identity by a composite signature | External limit, a recorded exception |
+| D9 | `weave-record/2` uses the suites `id-MLDSA65-Ed25519-SHA512` and SLH-DSA-SHA2-192s through `kw_crypto::weave2`, with keys of its own. It is the only weave format that is written | ADR 0015 |
 
 ## 2. Crate `kw-crypto` (Apache-2.0, permissive closure)
 
@@ -96,6 +97,9 @@ fallible memory allocation, memory zeroized.
 
 **`kw_crypto::weave`**: plain Ed25519 with its own types `WrSecretKey`, `WrPublicKey`, `WrKeyId`: not a Suite, not a Purpose, not convertible to KW keys. It signs and verifies only
 a weave record digest, a weave manifest digest, or the interop-binding proof, building the domain prefix itself; no generic byte signing. Strict; requires `alg == "ed25519"` (S-13).
+
+**`kw_crypto::weave2`**: signs for `weave-record/2` with its own types `Weave2SecretKey`, `Weave2Suite`, `Weave2Purpose`; not convertible to KW keys. The only message is the statement of section 3.2 of the format, which it builds itself. The composite suite has the empty
+application context that the format requires; every KW signature has a context. It does not verify: that is the external verifier's part.
 
 Internal `Backend` trait so tests run the same composite code over both code bases. No plug-ins, no global state.
 
@@ -217,6 +221,20 @@ Key state, trust and time are kernel checks. The schema limits `suite`/`value` o
 - `kw crypto-policy forbid --suite S [--purpose P]`, `kw crypto-policy show`. Forbidding the device's own suite stops signing; only `recover` to another suite resumes.
 
 ## 7. weave-record boundary
+
+### 7.1 `weave-record/2` (ADR 0015)
+
+- Commands `kw weave2 …` only; no detection of a version, no second try. Verifier `hyphaweave-verify` 2.0.0, pinned to a commit. It judges what is received, what is exported, each change of an own identity log, and the authority of a grant.
+- **Trust** comes from the `weave-policy/1` file named in the command (KWW-2019), nothing else. Evaluation time = the later one of the file's and the device clock.
+- **Identity directory** (0700; files 0600; `gen-<n>/`, `current`, changed only by one rename): `log.jsonl`, `control.key`, and `manifest.key` (class `device`) or `record.key` (class `agent`). A change is used only after the verifier accepted the new log. A repetition after a crash finishes it and makes no second event. KWW-3020.
+- **Recovery file** `kw-weave-recovery-key/1`: as §5 with AAD domain `koinoweave/2/weave-recovery-file\n`; canonical bytes only; its log must name the key that it holds.
+- **Import**: `valid` and authenticated, or refused as a whole. Context of every verdict: all records `weave.*` of accepted originals. A missing or changed original stops every decision (KWW-2014). Of a refused container the signed identity events, revocations and erasures of trusted parties are kept in the audit; a derivation has to hold without them and with them. The audit row is written last and is what makes an original accepted.
+- **Derive**: root grant of one person, `valid_until` required, evidence valid in the same container. `not_before` = `recorded_at`, not in the future; `expires_at` = the last whole second before `valid_until`, or the end of the issuer's trust. A capability record signed by the grantee has to be valid now, until the end of the second `expires_at`, and whenever a known revocation takes effect in between. The audit names grant, ticket and issuer before the admission.
+  `source` = `{axioweave, weave-record/2, SHA-256("koinoweave/2/weave-record-2-digest\n" || grant digest string), POST_QUANTUM}`. Ticket, id, erasure, `envelope_id` and repetition as for version 1.
+- **Export**: the manifest is signed; project records have no signers and salts of 32 bytes. Carried records are public, or identity events.
+- **Version 1 is not written** (KWW-1008). No program has the feature `retired-weave-1-writer`.
+
+### 7.2 `weave-record/1` (retired)
 
 - Device WR key is its own secret (`wr-interop`); `origin.instance` follows it. `rotate` keeps it and adds a binding by the new epoch. `recover` for key-compromise/device-loss creates a new WR key; exports are then refused (KWW-1002) until `kw weave owner cosign --replace`. algorithm-failure keeps it.
 - **Binding** `{protocol:"kw-interop-key-binding", version:"0.2.0", identity_id, role:"device"|"issuer", wr_key_id, wr_public_key, issued_at, wr_proof, signature}`; wr_proof = Ed25519 over `koinoweave/2/interop-key-binding\n` || KW-CJ(statement without wr_proof and signature);

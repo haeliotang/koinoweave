@@ -26,7 +26,7 @@ byte 0x0A, and text in `code` used as bytes is ASCII without a terminator.
 | `error-codes-0.2.md` | codes added or changed in use | — |
 
 `kw-003-transport.md` (framing) stays in force unchanged; its payloads are now the 0.2 objects.
-Rationale: ADR 0009 (signatures), ADR 0010 (identity), ADR 0011 (weave boundary).
+Rationale: ADR 0009 (signatures), ADR 0010 (identity), ADR 0011 (weave boundary), ADR 0015 (`weave-record/2`).
 
 A change of canonical bytes, signature coverage, member set, suite set or purpose set needs a new
 version. Versions are matched exactly; there is no patch-level compatibility and no negotiation.

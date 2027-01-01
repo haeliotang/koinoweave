@@ -5,6 +5,13 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # kw-weave-intake
 
+`src/v2/` reads `weave-record/2` and keeps the operator's own weave identities
+(`docs/adr/0015-weave-record-2.md`). Its verifier is `hyphaweave-verify` 2.0.0, `HYPHAWEAVE_2_REV`, commit
+`b8f313a13791b89541ceac30b378e8863ac54d73`. `tests/vectors_2.rs` runs all public cases of that commit.
+
+Everything below is about the retired `weave-record/1`. This crate has code that writes it only with the
+feature `retired-weave-1-writer`, for tests.
+
 Imports `weave-record/1` containers byte for byte, verified by the embedded Hyphaweave H1
 verifier, and derives KW-001 capabilities from human-signed `weave.grant` records
 (`docs/adr/0007-weave-record-import-and-grant-derivation.md`).

@@ -395,13 +395,7 @@ fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
         "KWW-3017",
         "cosign-program on a device declaration",
     );
-    let ok = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.path("carry-ok")),
-        "--carry-received",
-    ]);
+    let ok = support::retired_export(&kw.root, &kw.path("carry-ok"), true);
     assert!(
         ok.status.success(),
         "{}",
@@ -421,13 +415,7 @@ fn carry_refuses_reserialized_originals_and_cosign_program_refuses_devices() {
     }
     assert!(changed >= 1);
     refused(
-        &kw.run(&[
-            "weave",
-            "export",
-            "--out",
-            s(&kw.path("carry-bad")),
-            "--carry-received",
-        ]),
+        &support::retired_export(&kw.root, &kw.path("carry-bad"), true),
         "KWW-1005",
         "carry of a re-serialized original",
     );
@@ -497,11 +485,18 @@ fn concurrent_import_derive_and_export() {
     assert_eq!(store_entries(&kw).len(), 1);
     // Import and export at once: both complete, and the next export still works.
     let export_a = kw.path("export-a");
+    let identity = support::weave2_identity(&kw.root, "exporter", "export");
+    let export_to = |out: &Path| -> Vec<String> {
+        ["weave2", "export", "--identity", &identity, "--out", s(out)]
+            .map(str::to_owned)
+            .to_vec()
+    };
     let import = spawn(
         &kw,
         &["weave", "import", s(&received().join("container-2"))],
     );
-    let export = spawn(&kw, &["weave", "export", "--out", s(&export_a)]);
+    let args = export_to(&export_a);
+    let export = spawn(&kw, &args.iter().map(String::as_str).collect::<Vec<_>>());
     let (import, export) = (
         import.wait_with_output().unwrap(),
         export.wait_with_output().unwrap(),
@@ -518,7 +513,8 @@ fn concurrent_import_derive_and_export() {
     );
     assert!(export_a.join("manifest.json").is_file());
     kw.ok(&["weave", "import", s(&received().join("container-3"))]);
-    kw.ok(&["weave", "export", "--out", s(&kw.path("export-b"))]);
+    let args = export_to(&kw.path("export-b"));
+    kw.ok(&args.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!(store_entries(&kw).len(), 3);
     for id in store_entries(&kw) {
         kw.ok(&["weave", "verify", &id]);
@@ -1170,13 +1166,7 @@ fn carry_refuses_two_declarations_of_one_human_key() {
     );
     kw.derived(&digest_of(&g1));
     kw.derived(&digest_of(&g2));
-    let out = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.path("x-c4")),
-        "--carry-received",
-    ]);
+    let out = support::retired_export(&kw.root, &kw.path("x-c4"), true);
     refused(&out, "KWW-1006", "two declarations of one human key");
     let stderr = stderr_of(&out);
     assert!(
@@ -1214,13 +1204,7 @@ fn carry_refuses_two_declarations_of_one_human_key_under_two_ids() {
     );
     kw.derived(&digest_of(&g1));
     kw.derived(&digest_of(&g2));
-    let out = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.path("x-c4-ids")),
-        "--carry-received",
-    ]);
+    let out = support::retired_export(&kw.root, &kw.path("x-c4-ids"), true);
     refused(
         &out,
         "KWW-1006",
@@ -1335,7 +1319,11 @@ fn carry_keeps_one_copy_of_identical_declaration_bytes() {
     );
     let admission = kw.derived(&digest_of(&g1));
     let only = kw.path("x-one");
-    kw.ok(&["weave", "export", "--out", s(&only), "--carry-received"]);
+    assert!(
+        support::retired_export(&kw.root, &only, true)
+            .status
+            .success()
+    );
     kw.import_crafted_at(
         "c4-3",
         &[d1.clone(), g3.clone()],
@@ -1343,7 +1331,11 @@ fn carry_keeps_one_copy_of_identical_declaration_bytes() {
     );
     kw.derived(&digest_of(&g3));
     let out = kw.path("x-same");
-    kw.ok(&["weave", "export", "--out", s(&out), "--carry-received"]);
+    assert!(
+        support::retired_export(&kw.root, &out, true)
+            .status
+            .success()
+    );
     let mut declarations = Vec::new();
     for entry in std::fs::read_dir(out.join("records")).unwrap() {
         let bytes = std::fs::read(entry.unwrap().path()).unwrap();
@@ -1576,13 +1568,7 @@ fn carry_refuses_personal_grants_and_declarations_from_elsewhere() {
     resign(&mut personal, &[&key(AW_ADMIN1_LABEL)]);
     kw.import_crafted_at("personal", &[personal.clone()], "2026-11-25T12:00:00.000Z");
     kw.derived(&digest_of(&personal));
-    let out = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.path("x-p")),
-        "--carry-received",
-    ]);
+    let out = support::retired_export(&kw.root, &kw.path("x-p"), true);
     refused(&out, "KWW-1006", "a personal grant");
     assert!(
         stderr_of(&out).contains("is not public"),
@@ -1602,13 +1588,7 @@ fn carry_refuses_personal_grants_and_declarations_from_elsewhere() {
         "2026-11-25T12:00:00.000Z",
     );
     kw.derived(&digest_of(&g));
-    let out = kw.run(&[
-        "weave",
-        "export",
-        "--out",
-        s(&kw.path("x-e")),
-        "--carry-received",
-    ]);
+    let out = support::retired_export(&kw.root, &kw.path("x-e"), true);
     refused(&out, "KWW-1006", "declaration not in the same original");
     assert!(
         stderr_of(&out).contains("is not in the same original"),

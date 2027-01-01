@@ -76,6 +76,8 @@ REQUIRED_REFS = {
     "artifact/policy": _SUITES | {"suite/slh-dsa-sha2-192s"},
     "boundary/weave-record": {"alg/ed25519-weave", "alg/rfc3161-rsa", "alg/rfc3161-ecdsa", "alg/sha-256",
                               "alg/sha-384", "alg/sha-512"},
+    "boundary/weave-record-2": _SUITES - {"suite/mldsa87-p384"} | {
+        "suite/slh-dsa-sha2-192s", "alg/rfc3161-rsa", "alg/rfc3161-ecdsa", "alg/sha-256", "alg/sha-384", "alg/sha-512"},
     "boundary/sqlite": {"alg/xchacha20-poly1305"},
 }
 # From the best to the worst, as in the policy file.
@@ -378,6 +380,7 @@ PRIMITIVE_ITEMS = {
     "src/key.rs": {"sha2::Digest", "sha2::Sha256"},
     "src/slh.rs": {"slh_dsa::" + item for item in ("Sha2_192s", "Signature", "SigningKey", "VerifyingKey")},
     "src/weave.rs": {"sha2::Digest", "sha2::Sha256"},
+    "src/weave2.rs": {"sha2::Digest", "sha2::Sha384"},
 }
 # Test support that several crates compile with `#[path]`.
 SHARED_TEST_SUPPORT = {"crates/kw-contract/tests/hostile/mutate.rs", "crates/kw-weave-intake/tests/common/mod.rs"}

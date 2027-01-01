@@ -19,6 +19,8 @@ Every key of generation 0.2 from generation to destruction, and what cannot be g
 | Issuer key | an operational suite | `gen-<n>/kw.key` in the issuer directory | modes 0700 and 0600, **not encrypted** |
 | Issuer WR key | Ed25519 | `gen-<n>/wr.key` in the issuer directory | as above |
 | Owner key, signs weave key declarations | Ed25519 | `owner.key` in the owner directory | file mode 0600, checked at each use; **not encrypted** |
+| Keys of a `weave-record/2` identity: control, and manifest or record | `id-MLDSA65-Ed25519-SHA512`; SLH-DSA-SHA2-192s after a failure of it | `gen-<n>/*.key` in the identity directory; `control.key` can be elsewhere | modes 0700 and 0600, **not encrypted** |
+| Recovery key of such an identity | `SLH-DSA-SHA2-192s` | recovery file `kw-weave-recovery-key/1` | passphrase through Argon2id |
 | Keys of `kw dev` | an operational suite | a directory | test only, never for a device |
 
 An issuer directory has one `gen-<n>/` for each generation, with `identity.json`, `kw.key`, `wr.key` and `binding.json`, and a symlink `current` to the one in force. Back up the whole directory, and delete the whole directory.
@@ -30,7 +32,7 @@ Issuer and owner directories belong off the device, on encrypted storage, when t
 - All random bytes for keys come from the operating system through `kw_crypto::rng`. A failure is KW-8005: no fallback and no key.
 - The two halves of a composite key are made together and never reused. No interface builds a key from an existing half, and the registry refuses a half already used by an ancestor record or by another pinned identity.
 - The only imported key is a WR key given to `kw weave issuer init --adopt-wr-key`.
-- A device or issuer is created only by an explicit command: `kw init`, `kw identity recover --new-device`, `kw weave issuer init`. Opening never creates a key.
+- A device or issuer is created only by an explicit command: `kw init`, `kw identity recover --new-device`, `kw weave issuer init`, `kw weave2 issuer init`, `kw weave2 identity init`. Opening never creates a key.
 - Order: keys in memory, recovery file durable and read back, KEK file, then one database transaction. A crash leaves no device or a whole one (`crates/kw-kernel/tests/key_crash.rs`).
 
 ## Wrapping: KEK and secrets
@@ -87,6 +89,23 @@ An issuer directory can only be ended with its recovery file. There is no comman
 
 A revocation works where it has arrived. There is no online check (R-23).
 
+## Identities for `weave-record/2`
+
+They are separate from the identities above and have commands of their own (ADR 0015).
+
+| Event | Command | Needs |
+|---|---|---|
+| Routine change | `kw weave2 identity rotate DIR` | `control.key` |
+| Manifest or record key exposed | the same with `--compromised-since T`; cuts off every such key that was in the directory since T | `control.key` |
+| Control key exposed, or directory lost | `kw weave2 identity recover DIR --reason key-compromise --since T`, or `--reason planned` | recovery file, the newest log |
+| Composite suite broken | `kw weave2 identity recover DIR --reason algorithm-failure --since T` | recovery file |
+| End for good | `kw weave2 identity end DIR` | recovery file |
+
+- Others know a change when they have the new log. Hand over `identity show DIR --log-out F`, for the `--context` of their verifier and for the sender of their next container; an identity for exports that has not ended can also export at once. `kw weave2` takes a log only inside a container.
+- A repetition after a crash finishes the same change and needs the new recovery file of the first run. Destroy the old file only when the new one opens.
+- A recovery file is used once. Destroy every copy of the old one; a second use puts the identity in conflict with itself.
+- Every event is judged by the external verifier before the directory changes.
+
 ## Destruction
 
 | Key | When | How |
@@ -94,7 +113,7 @@ A revocation works where it has arrived. There is no online check (R-23).
 | Replaced device key | in the transaction of `rotate` or `recover` | row deleted with SQLite `secure_delete`, then the write-ahead log is emptied, at the latest at the next writable open |
 | Replaced WR key | in the transaction of a `recover` that makes a new one | the same |
 | Old KEK | last step of `keystore rotate` | file deleted, directory synced |
-| Replaced issuer generation | last step of the change | directory deleted, synced |
+| Replaced issuer or weave identity generation | last step of the change | directory deleted, synced |
 | Recovery file, owner directory, a device taken out of use | by the operator | delete the files and their copies |
 
 A deleted row was sealed, so what may be left of it needs the KEK of that time. After `rotate`, a `kw keystore rotate` deletes that KEK too, as far as deleting a file does. Issuer and owner files were not sealed.

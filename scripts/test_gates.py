@@ -122,11 +122,12 @@ class TestRun(unittest.TestCase):
                     self.assertEqual(check_test_run.problems(run, log, None), [f"{name} did not run and pass"])
 
     def test_ignored_tests(self) -> None:
-        known = next(iter(check_test_run.IGNORED_TESTS))
+        known = "".join(f"{name}: test\n" for name in check_test_run.IGNORED_TESTS)
         log = self.log("workspace", 9999)
-        self.assertEqual(check_test_run.problems("workspace", log, f"{known}: test\na::other: test\n"),
+        self.assertEqual(check_test_run.problems("workspace", log, known + "a::other: test\n"),
                          ["other is ignored"])
-        self.assertEqual(len(check_test_run.problems("workspace", log, "0 tests, 0 benchmarks\n")), 1)
+        self.assertEqual(len(check_test_run.problems("workspace", log, "0 tests, 0 benchmarks\n")),
+                         len(check_test_run.IGNORED_TESTS))
 
 
 class Shell(unittest.TestCase):
@@ -174,7 +175,8 @@ class RunChecks(Planted):
     def test_gates_count_their_tests(self) -> None:
         with self.stub() as (place, environment):
             for gate in ("test", "test-hooks", "weave-vectors"):
-                self.refuses(("bash", self.SCRIPT, gate), "FAIL", KW_WEAVE_VECTORS=str(place), **environment)
+                self.refuses(("bash", self.SCRIPT, gate), "FAIL", KW_WEAVE_VECTORS=str(place),
+                             KW_WEAVE_2_VECTORS=str(place), **environment)
 
     def test_results_come_from_the_target_directory_in_use(self) -> None:
         library = "libkw_ffi.dylib" if sys.platform == "darwin" else "libkw_ffi.so"
@@ -213,6 +215,17 @@ class NoTestHooks(Planted):
                     'kw-weave-intake = { path = "../../crates/kw-weave-intake", features = ["test-hooks"] }\n')
             with self.appended("apps/kw-cli/Cargo.toml", text):
                 self.refuses(self.CHECK, "production dependency tree enables kw-weave-intake/test-hooks")
+
+    def test_writer_of_the_retired_version(self) -> None:
+        text = ("\n[target.'cfg(windows)'.dependencies]\n"
+                'kw-bridge-weave = { path = "../../crates/kw-bridge-weave", features = ["retired-weave-1-writer"] }\n')
+        with self.appended("apps/kw-cli/Cargo.toml", text):
+            self.refuses(self.CHECK, "enables kw-bridge-weave/retired-weave-1-writer")
+
+    def test_writer_of_the_retired_version_by_another_name(self) -> None:
+        enables = '[features]\nold-export = ["kw-bridge-weave/retired-weave-1-writer"]\n'
+        with self.replaced("apps/kw-cli/Cargo.toml", "[features]\n", enables):
+            self.refuses(self.CHECK, "the feature old-export enables the writer of weave-record/1")
 
     def test_error_of_cargo_is_no_success(self) -> None:
         with self.appended("crates/kw-ledger/Cargo.toml", "\nnot toml\n"):

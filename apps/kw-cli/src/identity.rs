@@ -372,9 +372,6 @@ fn print_change(cli: &Cli, report: &KeyChangeReport, checkpoint_out: Option<&Pat
             say!("compromised: {key_id}");
         }
         say!("next: `kw identity export`, and import the records on every other device");
-        if report.wr_key_changed {
-            say!("next: `kw weave owner cosign --replace`, before the next weave export");
-        }
     }
     if !report.old_secret_erased {
         warn(

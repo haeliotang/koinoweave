@@ -77,7 +77,7 @@ A producer should set `recorded_at` right before the signature. It is the signer
 `crates/kw-weave-intake/tests/v2*.rs`, `crates/kw-weave-intake/tests/vectors_2.rs` (all 662 public cases of the pinned commit), `apps/kw-cli/tests/weave2.rs`, samples in `fixtures/weave-record-2`. This is producer evidence (ADR 0005). No independent review
 has looked at it.
 
-Trial, 2027-01-02: two containers from an Axioweave trial program (`hyphaweave-write` at `874f0d5`), with throwaway keys and fictional data, run through `kw weave2` by hand.
+Trial, 2027-01-02: two containers from a separate Axioweave trial program, with throwaway keys and fictional data, run through `kw weave2` by hand.
 
 | Case | Result |
 |---|---|

@@ -45,7 +45,15 @@ So `weave-record/1` combined with `authorized-local-issuer` or `test` is always 
 `contract_version` may state any value.
 
 For `contract_version` = `weave-record/2` this implementation states `POST_QUANTUM`. Record digests of that format are SHA-384, so `record_digest` is then SHA-256 over `koinoweave/2/weave-record-2-digest\n` and the digest
-string of the record (`sha384:` and 96 hex digits). See ADR 0015.
+string of the record (`sha384:` and 96 lower-case hex digits, no line feed after it). See ADR 0015.
+
+| Digest of the grant | `record_digest` |
+|---|---|
+| `sha384:eeb6baa6a7ac748e2c825230cb4299aa2ba02408bbaadd9382218e628f2660bdc616f036d63814c9bbe73aa2c1b1c97b` | `sha256:556c3092832fcfa93a7839db52d4acbf3a9268c0c397f30a99dac9d72d628abe` |
+
+`constraints.not_before` is then the `recorded_at` of the grant. That format has no `valid_from`, so a grant that is signed now and begins later cannot be stated: it is signed when it is to begin.
+
+The maintainer fixed both rules for Koinoweave and Axioweave on 2027-01-02. Axioweave computed the same value with two implementations of its own, as it reported; that was not repeated here.
 
 ## Local acceptance
 
